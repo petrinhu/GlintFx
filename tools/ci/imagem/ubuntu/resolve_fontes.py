@@ -120,11 +120,22 @@ def _campos_dsc(texto):
     return campos, listados
 
 
-def _arquivos_verificados(par, pasta):
+def _arquivos_verificados(par, pasta, pulados=None):
     """Confere a pasta de trabalho do par contra o proprio .dsc. Devolve ([(arquivo, sha, caminho)], "")
-    ou (None, motivo). So' entram os arquivos que o .dsc lista; o resto da pasta fica de fora."""
+    ou (None, motivo). So' entram os arquivos que o .dsc lista; o resto da pasta fica de fora.
+    Vinculo simbolico para DIRETORIO nao e arquivo: fica fora da varredura e vai para `pulados`
+    (GATE-SYMLINK-ENUMERATION); quem chama declara a contagem. Vinculo para arquivo continua lido."""
     nome, versao = par.split("=", 1)
-    dscs = sorted(p for p in pasta.iterdir() if p.name.endswith(".dsc"))
+    dscs = []
+    for p in sorted(pasta.iterdir()):
+        if not p.name.endswith(".dsc"):
+            continue
+        if p.is_symlink() and p.is_dir():
+            if pulados is not None:
+                pulados.append(p.name)
+            continue
+        if p.is_file():
+            dscs.append(p)
     if len(dscs) != 1:
         return None, f"o apt deixou {len(dscs)} arquivo(s) .dsc, esperado 1"
     dsc = dscs[0]
@@ -246,7 +257,10 @@ class _Rodada:
                 motivo = f"tempo limite de {self.cfg['tempo_limite']}s na tentativa {t + 1} (grupo de processos morto)"
             else:
                 if rc == 0:
-                    arquivos, erro = _arquivos_verificados(par, pasta)
+                    pulados = []
+                    arquivos, erro = _arquivos_verificados(par, pasta, pulados)
+                    if pulados:
+                        self._log(f"{par}: {len(pulados)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
                     if arquivos is not None:
                         return arquivos, ""
                     motivo = f"tentativa {t + 1}: {erro}"
@@ -526,18 +540,43 @@ def _log_apt(cfg_dir):
     return registros
 
 
+# SELFTEST-PULO-ENGOLE-VERDE (GL-40): controle que nao pode rodar aqui devolve SELFTEST_SKIPPED, nunca True.
+SELFTEST_SKIPPED = object()
+
+
+def _vinculo_ou_pula(alvo, link, e_diretorio):
+    """Cria link -> alvo (relativo ao diretorio do link). False se o SO recusa vinculo simbolico."""
+    rel = os.path.relpath(alvo, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=e_diretorio)
+    except (OSError, NotImplementedError):
+        return False
+    return True
+
+
 def _autoteste():
     falhas_st = 0
     ONDA, BUILD, BASE = "20261127T000000Z", "20261209T210000Z", "20261120T120000Z"
 
-    def controle(nome, fn):
+    vinculo_total = [0]
+    vinculo_pulado = [0]
+
+    def controle(nome, fn, vinculo=False):
         nonlocal falhas_st
+        if vinculo:
+            vinculo_total[0] += 1
         try:
-            ok = bool(fn())
+            resultado = fn()
         except Exception as exc:  # o vermelho aparece como FALHOU, com o motivo
             print(f"selftest {nome}: FALHOU ({type(exc).__name__}: {exc})")
             falhas_st += 1
             return
+        if resultado is SELFTEST_SKIPPED:  # o SO recusou vinculo simbolico: pulado, declarado, nunca True
+            print(f"selftest {nome}: PULADO (sem privilegio para vinculo simbolico, declarado)")
+            if vinculo:
+                vinculo_pulado[0] += 1
+            return
+        ok = bool(resultado)
         print(f"selftest {nome}: {'ok' if ok else 'FALHOU'}")
         if not ok:
             falhas_st += 1
@@ -810,6 +849,49 @@ def _autoteste():
             r = resolver_c1(["a=1.0"], apt, dest, src, ONDA, espera=0, saida=linhas.append)
             return not r["falhas"] and "no indice da onda: nao medido" in linhas
 
+    def _dsc_de_teste(pasta, nome_dsc):
+        conteudo = b"tar pkg"
+        (pasta / "pkg_1.0.orig.tar.xz").write_bytes(conteudo)
+        digest = hashlib.sha256(conteudo).hexdigest()
+        (pasta / nome_dsc).write_text(
+            "Format: 3.0 (quilt)\nSource: pkg\nVersion: 1.0\nChecksums-Sha256:\n"
+            f" {digest} {len(conteudo)} pkg_1.0.orig.tar.xz\n", encoding="utf-8")
+
+    def t_symlink_dir_pulado_e_declarado():
+        with tempfile.TemporaryDirectory() as tmp:
+            pasta = Path(tmp) / "pasta"
+            pasta.mkdir()
+            (Path(tmp) / "alvo-dir").mkdir()
+            if not _vinculo_ou_pula(os.path.join(tmp, "alvo-dir"), str(pasta / "zz-dlink.dsc"), True):
+                return SELFTEST_SKIPPED
+            pulados = []
+            arquivos, erro = _arquivos_verificados("pkg=1.0", pasta, pulados)
+            return arquivos is None and "esperado 1" in erro and len(pulados) == 1
+
+    def t_symlink_dir_nao_recusa_copia_legitima():
+        with tempfile.TemporaryDirectory() as tmp:
+            pasta = Path(tmp) / "pasta"
+            pasta.mkdir()
+            _dsc_de_teste(pasta, "pkg_1.0.dsc")
+            (Path(tmp) / "alvo-dir").mkdir()
+            if not _vinculo_ou_pula(os.path.join(tmp, "alvo-dir"), str(pasta / "zz-dlink.dsc"), True):
+                return SELFTEST_SKIPPED
+            pulados = []
+            arquivos, erro = _arquivos_verificados("pkg=1.0", pasta, pulados)
+            nomes = [a[0] for a in arquivos] if arquivos is not None else []
+            return erro == "" and nomes == ["pkg_1.0.dsc", "pkg_1.0.orig.tar.xz"] and len(pulados) == 1
+
+    def t_symlink_arquivo_continua_lido():
+        with tempfile.TemporaryDirectory() as tmp:
+            pasta = Path(tmp) / "pasta"
+            pasta.mkdir()
+            _dsc_de_teste(pasta, "real.txt")
+            if not _vinculo_ou_pula(str(pasta / "real.txt"), str(pasta / "zz-flink.dsc"), False):
+                return SELFTEST_SKIPPED
+            pulados = []
+            arquivos, erro = _arquivos_verificados("pkg=1.0", pasta, pulados)
+            return arquivos is not None and erro == "" and pulados == []
+
     controle("positivo: 100% dos pares resolvem na onda", t_positivo)
     controle("retry: um erro transitorio e resolvido na nova tentativa", t_retry)
     controle("passada B1: par fora da onda resolve pelo snapshot do build", t_passada_build)
@@ -844,6 +926,12 @@ def _autoteste():
     controle("no indice da onda conta os pares que V ja resolveu", t_no_indice_da_onda_conta_os_de_v)
     controle("no indice da onda nao medido nao reprova", t_no_indice_nao_medido_nao_reprova)
     controle("apt com --only-source: o nome do fonte nao vira o do binario", t_only_source_nao_troca_o_nome)
+    controle("SYMLINK-DIR: vinculo para diretorio com .dsc e pulado, contado e declarado", t_symlink_dir_pulado_e_declarado, vinculo=True)
+    controle("SYMLINK-DIR: vinculo para diretorio nao recusa a copia legitima", t_symlink_dir_nao_recusa_copia_legitima, vinculo=True)
+    controle("SYMLINK-ARQUIVO: vinculo para arquivo .dsc continua lido", t_symlink_arquivo_continua_lido, vinculo=True)
+    if os.name == "posix" and vinculo_total[0] and vinculo_pulado[0] == vinculo_total[0]:
+        print("resolve_fontes: todos os controles de vinculo simbolico pularam num posix (reprova)")
+        falhas_st += 1
 
     if falhas_st:
         print(f"resolve_fontes: {falhas_st} controle(s) falharam")

@@ -520,7 +520,9 @@ def _controle_recusado_identidade():
 
 
 def _so_real_aceita(is_dir):
-    """O SO REAL aceita este tipo de vinculo? (sonda sem politica de teste: _SYMLINK_REAL)."""
+    """Sonda do SO REAL (sem politica de teste: _SYMLINK_REAL). Devolve True se o SO cria o vinculo;
+    SELFTEST_SKIPPED se o SO RECUSA (errno de recusa, tabela de _e_recusa_do_so); False, com FALHOU
+    nomeado, para qualquer outro erro (ENOSPC, EIO...): nunca vira PULADO."""
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
         alvo = Path(tmp) / "alvo"
         if is_dir:
@@ -529,7 +531,10 @@ def _so_real_aceita(is_dir):
             alvo.write_text("x", encoding="utf-8")
         try:
             _SYMLINK_REAL(str(alvo), str(Path(tmp) / "link"), target_is_directory=is_dir)
-        except OSError:
+        except (OSError, NotImplementedError) as exc:
+            if _e_recusa_do_so(exc):
+                return SELFTEST_SKIPPED
+            print(f"selftest: sonda do SO real FALHOU (erro que nao e recusa, errno={_nome_errno(exc)}: {exc!r})")
             return False
     return True
 
@@ -537,7 +542,10 @@ def _so_real_aceita(is_dir):
 def _complemento(r, nome, is_dir):
     """Complemento = o tipo que a politica NAO recusa. Esperado: True se o SO real aceita esse tipo
     (testado de verdade); PULADO declarado se o SO real tambem recusa. Qualquer outra coisa reprova."""
-    esperado = True if _so_real_aceita(is_dir) else SELFTEST_SKIPPED
+    sonda = _so_real_aceita(is_dir)
+    if sonda is False:
+        return False
+    esperado = True if sonda is True else SELFTEST_SKIPPED
     if r is SELFTEST_SKIPPED:
         print(f"selftest {nome}: complemento PULADO (o SO real recusou este tipo de vinculo; declarado)")
     return r is esperado
@@ -638,12 +646,56 @@ def _controle_veredito_recusa_total():
     return ok
 
 
+def _levanta(exc):
+    def falso(*_a, **_kw):
+        raise exc
+    return falso
+
+
+def _controle_sonda_so_real_errno():
+    """SONDA-SO-REAL-ERRNO: a sonda do SO real so' pula com errno de recusa. ENOSPC reprova nomeado
+    (nunca PULADO); EPERM e NotImplementedError pulam; sem errno reprova. Expectativa literal."""
+    global _SYMLINK_REAL
+    real = _SYMLINK_REAL
+    casos = [
+        ("ENOSPC", _levanta(OSError(errno.ENOSPC, "No space left on device (controle)")), False),
+        ("EPERM", _levanta(OSError(errno.EPERM, "recusa (controle)")), SELFTEST_SKIPPED),
+        ("NotImplementedError", _levanta(NotImplementedError("sem suporte (controle)")), SELFTEST_SKIPPED),
+        ("sem errno", _levanta(OSError("sem errno (controle)")), False),
+    ]
+    ok_total = True
+    relatorio = []
+    buf = io.StringIO()
+    try:
+        for nome, falso, esperado in casos:
+            _SYMLINK_REAL = falso
+            try:
+                with contextlib.redirect_stdout(buf):
+                    obtido = _so_real_aceita(True)
+            except Exception as exc:  # a sonda deve devolver True/PULADO/False, nunca estourar
+                obtido = exc
+            ok = obtido is esperado
+            ok_total = ok_total and ok
+            relatorio.append(f"{nome}: {'ok' if ok else 'FALHOU obtido=' + repr(obtido)}")
+    finally:
+        _SYMLINK_REAL = real
+    ok_total = ok_total and ("ENOSPC" in buf.getvalue())
+    print(f"selftest SONDA-SO-REAL-ERRNO {'OK' if ok_total else 'FALHOU'} ({'; '.join(relatorio)})")
+    return ok_total
+
+
 def _controle_timeout_nomeado():
     """TIMEOUT-NOMEADO: os DOIS subprocessos do script (veredito e declaracao) levam timeout= e o
     estouro vira FALHA nomeada, nunca traceback. Um espiao no subprocess.run grava o kwarg de cada
     chamada e estoura: sem o kwarg (ou com outro valor), o controle reprova nomeado."""
-    if os.name != "posix" or not _so_real_aceita(True):
-        print("selftest TIMEOUT-NOMEADO PULADO (fora do posix, ou o SO real nao cria vinculo para diretorio: os filhos nao rodam; declarado)")
+    if os.name != "posix":
+        print("selftest TIMEOUT-NOMEADO PULADO (fora do posix: os filhos nao rodam; declarado)")
+        return SELFTEST_SKIPPED
+    sonda = _so_real_aceita(True)
+    if sonda is False:
+        return False
+    if sonda is SELFTEST_SKIPPED:
+        print("selftest TIMEOUT-NOMEADO PULADO (o SO real recusou vinculo para diretorio: os filhos nao rodam; declarado)")
         return SELFTEST_SKIPPED
     registro = []
     real_run = subprocess.run
@@ -807,6 +859,7 @@ def _autoteste():
         _controle_timeout_nomeado(),
         _controle_errno_nao_recusa(),
         _controle_guarda_recursao(),
+        _controle_sonda_so_real_errno(),
     ]
     falhas += sum(1 for r in resultados_vinc + mais_controles if r is False)
 

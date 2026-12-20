@@ -57,6 +57,7 @@
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
+import errno
 import glob
 import os
 import re
@@ -863,20 +864,20 @@ def selftest_real_package_next_to_comment_still_counts(scratch, capture):
 
 # GATE-SYMLINK-ENUMERATION (GL-40): um vinculo simbolico para DIRETORIO em cmake/ nao e modulo.
 # Os controles montam cmake/ com um vinculo para diretorio e com um vinculo para arquivo, e rodam
-# check_coverage de verdade. Num posix, vinculo recusado reprova; fora dele, o controle se declara
-# PULADO (devolve None, nunca True).
+# check_coverage de verdade. Quando o SO RECUSA criar o vinculo (falta de privilegio), o controle
+# devolve SELFTEST_SKIPPED, nunca True, e o relatorio o nomeia PULADO. So reprova se TODOS os
+# controles de vinculo pularem num posix (SELFTEST-PULO-ENGOLE-VERDE, GL-40).
+SELFTEST_SKIPPED = object()
+
+
 def _symlink_or_skip(target, link, is_dir):
     rel = os.path.relpath(target, start=os.path.dirname(link))
     try:
         os.symlink(rel, link, target_is_directory=is_dir)
     except (OSError, NotImplementedError) as exc:
-        print(f"selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: {exc})")
+        print(f"selftest: controle de vinculo PULADO (o SO recusou vinculo simbolico: {exc!r}; declarado, nao conta como OK)")
         return False
     return True
-
-
-def _symlink_control_skip():
-    return None if os.name != "posix" else False
 
 
 def selftest_directory_symlink_control(scratch, capture):
@@ -887,7 +888,7 @@ def selftest_directory_symlink_control(scratch, capture):
     target = os.path.join(fixture_dir, "zz-dir-target")
     os.makedirs(target, exist_ok=True)
     if not _symlink_or_skip(target, os.path.join(cmake_dir, "zz-dlink.cmake"), True):
-        return _symlink_control_skip()
+        return SELFTEST_SKIPPED
     with open(ci_yml_path, "r", encoding="utf-8") as handle:
         ci_text = handle.read()
 
@@ -915,7 +916,7 @@ def selftest_file_symlink_control(scratch, capture):
     with open(target, "w", encoding="utf-8") as handle:
         handle.write("pkg_check_modules(ZZ REQUIRED zzlink)\n")
     if not _symlink_or_skip(target, os.path.join(cmake_dir, "zz-flink.cmake"), False):
-        return _symlink_control_skip()
+        return SELFTEST_SKIPPED
     with open(ci_yml_path, "r", encoding="utf-8") as handle:
         ci_text = handle.read()
 
@@ -929,10 +930,32 @@ def selftest_file_symlink_control(scratch, capture):
     return False
 
 
+def selftest_refusal_declares_skip(scratch, capture):
+    # SYMLINK-RECUSADO: com o SO recusando vinculo, o controle de vinculo tem de devolver o
+    # sentinela PULADO (nunca True) - SELFTEST-PULO-ENGOLE-VERDE, GL-40.
+    saved = os.symlink
+
+    def recusa(*_args, **_kwargs):
+        raise OSError(errno.EPERM, "vinculo recusado pelo SO (controle simulado)")
+
+    os.symlink = recusa
+    try:
+        resultado = selftest_directory_symlink_control(scratch, capture)
+    finally:
+        os.symlink = saved
+    ok = resultado is SELFTEST_SKIPPED
+    print(f"selftest: SYMLINK-RECUSADO {'OK' if ok else 'FALHOU'} (o SO que recusa vinculo declara PULADO, nunca True){'' if ok else ' - ' + repr(resultado)}")
+    return ok
+
+
 def selftest_main():
     scratch = make_scratch_workdir()
     capture = _make_capture()
     try:
+        sym = [
+            selftest_directory_symlink_control(scratch, capture),
+            selftest_file_symlink_control(scratch, capture),
+        ]
         controls = [
             selftest_positive_control(scratch, capture),
             selftest_missing_annotation_reproves(scratch, capture),
@@ -946,15 +969,18 @@ def selftest_main():
             selftest_comment_only_line_does_not_count(scratch, capture),
             selftest_trailing_comment_does_not_count(scratch, capture),
             selftest_real_package_next_to_comment_still_counts(scratch, capture),
-            selftest_directory_symlink_control(scratch, capture),
-            selftest_file_symlink_control(scratch, capture),
+            selftest_refusal_declares_skip(scratch, capture),
         ]
-        # None = controle de vinculo simbolico PULADO (declarado acima); qualquer outro
-        # valor que nao seja True reprova.
-        if not controls or any(c is not True and c is not None for c in controls):
+        # Pulo declarado de vinculo nunca reprova; so reprova se todos os controles de vinculo
+        # pularem num posix (VINCULO-RECUSADO-NUM-POSIX).
+        skipped = sum(1 for c in sym if c is SELFTEST_SKIPPED)
+        controls.extend(c for c in sym if c is not SELFTEST_SKIPPED)
+        if skipped == len(sym) and os.name == "posix":
+            print("check_pkg_dep_coverage.py --selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU (todos os controles de vinculo pulados num posix)", file=sys.stderr)
+            controls.append(False)
+        if not controls or any(c is not True for c in controls):
             print("check_pkg_dep_coverage.py --selftest: FALHOU (ver acima)", file=sys.stderr)
             sys.exit(1)
-        skipped = sum(1 for c in controls if c is None)
         if skipped:
             print(f"check_pkg_dep_coverage.py --selftest: {len(controls) - skipped} controles OK, {skipped} PULADO(S) (vinculo simbolico, declarado acima)")
         else:

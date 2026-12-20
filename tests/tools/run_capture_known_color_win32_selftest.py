@@ -8,6 +8,8 @@
 from pathlib import Path
 import ast
 import os
+import subprocess
+import sys
 from run_capture_known_color_win32 import *  # the driver's names, unqualified, as before the move
 from selftest_controls import CHECKS, check
 from win32_capture_protocol import directory_links
@@ -215,6 +217,18 @@ def selftest_count_pairs():
 
 
 DECLARED_SKIPS = []  # GATE-SYMLINK-ENUMERATION: refused links, named; reported apart from the OK count
+LINK_OK = []  # the link controls that passed; they are NOT in the "N controles OK" line (that count is invariant)
+LINK_CONTROLS = ("SYMLINK-DIR", "SYMLINK-ARQUIVO", "VINCULO-QUEBRADO")
+MOTIVO_TODOS_PULADOS = "todos os controles de vinculo pularam num posix"
+
+
+def link_check(name, condition):
+    """A check of a link control: a pass goes to LINK_OK, never to CHECKS, so a refused link cannot move the
+    invariant count. A false condition still stops the selftest, like check()."""
+    if not condition:
+        print(f"selftest: {name} FALHOU", file=sys.stderr)
+        sys.exit(1)
+    LINK_OK.append(name)
 
 
 def _declared_link(target, link, is_dir, rotulo, record=True):
@@ -247,15 +261,15 @@ def selftest_count_pairs_skips_directory_link():
         if _declared_link(target, root / MECHANISMS[0] / "zz-dlink.raw", True, "SYMLINK-DIR") is None:
             skipped.append("SYMLINK-DIR")
         else:
-            check("SYMLINK-DIR: vinculo para diretorio em *.raw nao reprova o par (conta 1)",
+            link_check("SYMLINK-DIR: vinculo para diretorio em *.raw nao reprova o par (conta 1)",
                   count_pairs(root / MECHANISMS[0]) == 1)
-            check("SYMLINK-DIR: vinculo para diretorio em *.raw e' contado (1)",
+            link_check("SYMLINK-DIR: vinculo para diretorio em *.raw e' contado (1)",
                   directory_links(root / MECHANISMS[0]) == 1)
             stdout = io.StringIO()
             with contextlib.redirect_stdout(stdout):
                 code = check_capture_pairs(root, "quem_chama_teste")
             declared = "quem_chama_teste: 1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
-            check("SYMLINK-DIR: check_capture_pairs declara o vinculo e aceita os dois pares",
+            link_check("SYMLINK-DIR: check_capture_pairs declara o vinculo e aceita os dois pares",
                   code == 0 and any(line.startswith(declared) for line in stdout.getvalue().splitlines()))
     # SYMLINK-ARQUIVO: a *.raw link to a FILE is still a capture; skipping every link would miss this pair.
     with tempfile.TemporaryDirectory() as tmp:
@@ -267,10 +281,39 @@ def selftest_count_pairs_skips_directory_link():
         if _declared_link(file_root / "real.raw", file_root / "zz-flink.raw", False, "SYMLINK-ARQUIVO") is None:
             skipped.append("SYMLINK-ARQUIVO")
         else:
-            check("SYMLINK-ARQUIVO: vinculo para arquivo em *.raw continua capturado (conta 2)",
+            link_check("SYMLINK-ARQUIVO: vinculo para arquivo em *.raw continua capturado (conta 2)",
                   count_pairs(file_root) == 2)
-    if len(skipped) == 2 and os.name == "posix":
-        check("SYMLINK: os dois controles de vinculo pularam num posix (reprova: nada foi provado)", False)
+
+
+_PINNED_GUARD = "GLINTFX_WIN32_PINNED_CHILD"
+_PINNED_BOOT = (
+    "import os, runpy, sys\n"
+    "sys.path.insert(0, os.path.dirname(sys.argv[1]))\n"
+    "def _recusa(*_a, **_k):\n"
+    "    raise OSError(1, 'simulado: SO recusa vinculo simbolico')\n"
+    "os.symlink = _recusa\n"
+    "sys.argv = [sys.argv[1], '--selftest']\n"
+    "runpy.run_path(sys.argv[0], run_name='__main__')\n"
+)
+
+
+def selftest_vinculo_recusado_pinned_by_name():
+    # VINCULO-RECUSADO-NUM-POSIX: the rule "every link control skipped on posix reproves" is pinned BY NAME. The
+    # driver's own --selftest runs in a child process with os.symlink refused. On posix it must reprove with the
+    # reason named; elsewhere (no privilege is not a reproof) it must pass. The env guard stops the recursion.
+    if os.environ.get(_PINNED_GUARD):
+        return
+    env = dict(os.environ)
+    env[_PINNED_GUARD] = "1"
+    proc = subprocess.run([sys.executable, "-c", _PINNED_BOOT, str(DRIVER_SCRIPT)],
+                          capture_output=True, text=True, env=env, check=False)
+    texto = proc.stdout + proc.stderr
+    if os.name == "posix":
+        ok = proc.returncode == 1 and MOTIVO_TODOS_PULADOS in texto
+    else:
+        ok = proc.returncode == 0 and MOTIVO_TODOS_PULADOS not in texto
+    check("VINCULO-RECUSADO-NUM-POSIX: recusa total num posix reprova com o motivo nomeado; fora de posix passa",
+          ok)
 
 
 def selftest_declared_skip_is_not_counted_ok():
@@ -284,7 +327,7 @@ def selftest_declared_skip_is_not_counted_ok():
     os.symlink = refused
     try:
         with tempfile.TemporaryDirectory() as tmp:
-            made = _declared_link(Path(tmp) / "alvo", Path(tmp) / "link", True, "SYMLINK-RECUSADO-SIMULADO",
+            made = _declared_link(Path(tmp) / "alvo", Path(tmp) / "link", True, "SYMLINK-RECUSADO (simulado)",
                                   record=False)
     finally:
         os.symlink = real_symlink
@@ -306,7 +349,7 @@ def selftest_count_pairs_rejects_real_dir_and_broken_link():
         (root / "conn1_surface1.raw").write_bytes(b"x")
         (root / "conn1_surface1.meta").write_text("m")
         if _declared_link(root / "nao_existe", root / "x.raw", False, "VINCULO-QUEBRADO") is not None:
-            check("VINCULO-QUEBRADO: vinculo quebrado em *.raw reprova a contagem (-1)", count_pairs(root) == -1)
+            link_check("VINCULO-QUEBRADO: vinculo quebrado em *.raw reprova a contagem (-1)", count_pairs(root) == -1)
 
 
 def selftest_check_capture_pairs_names_the_caller():
@@ -905,6 +948,7 @@ def selftest_main():
     selftest_count_pairs_skips_directory_link()
     selftest_count_pairs_rejects_real_dir_and_broken_link()
     selftest_declared_skip_is_not_counted_ok()
+    selftest_vinculo_recusado_pinned_by_name()
     selftest_check_capture_pairs_names_the_caller()
     selftest_wiring_all_clean()
     selftest_wiring_each_part_counts()
@@ -923,5 +967,9 @@ def selftest_main():
     selftest_process_level()
     selftest_driver_keeps_no_controls()
     print(f"selftest: {len(CHECKS)} controles OK")
-    if DECLARED_SKIPS:
-        print(f"selftest: {len(DECLARED_SKIPS)} PULADO(s) declarado(s), fora dos OK ({', '.join(DECLARED_SKIPS)})")
+    skipped_names = ", ".join(DECLARED_SKIPS)
+    print(f"selftest: vinculos: {len(LINK_OK)} ok, {len(DECLARED_SKIPS)} PULADO(s) declarado(s), fora dos controles OK"
+          + (f" ({skipped_names})" if DECLARED_SKIPS else ""))
+    if os.name == "posix" and not LINK_OK and set(LINK_CONTROLS) <= set(DECLARED_SKIPS):
+        print(f"selftest: SYMLINK: {MOTIVO_TODOS_PULADOS} (reprova: nada foi provado) FALHOU", file=sys.stderr)
+        sys.exit(1)

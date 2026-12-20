@@ -36,6 +36,8 @@ import subprocess
 import sys
 import tempfile
 
+from selftest_scratch import remove_scratch
+
 PUBLIC_ROOT = frozenset({"README.md", "CHANGELOG.md", "LICENSE", "PACKAGING.md"})
 LAW_FILE = "GODS_LAWS.md"
 HEADER_SUFFIXES = (".h", ".hpp", ".inl")
@@ -243,9 +245,9 @@ FIXTURE_BASE = {
 }
 
 
-def _make_repo(files, ignored=None):
-    """Writes `files` (and `ignored`, on disk but kept out of git) under a temporary git repo."""
-    root = tempfile.mkdtemp(prefix="hdp-selftest-", dir=os.environ.get("TMPDIR") or None)
+def _make_repo(files, base, ignored=None):
+    """Writes `files` (and `ignored`, on disk but kept out of git) under a new git repo inside `base`."""
+    root = tempfile.mkdtemp(prefix="caso-", dir=base)
     for name, text in {**files, **(ignored or {})}.items():
         path = os.path.join(root, name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -370,9 +372,19 @@ def selftest():
 
 
 def _selftest_cases():
+    # One scratch root per selftest run (SELFTEST-TMP-LEAK): every fixture repo lives inside it,
+    # and it is removed in `finally`, even when a case fails.
+    base = tempfile.mkdtemp(prefix="hdp-selftest-", dir=os.environ.get("TMPDIR") or None)
+    try:
+        return _run_fixture_cases(base)
+    finally:
+        remove_scratch(base)
+
+
+def _run_fixture_cases(base):
     failures = []
     for case in _fixtures():
-        root = _make_repo(case["files"], case["ignored"])
+        root = _make_repo(case["files"], base, case["ignored"])
         rc, output = _run_check(root)
         missing = [text for text in case["has"] if text not in output]
         wrong = {

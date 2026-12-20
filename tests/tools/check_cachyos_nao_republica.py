@@ -319,12 +319,20 @@ SELFTEST_SKIPPED = object()
 DECLARACAO_VINCULOS = "{n} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
 
 
+# SO REAL, capturado no import: as politicas de recusa dos controles (_recusa_so) decidem por cima
+# dele, nunca por cima de outra politica (um controle aninhado nao herda a recusa do outro).
+_SYMLINK_REAL = os.symlink
+# Teto dos subprocessos 'python -I' (GL-09): estouro vira FALHA nomeada, nunca traceback.
+_TIMEOUT_FILHO_S = 60
+
+
 def _symlink_ou_pulo(alvo, link, is_dir):
+    """Devolve False quando o SO (ou a politica de teste) recusa o vinculo. Quem chama imprime o
+    PULADO declarado do proprio controle (uma linha so)."""
     rel = os.path.relpath(alvo, start=os.path.dirname(link))
     try:
         os.symlink(rel, link, target_is_directory=is_dir)
-    except (OSError, NotImplementedError) as exc:
-        print(f"selftest: controle de vinculo PULADO (o SO recusou vinculo simbolico: {exc!r}; declarado, nao conta como OK)")
+    except (OSError, NotImplementedError):
         return False
     return True
 
@@ -424,8 +432,13 @@ def _controle_declaracao_vinculo():
         env = {"TMPDIR": tmp, "PATH": os.environ.get("PATH", "")}
         if os.environ.get("SYSTEMROOT"):
             env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
-        r = subprocess.run([sys.executable, "-I", str(raiz / "tests/tools/check_cachyos_nao_republica.py")],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, check=False)
+        try:
+            r = subprocess.run([sys.executable, "-I", str(raiz / "tests/tools/check_cachyos_nao_republica.py")],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", env=env,
+                               check=False, timeout=_TIMEOUT_FILHO_S)
+        except subprocess.TimeoutExpired:
+            print(f"selftest DECLARACAO-VINCULO FALHOU (TIMEOUT: o filho passou de {_TIMEOUT_FILHO_S} s)")
+            return False
     saida = r.stdout + r.stderr
     ok = r.returncode == 0 and ("check_cachyos_nao_republica: " + DECLARACAO_VINCULOS.format(n=1)) in saida
     print(f"selftest DECLARACAO-VINCULO {'OK' if ok else 'FALHOU'} (main real com 1 vinculo para diretorio: rc={r.returncode}, linha declarada={'sim' if ok else 'nao'})")
@@ -451,7 +464,7 @@ def _recusa_so(quando):
     def falso(src, dst, target_is_directory=False, **_kw):
         if quando(target_is_directory):
             raise OSError(errno.EPERM, "recusa do SO (controle simulado)")
-        return saved(src, dst, target_is_directory=target_is_directory)
+        return _SYMLINK_REAL(src, dst, target_is_directory=target_is_directory)
 
     os.symlink = falso
     try:
@@ -470,29 +483,55 @@ def _controle_recusado_identidade():
     return ok
 
 
+def _so_real_aceita(is_dir):
+    """O SO REAL aceita este tipo de vinculo? (sonda sem politica de teste: _SYMLINK_REAL)."""
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        alvo = Path(tmp) / "alvo"
+        if is_dir:
+            alvo.mkdir()
+        else:
+            alvo.write_text("x", encoding="utf-8")
+        try:
+            _SYMLINK_REAL(str(alvo), str(Path(tmp) / "link"), target_is_directory=is_dir)
+        except OSError:
+            return False
+    return True
+
+
+def _complemento(r, nome, is_dir):
+    """Complemento = o tipo que a politica NAO recusa. Esperado: True se o SO real aceita esse tipo
+    (testado de verdade); PULADO declarado se o SO real tambem recusa. Qualquer outra coisa reprova."""
+    esperado = True if _so_real_aceita(is_dir) else SELFTEST_SKIPPED
+    if r is SELFTEST_SKIPPED:
+        print(f"selftest {nome}: complemento PULADO (o SO real recusou este tipo de vinculo; declarado)")
+    return r is esperado
+
+
 def _controle_recusa_parcial_dir():
-    """SYMLINK-RECUSA-PARCIAL-DIR: o SO recusa so' vinculo para diretorio. O de diretorio pula,
-    o de arquivo continua criado e testado (True). Pular os dois aqui reprova a recusa parcial."""
+    """SYMLINK-RECUSA-PARCIAL-DIR: a politica recusa so' vinculo para diretorio. O de diretorio tem
+    de pular por identidade; o de arquivo e' o complemento (testado, ou PULADO se o SO real recusar)."""
     with _recusa_so(lambda d: d):
-        r_dir, r_arq = _controle_dir(), _controle_arq()
-    ok = r_dir is SELFTEST_SKIPPED and r_arq is True
-    print(f"selftest SYMLINK-RECUSA-PARCIAL-DIR {'OK' if ok else 'FALHOU'} (dir pulado por identidade={r_dir is SELFTEST_SKIPPED}, arq testado={r_arq is True})")
+        r_dir = _controle_dir()
+        r_arq = _controle_arq()
+    ok = r_dir is SELFTEST_SKIPPED and _complemento(r_arq, "SYMLINK-RECUSA-PARCIAL-DIR", is_dir=False)
+    print(f"selftest SYMLINK-RECUSA-PARCIAL-DIR {'OK' if ok else 'FALHOU'} (dir pulado por identidade={r_dir is SELFTEST_SKIPPED}, arq={'testado' if r_arq is True else 'pulado' if r_arq is SELFTEST_SKIPPED else repr(r_arq)})")
     return ok
 
 
 def _controle_recusa_parcial_arq():
-    """SYMLINK-RECUSA-PARCIAL-ARQ: o SO recusa so' vinculo para arquivo. O de arquivo pula, o de
-    diretorio continua testado (True)."""
+    """SYMLINK-RECUSA-PARCIAL-ARQ: a politica recusa so' vinculo para arquivo. O de arquivo tem de
+    pular por identidade; o de diretorio e' o complemento."""
     with _recusa_so(lambda d: not d):
-        r_dir, r_arq = _controle_dir(), _controle_arq()
-    ok = r_arq is SELFTEST_SKIPPED and r_dir is True
-    print(f"selftest SYMLINK-RECUSA-PARCIAL-ARQ {'OK' if ok else 'FALHOU'} (arq pulado por identidade={r_arq is SELFTEST_SKIPPED}, dir testado={r_dir is True})")
+        r_dir = _controle_dir()
+        r_arq = _controle_arq()
+    ok = r_arq is SELFTEST_SKIPPED and _complemento(r_dir, "SYMLINK-RECUSA-PARCIAL-ARQ", is_dir=True)
+    print(f"selftest SYMLINK-RECUSA-PARCIAL-ARQ {'OK' if ok else 'FALHOU'} (arq pulado por identidade={r_arq is SELFTEST_SKIPPED}, dir={'testado' if r_dir is True else 'pulado' if r_dir is SELFTEST_SKIPPED else repr(r_dir)})")
     return ok
 
 
 def _controle_recusa_a_partir_da_segunda():
-    """SYMLINK-RECUSA-A-PARTIR-DA-2A: a 1a chamada de os.symlink passa, as seguintes recusam.
-    O controle de diretorio (1a) testa; o de arquivo (2a) pula por identidade."""
+    """SYMLINK-RECUSA-A-PARTIR-DA-2A: a 1a chamada de os.symlink passa, as seguintes recusam. O
+    controle de diretorio (1a chamada) testa, ou pula se o SO real recusar; o de arquivo (2a) pula."""
     n = [0]
 
     def depois_da_primeira(_d):
@@ -502,8 +541,8 @@ def _controle_recusa_a_partir_da_segunda():
     with _recusa_so(depois_da_primeira):
         r_dir = _controle_dir()
         r_arq = _controle_arq()
-    ok = r_dir is True and r_arq is SELFTEST_SKIPPED
-    print(f"selftest SYMLINK-RECUSA-A-PARTIR-DA-2A {'OK' if ok else 'FALHOU'} (1a chamada testa o diretorio={r_dir is True}, 2a pula o arquivo={r_arq is SELFTEST_SKIPPED})")
+    ok = _complemento(r_dir, "SYMLINK-RECUSA-A-PARTIR-DA-2A", is_dir=True) and r_arq is SELFTEST_SKIPPED
+    print(f"selftest SYMLINK-RECUSA-A-PARTIR-DA-2A {'OK' if ok else 'FALHOU'} (1a chamada dir={'testado' if r_dir is True else 'pulado' if r_dir is SELFTEST_SKIPPED else repr(r_dir)}, 2a arq pulado por identidade={r_arq is SELFTEST_SKIPPED})")
     return ok
 
 
@@ -547,8 +586,13 @@ def _controle_veredito_recusa_total():
         env = {"TMPDIR": tmp, GUARDA_FILHO: "1", "PATH": os.environ.get("PATH", "")}
         if os.environ.get("SYSTEMROOT"):
             env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
-        r = subprocess.run([sys.executable, "-I", "-c", CODIGO_FILHO, os.path.abspath(__file__)],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, check=False)
+        try:
+            r = subprocess.run([sys.executable, "-I", "-c", CODIGO_FILHO, os.path.abspath(__file__)],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", env=env,
+                               check=False, timeout=_TIMEOUT_FILHO_S)
+        except subprocess.TimeoutExpired:
+            print(f"selftest RECUSA-TOTAL-VEREDITO FALHOU (TIMEOUT: o filho passou de {_TIMEOUT_FILHO_S} s)")
+            return False
     saida = r.stdout + r.stderr
     marcas = [l for l in saida.splitlines() if l.startswith("CAC_PULADOS_RECUSA_TOTAL=")]
     ok = r.returncode == 1 and "VINCULO-RECUSADO-NUM-POSIX" in saida and marcas == ["CAC_PULADOS_RECUSA_TOTAL=4"]
@@ -556,6 +600,40 @@ def _controle_veredito_recusa_total():
     if not ok:
         print(saida, file=sys.stderr)
     return ok
+
+
+def _controle_timeout_nomeado():
+    """TIMEOUT-NOMEADO: os DOIS subprocessos do script (veredito e declaracao) levam timeout= e o
+    estouro vira FALHA nomeada, nunca traceback. Um espiao no subprocess.run grava o kwarg de cada
+    chamada e estoura: sem o kwarg (ou com outro valor), o controle reprova nomeado."""
+    if os.name != "posix" or not _so_real_aceita(True):
+        print("selftest TIMEOUT-NOMEADO PULADO (fora do posix, ou o SO real nao cria vinculo para diretorio: os filhos nao rodam; declarado)")
+        return SELFTEST_SKIPPED
+    registro = []
+    real_run = subprocess.run
+
+    def espiao(*_a, **kw):
+        registro.append(kw.get("timeout"))
+        raise subprocess.TimeoutExpired(cmd="espiao", timeout=kw.get("timeout") or 0)
+
+    buf = io.StringIO()
+    subprocess.run = espiao
+    try:
+        # Aceitacao forcada (sobre o SO real): a declaracao so' chega ao filho com o vinculo criado.
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf), _recusa_so(lambda d: False):
+            r_veredito = _controle_veredito_recusa_total()
+            r_decl = _controle_declaracao_vinculo()
+    finally:
+        subprocess.run = real_run
+    ok = (r_veredito is False and r_decl is False and buf.getvalue().count("TIMEOUT") == 2
+          and registro == [_TIMEOUT_FILHO_S, _TIMEOUT_FILHO_S])
+    print(f"selftest TIMEOUT-NOMEADO {'OK' if ok else 'FALHOU'} (timeouts dos 2 filhos={registro}; estouro vira FALHA nomeada)")
+    return ok
+
+
+def _tmpdir_utilizavel():
+    t = os.environ.get("TMPDIR")
+    return (not t) or (os.path.isdir(t) and os.access(t, os.W_OK))
 
 
 def _controle_guarda_recursao():
@@ -578,6 +656,9 @@ def _controle_guarda_recursao():
 
 def _autoteste():
     falhas = 0
+    if not _tmpdir_utilizavel():
+        print(f"check_cachyos_nao_republica: FALHOU - TMPDIR inutilizavel ({os.environ.get('TMPDIR')!r} nao e diretorio gravavel): os controles nao rodam (GL-09)")
+        return 1
     base = _ci_bom()
 
     def controle(nome, texto, esperar_erro):
@@ -629,6 +710,7 @@ def _autoteste():
         _controle_recusa_parcial_arq(),
         _controle_recusa_a_partir_da_segunda(),
         _controle_veredito_recusa_total(),
+        _controle_timeout_nomeado(),
         _controle_guarda_recursao(),
     ]
     falhas += sum(1 for r in resultados_vinc + mais_controles if r is False)

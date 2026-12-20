@@ -24,9 +24,12 @@
 #   (sem argumento) confere tests/ ... .github/workflows/ci.yml da arvore.
 #   --selftest      fixtures: positivo e sabotagem em cada regra, varredura vazia.
 
+import contextlib
 import errno
+import io
 import os
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -309,10 +312,11 @@ def workflows_da_pasta(pasta):
 
 
 # GATE-SYMLINK-ENUMERATION (GL-40): vinculo simbolico para DIRETORIO em .github/workflows nao e
-# workflow. Os controles montam uma pasta temporaria com um vinculo para diretorio e outro para
-# arquivo, e rodam workflows_da_pasta de verdade. Quando o SO RECUSA criar o vinculo (falta de
-# privilegio), o controle se declara PULADO e nao conta como OK. So reprova se TODOS os controles
-# de vinculo pularem num posix (SELFTEST-PULO-ENGOLE-VERDE, GL-40).
+# workflow: sai da varredura sem ser aberto e e' contado e declarado. Cada vinculo e' criado e
+# testado A PARTE: a recusa do SO pula so' o controle que recusou (sentinela SELFTEST_SKIPPED, por
+# identidade, nunca True). So reprova se TODOS os controles de vinculo pularem num posix.
+SELFTEST_SKIPPED = object()
+DECLARACAO_VINCULOS = "{n} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
 
 
 def _symlink_ou_pulo(alvo, link, is_dir):
@@ -325,49 +329,250 @@ def _symlink_ou_pulo(alvo, link, is_dir):
     return True
 
 
-def _autoteste_vinculos_diretorio():
-    """Devolve (falhas, pulados): pulados e' 2 quando o SO recusou os dois vinculos."""
+def _pasta_com_ci(tmp):
+    pasta = Path(tmp) / "workflows"
+    pasta.mkdir()
+    (pasta / "ci.yml").write_text("name: ci\n", encoding="utf-8")
+    return pasta
+
+
+def _controle_dir():
+    """SYMLINK-DIR: vinculo para DIRETORIO sai da varredura, contado, sem ser aberto."""
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
-        pasta = Path(tmp) / "workflows"
-        pasta.mkdir()
-        (pasta / "ci.yml").write_text("name: ci\n", encoding="utf-8")
-        alvo_dir = Path(tmp) / "alvo-dir"
-        alvo_dir.mkdir()
-        alvo_arq = Path(tmp) / "alvo.txt"
-        alvo_arq.write_text("name: arq\n", encoding="utf-8")
-        ok_link_dir = _symlink_ou_pulo(alvo_dir, pasta / "zz-dlink.yml", True)
-        ok_link_arq = _symlink_ou_pulo(alvo_arq, pasta / "zz-flink.yml", False)
-        if not (ok_link_dir and ok_link_arq):
+        pasta = _pasta_com_ci(tmp)
+        alvo = Path(tmp) / "alvo-dir"
+        alvo.mkdir()
+        if not _symlink_ou_pulo(alvo, pasta / "zz-dlink.yml", True):
             print("selftest SYMLINK-DIR: PULADO (o SO recusou vinculo simbolico; declarado)")
-            print("selftest SYMLINK-ARQUIVO: PULADO (o SO recusou vinculo simbolico; declarado)")
-            return 0, 2
+            return SELFTEST_SKIPPED
         try:
             lidos, pulados = workflows_da_pasta(pasta)
         except OSError as exc:
             print(f"selftest SYMLINK-DIR FALHOU (vinculo para diretorio deve ser pulado e declarado, nunca aberto): {exc}")
-            return 1, 0
-        ok_dir = "zz-dlink.yml" not in lidos and pulados == 1
-        ok_arq = lidos.get("zz-flink.yml") == "name: arq\n"
-        print(f"selftest SYMLINK-DIR: {'ok' if ok_dir else 'FALHOU'} (vinculo para diretorio fora da varredura, contado={pulados})")
-        print(f"selftest SYMLINK-ARQUIVO: {'ok' if ok_arq else 'FALHOU'} (vinculo para arquivo continua lido)")
-        return (not ok_dir) + (not ok_arq), 0
+            return False
+        ok = "zz-dlink.yml" not in lidos and pulados == 1
+        print(f"selftest SYMLINK-DIR: {'ok' if ok else 'FALHOU'} (vinculo para diretorio fora da varredura, contado={pulados})")
+        return ok
 
 
-def _autoteste_recusa_declara_pulo():
-    """SYMLINK-RECUSADO: com o SO recusando vinculo, os dois controles de vinculo tem de se
-    declarar PULADOS, nunca OK. Devolve True quando a declaracao acontece."""
+def _controle_arq():
+    """SYMLINK-ARQUIVO: vinculo para ARQUIVO continua lido."""
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        pasta = _pasta_com_ci(tmp)
+        alvo = Path(tmp) / "alvo.txt"
+        alvo.write_text("name: arq\n", encoding="utf-8")
+        if not _symlink_ou_pulo(alvo, pasta / "zz-flink.yml", False):
+            print("selftest SYMLINK-ARQUIVO: PULADO (o SO recusou vinculo simbolico; declarado)")
+            return SELFTEST_SKIPPED
+        try:
+            lidos, _ = workflows_da_pasta(pasta)
+        except OSError as exc:
+            print(f"selftest SYMLINK-ARQUIVO FALHOU (vinculo para arquivo deve continuar lido): {exc}")
+            return False
+        ok = lidos.get("zz-flink.yml") == "name: arq\n"
+        print(f"selftest SYMLINK-ARQUIVO: {'ok' if ok else 'FALHOU'} (vinculo para arquivo continua lido)")
+        return ok
+
+
+def _controle_quebrado():
+    """SYMLINK-QUEBRADO-NOME: vinculo QUEBRADO com nome .yml. A main NAO o pula: abre e quebra (OSError)."""
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        pasta = _pasta_com_ci(tmp)
+        if not _symlink_ou_pulo(Path(tmp) / "zz-nao-existe.txt", pasta / "zz-quebrado.yml", False):
+            print("selftest SYMLINK-QUEBRADO-NOME: PULADO (o SO recusou vinculo simbolico; declarado)")
+            return SELFTEST_SKIPPED
+        try:
+            workflows_da_pasta(pasta)
+        except OSError:
+            print("selftest SYMLINK-QUEBRADO-NOME OK (vinculo quebrado com nome .yml quebra alto, como na main)")
+            return True
+        print("selftest SYMLINK-QUEBRADO-NOME FALHOU (vinculo quebrado com nome .yml deve quebrar como na main, nunca sumir calado)")
+        return False
+
+
+def _controle_dir_real():
+    """DIR-REAL-NOME: diretorio REAL (sem vinculo) com nome .yml. A main NAO o pula: abre e quebra (OSError)."""
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        pasta = _pasta_com_ci(tmp)
+        (pasta / "zz-dirreal.yml").mkdir()
+        try:
+            workflows_da_pasta(pasta)
+        except OSError:
+            print("selftest DIR-REAL-NOME OK (diretorio real com nome .yml quebra alto, como na main)")
+            return True
+        print("selftest DIR-REAL-NOME FALHOU (diretorio real com nome .yml deve quebrar como na main, nunca sumir calado)")
+        return False
+
+
+def _controle_declaracao_vinculo():
+    """DECLARACAO-VINCULO: a linha 'N vinculo(s)...' sai da main DE VERDADE. Copia o script e o
+    ci.yml/Dockerfile reais para uma arvore temporaria, poe um vinculo para diretorio em
+    .github/workflows, roda o script num 'python -I' e exige rc 0 e a linha declarada."""
+    real = Path(__file__).resolve().parents[2]
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        raiz = Path(tmp) / "arvore"
+        for sub in ("tests/tools", ".github/workflows", "tools/ci/imagem/ubuntu"):
+            (raiz / sub).mkdir(parents=True)
+        (raiz / "tests/tools/check_cachyos_nao_republica.py").write_bytes(Path(__file__).read_bytes())
+        (raiz / ".github/workflows/ci.yml").write_bytes((real / ".github/workflows/ci.yml").read_bytes())
+        (raiz / "tools/ci/imagem/ubuntu/Dockerfile").write_bytes((real / "tools/ci/imagem/ubuntu/Dockerfile").read_bytes())
+        alvo = Path(tmp) / "alvo-dir"
+        alvo.mkdir()
+        if not _symlink_ou_pulo(alvo, raiz / ".github/workflows/zz-dlink.yml", True):
+            print("selftest DECLARACAO-VINCULO: PULADO (o SO recusou vinculo simbolico; declarado)")
+            return SELFTEST_SKIPPED
+        env = {"TMPDIR": tmp, "PATH": os.environ.get("PATH", "")}
+        if os.environ.get("SYSTEMROOT"):
+            env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+        r = subprocess.run([sys.executable, "-I", str(raiz / "tests/tools/check_cachyos_nao_republica.py")],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, check=False)
+    saida = r.stdout + r.stderr
+    ok = r.returncode == 0 and ("check_cachyos_nao_republica: " + DECLARACAO_VINCULOS.format(n=1)) in saida
+    print(f"selftest DECLARACAO-VINCULO {'OK' if ok else 'FALHOU'} (main real com 1 vinculo para diretorio: rc={r.returncode}, linha declarada={'sim' if ok else 'nao'})")
+    if not ok:
+        print(saida, file=sys.stderr)
+    return ok
+
+
+def veredito_vinculos(resultados):
+    """O unico veredito de vinculo: devolve (falhou, pulados). Falha so' se TODOS pularem num posix."""
+    pulados = sum(1 for r in resultados if r is SELFTEST_SKIPPED)
+    falhou = pulados == len(resultados) and os.name == "posix"
+    if falhou:
+        print("selftest VINCULO-RECUSADO-NUM-POSIX FALHOU (todos os controles de vinculo pulados num posix)")
+    return falhou, pulados
+
+
+@contextlib.contextmanager
+def _recusa_so(quando):
+    """os.symlink que recusa (OSError) so' as chamadas para as quais quando(is_dir) for True."""
     saved = os.symlink
 
-    def recusa(*_args, **_kwargs):
-        raise OSError(errno.EPERM, "vinculo recusado pelo SO (controle simulado)")
+    def falso(src, dst, target_is_directory=False, **_kw):
+        if quando(target_is_directory):
+            raise OSError(errno.EPERM, "recusa do SO (controle simulado)")
+        return saved(src, dst, target_is_directory=target_is_directory)
 
-    os.symlink = recusa
+    os.symlink = falso
     try:
-        falhas, pulados = _autoteste_vinculos_diretorio()
+        yield
     finally:
         os.symlink = saved
-    ok = falhas == 0 and pulados == 2
-    print(f"selftest SYMLINK-RECUSADO {'OK' if ok else 'FALHOU'} (o SO que recusa vinculo declara PULADO, nunca True)")
+
+
+def _controle_recusado_identidade():
+    """SYMLINK-RECUSADO: com o SO recusando tudo, CADA controle de vinculo devolve o sentinela
+    SELFTEST_SKIPPED por identidade (nunca True, nunca False)."""
+    with _recusa_so(lambda d: True):
+        resultados = [_controle_dir(), _controle_arq(), _controle_quebrado(), _controle_declaracao_vinculo()]
+    ok = all(r is SELFTEST_SKIPPED for r in resultados)
+    print(f"selftest SYMLINK-RECUSADO {'OK' if ok else 'FALHOU'} (recusa total: os 4 controles de vinculo devolvem o sentinela PULADO por identidade)")
+    return ok
+
+
+def _controle_recusa_parcial_dir():
+    """SYMLINK-RECUSA-PARCIAL-DIR: o SO recusa so' vinculo para diretorio. O de diretorio pula,
+    o de arquivo continua criado e testado (True). Pular os dois aqui reprova a recusa parcial."""
+    with _recusa_so(lambda d: d):
+        r_dir, r_arq = _controle_dir(), _controle_arq()
+    ok = r_dir is SELFTEST_SKIPPED and r_arq is True
+    print(f"selftest SYMLINK-RECUSA-PARCIAL-DIR {'OK' if ok else 'FALHOU'} (dir pulado por identidade={r_dir is SELFTEST_SKIPPED}, arq testado={r_arq is True})")
+    return ok
+
+
+def _controle_recusa_parcial_arq():
+    """SYMLINK-RECUSA-PARCIAL-ARQ: o SO recusa so' vinculo para arquivo. O de arquivo pula, o de
+    diretorio continua testado (True)."""
+    with _recusa_so(lambda d: not d):
+        r_dir, r_arq = _controle_dir(), _controle_arq()
+    ok = r_arq is SELFTEST_SKIPPED and r_dir is True
+    print(f"selftest SYMLINK-RECUSA-PARCIAL-ARQ {'OK' if ok else 'FALHOU'} (arq pulado por identidade={r_arq is SELFTEST_SKIPPED}, dir testado={r_dir is True})")
+    return ok
+
+
+def _controle_recusa_a_partir_da_segunda():
+    """SYMLINK-RECUSA-A-PARTIR-DA-2A: a 1a chamada de os.symlink passa, as seguintes recusam.
+    O controle de diretorio (1a) testa; o de arquivo (2a) pula por identidade."""
+    n = [0]
+
+    def depois_da_primeira(_d):
+        n[0] += 1
+        return n[0] > 1
+
+    with _recusa_so(depois_da_primeira):
+        r_dir = _controle_dir()
+        r_arq = _controle_arq()
+    ok = r_dir is True and r_arq is SELFTEST_SKIPPED
+    print(f"selftest SYMLINK-RECUSA-A-PARTIR-DA-2A {'OK' if ok else 'FALHOU'} (1a chamada testa o diretorio={r_dir is True}, 2a pula o arquivo={r_arq is SELFTEST_SKIPPED})")
+    return ok
+
+
+GUARDA_FILHO = "CACHYOS_SELFTEST_RECUSA_TOTAL_FILHO"
+CODIGO_FILHO = """
+import errno, importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("alvo_recusa_total", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+
+class _OsProxy:
+    name = "posix"
+
+    def __getattr__(self, nome):
+        return getattr(os, nome)
+
+    def symlink(self, *args, **kwargs):
+        raise OSError(errno.EPERM, "recusa total do SO (controle injetado)")
+
+
+m.os = _OsProxy()
+resultados = [m._controle_dir(), m._controle_arq(), m._controle_quebrado(), m._controle_declaracao_vinculo()]
+falhou, pulados = m.veredito_vinculos(resultados)
+print("CAC_PULADOS_RECUSA_TOTAL=" + str(pulados))
+sys.exit(1 if falhou else 0)
+"""
+
+
+def _controle_veredito_recusa_total():
+    """RECUSA-TOTAL-VEREDITO: o unico ramo que reprova por vinculo ('todos pulam num posix') roda
+    de verdade num 'python -I' com os.symlink recusado e os.name posix: exige rc 1, a linha
+    VINCULO-RECUSADO-NUM-POSIX e 4 pulados. Guarda de ambiente: variavel herdada falha nomeado."""
+    if os.environ.get(GUARDA_FILHO) is not None:
+        print(f"selftest RECUSA-TOTAL-VEREDITO FALHOU ({GUARDA_FILHO} herdada: recursao barrada, o controle nao pode virar OK calado)")
+        return False
+    if os.name != "posix":
+        print("selftest RECUSA-TOTAL-VEREDITO PULADO (fora do posix o veredito nao reprova: declarado)")
+        return SELFTEST_SKIPPED
+    with tempfile.TemporaryDirectory(prefix="cachyos-recusa-total-", dir=os.environ.get("TMPDIR") or None) as tmp:
+        env = {"TMPDIR": tmp, GUARDA_FILHO: "1", "PATH": os.environ.get("PATH", "")}
+        if os.environ.get("SYSTEMROOT"):
+            env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+        r = subprocess.run([sys.executable, "-I", "-c", CODIGO_FILHO, os.path.abspath(__file__)],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, check=False)
+    saida = r.stdout + r.stderr
+    marcas = [l for l in saida.splitlines() if l.startswith("CAC_PULADOS_RECUSA_TOTAL=")]
+    ok = r.returncode == 1 and "VINCULO-RECUSADO-NUM-POSIX" in saida and marcas == ["CAC_PULADOS_RECUSA_TOTAL=4"]
+    print(f"selftest RECUSA-TOTAL-VEREDITO {'OK' if ok else 'FALHOU'} (subprocesso com os.symlink recusado e posix: rc={r.returncode}, pulados={marcas})")
+    if not ok:
+        print(saida, file=sys.stderr)
+    return ok
+
+
+def _controle_guarda_recursao():
+    """RECUSA-TOTAL-GUARDA: com a variavel de guarda herdada, o veredito falha nomeado, nunca OK calado."""
+    anterior = os.environ.get(GUARDA_FILHO)
+    os.environ[GUARDA_FILHO] = "1"
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            resultado = _controle_veredito_recusa_total()
+    finally:
+        if anterior is None:
+            os.environ.pop(GUARDA_FILHO, None)
+        else:
+            os.environ[GUARDA_FILHO] = anterior
+    ok = resultado is False and "recursao barrada" in buf.getvalue()
+    print(f"selftest RECUSA-TOTAL-GUARDA {'OK' if ok else 'FALHOU'} (variavel herdada: o controle falha nomeado, nunca vira OK calado)")
     return ok
 
 
@@ -414,12 +619,19 @@ def _autoteste():
     _autoteste_r6(falhas_r6)
     falhas += falhas_r6[0]
 
-    falhas_sym, pulados_sym = _autoteste_vinculos_diretorio()
-    falhas += falhas_sym
-    if pulados_sym == 2 and os.name == "posix":
-        print("selftest VINCULO-RECUSADO-NUM-POSIX FALHOU (todos os controles de vinculo pulados num posix)")
-        falhas += 1
-    falhas += 0 if _autoteste_recusa_declara_pulo() else 1
+    resultados_vinc = [_controle_dir(), _controle_arq(), _controle_quebrado(), _controle_declaracao_vinculo()]
+    falhou_vinc, _ = veredito_vinculos(resultados_vinc)
+    falhas += 1 if falhou_vinc else 0
+    mais_controles = [
+        _controle_dir_real(),
+        _controle_recusado_identidade(),
+        _controle_recusa_parcial_dir(),
+        _controle_recusa_parcial_arq(),
+        _controle_recusa_a_partir_da_segunda(),
+        _controle_veredito_recusa_total(),
+        _controle_guarda_recursao(),
+    ]
+    falhas += sum(1 for r in resultados_vinc + mais_controles if r is False)
 
     erros_vazio, _ = varrer("")
     ok_vazio = any("piso" in e or "R5" in e for e in erros_vazio) and bool(erros_vazio)
@@ -444,7 +656,7 @@ def main(argv):
     erros, cont = varrer(texto)
     workflows, vinculos_dir = workflows_da_pasta(REPO / ".github" / "workflows")
     if vinculos_dir:
-        print(f"check_cachyos_nao_republica: {vinculos_dir} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
+        print("check_cachyos_nao_republica: " + DECLARACAO_VINCULOS.format(n=vinculos_dir))
     dockerfile = (REPO / "tools" / "ci" / "imagem" / "ubuntu" / "Dockerfile").read_text(encoding="utf-8")
     erros6, cont6 = varrer_r6(workflows, dockerfile)
     erros = erros + erros6

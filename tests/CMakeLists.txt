@@ -9589,7 +9589,7 @@ if(UNIX)
     add_test(
         NAME check_image_freshness_selftest
         COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-            "-DEXPECT_LINE=selftest: 17 controles OK"
+            "-DEXPECT_LINE=selftest: 18 controles OK"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/check_image_freshness.sh" --selftest
     )

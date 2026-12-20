@@ -66,7 +66,7 @@ image_output_or_fail() {
     label="$2"
     entrypoint="$3"
     shift 3
-    output="$(docker run --rm --pull never --network none --cap-drop=ALL --entrypoint "$entrypoint" "$image" "$@" 2>&1)" \
+    output="$(docker run --rm --pull never --network none --cap-drop=ALL --pids-limit 128 --memory 2147483648 --memory-swap 2147483648 --entrypoint "$entrypoint" "$image" "$@" 2>&1)" \
         || fail "$label falhou na imagem '$image': $output"
     printf '%s' "$output"
 }

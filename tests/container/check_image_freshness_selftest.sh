@@ -147,6 +147,20 @@ selftest_containerfile_without_from_is_refused() {
     fi
 }
 
+# -- controls: the ceiling of the container that runs the image (PRECI-TETO, CONTAINER-LIMITE-REGRA) ---------------------
+
+# Every `docker run` line of the script itself, outside comments, carries the ceiling of processes and memory that the
+# test containers of the repository share (the values of tools/preci.sh and tests/tools/check_host_alerts.py). The
+# script's own text is what is measured, never a copy of it. A line without the ceiling is named by file and number.
+selftest_launch_has_the_ceiling() {
+    script="$HERE/check_image_freshness.sh"
+    launches="$(grep -nE '^[^#]*docker[[:space:]]+run([[:space:]]|$)' "$script" || true)"
+    [ -n "$launches" ] || { echo "nenhuma linha docker run em $script (varredura vazia)" >&2; return 1; }
+    missing="$(printf '%s\n' "$launches" | grep -v -e 'pids-limit 128 .*memory 2147483648 .*memory-swap 2147483648' || true)"
+    [ -z "$missing" ] || { printf '%s\n' "$missing" | sed "s|^|$script:|" >&2; \
+        echo "docker run sem o teto (--pids-limit 128 --memory 2147483648 --memory-swap 2147483648)" >&2; return 1; }
+}
+
 selftest_main() {
     freshness_selftest_check selftest_stamp_of_this_build_passes
     freshness_selftest_check selftest_stamp_of_another_lock_is_refused
@@ -165,5 +179,6 @@ selftest_main() {
     freshness_selftest_check selftest_index_without_the_annotation_is_refused
     freshness_selftest_check selftest_base_reference_is_the_last_from
     freshness_selftest_check selftest_containerfile_without_from_is_refused
+    freshness_selftest_check selftest_launch_has_the_ceiling
     echo "selftest: $FRESHNESS_SELFTEST_CHECKS controles OK"
 }

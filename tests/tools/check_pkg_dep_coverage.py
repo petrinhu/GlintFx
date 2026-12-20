@@ -57,9 +57,12 @@
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
+import contextlib
 import errno
 import glob
+import io
 import os
+import subprocess
 import re
 import shutil
 import sys
@@ -930,6 +933,129 @@ def selftest_file_symlink_control(scratch, capture):
     return False
 
 
+def selftest_broken_link_control(scratch, capture):
+    # SYMLINK-QUEBRADO-NOME (GATE-SYMLINK-ENUMERATION): vinculo QUEBRADO com nome de filtro (.cmake).
+    # A main NAO o pula: abre o alvo, quebra com OSError. O controle exige a mesma quebra.
+    fixture_dir = os.path.join(scratch, "quebrado")
+    os.makedirs(fixture_dir, exist_ok=True)
+    ci_yml_path, env_dir = _write_fixture(fixture_dir, "libglvnd-devel")
+    cmake_dir = os.path.join(fixture_dir, "cmake")
+    if not _symlink_or_skip(os.path.join(fixture_dir, "zz-nao-existe.txt"), os.path.join(cmake_dir, "zz-quebrado.cmake"), False):
+        return SELFTEST_SKIPPED
+    with open(ci_yml_path, "r", encoding="utf-8") as handle:
+        ci_text = handle.read()
+    try:
+        capture(lambda: check_coverage(cmake_dir, ci_text, env_dir, _FAKE_SYSTEMS))
+    except OSError:
+        print("selftest: SYMLINK-QUEBRADO-NOME OK (vinculo quebrado com nome de filtro quebra alto, como na main)")
+        return True
+    print("selftest: SYMLINK-QUEBRADO-NOME FALHOU (vinculo quebrado com nome de filtro deve quebrar como na main, nunca sumir calado)", file=sys.stderr)
+    return False
+
+
+def selftest_real_dir_named_filter_control(scratch, capture):
+    # DIR-REAL-NOME (GATE-SYMLINK-ENUMERATION): diretorio REAL (sem vinculo) com nome de filtro.
+    # A main NAO o pula (so vinculo para diretorio sai): abre e quebra com OSError.
+    fixture_dir = os.path.join(scratch, "dirreal")
+    os.makedirs(fixture_dir, exist_ok=True)
+    ci_yml_path, env_dir = _write_fixture(fixture_dir, "libglvnd-devel")
+    cmake_dir = os.path.join(fixture_dir, "cmake")
+    os.makedirs(os.path.join(cmake_dir, "zz-dirreal.cmake"), exist_ok=True)
+    with open(ci_yml_path, "r", encoding="utf-8") as handle:
+        ci_text = handle.read()
+    try:
+        capture(lambda: check_coverage(cmake_dir, ci_text, env_dir, _FAKE_SYSTEMS))
+    except OSError:
+        print("selftest: DIR-REAL-NOME OK (diretorio real com nome de filtro quebra alto, como na main)")
+        return True
+    print("selftest: DIR-REAL-NOME FALHOU (diretorio real com nome de filtro deve quebrar como na main, nunca sumir calado)", file=sys.stderr)
+    return False
+
+
+def vinculos_veredito(sym):
+    """GATE-SYMLINK-ENUMERATION: o unico veredito de vinculo. Devolve (falhou, pulados).
+    pulados conta os controles SELFTEST_SKIPPED; falhou so e' True quando TODOS pulam num posix."""
+    pulados = sum(1 for c in sym if c is SELFTEST_SKIPPED)
+    falhou = pulados == len(sym) and os.name == "posix"
+    if falhou:
+        print("check_pkg_dep_coverage.py --selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU (todos os controles de vinculo pulados num posix)", file=sys.stderr)
+    return falhou, pulados
+
+
+GUARDA_FILHO = "PKG_DEP_SELFTEST_RECUSA_TOTAL_FILHO"
+CODIGO_FILHO = """
+import errno, importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("alvo_recusa_total", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+
+class _OsProxy:
+    name = "posix"
+
+    def __getattr__(self, nome):
+        return getattr(os, nome)
+
+    def symlink(self, *args, **kwargs):
+        raise OSError(errno.EPERM, "recusa total do SO (controle injetado)")
+
+
+m.os = _OsProxy()
+scratch = m.make_scratch_workdir()
+capture = m._make_capture()
+sym = [m.selftest_directory_symlink_control(scratch, capture),
+       m.selftest_file_symlink_control(scratch, capture),
+       m.selftest_broken_link_control(scratch, capture)]
+falhou, pulados = m.vinculos_veredito(sym)
+print("PKG_PULADOS_RECUSA_TOTAL=" + str(pulados))
+sys.exit(1 if falhou else 0)
+"""
+
+
+def selftest_recusa_total_veredito(scratch, capture):
+    # RECUSA-TOTAL-VEREDITO: a unica reprovacao por vinculo e' 'todos pulam num posix'. Roda o
+    # veredito real num subprocesso 'python -I' com os.symlink recusado e os.name posix: exige rc 1
+    # e a linha VINCULO-RECUSADO-NUM-POSIX, com os 3 controles pulados. Fora do posix: PULADO declarado.
+    if os.environ.get(GUARDA_FILHO) is not None:
+        print(f"selftest: RECUSA-TOTAL-VEREDITO FALHOU ({GUARDA_FILHO} herdada: recursao barrada, o controle nao pode virar OK calado)", file=sys.stderr)
+        return False
+    if os.name != "posix":
+        print("selftest: RECUSA-TOTAL-VEREDITO PULADO (fora do posix o veredito nao reprova: declarado)")
+        return SELFTEST_SKIPPED
+    with tempfile.TemporaryDirectory(prefix="pkg-dep-recusa-total-", dir=os.environ.get("TMPDIR") or None) as tmp:
+        env = {"TMPDIR": tmp, GUARDA_FILHO: "1", "PATH": os.environ.get("PATH", "")}
+        if os.environ.get("SYSTEMROOT"):
+            env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+        r = subprocess.run([sys.executable, "-I", "-c", CODIGO_FILHO, os.path.abspath(__file__)],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           env=env, check=False)
+    saida = r.stdout + r.stderr
+    marcas = [l for l in saida.splitlines() if l.startswith("PKG_PULADOS_RECUSA_TOTAL=")]
+    ok = r.returncode == 1 and "VINCULO-RECUSADO-NUM-POSIX" in saida and marcas == ["PKG_PULADOS_RECUSA_TOTAL=3"]
+    print(f"selftest: RECUSA-TOTAL-VEREDITO {'OK' if ok else 'FALHOU'} (subprocesso com os.symlink recusado e posix: rc={r.returncode}, pulados={marcas})")
+    if not ok:
+        print(saida, file=sys.stderr)
+    return ok
+
+
+def selftest_guarda_recursao(scratch, capture):
+    # RECUSA-TOTAL-GUARDA: com a variavel de guarda herdada, o veredito tem de falhar nomeado, nunca OK calado.
+    anterior = os.environ.get(GUARDA_FILHO)
+    os.environ[GUARDA_FILHO] = "1"
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            resultado = selftest_recusa_total_veredito(scratch, capture)
+    finally:
+        if anterior is None:
+            os.environ.pop(GUARDA_FILHO, None)
+        else:
+            os.environ[GUARDA_FILHO] = anterior
+    ok = resultado is False and "recursao barrada" in buf.getvalue()
+    print(f"selftest: RECUSA-TOTAL-GUARDA {'OK' if ok else 'FALHOU'} (variavel herdada: o controle falha nomeado, nunca vira OK calado)")
+    return ok
+
+
 def selftest_refusal_declares_skip(scratch, capture):
     # SYMLINK-RECUSADO: com o SO recusando vinculo, o controle de vinculo tem de devolver o
     # sentinela PULADO (nunca True) - SELFTEST-PULO-ENGOLE-VERDE, GL-40.
@@ -955,7 +1081,9 @@ def selftest_main():
         sym = [
             selftest_directory_symlink_control(scratch, capture),
             selftest_file_symlink_control(scratch, capture),
+            selftest_broken_link_control(scratch, capture),
         ]
+        falhou_vinculo, pulados_sym = vinculos_veredito(sym)
         controls = [
             selftest_positive_control(scratch, capture),
             selftest_missing_annotation_reproves(scratch, capture),
@@ -970,19 +1098,21 @@ def selftest_main():
             selftest_trailing_comment_does_not_count(scratch, capture),
             selftest_real_package_next_to_comment_still_counts(scratch, capture),
             selftest_refusal_declares_skip(scratch, capture),
+            selftest_real_dir_named_filter_control(scratch, capture),
+            selftest_guarda_recursao(scratch, capture),
+            selftest_recusa_total_veredito(scratch, capture),
         ]
-        # Pulo declarado de vinculo nunca reprova; so reprova se todos os controles de vinculo
-        # pularem num posix (VINCULO-RECUSADO-NUM-POSIX).
-        skipped = sum(1 for c in sym if c is SELFTEST_SKIPPED)
+        # Pulo declarado (SELFTEST_SKIPPED) nunca e' OK e nunca reprova; so o veredito reprova.
         controls.extend(c for c in sym if c is not SELFTEST_SKIPPED)
-        if skipped == len(sym) and os.name == "posix":
-            print("check_pkg_dep_coverage.py --selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU (todos os controles de vinculo pulados num posix)", file=sys.stderr)
+        if falhou_vinculo:
             controls.append(False)
+        pulados = pulados_sym + sum(1 for c in controls if c is SELFTEST_SKIPPED)
+        controls = [c for c in controls if c is not SELFTEST_SKIPPED]
         if not controls or any(c is not True for c in controls):
             print("check_pkg_dep_coverage.py --selftest: FALHOU (ver acima)", file=sys.stderr)
             sys.exit(1)
-        if skipped:
-            print(f"check_pkg_dep_coverage.py --selftest: {len(controls) - skipped} controles OK, {skipped} PULADO(S) (vinculo simbolico, declarado acima)")
+        if pulados:
+            print(f"check_pkg_dep_coverage.py --selftest: {len(controls)} controles OK, {pulados} PULADO(S) (vinculo simbolico, declarado acima)")
         else:
             print(f"check_pkg_dep_coverage.py --selftest: os {len(controls)} controles OK")
     finally:

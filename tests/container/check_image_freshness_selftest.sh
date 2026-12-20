@@ -152,13 +152,109 @@ selftest_containerfile_without_from_is_refused() {
 # Every `docker run` line of the script itself, outside comments, carries the ceiling of processes and memory that the
 # test containers of the repository share (the values of tools/preci.sh and tests/tools/check_host_alerts.py). The
 # script's own text is what is measured, never a copy of it. A line without the ceiling is named by file and number.
+# ceiling_report: reads the text of a shell script on stdin and prints one line per launch of a container, `docker run`
+# or `docker container run`, as "<first line> OK|FALTA <code>". A launch continued by a backslash at the end of a line is
+# ONE launch, numbered by its first line. The code is the line without its comment: a '#' starts a comment only at the
+# start of a word and outside quotes, so a ceiling written after the '#' of a comment does not count.
+ceiling_report() {
+    awk '
+    function code_of(s,   i, c, q, out) {
+        q = ""; out = ""
+        for (i = 1; i <= length(s); i++) {
+            c = substr(s, i, 1)
+            if (q != "") { out = out c; if (c == q) q = ""; continue }
+            if (c == "\"" || c == "\047") { q = c; out = out c; continue }
+            if (c == "#" && (i == 1 || substr(s, i - 1, 1) ~ /[ \t]/)) break
+            out = out c
+        }
+        return out
+    }
+    function report(first, text,   code, verdict) {
+        code = code_of(text)
+        if (code !~ /(^|[^A-Za-z0-9_-])docker[ \t]+(container[ \t]+)?run([ \t]|$)/) return
+        verdict = "OK"
+        if (code !~ /--pids-limit 128([ \t]|$)/ || code !~ /--memory 2147483648([ \t]|$)/ \
+            || code !~ /--memory-swap 2147483648([ \t]|$)/) verdict = "FALTA"
+        print first, verdict, code
+    }
+    BEGIN { buf = ""; cont = 0; start = 0 }
+    {
+        line = $0
+        if (!cont) { start = NR; buf = "" }
+        if (line ~ /\\[ \t]*$/) { sub(/\\[ \t]*$/, "", line); buf = buf line " "; cont = 1; next }
+        buf = buf line; cont = 0
+        report(start, buf)
+    }
+    END { if (cont) report(start, buf) }
+    '
+}
+
+# ceiling_missing_in_text <text>: the report lines of the launches of <text> that lack the ceiling; empty when all have it.
+ceiling_missing_in_text() {
+    printf '%s\n' "$1" | ceiling_report | grep '^[0-9]* FALTA ' || true
+}
+
+# The script itself: every launch carries the ceiling, and a script with no launch at all is a broken scan.
 selftest_launch_has_the_ceiling() {
     script="$HERE/check_image_freshness.sh"
-    launches="$(grep -nE '^[^#]*docker[[:space:]]+run([[:space:]]|$)' "$script" || true)"
-    [ -n "$launches" ] || { echo "nenhuma linha docker run em $script (varredura vazia)" >&2; return 1; }
-    missing="$(printf '%s\n' "$launches" | grep -v -e 'pids-limit 128 .*memory 2147483648 .*memory-swap 2147483648' || true)"
+    report="$(ceiling_report < "$script")"
+    [ -n "$report" ] || { echo "nenhuma linha docker run em $script (varredura vazia)" >&2; return 1; }
+    missing="$(printf '%s\n' "$report" | grep '^[0-9]* FALTA ' || true)"
     [ -z "$missing" ] || { printf '%s\n' "$missing" | sed "s|^|$script:|" >&2; \
         echo "docker run sem o teto (--pids-limit 128 --memory 2147483648 --memory-swap 2147483648)" >&2; return 1; }
+}
+
+# A ceiling written after the comment of the launch line is no ceiling: the line is refused, named by its number.
+selftest_ceiling_in_a_trailing_comment_is_refused() {
+    text='docker run --rm --pull never img "$x" || fail "falhou" # --pids-limit 128 --memory 2147483648 --memory-swap 2147483648'
+    missing="$(ceiling_missing_in_text "$text")"
+    case "$missing" in "1 FALTA "*) ;; *) echo "teto so no comentario do fim aceito: '$missing'" >&2; return 1 ;; esac
+}
+
+# A launch continued on the next line with the whole ceiling is accepted: the ceiling is read from the joined launch.
+selftest_ceiling_on_a_continued_launch_is_accepted() {
+    text="$(printf '%s\n' 'docker run --rm --pull never \' '    --pids-limit 128 --memory 2147483648 --memory-swap 2147483648 img')"
+    report="$(printf '%s\n' "$text" | ceiling_report)"
+    case "$report" in "1 OK "*) ;; *) echo "continuacao legitima reprovada: '$report'" >&2; return 1 ;; esac
+}
+
+# A continued launch without the ceiling is refused, numbered by the FIRST line of the launch.
+selftest_continuation_without_the_ceiling_is_refused() {
+    text="$(printf '%s\n' 'x=1' 'docker run --rm \' '    --entrypoint cat img')"
+    missing="$(ceiling_missing_in_text "$text")"
+    case "$missing" in "2 FALTA "*) ;; *) echo "continuacao sem teto aceita ou numerada errado: '$missing'" >&2; return 1 ;; esac
+}
+
+# `docker container run` is a launch too: without the ceiling it is refused.
+selftest_container_run_without_the_ceiling_is_refused() {
+    missing="$(ceiling_missing_in_text 'docker container run --rm img')"
+    case "$missing" in "1 FALTA "*) ;; *) echo "docker container run sem teto aceito: '$missing'" >&2; return 1 ;; esac
+}
+
+# A '#' inside quotes is code: the ceiling after it still counts, and the launch is accepted.
+selftest_hash_inside_quotes_is_code_not_comment() {
+    text='docker run --pids-limit 128 --memory 2147483648 --memory-swap 2147483648 --entrypoint "#" img'
+    report="$(printf '%s\n' "$text" | ceiling_report)"
+    case "$report" in "1 OK "*) ;; *) echo "'#' entre aspas tratado como comentario: '$report'" >&2; return 1 ;; esac
+}
+
+# -- controls: the stderr of the container command (a warning of the host never changes the value judged) -----------
+
+# A docker that warns on stderr (the --memory-swap of a host without the swap controller) and answers the value on
+# stdout: the value judged is the stdout alone.
+selftest_docker_warning_does_not_change_the_value() {
+    docker() { echo "WARNING: memory swap limit discarded" >&2; echo "45"; }
+    value="$(image_output_or_fail img "leitura" cat /etc/os-release)" \
+        || { echo "um aviso do docker derrubou a leitura" >&2; return 1; }
+    [ "$value" = "45" ] || { echo "o aviso do docker entrou no valor julgado: '$value'" >&2; return 1; }
+}
+
+# A docker that fails: the call is refused, and the stderr of docker is in the message.
+selftest_docker_failure_shows_its_stderr() {
+    docker() { echo "Error: no such image" >&2; return 1; }
+    msg="$(image_output_or_fail img "leitura" cat /etc/os-release 2>&1)" \
+        && { echo "falha do docker aceita" >&2; return 1; }
+    case "$msg" in *"Error: no such image"*) ;; *) echo "o stderr do docker sumiu: '$msg'" >&2; return 1 ;; esac
 }
 
 selftest_main() {
@@ -180,5 +276,12 @@ selftest_main() {
     freshness_selftest_check selftest_base_reference_is_the_last_from
     freshness_selftest_check selftest_containerfile_without_from_is_refused
     freshness_selftest_check selftest_launch_has_the_ceiling
+    freshness_selftest_check selftest_ceiling_in_a_trailing_comment_is_refused
+    freshness_selftest_check selftest_ceiling_on_a_continued_launch_is_accepted
+    freshness_selftest_check selftest_continuation_without_the_ceiling_is_refused
+    freshness_selftest_check selftest_container_run_without_the_ceiling_is_refused
+    freshness_selftest_check selftest_hash_inside_quotes_is_code_not_comment
+    freshness_selftest_check selftest_docker_warning_does_not_change_the_value
+    freshness_selftest_check selftest_docker_failure_shows_its_stderr
     echo "selftest: $FRESHNESS_SELFTEST_CHECKS controles OK"
 }

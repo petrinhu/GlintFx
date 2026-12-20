@@ -214,11 +214,21 @@ def selftest_count_pairs():
         check("dois pares contam 2", count_pairs(root) == 2)
 
 
+def _declared_link(target, link, is_dir, rotulo):
+    """GATE-SYMLINK-ENUMERATION: True when the link was made. A refused link is a DECLARED skip: it is printed and
+    named, and it returns None, never True, and it writes no OK check."""
+    try:
+        os.symlink(target, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print(f"selftest: {rotulo} PULADO (o SO recusou o vinculo simbolico: {exc}; declarado, fora dos OK)")
+        return None
+    return True
+
+
 def selftest_count_pairs_skips_directory_link():
     # GATE-SYMLINK-ENUMERATION: a link to a DIRECTORY named *.raw is not a capture. Before the fix it made
     # count_pairs answer -1 with the message of a .raw without .meta; now it is skipped, counted and declared.
-    # A refusal of the OS to create a symbolic link is a DECLARED skip, named in the output and kept out of the
-    # OK count (never True, never a silent pass). Only when both link controls skip on posix does it reprove.
+    # Only when both link controls skip on posix does it reprove: then nothing was proven.
     skipped = []
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -229,10 +239,7 @@ def selftest_count_pairs_skips_directory_link():
             (mechanism_dir / "conn1_surface1.meta").write_text("m")
         target = root / "alvo_dir"
         target.mkdir()
-        try:
-            os.symlink(target, root / MECHANISMS[0] / "zz-dlink.raw", target_is_directory=True)
-        except (OSError, NotImplementedError) as exc:
-            print(f"selftest: SYMLINK-DIR PULADO (o SO recusou o vinculo simbolico: {exc}; declarado, fora dos OK)")
+        if _declared_link(target, root / MECHANISMS[0] / "zz-dlink.raw", True, "SYMLINK-DIR") is None:
             skipped.append("SYMLINK-DIR")
         else:
             check("SYMLINK-DIR: vinculo para diretorio em *.raw nao reprova o par (conta 1)",
@@ -252,16 +259,48 @@ def selftest_count_pairs_skips_directory_link():
         (file_root / "real.raw").write_bytes(b"x")
         (file_root / "real.meta").write_text("m")
         (file_root / "zz-flink.meta").write_text("m")
-        try:
-            os.symlink(file_root / "real.raw", file_root / "zz-flink.raw")
-        except (OSError, NotImplementedError) as exc:
-            print(f"selftest: SYMLINK-ARQUIVO PULADO (o SO recusou o vinculo simbolico: {exc}; declarado, fora dos OK)")
+        if _declared_link(file_root / "real.raw", file_root / "zz-flink.raw", False, "SYMLINK-ARQUIVO") is None:
             skipped.append("SYMLINK-ARQUIVO")
         else:
             check("SYMLINK-ARQUIVO: vinculo para arquivo em *.raw continua capturado (conta 2)",
                   count_pairs(file_root) == 2)
     if len(skipped) == 2 and os.name == "posix":
         check("SYMLINK: os dois controles de vinculo pularam num posix (reprova: nada foi provado)", False)
+
+
+def selftest_declared_skip_is_not_counted_ok():
+    # SYMLINK-RECUSADO: a refused link is a declared skip (None), never True, and it writes no OK check.
+    real_symlink = os.symlink
+
+    def refused(*_args, **_kwargs):
+        raise OSError(1, "simulado: SO recusa vinculo simbolico")
+
+    before = len(CHECKS)
+    os.symlink = refused
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            made = _declared_link(Path(tmp) / "alvo", Path(tmp) / "link", True, "SYMLINK-RECUSADO-SIMULADO")
+    finally:
+        os.symlink = real_symlink
+    check("SYMLINK-RECUSADO: recusa do SO devolve pulo (None) e nao conta como OK",
+          made is None and len(CHECKS) == before)
+
+
+def selftest_count_pairs_rejects_real_dir_and_broken_link():
+    # GATE-SYMLINK-ENUMERATION: only a link to a DIRECTORY is skipped. A real directory named *.raw and a
+    # broken *.raw link are not that: both still count, and reprove (-1), as before the fix.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "conn1_surface1.raw").write_bytes(b"x")
+        (root / "conn1_surface1.meta").write_text("m")
+        (root / "x.raw").mkdir()
+        check("DIR-REAL: diretorio real x.raw reprova a contagem (-1), nao some", count_pairs(root) == -1)
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "conn1_surface1.raw").write_bytes(b"x")
+        (root / "conn1_surface1.meta").write_text("m")
+        if _declared_link(root / "nao_existe", root / "x.raw", False, "VINCULO-QUEBRADO") is not None:
+            check("VINCULO-QUEBRADO: vinculo quebrado em *.raw reprova a contagem (-1)", count_pairs(root) == -1)
 
 
 def selftest_check_capture_pairs_names_the_caller():
@@ -858,6 +897,8 @@ def selftest_main():
     selftest_occlude_reaches_only_the_tool()
     selftest_count_pairs()
     selftest_count_pairs_skips_directory_link()
+    selftest_count_pairs_rejects_real_dir_and_broken_link()
+    selftest_declared_skip_is_not_counted_ok()
     selftest_check_capture_pairs_names_the_caller()
     selftest_wiring_all_clean()
     selftest_wiring_each_part_counts()

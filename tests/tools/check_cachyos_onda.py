@@ -626,11 +626,14 @@ def _symlink_recusado_quando(condicao):
         os.symlink = saved
 
 
-def _resultados_de_vinculo(raiz):
+def _resultados_de_vinculo(raiz, disponivel=None):
     """Devolve (resultados, motivo). Cada resultado e' True, False ou SELFTEST_SKIPPED.
-    motivo: 'recusa' quando o SO recusa vinculo (total ou parcial), 'ferramentas' quando zstd
-    ou tar faltam, None quando os controles rodaram."""
-    if not _vinculo_disponivel(raiz):
+    disponivel: resultado de UMA sonda ja feita pelo chamador (None: sonda agora).
+    motivo: 'recusa' quando o SO recusa vinculo (total ou parcial), 'ferramentas' quando zstd ou
+    tar faltam, None quando os controles rodaram."""
+    if disponivel is None:
+        disponivel = _vinculo_disponivel(raiz)
+    if not disponivel:
         return [_pulo(n, "o SO recusa vinculo simbolico") for n in NOMES_VINCULO], "recusa"
     if not _tem_ferramentas():
         return [_pulo(n, "zstd ou tar ausentes: nenhum controle de vinculo foi exercitado")
@@ -737,7 +740,7 @@ def _controle_recusa_a_partir_da_segunda(raiz):
     return ok
 
 
-def _controle_sem_ferramentas(raiz):
+def _controle_sem_ferramentas(raiz, disponivel=None):
     """SEM-FERRAMENTAS: zstd ou tar ausentes. Nenhum controle de vinculo e' exercitado: a saida
     diz isso, num posix reprova, fora do posix nao reprova."""
     saved = shutil.which
@@ -745,7 +748,7 @@ def _controle_sem_ferramentas(raiz):
     buf = io.StringIO()
     try:
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
-            resultados, motivo = _resultados_de_vinculo(raiz)
+            resultados, motivo = _resultados_de_vinculo(raiz, disponivel)
             falhas_posix = _veredito_vinculo(resultados, motivo, True)
             falhas_nao_posix = _veredito_vinculo(resultados, motivo, False)
     finally:
@@ -774,10 +777,13 @@ def _seguro(nome, fn, *args):
 GUARDA_FILHO = "CACHYOS_SELFTEST_RECUSA_TOTAL_FILHO"
 CODIGO_FILHO = """
 import errno, importlib.util, os, sys
-caminho, sistema = sys.argv[1], sys.argv[2]
+caminho, sistema, modo = sys.argv[1], sys.argv[2], sys.argv[3]
 spec = importlib.util.spec_from_file_location("alvo_recusa_total", caminho)
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
+
+
+contador = [0]
 
 
 class _OsProxy:
@@ -787,7 +793,10 @@ class _OsProxy:
         return getattr(os, nome)
 
     def symlink(self, *args, **kwargs):
-        raise OSError(errno.EPERM, "recusa total do SO (controle injetado)")
+        contador[0] += 1
+        if modo == "total" or contador[0] >= 2:
+            raise OSError(errno.EPERM, "recusa do SO (controle injetado)")
+        return os.symlink(*args, **kwargs)
 
 
 m.os = _OsProxy()
@@ -796,39 +805,43 @@ print("CACHYOS_FALHAS_RECUSA_TOTAL=" + str(m._controles_de_vinculo_locais()))
 
 
 def _controles_de_vinculo_locais():
-    """Controles de vinculo que rodam neste processo. Devolve quantos falharam. Com o SO
-    recusando vinculo (total), pula em declarado e nomeado tudo o que depende de vinculo;
-    so' VINCULO-RECUSADO-NUM-POSIX pode reprovar, e so' num posix."""
+    """Controles de vinculo que rodam neste processo. Devolve quantos falharam. A sonda do SO
+    roda UMA vez e o resultado vale para o fluxo inteiro. Com o SO recusando vinculo (total),
+    pula em declarado e nomeado tudo o que depende de vinculo; so' VINCULO-RECUSADO-NUM-POSIX
+    pode reprovar, e so' num posix. Se o SO recusa so' a partir de certa chamada, os controles
+    de recusa injetada pulam (ambiente ja recusa), e o veredito segue a regra de posix."""
     with tempfile.TemporaryDirectory(prefix="cachyos-onda-selftest-",
                                      dir=os.environ.get("TMPDIR") or None) as raiz:
         disponivel = _vinculo_disponivel(raiz)
-        resultados, motivo = _resultados_de_vinculo(raiz)
+        resultados, motivo = _resultados_de_vinculo(raiz, disponivel)
         falhas = _veredito_vinculo(resultados, motivo, os.name == "posix")
         falhas += 0 if _controle_recusado() else 1
         dependentes = (
+            ("SEM-FERRAMENTAS", lambda: _controle_sem_ferramentas(raiz, disponivel)),
             ("SYMLINK-RECUSA-PARCIAL", lambda: _controle_recusa_so_diretorio(raiz)),
             ("SYMLINK-RECUSA-A-PARTIR-DA-2A", lambda: _controle_recusa_a_partir_da_segunda(raiz)),
             ("VINCULO-QUEBRADO-COM-SUFIXO", lambda: _controle_vinculo_quebrado_com_sufixo(raiz)),
             ("VINCULO-QUEBRADO-SEM-SUFIXO", lambda: _controle_vinculo_quebrado_sem_sufixo(raiz)),
             ("DIRETORIO-REAL", lambda: _controle_diretorio_real(raiz)),
         )
-        if not disponivel:
-            _pulo("SEM-FERRAMENTAS", "o SO recusa vinculo simbolico")
-            for nome, _fn in dependentes:
-                _pulo(nome, "o SO recusa vinculo simbolico")
-            return falhas
-        falhas += 0 if _seguro("SEM-FERRAMENTAS", _controle_sem_ferramentas, raiz) else 1
-        if not _tem_ferramentas():
-            for nome, _fn in dependentes:
-                _pulo(nome, "zstd ou tar ausentes: nenhum controle de vinculo foi exercitado")
-            return falhas
+        injetados = ("SYMLINK-RECUSA-PARCIAL", "SYMLINK-RECUSA-A-PARTIR-DA-2A")
+        ambiente_recusa = motivo == "recusa"
         for nome, fn in dependentes:
-            if _seguro(nome, fn) is False:
+            if not disponivel:
+                _pulo(nome, "o SO recusa vinculo simbolico")
+            elif nome == "SEM-FERRAMENTAS":
+                if _seguro(nome, fn) is False:
+                    falhas += 1
+            elif not _tem_ferramentas():
+                _pulo(nome, "zstd ou tar ausentes: nenhum controle de vinculo foi exercitado")
+            elif ambiente_recusa and nome in injetados:
+                _pulo(nome, "o SO ja recusa vinculo real: controle de recusa injetada nao se aplica")
+            elif _seguro(nome, fn) is False:
                 falhas += 1
     return falhas
 
 
-def _controle_recusa_total(nome_controle, sistema, esperado):
+def _controle_recusa_total(nome_controle, sistema, esperado, modo="total"):
     """RECUSA-TOTAL: recusa total do SO simulada num subprocesso 'python -I' com os.name
     injetado (nt ou posix). 'sem-falha': nao pode reprovar nada. 'so-numposix': so' a linha
     VINCULO-RECUSADO-NUM-POSIX pode falhar. A guarda de ambiente barra recursao: variavel
@@ -843,7 +856,7 @@ def _controle_recusa_total(nome_controle, sistema, esperado):
         if os.environ.get("SYSTEMROOT"):
             env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
         r = subprocess.run([sys.executable, "-I", "-c", CODIGO_FILHO, os.path.abspath(__file__),
-                            sistema],
+                            sistema, modo],
                            capture_output=True, text=True, encoding="utf-8", errors="replace",
                            env=env, check=False)
     saida = r.stdout + r.stderr
@@ -894,11 +907,22 @@ def _controle_recusa_total_posix():
     return _controle_recusa_total("RECUSA-TOTAL-POSIX", "posix", "so-numposix")
 
 
+def _controle_a_partir_da_2a_nao_posix():
+    return _controle_recusa_total("RECUSA-A-PARTIR-DA-2A-AMBIENTE-NAO-POSIX", "nt", "sem-falha",
+                                  "a-partir-da-2a")
+
+
+def _controle_a_partir_da_2a_posix():
+    return _controle_recusa_total("RECUSA-A-PARTIR-DA-2A-AMBIENTE-POSIX", "posix", "so-numposix",
+                                  "a-partir-da-2a")
+
+
 def _controles_de_vinculo():
     """Todos os controles de vinculo: os locais e os que simulam recusa total num subprocesso."""
     falhas = _controles_de_vinculo_locais()
     for fn in (_controle_guarda_recursao, _controle_recusa_total_nao_posix,
-               _controle_recusa_total_posix):
+               _controle_recusa_total_posix, _controle_a_partir_da_2a_nao_posix,
+               _controle_a_partir_da_2a_posix):
         falhas += 0 if _seguro(fn.__name__, fn) else 1
     return falhas
 

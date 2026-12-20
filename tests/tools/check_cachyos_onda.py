@@ -217,12 +217,22 @@ def ler_lock(caminho):
     return linhas
 
 
+# Tempo maximo (GL-40): nenhum filho pode prender o gate. Producao: pacote real; teste: filhos
+# do selftest. Estouro vira falha nomeada, nunca traceback.
+TEMPO_LIMITE_PACOTE_S = 600
+TEMPO_LIMITE_TESTE_S = 120
+
+
 def ler_membro_do_pacote(pacote, membro):
     # GATE-SYMLINK-ENUMERATION: o zstd CLI recusa vinculo simbolico passado como caminho
     # (rc 1). Os bytes lidos pelo Python seguem o vinculo para arquivo; o zstd le pela entrada.
-    z = subprocess.run(["zstd", "-dc", "-q"], input=Path(pacote).read_bytes(),
-                       capture_output=True, check=True)
-    t = subprocess.run(["tar", "-xOf", "-", membro], input=z.stdout, capture_output=True)
+    try:
+        z = subprocess.run(["zstd", "-dc", "-q"], input=Path(pacote).read_bytes(),
+                           capture_output=True, check=True, timeout=TEMPO_LIMITE_PACOTE_S)
+        t = subprocess.run(["tar", "-xOf", "-", membro], input=z.stdout, capture_output=True,
+                           timeout=TEMPO_LIMITE_PACOTE_S)
+    except subprocess.TimeoutExpired:
+        raise SystemExit(f"{pacote.name}: zstd ou tar excedeu {TEMPO_LIMITE_PACOTE_S}s (GL-40)")
     if t.returncode != 0:
         raise SystemExit(f"{pacote.name}: sem {membro}: {t.stderr.decode(errors='replace')}")
     return t.stdout.decode("utf-8", errors="replace")
@@ -510,7 +520,7 @@ def _publicacao_minima(raiz, vinculos=(), diretorios=()):
             ti.size = len(dados)
             t.addfile(ti, io.BytesIO(dados))
     zst = subprocess.run(["zstd", "-q", "-c"], input=interno.getvalue(),
-                         capture_output=True, check=True).stdout
+                         capture_output=True, check=True, timeout=TEMPO_LIMITE_TESTE_S).stdout
     (stage / "binarios" / PACOTE_MINIMO).write_bytes(zst)
     sha = hashlib.sha256(zst).hexdigest()
     (stage / "binarios" / (PACOTE_MINIMO + ".sig")).write_bytes(b"assinatura de teste\n")
@@ -542,9 +552,12 @@ def _rodar_publicar(pub, raiz, nome):
     tmp_filho.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     env["TMPDIR"] = str(tmp_filho)
-    r = subprocess.run([sys.executable, os.path.abspath(__file__), "--publicar", str(pub)],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace",
-                       env=env, check=False)
+    try:
+        r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), "--publicar", str(pub)],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           env=env, check=False, timeout=TEMPO_LIMITE_TESTE_S)
+    except subprocess.TimeoutExpired:
+        return 124, f"TIMEOUT: --publicar excedeu {TEMPO_LIMITE_TESTE_S}s (GL-40)"
     return r.returncode, r.stdout + r.stderr
 
 
@@ -714,6 +727,49 @@ def _controle_recusado():
     return ok
 
 
+def _controle_tempo_e_isolamento():
+    """TEMPO-ESGOTADO-E-ISOLAMENTO: com subprocess.run forcado a estourar o tempo, o filho
+    --publicar tem de sair com 124 e TIMEOUT nomeado, rodar com -I e com timeout; o zstd de
+    producao tem de sair com SystemExit nomeado ('excedeu'), nunca traceback."""
+    registros = []
+    real_run = subprocess.run
+
+    def falso_run(args, **kw):
+        registros.append((list(args), kw.get("timeout")))
+        raise subprocess.TimeoutExpired(args, kw.get("timeout") or 0)
+
+    buf = io.StringIO()
+    codigo, saida, excecao_ler = None, "", None
+    with tempfile.TemporaryDirectory(prefix="cachyos-onda-tempo-",
+                                     dir=os.environ.get("TMPDIR") or None) as raiz:
+        pub = Path(raiz) / "pub"
+        pub.mkdir()
+        pacote = Path(raiz) / "fixture.pkg.tar.zst"
+        pacote.write_bytes(b"")
+        subprocess.run = falso_run
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                codigo, saida = _rodar_publicar(pub, raiz, "tempo")
+                try:
+                    ler_membro_do_pacote(pacote, ".PKGINFO")
+                except SystemExit as exc:
+                    excecao_ler = str(exc)
+                except Exception as exc:  # traceback sem nome: reprova
+                    excecao_ler = f"NAO-NOMEADO {exc!r}"
+        finally:
+            subprocess.run = real_run
+    publicar = registros[0] if registros else ([], None)
+    zstd_ok = len(registros) > 1 and registros[1][1] is not None
+    ok = ("-I" in publicar[0] and publicar[1] is not None and codigo == 124
+          and "TIMEOUT" in saida and zstd_ok
+          and excecao_ler is not None and "excedeu" in excecao_ler)
+    print(f"selftest controle TEMPO-ESGOTADO-E-ISOLAMENTO: {'ok' if ok else 'FALHOU'} "
+          f"(--publicar com -I e timeout; estouro nomeado, sem traceback)")
+    if not ok:
+        print(buf.getvalue(), file=sys.stderr)
+    return ok
+
+
 def _controle_erro_nao_recusa(raiz):
     """ERRO-NAO-RECUSA: ENOSPC ao criar vinculo nao e recusa do SO. Tem de reprovar nomeado
     (FALHOU), nunca virar PULADO declarado."""
@@ -857,6 +913,7 @@ def _controles_de_vinculo_locais():
         falhas = _veredito_vinculo(resultados, motivo, os.name == "posix")
         falhas += 0 if _controle_recusado() else 1
         falhas += 0 if _controle_erro_nao_recusa(raiz) else 1
+        falhas += 0 if _controle_tempo_e_isolamento() else 1
         dependentes = (
             ("SEM-FERRAMENTAS", lambda: _controle_sem_ferramentas(raiz, disponivel)),
             ("SYMLINK-RECUSA-PARCIAL", lambda: _controle_recusa_so_diretorio(raiz)),
@@ -896,10 +953,15 @@ def _controle_recusa_total(nome_controle, sistema, esperado, modo="total"):
         env = {"TMPDIR": tmp, GUARDA_FILHO: "1", "PATH": os.environ.get("PATH", "")}
         if os.environ.get("SYSTEMROOT"):
             env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
-        r = subprocess.run([sys.executable, "-I", "-c", CODIGO_FILHO, os.path.abspath(__file__),
-                            sistema, modo],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           env=env, check=False)
+        try:
+            r = subprocess.run([sys.executable, "-I", "-c", CODIGO_FILHO, os.path.abspath(__file__),
+                                sistema, modo],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace",
+                               env=env, check=False, timeout=TEMPO_LIMITE_TESTE_S)
+        except subprocess.TimeoutExpired:
+            print(f"selftest controle {nome_controle}: FALHOU (filho excedeu "
+                  f"{TEMPO_LIMITE_TESTE_S}s: GL-40, falha nomeada e nao traceback)")
+            return False
     saida = r.stdout + r.stderr
     marcas = [l for l in saida.splitlines() if l.startswith("CACHYOS_FALHAS_RECUSA_TOTAL=")]
     try:

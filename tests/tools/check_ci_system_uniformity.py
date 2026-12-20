@@ -24,6 +24,7 @@
 #   check_ci_system_uniformity.py --check <ci.yml> <systems.txt> <env_dir>
 #   check_ci_system_uniformity.py --selftest
 
+import builtins
 import os
 import re
 import subprocess
@@ -751,10 +752,12 @@ def selftest_broken_link_named_script_reproves():
 
 
 # PINNED by name: the rule "every link control skipped on posix reproves" is proved by running this script's own
-# --selftest in a child process with os.symlink refused. The guard env var stops the child from running this again.
-_PINNED_GUARD = "GLINTFX_UNIFORMITY_PINNED_CHILD"
+# --selftest in a CHILD process (python -I, timeout named) with os.symlink refused. The child is marked by a flag
+# set by this boot in the child only (a builtins attribute, never an environment variable, so nothing inherited can
+# fake it); the flag must name our pid, or the child FAILS by name. Elsewhere, refusal is not a reproof: rc must be 0.
 _PINNED_BOOT = (
-    "import os, runpy, sys\n"
+    "import builtins, os, runpy, sys\n"
+    "builtins._GLINTFX_FILHO_PAI = {pai}\n"
     "sys.path.insert(0, os.path.dirname(sys.argv[1]))\n"
     "def _recusa(*_a, **_k):\n"
     "    raise OSError(1, 'simulado: SO recusa vinculo simbolico')\n"
@@ -763,39 +766,53 @@ _PINNED_BOOT = (
     "runpy.run_path(sys.argv[0], run_name='__main__')\n"
 )
 _PINNED_MOTIVO = "todos os controles de vinculo pularam num posix"
+_TEMPO_FILHO_S = 120  # named time limit for the child
 
 
 def selftest_vinculo_recusado_num_posix_reproves():
-    if os.environ.get(_PINNED_GUARD):
-        return True  # inside the child run: the pin does not run again (no recursion)
-    if os.name != "posix":
-        print("selftest: VINCULO-RECUSADO-NUM-POSIX PULADO (fora de posix; declarado, fora dos OK)")
-        return SELFTEST_SKIPPED
-    env = dict(os.environ)
-    env[_PINNED_GUARD] = "1"
-    proc = subprocess.run([sys.executable, "-c", _PINNED_BOOT, os.path.abspath(__file__)],
-                          capture_output=True, text=True, env=env, check=False)
+    pai = getattr(builtins, "_GLINTFX_FILHO_PAI", None)
+    if pai is not None:  # this process IS the pinned child: it only runs when the flag names its own parent
+        return pai == os.getppid() or _falha_filho("VINCULO-RECUSADO-NUM-POSIX", "filho sem o pai que o lancou")
+    try:
+        proc = subprocess.run([sys.executable, "-I", "-c", _PINNED_BOOT.format(pai=os.getpid()), os.path.abspath(__file__)],
+                              capture_output=True, text=True, timeout=_TEMPO_FILHO_S, check=False)
+    except subprocess.TimeoutExpired:
+        return _falha_filho("VINCULO-RECUSADO-NUM-POSIX", f"o filho passou do tempo-limite de {_TEMPO_FILHO_S} s")
     texto = proc.stdout + proc.stderr
-    if proc.returncode != 1 or _PINNED_MOTIVO not in texto:
-        print(f"selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU (recusa total num posix deve reprovar com o motivo "
-              f"{_PINNED_MOTIVO!r}; veio rc={proc.returncode}): {texto[-400:]}", file=sys.stderr)
+    esperado_rc = 1 if os.name == "posix" else 0
+    esperado_motivo = (_PINNED_MOTIVO in texto) if os.name == "posix" else (_PINNED_MOTIVO not in texto)
+    if proc.returncode != esperado_rc or not esperado_motivo:
+        print(f"selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU (recusa total: esperava rc {esperado_rc} e o motivo "
+              f"{_PINNED_MOTIVO!r} conforme o SO; veio rc={proc.returncode}): {texto[-400:]}", file=sys.stderr)
         return False
-    print("selftest: VINCULO-RECUSADO-NUM-POSIX OK (recusa total num posix reprova, com o motivo nomeado)")
+    print("selftest: VINCULO-RECUSADO-NUM-POSIX OK (recusa total: reprova num posix com o motivo; fora de posix passa)")
     return True
 
 
+def _falha_filho(nome, motivo):
+    print(f"selftest: {nome} FALHOU ({motivo})", file=sys.stderr)
+    return False
+
+
+LINK_NAMES = ("SYMLINK-DIR", "SYMLINK-ARQUIVO", "VINCULO-QUEBRADO-NAO-SCRIPT")
+
+
 def _run_selftest_controls():
-    # The two real link controls: a refusal is a declared skip. Only when BOTH skip on posix nothing was
-    # proven, and that reproves. SYMLINK-RECUSADO is not in this rule: it simulates a refusal on purpose.
-    link_controls = [
+    # Link controls report on their own line ("vinculos: K ok, J PULADO(s)"), so the OS privilege never moves the
+    # invariant "os N controles OK" line. A refused link is a declared skip (SELFTEST_SKIPPED), never True. Only when
+    # every link control skips on posix nothing was proven, and that reproves (pinned by VINCULO-RECUSADO-NUM-POSIX).
+    link_results = [
         selftest_symlink_dir_is_not_a_script_and_is_declared(),
         selftest_symlink_file_env_script_still_counts(),
         selftest_broken_link_named_script_reproves(),
     ]
-    if os.name == "posix" and all(c is SELFTEST_SKIPPED for c in link_controls):
+    if any(c is False for c in link_results):
+        print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
+        sys.exit(1)
+    if os.name == "posix" and all(c is SELFTEST_SKIPPED for c in link_results):
         print(f"selftest: SYMLINK: {_PINNED_MOTIVO} (reprova: nada foi provado) FALHOU", file=sys.stderr)
         sys.exit(1)
-    controls = [
+    non_link = [
         selftest_positive_control(),
         selftest_extra_field_in_one_entry_reproves(),
         selftest_if_citing_system_outside_preparo_reproves(),
@@ -811,20 +828,19 @@ def _run_selftest_controls():
         selftest_target_without_matrix_entry_reproves(),
         selftest_missing_piso_step_reproves(),
         selftest_job_not_found_reproves(),
-        *link_controls,
         selftest_symlink_refusal_is_a_declared_skip(),
         selftest_real_dir_named_script_reproves(),
         selftest_vinculo_recusado_num_posix_reproves(),
     ]
-    # Only True passes, and SELFTEST_SKIPPED (None) is a declared skip: any other value reproves.
-    if not all(c is True or c is SELFTEST_SKIPPED for c in controls):
+    # Only True passes for the invariant controls; a skip never sits among them.
+    if not all(c is True for c in non_link):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
-    ok = sum(1 for c in controls if c is True)
-    skipped = sum(1 for c in controls if c is SELFTEST_SKIPPED)
-    print(f"{SCRIPT_NAME} --selftest: os {ok} controles OK")
-    if skipped:
-        print(f"{SCRIPT_NAME} --selftest: {skipped} PULADO(s) declarado(s), fora dos OK")
+    ok_links = sum(1 for c in link_results if c is True)
+    skipped = [name for c, name in zip(link_results, LINK_NAMES) if c is SELFTEST_SKIPPED]
+    print(f"{SCRIPT_NAME} --selftest: os {len(non_link)} controles OK")
+    print(f"{SCRIPT_NAME} --selftest: vinculos: {ok_links} ok, {len(skipped)} PULADO(s) declarado(s), "
+          f"fora dos controles OK" + (f" ({', '.join(skipped)})" if skipped else ""))
 
 
 def selftest_main():

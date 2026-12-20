@@ -326,13 +326,37 @@ _SYMLINK_REAL = os.symlink
 _TIMEOUT_FILHO_S = 60
 
 
+# Recusa do SO (GATE-SYMLINK-ENUMERATION, rodada 4): so' estes errnos e NotImplementedError pulam.
+# Qualquer outro OSError (ENOSPC, EIO, EROFS, EEXIST, ELOOP, ENAMETOOLONG, EMFILE, ENOENT, sem errno)
+# NAO e recusa: reprova nomeado.
+_ERRNOS_RECUSA_DO_SO = frozenset(
+    e for e in (errno.EPERM, errno.EACCES, getattr(errno, "ENOSYS", None), getattr(errno, "ENOTSUP", None),
+                getattr(errno, "EOPNOTSUPP", None)) if e is not None)
+
+
+def _e_recusa_do_so(exc):
+    if isinstance(exc, NotImplementedError):
+        return True
+    return isinstance(exc, OSError) and exc.errno in _ERRNOS_RECUSA_DO_SO
+
+
+def _nome_errno(exc):
+    if not isinstance(exc, OSError) or exc.errno is None:
+        return "sem errno"
+    return errno.errorcode.get(exc.errno, str(exc.errno))
+
+
 def _symlink_ou_pulo(alvo, link, is_dir):
-    """Devolve False quando o SO (ou a politica de teste) recusa o vinculo. Quem chama imprime o
-    PULADO declarado do proprio controle (uma linha so)."""
+    """True: vinculo criado. SELFTEST_SKIPPED: o SO recusou (errno estreito). False: erro que nao e
+    recusa, FALHOU nomeado aqui (quem chama propaga o False e o controle reprova)."""
     rel = os.path.relpath(alvo, start=os.path.dirname(link))
     try:
         os.symlink(rel, link, target_is_directory=is_dir)
-    except (OSError, NotImplementedError):
+    except (OSError, NotImplementedError) as exc:
+        if _e_recusa_do_so(exc):
+            return SELFTEST_SKIPPED
+        print(f"selftest: controle de vinculo FALHOU (erro do SO que nao e recusa, errno={_nome_errno(exc)}: {exc!r}; "
+              f"so EPERM, EACCES, ENOSYS, ENOTSUP, EOPNOTSUPP e NotImplementedError pulam)", file=sys.stderr)
         return False
     return True
 
@@ -350,9 +374,12 @@ def _controle_dir():
         pasta = _pasta_com_ci(tmp)
         alvo = Path(tmp) / "alvo-dir"
         alvo.mkdir()
-        if not _symlink_ou_pulo(alvo, pasta / "zz-dlink.yml", True):
+        estado = _symlink_ou_pulo(alvo, pasta / "zz-dlink.yml", True)
+        if estado is SELFTEST_SKIPPED:
             print("selftest SYMLINK-DIR: PULADO (o SO recusou vinculo simbolico; declarado)")
             return SELFTEST_SKIPPED
+        if estado is False:
+            return False
         try:
             lidos, pulados = workflows_da_pasta(pasta)
         except OSError as exc:
@@ -369,9 +396,12 @@ def _controle_arq():
         pasta = _pasta_com_ci(tmp)
         alvo = Path(tmp) / "alvo.txt"
         alvo.write_text("name: arq\n", encoding="utf-8")
-        if not _symlink_ou_pulo(alvo, pasta / "zz-flink.yml", False):
+        estado = _symlink_ou_pulo(alvo, pasta / "zz-flink.yml", False)
+        if estado is SELFTEST_SKIPPED:
             print("selftest SYMLINK-ARQUIVO: PULADO (o SO recusou vinculo simbolico; declarado)")
             return SELFTEST_SKIPPED
+        if estado is False:
+            return False
         try:
             lidos, _ = workflows_da_pasta(pasta)
         except OSError as exc:
@@ -386,9 +416,12 @@ def _controle_quebrado():
     """SYMLINK-QUEBRADO-NOME: vinculo QUEBRADO com nome .yml. A main NAO o pula: abre e quebra (OSError)."""
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
         pasta = _pasta_com_ci(tmp)
-        if not _symlink_ou_pulo(Path(tmp) / "zz-nao-existe.txt", pasta / "zz-quebrado.yml", False):
+        estado = _symlink_ou_pulo(Path(tmp) / "zz-nao-existe.txt", pasta / "zz-quebrado.yml", False)
+        if estado is SELFTEST_SKIPPED:
             print("selftest SYMLINK-QUEBRADO-NOME: PULADO (o SO recusou vinculo simbolico; declarado)")
             return SELFTEST_SKIPPED
+        if estado is False:
+            return False
         try:
             workflows_da_pasta(pasta)
         except OSError:
@@ -426,9 +459,12 @@ def _controle_declaracao_vinculo():
         (raiz / "tools/ci/imagem/ubuntu/Dockerfile").write_bytes((real / "tools/ci/imagem/ubuntu/Dockerfile").read_bytes())
         alvo = Path(tmp) / "alvo-dir"
         alvo.mkdir()
-        if not _symlink_ou_pulo(alvo, raiz / ".github/workflows/zz-dlink.yml", True):
+        estado = _symlink_ou_pulo(alvo, raiz / ".github/workflows/zz-dlink.yml", True)
+        if estado is SELFTEST_SKIPPED:
             print("selftest DECLARACAO-VINCULO: PULADO (o SO recusou vinculo simbolico; declarado)")
             return SELFTEST_SKIPPED
+        if estado is False:
+            return False
         env = {"TMPDIR": tmp, "PATH": os.environ.get("PATH", "")}
         if os.environ.get("SYSTEMROOT"):
             env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
@@ -654,6 +690,64 @@ def _controle_guarda_recursao():
     return ok
 
 
+def _politica_errno(quando):
+    """os.symlink que falha com o erro de quando(n), n = numero da chamada (1-based): errno int, -1 =
+    OSError sem errno, -2 = NotImplementedError, None = chamada real."""
+    real = _SYMLINK_REAL
+    n = [0]
+
+    def falso(src, dst, target_is_directory=False, **_kw):
+        n[0] += 1
+        e = quando(n[0])
+        if e is None:
+            return real(src, dst, target_is_directory=target_is_directory)
+        if e == -1:
+            raise OSError("erro sem errno (controle)")
+        if e == -2:
+            raise NotImplementedError("sem suporte (controle)")
+        raise OSError(e, os.strerror(e))
+
+    return falso
+
+
+_ERRNO_CASOS = [
+    ("ENOSPC em todas", lambda n: errno.ENOSPC, "ENOSPC", [False, False, False]),
+    ("ENOSPC so na 3a", lambda n: errno.ENOSPC if n == 3 else None, "ENOSPC", [True, True, False]),
+    ("ENOSPC a partir da 2a", lambda n: errno.ENOSPC if n >= 2 else None, "ENOSPC", [True, False, False]),
+    ("EIO em todas", lambda n: errno.EIO, "EIO", [False, False, False]),
+    ("OSError sem errno", lambda n: -1, "sem errno", [False, False, False]),
+    ("NotImplementedError (recusa)", lambda n: -2, None, [SELFTEST_SKIPPED] * 3),
+    ("EPERM em todas (recusa do SO)", lambda n: errno.EPERM, None, [SELFTEST_SKIPPED] * 3),
+]
+
+
+def _controle_errno_nao_recusa():
+    # ERRNO-NAO-RECUSA (GATE-SYMLINK-ENUMERATION, rodada 4): so' errno de recusa do SO pula. Qualquer
+    # outro erro reprova NOMEADO, com o errno no texto, em qualquer chamada; nunca vira PULADO.
+    ok_total = True
+    relatorio = []
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        cmake_dir = os.path.join(tmp, "cmake")
+        os.makedirs(cmake_dir)
+        alvo = os.path.join(tmp, "zz-alvo.txt")
+        with open(alvo, "w", encoding="utf-8") as handle:
+            handle.write("x\n")
+        real = os.symlink
+        for ci, (nome, quando, marca, esperado) in enumerate(_ERRNO_CASOS):
+            os.symlink = _politica_errno(quando)
+            buf = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                    obtido = [_symlink_ou_pulo(alvo, os.path.join(cmake_dir, f"zz-{ci}-{i}.link"), False) for i in range(3)]
+            finally:
+                os.symlink = real
+            ok = obtido == esperado and (marca is None or marca in buf.getvalue())
+            ok_total = ok_total and ok
+            relatorio.append(f"{nome}: {'ok' if ok else 'FALHOU obtido=' + repr([x if x is not SELFTEST_SKIPPED else 'PULADO' for x in obtido])}")
+    print(f"selftest: ERRNO-NAO-RECUSA {'OK' if ok_total else 'FALHOU'} ({'; '.join(relatorio)})")
+    return ok_total
+
+
 def _autoteste():
     falhas = 0
     if not _tmpdir_utilizavel():
@@ -711,6 +805,7 @@ def _autoteste():
         _controle_recusa_a_partir_da_segunda(),
         _controle_veredito_recusa_total(),
         _controle_timeout_nomeado(),
+        _controle_errno_nao_recusa(),
         _controle_guarda_recursao(),
     ]
     falhas += sum(1 for r in resultados_vinc + mais_controles if r is False)

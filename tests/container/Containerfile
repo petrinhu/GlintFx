@@ -253,26 +253,6 @@ RUN dnf -y install gcc-c++ pkgconf-pkg-config wayland-devel wayland-protocols-de
     && dnf clean all
 COPY _arch_ports_src /build/_arch_ports_src
 COPY _arch_ports_lib /build/_arch_ports_lib
-COPY connect_smoke.cpp /build/connect_smoke.cpp
-COPY registry_smoke.cpp /build/registry_smoke.cpp
-COPY fatal_error_smoke.cpp /build/fatal_error_smoke.cpp
-COPY pump_smoke.cpp /build/pump_smoke.cpp
-COPY wait_events_smoke.cpp /build/wait_events_smoke.cpp
-COPY shell_smoke.cpp /build/shell_smoke.cpp
-COPY window_smoke.cpp /build/window_smoke.cpp
-COPY egl_probe_smoke.cpp /build/egl_probe_smoke.cpp
-COPY egl_protocol_error_smoke.cpp /build/egl_protocol_error_smoke.cpp
-COPY egl_error_read_inside_swap_smoke.cpp /build/egl_error_read_inside_swap_smoke.cpp
-COPY egl_device_reader_probe.cpp /build/egl_device_reader_probe.cpp
-COPY seat_test.cpp /build/seat_test.cpp
-COPY two_seats_test.cpp /build/two_seats_test.cpp
-COPY two_displays_test.cpp /build/two_displays_test.cpp
-COPY facade_pin_smoke.cpp /build/facade_pin_smoke.cpp
-COPY window_active_after_map_smoke.cpp /build/window_active_after_map_smoke.cpp
-COPY gpu_kind_report_smoke.cpp /build/gpu_kind_report_smoke.cpp
-COPY alloc_cycle_growth_smoke.cpp /build/alloc_cycle_growth_smoke.cpp
-COPY loop_hidden_test.cpp /build/loop_hidden_test.cpp
-COPY surface_size_policy_adapter_test.cpp /build/surface_size_policy_adapter_test.cpp
 # TEST-WLCONT fix (LINT-CONTAINER-SMOKES gemeo, commit f8da8c3, 19/09/2026):
 # checked_stdio.hpp travels here, flat into /build, for the SAME quote-
 # form-searches-the-includer's-own-directory reason the comment right
@@ -313,13 +293,6 @@ COPY protocols/fake-input-min.xml /build/protocols/fake-input-min.xml
 COPY fake_input_injector.hpp /build/fake_input_injector.hpp
 COPY fake_input_injector.cpp /build/fake_input_injector.cpp
 COPY injection_guard.hpp /build/injection_guard.hpp
-COPY wl_keyboard_test.cpp /build/wl_keyboard_test.cpp
-COPY wl_pointer_test.cpp /build/wl_pointer_test.cpp
-COPY example_escape_tap.cpp /build/example_escape_tap.cpp
-# INPUT-EVENTS (c7): the Wayland driver of the shared input parity. It lives in tests/container/ of the repository and
-# is staged into the staged tree at tests/container/, so its own include ("../parity/input_driver.hpp") resolves to
-# the staged tests/parity/.
-COPY input_driver_wayland.cpp /build/_arch_ports_src/tests/container/input_driver_wayland.cpp
 RUN wayland-scanner client-header \
         "$(pkg-config --variable=pkgdatadir wayland-protocols)/stable/xdg-shell/xdg-shell.xml" \
         /build/xdg-shell-client-protocol.h \
@@ -344,50 +317,14 @@ RUN cmake -S /build/_arch_ports_lib -B /build/lib-build -G Ninja -DCMAKE_BUILD_T
         -DCMAKE_INSTALL_PREFIX=/build/lib-prefix "-DCMAKE_CXX_FLAGS=$GLINTFX_FIXTURE_SANITIZE" \
     && cmake --build /build/lib-build \
     && cmake --install /build/lib-build
-# The public-API fixture: a consumer of the installed library. No -I, no source list, no library flag by hand:
-# everything comes from glintfx.pc (--static reads Libs.private). The two alloc_counter sources are the TEST
-# INSTRUMENT every fixture carries (the allocation hook the CI reads the leak report from, D-B5-2, errata sec.
-# 30), never a source of the library.
-RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -o /build/draw2d_parity_test \
-        /build/_arch_ports_src/tests/parity/draw2d_parity_test.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
-# R2D-SHAPES S2b (docs/plano-fechamento-w8-r19.md, §3 S2b): the triangle cell of the shape family, the same recipe as
-# draw2d_parity_test right above. The source is the ONE fixture of both systems, tests/parity/ (staged by
-# prepare_arch_ports_fixture.sh like draw2d_parity_test.cpp), never a copy in this directory.
-RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -o /build/draw2d_shapes_parity_test \
-        /build/_arch_ports_src/tests/parity/draw2d_shapes_parity_test.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
-# R2D-SPRITE-SHADE H3b-2 (docs/auditoria-api-sprite-shade.md, sec. 2): the shadow cell of the same family, the same
-# recipe as draw2d_shapes_parity_test right above, from the ONE fixture of both systems in tests/parity/.
-RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -o /build/draw2d_shadow_parity_test \
-        /build/_arch_ports_src/tests/parity/draw2d_shadow_parity_test.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
-# R2D-TEXTURE T4b-B2 (D-W8-475 a 480): the textured cell of the same family, the same recipe as
-# draw2d_shapes_parity_test right above, from the ONE fixture of both systems in tests/parity/.
-RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -o /build/draw2d_texture_parity_test \
-        /build/_arch_ports_src/tests/parity/draw2d_texture_parity_test.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
 
-# PRESENT-EMPTY-FRAME (D-W8-53): the fifth public-API fixture, same recipe as draw2d_parity_test right above. The
-# source is the ONE fixture of both systems, tests/parity/ (staged by prepare_arch_ports_fixture.sh), never a copy.
-RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -o /build/present_empty_frame_parity_test \
-        /build/_arch_ports_src/tests/parity/present_empty_frame_parity_test.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+# CONTAINER-BUILD-PER-FIXTURE-LAYERS (slice 2): from here on each fixture is its own layer. Its COPY sits right above
+# its compile RUN, and the layers run from the one that changes least to the one that changes most (commits touching
+# the fixture's own source, measured when the layers were written). Touching one fixture rebuilds its layer and the
+# layers after it; the layers before it stay cached. The shared base above (_arch_ports_src, _arch_ports_lib, the
+# protocol objects, the allocation counter) rebuilds everything when it changes. One compile per RUN: a RUN that links
+# two fixtures with && is one cache unit that rebuilds both, and tests/tools/check_container_fixture_link.py reproves
+# that shape (layer_shape_errors).
 # QA-SCREEN-CAPTURE P3 (D-W8-20, D-W8-33; C2b-4, D-W8-39): the second consumer of the installed library, same
 # recipe as draw2d_parity_test right above. The source is the ONE fixture of both systems, tests/parity/ (staged
 # by prepare_arch_ports_fixture.sh like draw2d_parity_test.cpp), not a copy of it in this directory. It is the fixture whose frame the wire relay captures in the
@@ -398,6 +335,352 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
         $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+
+# APP-EXAMPLES L4b (os-app-examples.md): example_escape_tap, one Escape tap into the nested compositor for the live run
+# of loading_screen. The same injector and protocol objects as the input tests, the same guard: it never opens
+# /dev/uinput and refuses to connect anywhere but the test container. Runs only inside this test image.
+COPY example_escape_tap.cpp /build/example_escape_tap.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/example_escape_tap \
+        /build/example_escape_tap.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --libs wayland-client)
+
+
+# CTEST-REG: window_input_facade_test, the one test that opens a real window through the PUBLIC API only. It is the same
+# recipe as facade_pin_smoke: the installed library through glintfx.pc, plus the harness that supplies main(). It runs
+# only inside this image, against the nested compositor, and nothing in it injects input.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        -o /build/window_input_facade_test \
+        /build/_arch_ports_src/tests/window_input_facade_test.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
+        $(pkg-config --libs wayland-client)
+
+# R2D-SPRITE-SHADE H3b-2 (docs/auditoria-api-sprite-shade.md, sec. 2): the shadow cell of the same family, the same
+# recipe as draw2d_shapes_parity_test right above, from the ONE fixture of both systems in tests/parity/.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -o /build/draw2d_shadow_parity_test \
+        /build/_arch_ports_src/tests/parity/draw2d_shadow_parity_test.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+
+# PRESENT-EMPTY-FRAME (D-W8-53): the fifth public-API fixture, same recipe as draw2d_parity_test right above. The
+# source is the ONE fixture of both systems, tests/parity/ (staged by prepare_arch_ports_fixture.sh), never a copy.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -o /build/present_empty_frame_parity_test \
+        /build/_arch_ports_src/tests/parity/present_empty_frame_parity_test.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+COPY egl_device_reader_probe.cpp /build/egl_device_reader_probe.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -I /build \
+        -I /build/_arch_ports_src/src \
+        -o /build/egl_device_reader_probe \
+        /build/egl_device_reader_probe.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+COPY window_active_after_map_smoke.cpp /build/window_active_after_map_smoke.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -I /build \
+        -o /build/window_active_after_map_smoke \
+        /build/window_active_after_map_smoke.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+COPY gpu_kind_report_smoke.cpp /build/gpu_kind_report_smoke.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -I /build \
+        -I /build/_arch_ports_src/src \
+        -o /build/gpu_kind_report_smoke \
+        /build/gpu_kind_report_smoke.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+
+# DEMO-1 D6-red (D-W8-74, D-W8-86, D-W8-186, D-W8-187): the examples (first_window; shapes since R2D-SHAPES S6;
+# textures since R2D-TEXTURE T7; sprite_shadows since R2D-SPRITE-SHADE H5; walk since W9 (input events, commit 8); loading_screen and manual_loop since APP-EXAMPLES part 1),
+# each built by ITS OWN CMakeLists.txt
+# (examples/ configured on its own: the find_package branch) against the library installed above, the way a consumer
+# builds it. The test allocation counter reaches it through CMAKE_PROJECT_INCLUDE (inject_alloc_counter.cmake), never
+# through a line of the example. Warnings and sanitizer are the fixtures' own. Placed before input_parity_test, the first fixture that reads it (-I /build/_arch_ports_examples): a change
+# to the example rebuilds from here on.
+COPY _arch_ports_examples /build/_arch_ports_examples
+COPY inject_alloc_counter.cmake /build/inject_alloc_counter.cmake
+RUN cmake -S /build/_arch_ports_examples -B /build/examples-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_PREFIX_PATH=/build/lib-prefix -DCMAKE_PROJECT_INCLUDE=/build/inject_alloc_counter.cmake \
+        "-DCMAKE_CXX_FLAGS=-g -Wall -Wextra -Werror $GLINTFX_FIXTURE_SANITIZE" \
+    && cmake --build /build/examples-build
+
+# INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1 and 8, commit 7): input_parity_test, ONE binary that links the five
+# input parity sources (keyboard, windows, events, mouse, walk) with the Wayland driver, the fake-input injector and the harness
+# that supplies main(). The public API comes from the INSTALLED library through glintfx.pc, the same recipe as
+# draw2d_parity_test; the injector and its protocol objects are our test instrument, linked the way wl_keyboard_test
+# links them. Runs only inside this test image, against the nested compositor. It sits after the examples build, at the
+# end of this stage, so a change to these sources rebuilds only this layer.
+# INPUT-EVENTS (c7): the Wayland driver of the shared input parity. It lives in tests/container/ of the repository and
+# is staged into the staged tree at tests/container/, so its own include ("../parity/input_driver.hpp") resolves to
+# the staged tests/parity/.
+COPY input_driver_wayland.cpp /build/_arch_ports_src/tests/container/input_driver_wayland.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests -I /build/_arch_ports_examples \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/input_parity_test \
+        /build/_arch_ports_src/tests/parity/input_keyboard_test.cpp \
+        /build/_arch_ports_src/tests/parity/input_windows_test.cpp \
+        /build/_arch_ports_src/tests/parity/input_events_test.cpp \
+        /build/_arch_ports_src/tests/parity/input_mouse_test.cpp \
+        /build/_arch_ports_src/tests/parity/input_walk_test.cpp \
+        /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
+        $(pkg-config --libs wayland-client)
+
+
+# APP-RUN 2b, criterion 5: app_input_test compares on_event with window().input().events(). It uses the
+# same Wayland driver and injector as input_parity_test, linked the same way.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/app_input_test \
+        /build/_arch_ports_src/tests/parity/app_input_test.cpp \
+        /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
+        $(pkg-config --libs wayland-client)
+
+
+# APP-PUMP P7 (os-app-pump-v2.md, criterion P7): app_pump_window_test, a real window that pumps events for three
+# seconds in on_start and on_stop. Same recipe as app_input_test: the Wayland driver and the injector, linked the same way.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/app_pump_window_test \
+        /build/_arch_ports_src/tests/parity/app_pump_window_test.cpp \
+        /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
+        $(pkg-config --libs wayland-client)
+
+COPY facade_pin_smoke.cpp /build/facade_pin_smoke.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -I /build \
+        -I /build/_arch_ports_src/src \
+        -o /build/facade_pin_smoke \
+        /build/facade_pin_smoke.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -I /build \
+        -o /build/window_parity_test \
+        /build/_arch_ports_src/tests/parity/window_parity_test.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+
+# APP-RUN 2b (os-app-run-2.md, criteria 4b and 4c, Linux side): app_window_test, a real window of the
+# application on the nested compositor. The SAME source as Windows (tests/parity/, staged with the rest),
+# the same recipe as present_empty_frame_parity_test: the public API comes from the installed library.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        -o /build/app_window_test \
+        /build/_arch_ports_src/tests/parity/app_window_test.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+
+# Own RUN, not folded into the giant g++ chain above: keeps this new
+# step independently reviewable, and a failure here never hides
+# inside forty other targets' worth of `&&`. Pure POSIX (poll/socket/
+# un.h) - no wayland-client/EGL: the relay never speaks the Wayland
+# protocol itself, only repeats the raw bytes (wire_relay_main.cpp's
+# own header comment). Output named wire_relay_bin, never plain
+# wire_relay: that name is the SOURCE directory just staged above,
+# and `ld -o` refusing to overwrite a directory with a file is exactly
+# what caught the first version of this line (`ld.bfd: cannot open
+# output file .../wire_relay: É um diretório`, check_container_
+# fixture_link.py --exec, 24/09/2026) - the final image still exposes
+# it as plain "wire_relay" (COPY --from=... below renames it back).
+# CONTAINER-LEAK-COUNTER (achado do servidor, run 36013138929 sobre
+# 203f511, GODS_LAWS.md GL-40): "Substitutos de alocacao presentes
+# (prova 1)" deriva a lista de fixtures a checar direto de TODA linha
+# `COPY --from=arch-ports-builder` do Containerfile (mesma fonte de
+# verdade que check_container_fixture_inventory_test ja usa) - o
+# wire_relay entrou nessa lista no commit A3 (COPY --from=... abaixo),
+# mas esta invocacao nunca linkou o gancho, e o passo reprovou nas
+# duas pernas por isso, nao pelo commit desta fatia que so tocou o
+# inventario de paridade (achado confirmado por leitura, nao suposto:
+# `grep -E '^COPY --from=arch-ports-builder ' Containerfile` ja
+# incluia "wire_relay" antes de qualquer commit de hoje). Decisao
+# (fonte, nao suposicao): LIGAR o contador aqui, nao isentar - o rele
+# e um daemon de longa duracao que aloca wire_object_table/wire_rule_
+# engine POR CONEXAO (A3's proprio commit), o candidato mais provavel
+# a vazamento por ciclo desta imagem inteira, e as outras dezoito
+# fixtures ja tem o mesmo gancho ligado (CONTAINER-LEAK-COUNTER S2,
+# 8372908) - isentar precisaria de motivo mais forte que "ainda nao
+# tinha", que e' so' descuido do commit A3, nao desenho.
+
+# WL-ACK-SMOKE-BLUNT A3 (docs/plano-w7c.md SS3.A): the real relay
+# binary that run_compositor.sh (A3b) puts in front of the real KWin.
+# Whole subdirectory, not one COPY per file (GODS_LAWS.md L-17
+# "gemeo": a file added under tests/container/wire_relay/ later needs
+# no second edit here, unlike the per-file COPY list above this stage
+# still carries for every OTHER fixture) - kept at the SAME relative
+# path as the real repository (tests/container/wire_relay/wire_relay_
+# main.cpp -> /build/wire_relay/wire_relay_main.cpp), the assumption
+# check_container_fixture_includes.py's own map_build_path() already
+# makes for every plain (non-_arch_ports_src) COPY target: renaming
+# the destination broke it (measured live, 24/09/2026 - "8 de 82 TUs
+# do Containerfile nao existem na fixture/contexto", looking for a
+# "wire_relay_src" directory the real tree never had).
+COPY wire_relay/ /build/wire_relay/
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -o /build/wire_relay_bin \
+        /build/wire_relay/wire_relay_main.cpp \
+        /build/wire_relay/wire_relay_connection_set.cpp \
+        /build/wire_relay/wire_decoder.cpp \
+        /build/wire_relay/wire_object_table.cpp \
+        /build/wire_relay/wire_rule_engine.cpp \
+        /build/wire_relay/wire_error_injector.cpp \
+        /build/wire_relay/wire_transport.cpp \
+        /build/wire_relay/wire_relay_pipeline.cpp \
+        /build/wire_relay/wire_message.cpp \
+        /build/wire_relay/wire_shm_snapshot.cpp \
+        /build/wire_relay/wire_frame_writer.cpp \
+        /build/wire_relay/wire_capture_verdict.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp
+
+COPY loop_hidden_test.cpp /build/loop_hidden_test.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -I /build \
+        -I /build/_arch_ports_src/src \
+        -o /build/loop_hidden_test \
+        /build/loop_hidden_test.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+
+# APP-RUN 3 (criteria 13 and 13a with the engine refusal): app_adopt_delete_test opens a REAL window
+# and drives the application to every exit path, counting how many times the game is deleted. Its close case sends
+# Alt+F4 through the keyboard driver, so it takes the same injector sources as app_input_test. It needs the nested
+# compositor, so it is built and run ONLY in this image (GL-09). The public API comes from the installed library.
+# It links the alloc_counter sources only because the allocation-counter gate (CI, prova 1 of CONTAINER-LEAK-COUNTER)
+# requires every container fixture to define the operator new substitute. The test counts the game's own class-scope
+# operator new and delete, which forward to these global ones, so the counter sees the same calls.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        -I /build -I /build/_arch_ports_src/tests \
+        $(pkg-config --cflags wayland-client) \
+        -o /build/app_adopt_delete_test \
+        /build/_arch_ports_src/tests/app_adopt_delete_test.cpp \
+        /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
+        /build/_arch_ports_src/tests/harness/harness_main.cpp \
+        /build/_arch_ports_src/tests/harness/check.cpp \
+        /build/_arch_ports_src/tests/harness/test_registry.cpp \
+        /build/fake_input_injector.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        /build/fake-input-protocol.o \
+        /build/xdg-shell-protocol.o \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
+        $(pkg-config --libs wayland-client)
+
+# The public-API fixture: a consumer of the installed library. No -I, no source list, no library flag by hand:
+# everything comes from glintfx.pc (--static reads Libs.private). The two alloc_counter sources are the TEST
+# INSTRUMENT every fixture carries (the allocation hook the CI reads the leak report from, D-B5-2, errata sec.
+# 30), never a source of the library.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -o /build/draw2d_parity_test \
+        /build/_arch_ports_src/tests/parity/draw2d_parity_test.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+# R2D-SHAPES S2b (docs/plano-fechamento-w8-r19.md, §3 S2b): the triangle cell of the shape family, the same recipe as
+# draw2d_parity_test right above. The source is the ONE fixture of both systems, tests/parity/ (staged by
+# prepare_arch_ports_fixture.sh like draw2d_parity_test.cpp), never a copy in this directory.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -o /build/draw2d_shapes_parity_test \
+        /build/_arch_ports_src/tests/parity/draw2d_shapes_parity_test.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -I /build \
+        -o /build/loop_parity_test \
+        /build/_arch_ports_src/tests/parity/loop_parity_test.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -I /build \
+        -o /build/gl_context_parity_test \
+        /build/_arch_ports_src/tests/parity/gl_context_parity_test.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+# R2D-TEXTURE T4b-B2 (D-W8-475 a 480): the textured cell of the same family, the same recipe as
+# draw2d_shapes_parity_test right above, from the ONE fixture of both systems in tests/parity/.
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -o /build/draw2d_texture_parity_test \
+        /build/_arch_ports_src/tests/parity/draw2d_texture_parity_test.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
+
+COPY connect_smoke.cpp /build/connect_smoke.cpp
 RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src \
         $(pkg-config --cflags wayland-client) \
@@ -414,8 +697,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/connect_smoke.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        $(pkg-config --libs wayland-client)
+
+COPY registry_smoke.cpp /build/registry_smoke.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src \
         $(pkg-config --cflags wayland-client) \
         -o /build/registry_smoke \
@@ -431,8 +716,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/registry_smoke.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        $(pkg-config --libs wayland-client)
+
+COPY two_displays_test.cpp /build/two_displays_test.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src \
         $(pkg-config --cflags wayland-client) \
         -o /build/two_displays_test \
@@ -448,8 +735,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/two_displays_test.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
+        $(pkg-config --libs wayland-client)
+
+COPY fatal_error_smoke.cpp /build/fatal_error_smoke.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src \
         $(pkg-config --cflags wayland-client) \
         -o /build/fatal_error_smoke \
@@ -465,8 +754,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/fatal_error_smoke.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        $(pkg-config --libs wayland-client)
+
+COPY pump_smoke.cpp /build/pump_smoke.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src \
         $(pkg-config --cflags wayland-client) \
         -o /build/pump_smoke \
@@ -482,8 +773,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/pump_smoke.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        $(pkg-config --libs wayland-client)
+
+COPY wait_events_smoke.cpp /build/wait_events_smoke.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src \
         $(pkg-config --cflags wayland-client) \
         -o /build/wait_events_smoke \
@@ -501,8 +794,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/wait_events_smoke.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        $(pkg-config --libs wayland-client)
+
+COPY shell_smoke.cpp /build/shell_smoke.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
         $(pkg-config --cflags wayland-client) \
         -o /build/shell_smoke \
@@ -521,8 +816,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/shell_smoke.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        $(pkg-config --libs wayland-client)
+
+COPY window_smoke.cpp /build/window_smoke.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
         $(pkg-config --cflags wayland-client) \
         -o /build/window_smoke \
@@ -546,8 +843,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/window_smoke.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        $(pkg-config --libs wayland-client)
+
+COPY egl_probe_smoke.cpp /build/egl_probe_smoke.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
         $(pkg-config --cflags wayland-client wayland-egl egl) \
         -o /build/egl_probe_smoke \
@@ -571,8 +870,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/egl_probe_smoke.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client wayland-egl egl) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        $(pkg-config --libs wayland-client wayland-egl egl)
+
+COPY seat_test.cpp /build/seat_test.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src \
         $(pkg-config --cflags wayland-client) \
         -o /build/seat_test \
@@ -590,8 +891,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/seat_test.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        $(pkg-config --libs wayland-client)
+
+COPY wl_keyboard_test.cpp /build/wl_keyboard_test.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src \
         $(pkg-config --cflags wayland-client) \
         -o /build/wl_keyboard_test \
@@ -641,8 +944,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/alloc_counter_hook.cpp \
         /build/fake-input-protocol.o \
         /build/xdg-shell-protocol.o \
-        $(pkg-config --libs wayland-client) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        $(pkg-config --libs wayland-client)
+
+COPY wl_pointer_test.cpp /build/wl_pointer_test.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src \
         $(pkg-config --cflags wayland-client) \
         -o /build/wl_pointer_test \
@@ -692,8 +997,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/alloc_counter_hook.cpp \
         /build/fake-input-protocol.o \
         /build/xdg-shell-protocol.o \
-        $(pkg-config --libs wayland-client) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        $(pkg-config --libs wayland-client)
+
+COPY two_seats_test.cpp /build/two_seats_test.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src \
         $(pkg-config --cflags wayland-client) \
         -o /build/two_seats_test \
@@ -711,45 +1018,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/two_seats_test.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build \
-        -o /build/window_parity_test \
-        /build/_arch_ports_src/tests/parity/window_parity_test.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build \
-        -o /build/gl_context_parity_test \
-        /build/_arch_ports_src/tests/parity/gl_context_parity_test.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build \
-        -o /build/loop_parity_test \
-        /build/_arch_ports_src/tests/parity/loop_parity_test.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build \
-        -I /build/_arch_ports_src/src \
-        -o /build/loop_hidden_test \
-        /build/loop_hidden_test.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build \
-        -I /build/_arch_ports_src/src \
-        -o /build/egl_device_reader_probe \
-        /build/egl_device_reader_probe.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        $(pkg-config --libs wayland-client)
+
+COPY egl_protocol_error_smoke.cpp /build/egl_protocol_error_smoke.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
         $(pkg-config --cflags wayland-client wayland-egl egl) \
         -o /build/egl_protocol_error_smoke \
@@ -790,8 +1062,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/egl_protocol_error_smoke.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client wayland-egl egl) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        $(pkg-config --libs wayland-client wayland-egl egl)
+
+COPY egl_error_read_inside_swap_smoke.cpp /build/egl_error_read_inside_swap_smoke.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
         $(pkg-config --cflags wayland-client wayland-egl egl) \
         -o /build/egl_error_read_inside_swap_smoke \
@@ -832,8 +1106,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/egl_error_read_inside_swap_smoke.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client wayland-egl egl) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        $(pkg-config --libs wayland-client wayland-egl egl)
+
+COPY surface_size_policy_adapter_test.cpp /build/surface_size_policy_adapter_test.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
         $(pkg-config --cflags wayland-client wayland-egl egl) \
         -o /build/surface_size_policy_adapter_test \
@@ -874,31 +1150,10 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/surface_size_policy_adapter_test.cpp \
         /build/alloc_counter_classify.cpp \
         /build/alloc_counter_hook.cpp \
-        $(pkg-config --libs wayland-client wayland-egl egl) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build \
-        -I /build/_arch_ports_src/src \
-        -o /build/facade_pin_smoke \
-        /build/facade_pin_smoke.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build \
-        -o /build/window_active_after_map_smoke \
-        /build/window_active_after_map_smoke.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build \
-        -I /build/_arch_ports_src/src \
-        -o /build/gpu_kind_report_smoke \
-        /build/gpu_kind_report_smoke.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
-    && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        $(pkg-config --libs wayland-client wayland-egl egl)
+
+COPY alloc_cycle_growth_smoke.cpp /build/alloc_cycle_growth_smoke.cpp
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         -I /build/_arch_ports_src/include -I /build/_arch_ports_src/src -I /build \
         $(pkg-config --cflags wayland-client wayland-egl egl) \
         -o /build/alloc_cycle_growth_smoke \
@@ -941,214 +1196,6 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/alloc_counter_hook.cpp \
         $(pkg-config --libs wayland-client wayland-egl egl)
 
-# WL-ACK-SMOKE-BLUNT A3 (docs/plano-w7c.md SS3.A): the real relay
-# binary that run_compositor.sh (A3b) puts in front of the real KWin.
-# Whole subdirectory, not one COPY per file (GODS_LAWS.md L-17
-# "gemeo": a file added under tests/container/wire_relay/ later needs
-# no second edit here, unlike the per-file COPY list above this stage
-# still carries for every OTHER fixture) - kept at the SAME relative
-# path as the real repository (tests/container/wire_relay/wire_relay_
-# main.cpp -> /build/wire_relay/wire_relay_main.cpp), the assumption
-# check_container_fixture_includes.py's own map_build_path() already
-# makes for every plain (non-_arch_ports_src) COPY target: renaming
-# the destination broke it (measured live, 24/09/2026 - "8 de 82 TUs
-# do Containerfile nao existem na fixture/contexto", looking for a
-# "wire_relay_src" directory the real tree never had).
-COPY wire_relay/ /build/wire_relay/
-
-# Own RUN, not folded into the giant g++ chain above: keeps this new
-# step independently reviewable, and a failure here never hides
-# inside forty other targets' worth of `&&`. Pure POSIX (poll/socket/
-# un.h) - no wayland-client/EGL: the relay never speaks the Wayland
-# protocol itself, only repeats the raw bytes (wire_relay_main.cpp's
-# own header comment). Output named wire_relay_bin, never plain
-# wire_relay: that name is the SOURCE directory just staged above,
-# and `ld -o` refusing to overwrite a directory with a file is exactly
-# what caught the first version of this line (`ld.bfd: cannot open
-# output file .../wire_relay: É um diretório`, check_container_
-# fixture_link.py --exec, 24/09/2026) - the final image still exposes
-# it as plain "wire_relay" (COPY --from=... below renames it back).
-# CONTAINER-LEAK-COUNTER (achado do servidor, run 36013138929 sobre
-# 203f511, GODS_LAWS.md GL-40): "Substitutos de alocacao presentes
-# (prova 1)" deriva a lista de fixtures a checar direto de TODA linha
-# `COPY --from=arch-ports-builder` do Containerfile (mesma fonte de
-# verdade que check_container_fixture_inventory_test ja usa) - o
-# wire_relay entrou nessa lista no commit A3 (COPY --from=... abaixo),
-# mas esta invocacao nunca linkou o gancho, e o passo reprovou nas
-# duas pernas por isso, nao pelo commit desta fatia que so tocou o
-# inventario de paridade (achado confirmado por leitura, nao suposto:
-# `grep -E '^COPY --from=arch-ports-builder ' Containerfile` ja
-# incluia "wire_relay" antes de qualquer commit de hoje). Decisao
-# (fonte, nao suposicao): LIGAR o contador aqui, nao isentar - o rele
-# e um daemon de longa duracao que aloca wire_object_table/wire_rule_
-# engine POR CONEXAO (A3's proprio commit), o candidato mais provavel
-# a vazamento por ciclo desta imagem inteira, e as outras dezoito
-# fixtures ja tem o mesmo gancho ligado (CONTAINER-LEAK-COUNTER S2,
-# 8372908) - isentar precisaria de motivo mais forte que "ainda nao
-# tinha", que e' so' descuido do commit A3, nao desenho.
-RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -o /build/wire_relay_bin \
-        /build/wire_relay/wire_relay_main.cpp \
-        /build/wire_relay/wire_relay_connection_set.cpp \
-        /build/wire_relay/wire_decoder.cpp \
-        /build/wire_relay/wire_object_table.cpp \
-        /build/wire_relay/wire_rule_engine.cpp \
-        /build/wire_relay/wire_error_injector.cpp \
-        /build/wire_relay/wire_transport.cpp \
-        /build/wire_relay/wire_relay_pipeline.cpp \
-        /build/wire_relay/wire_message.cpp \
-        /build/wire_relay/wire_shm_snapshot.cpp \
-        /build/wire_relay/wire_frame_writer.cpp \
-        /build/wire_relay/wire_capture_verdict.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp
-
-# DEMO-1 D6-red (D-W8-74, D-W8-86, D-W8-186, D-W8-187): the examples (first_window; shapes since R2D-SHAPES S6;
-# textures since R2D-TEXTURE T7; sprite_shadows since R2D-SPRITE-SHADE H5; walk since W9 (input events, commit 8); loading_screen and manual_loop since APP-EXAMPLES part 1),
-# each built by ITS OWN CMakeLists.txt
-# (examples/ configured on its own: the find_package branch) against the library installed above, the way a consumer
-# builds it. The test allocation counter reaches it through CMAKE_PROJECT_INCLUDE (inject_alloc_counter.cmake), never
-# through a line of the example. Warnings and sanitizer are the fixtures' own. Last in this stage on purpose: a change
-# to the example rebuilds only these layers.
-COPY _arch_ports_examples /build/_arch_ports_examples
-COPY inject_alloc_counter.cmake /build/inject_alloc_counter.cmake
-RUN cmake -S /build/_arch_ports_examples -B /build/examples-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-        -DCMAKE_PREFIX_PATH=/build/lib-prefix -DCMAKE_PROJECT_INCLUDE=/build/inject_alloc_counter.cmake \
-        "-DCMAKE_CXX_FLAGS=-g -Wall -Wextra -Werror $GLINTFX_FIXTURE_SANITIZE" \
-    && cmake --build /build/examples-build
-
-# INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1 and 8, commit 7): input_parity_test, ONE binary that links the five
-# input parity sources (keyboard, windows, events, mouse, walk) with the Wayland driver, the fake-input injector and the harness
-# that supplies main(). The public API comes from the INSTALLED library through glintfx.pc, the same recipe as
-# draw2d_parity_test; the injector and its protocol objects are our test instrument, linked the way wl_keyboard_test
-# links them. Runs only inside this test image, against the nested compositor. It sits after the examples build, at the
-# end of this stage, so a change to these sources rebuilds only this layer.
-RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
-        -I /build -I /build/_arch_ports_src/tests -I /build/_arch_ports_examples \
-        $(pkg-config --cflags wayland-client) \
-        -o /build/input_parity_test \
-        /build/_arch_ports_src/tests/parity/input_keyboard_test.cpp \
-        /build/_arch_ports_src/tests/parity/input_windows_test.cpp \
-        /build/_arch_ports_src/tests/parity/input_events_test.cpp \
-        /build/_arch_ports_src/tests/parity/input_mouse_test.cpp \
-        /build/_arch_ports_src/tests/parity/input_walk_test.cpp \
-        /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
-        /build/_arch_ports_src/tests/harness/harness_main.cpp \
-        /build/_arch_ports_src/tests/harness/check.cpp \
-        /build/_arch_ports_src/tests/harness/test_registry.cpp \
-        /build/fake_input_injector.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        /build/fake-input-protocol.o \
-        /build/xdg-shell-protocol.o \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
-        $(pkg-config --libs wayland-client)
-
-# APP-EXAMPLES L4b (os-app-examples.md): example_escape_tap, one Escape tap into the nested compositor for the live run
-# of loading_screen. The same injector and protocol objects as the input tests, the same guard: it never opens
-# /dev/uinput and refuses to connect anywhere but the test container. Runs only inside this test image.
-RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
-        -I /build -I /build/_arch_ports_src/tests \
-        $(pkg-config --cflags wayland-client) \
-        -o /build/example_escape_tap \
-        /build/example_escape_tap.cpp \
-        /build/fake_input_injector.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        /build/fake-input-protocol.o \
-        /build/xdg-shell-protocol.o \
-        $(pkg-config --libs wayland-client)
-
-# APP-RUN 2b (os-app-run-2.md, criteria 4b and 4c, Linux side): app_window_test, a real window of the
-# application on the nested compositor. The SAME source as Windows (tests/parity/, staged with the rest),
-# the same recipe as present_empty_frame_parity_test: the public API comes from the installed library.
-RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
-        -I /build -I /build/_arch_ports_src/tests \
-        -o /build/app_window_test \
-        /build/_arch_ports_src/tests/parity/app_window_test.cpp \
-        /build/_arch_ports_src/tests/harness/harness_main.cpp \
-        /build/_arch_ports_src/tests/harness/check.cpp \
-        /build/_arch_ports_src/tests/harness/test_registry.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx)
-
-# APP-RUN 2b, criterion 5: app_input_test compares on_event with window().input().events(). It uses the
-# same Wayland driver and injector as input_parity_test, linked the same way.
-RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
-        -I /build -I /build/_arch_ports_src/tests \
-        $(pkg-config --cflags wayland-client) \
-        -o /build/app_input_test \
-        /build/_arch_ports_src/tests/parity/app_input_test.cpp \
-        /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
-        /build/_arch_ports_src/tests/harness/harness_main.cpp \
-        /build/_arch_ports_src/tests/harness/check.cpp \
-        /build/_arch_ports_src/tests/harness/test_registry.cpp \
-        /build/fake_input_injector.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        /build/fake-input-protocol.o \
-        /build/xdg-shell-protocol.o \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
-        $(pkg-config --libs wayland-client)
-
-# APP-PUMP P7 (os-app-pump-v2.md, criterion P7): app_pump_window_test, a real window that pumps events for three
-# seconds in on_start and on_stop. Same recipe as app_input_test: the Wayland driver and the injector, linked the same way.
-RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
-        -I /build -I /build/_arch_ports_src/tests \
-        $(pkg-config --cflags wayland-client) \
-        -o /build/app_pump_window_test \
-        /build/_arch_ports_src/tests/parity/app_pump_window_test.cpp \
-        /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
-        /build/_arch_ports_src/tests/harness/harness_main.cpp \
-        /build/_arch_ports_src/tests/harness/check.cpp \
-        /build/_arch_ports_src/tests/harness/test_registry.cpp \
-        /build/fake_input_injector.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        /build/fake-input-protocol.o \
-        /build/xdg-shell-protocol.o \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
-        $(pkg-config --libs wayland-client)
-
-# APP-RUN 3 (criteria 13 and 13a with the engine refusal): app_adopt_delete_test opens a REAL window
-# and drives the application to every exit path, counting how many times the game is deleted. Its close case sends
-# Alt+F4 through the keyboard driver, so it takes the same injector sources as app_input_test. It needs the nested
-# compositor, so it is built and run ONLY in this image (GL-09). The public API comes from the installed library.
-# It links the alloc_counter sources only because the allocation-counter gate (CI, prova 1 of CONTAINER-LEAK-COUNTER)
-# requires every container fixture to define the operator new substitute. The test counts the game's own class-scope
-# operator new and delete, which forward to these global ones, so the counter sees the same calls.
-RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
-        -I /build -I /build/_arch_ports_src/tests \
-        $(pkg-config --cflags wayland-client) \
-        -o /build/app_adopt_delete_test \
-        /build/_arch_ports_src/tests/app_adopt_delete_test.cpp \
-        /build/_arch_ports_src/tests/container/input_driver_wayland.cpp \
-        /build/_arch_ports_src/tests/harness/harness_main.cpp \
-        /build/_arch_ports_src/tests/harness/check.cpp \
-        /build/_arch_ports_src/tests/harness/test_registry.cpp \
-        /build/fake_input_injector.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        /build/fake-input-protocol.o \
-        /build/xdg-shell-protocol.o \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
-        $(pkg-config --libs wayland-client)
-
-# CTEST-REG: window_input_facade_test, the one test that opens a real window through the PUBLIC API only. It is the same
-# recipe as facade_pin_smoke: the installed library through glintfx.pc, plus the harness that supplies main(). It runs
-# only inside this image, against the nested compositor, and nothing in it injects input.
-RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror -pthread \
-        -I /build -I /build/_arch_ports_src/tests \
-        -o /build/window_input_facade_test \
-        /build/_arch_ports_src/tests/window_input_facade_test.cpp \
-        /build/_arch_ports_src/tests/harness/harness_main.cpp \
-        /build/_arch_ports_src/tests/harness/check.cpp \
-        /build/_arch_ports_src/tests/harness/test_registry.cpp \
-        /build/alloc_counter_classify.cpp \
-        /build/alloc_counter_hook.cpp \
-        $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
-        $(pkg-config --libs wayland-client)
 
 FROM fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
 

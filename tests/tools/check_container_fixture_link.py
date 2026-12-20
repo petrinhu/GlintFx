@@ -747,6 +747,40 @@ def run_stage_instructions(instructions, stage_dir, context_dir, staged_dir, sta
 # Returns (summary_dict, errors) - summary is printed UNCONDITIONALLY (GODS_LAWS.md GL-40: the count appears even when
 # the gate passes). Walks the build stages the collector reaches, dependencies first; each stage runs in its own
 # directory under build_dir, inheriting its FROM stage's filesystem when that FROM is a named stage.
+# CONTAINER-BUILD-PER-FIXTURE-LAYERS (slice 2): one compile output per RUN. The target stage gets one layer per
+# fixture, so touching one fixture rebuilds only its own layer and the ones after it. A RUN that builds two or more
+# outputs with `&&` (`-o /build/<x>` twice) is one cache unit that rebuilds all of them, and that is the shape this
+# rule reproves: the layers collapsed back into one. The link itself (the g++ runs) is checked by run_link_check.
+_OUTPUT_FLAG_RE = re.compile(r"-o\s+/build/\S+")
+
+
+def layer_shape_errors(containerfile_text):
+    stages = parse_stages(containerfile_text)
+    target = [stage for stage in stages if stage["name"] == TARGET_STAGE]
+    if len(target) != 1:
+        return [f"estagio {TARGET_STAGE} ausente ou repetido: a regra de camadas nao tem onde olhar"]
+    errors = []
+    compile_runs = 0
+    for kind, payload in extract_instructions(target[0]["lines"]):
+        if kind != "RUN":
+            continue
+        outputs = _OUTPUT_FLAG_RE.findall(payload)
+        if outputs:
+            compile_runs += 1
+        if len(outputs) > 1:
+            names = ", ".join(item.split()[-1] for item in outputs)
+            errors.append(
+                f"RUN com {len(outputs)} saidas de compilacao ({names}) no estagio {TARGET_STAGE}: uma camada "
+                "por fixture foi colapsada numa so RUN (CONTAINER-BUILD-PER-FIXTURE-LAYERS, GL-40)"
+            )
+    if compile_runs == 0:
+        errors.append(
+            f"varredura vazia: nenhuma RUN de compilacao com saida -o /build/ no estagio {TARGET_STAGE} "
+            "(GL-40: zero reprova)"
+        )
+    return errors
+
+
 def run_link_check(containerfile_text, context_dir, staged_dir, build_dir):
     stages = parse_stages(containerfile_text)
     order, out_of_target, errors = plan_stage_walk(stages)
@@ -811,6 +845,7 @@ def run_link_check(containerfile_text, context_dir, staged_dir, build_dir):
         "out_of_target": out_of_target,
     }
 
+    errors.extend(layer_shape_errors(containerfile_text))
     if counts["compile_total"] == 0:
         errors.append(
             "varredura vazia: nenhuma invocacao g++/gcc encontrada no estagio arch-ports-builder de "
@@ -2048,6 +2083,38 @@ _SELFTEST_COMPILER_CONTROLS = (
 )
 
 
+# CONTAINER-BUILD-PER-FIXTURE-LAYERS (slice 2): text-only controls for the layer rule, no compiler needed. The
+# positive shape is one output per RUN; the mutant joins two fixtures in one RUN with && (the collapse this rule
+# exists to catch) and must reprove.
+_LAYER_STAGE_HEAD = "FROM fedora:44 AS arch-ports-builder\n"
+_LAYER_OK = _LAYER_STAGE_HEAD + (
+    "COPY a.cpp /build/a.cpp\n"
+    "RUN g++ -o /build/alpha /build/a.cpp\n"
+    "COPY b.cpp /build/b.cpp\n"
+    "RUN g++ -o /build/beta /build/b.cpp\n"
+    "FROM fedora:44\n"
+)
+_LAYER_COLLAPSED = _LAYER_STAGE_HEAD + (
+    "COPY a.cpp /build/a.cpp\n"
+    "COPY b.cpp /build/b.cpp\n"
+    "RUN g++ -o /build/alpha /build/a.cpp \\\n"
+    "    && g++ -o /build/beta /build/b.cpp\n"
+    "FROM fedora:44\n"
+)
+
+
+def selftest_layer_shape_rule():
+    ok_errors = layer_shape_errors(_LAYER_OK)
+    collapsed_errors = layer_shape_errors(_LAYER_COLLAPSED)
+    empty_errors = layer_shape_errors(_LAYER_STAGE_HEAD + "FROM fedora:44\n")
+    ok = (not ok_errors) and bool(collapsed_errors) and bool(empty_errors)
+    print(
+        f"selftest: CAMADAS-FORMA {'OK' if ok else 'FALHOU'} (uma saida por RUN passa; "
+        f"RUN com duas saidas reprova: {len(collapsed_errors)} erro(s); estagio sem compilacao reprova)"
+    )
+    return ok
+
+
 def selftest_main(cli_compiler=None, cli_compiler_id=None):
     _SELFTEST_COMPILER_CONTROL_COUNT = len(_SELFTEST_COMPILER_CONTROLS)
     compiler, source = discover_selftest_compiler(cli_compiler, cli_compiler_id)
@@ -2086,6 +2153,7 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
         run("lib-linked", selftest_lib_linked_classification)
         run("cmake-executado", selftest_cmake_failure_reproves, scratch)
         run("relatorio-regra", selftest_report_rule)
+        run("camadas-forma", selftest_layer_shape_rule)
         run("agregador-processo", selftest_aggregator_verdict_and_process_rc)
         run("dag-plano", selftest_dag_plan_shapes)
         # The body never reads `compiler` (only a fixture tree and the .exe rule), so it always runs,

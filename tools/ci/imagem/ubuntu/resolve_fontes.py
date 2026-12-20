@@ -25,6 +25,7 @@
 #
 # Sem --pares, os pares sao os da propria imagem (dpkg-query, ${source:...}).
 
+import contextlib
 import hashlib
 import json
 import os
@@ -120,11 +121,21 @@ def _campos_dsc(texto):
     return campos, listados
 
 
-def _arquivos_verificados(par, pasta):
+def _arquivos_verificados(par, pasta, pulados=None):
     """Confere a pasta de trabalho do par contra o proprio .dsc. Devolve ([(arquivo, sha, caminho)], "")
-    ou (None, motivo). So' entram os arquivos que o .dsc lista; o resto da pasta fica de fora."""
+    ou (None, motivo). So' entram os arquivos que o .dsc lista; o resto da pasta fica de fora.
+    Vinculo simbolico para DIRETORIO nao e arquivo: fica fora da varredura e vai para `pulados`
+    (GATE-SYMLINK-ENUMERATION); quem chama declara a contagem. Vinculo para arquivo continua lido."""
     nome, versao = par.split("=", 1)
-    dscs = sorted(p for p in pasta.iterdir() if p.name.endswith(".dsc"))
+    dscs = []
+    for p in sorted(pasta.iterdir()):
+        if not p.name.endswith(".dsc"):
+            continue
+        if p.is_symlink() and p.is_dir():
+            if pulados is not None:
+                pulados.append(p.name)
+            continue
+        dscs.append(p)
     if len(dscs) != 1:
         return None, f"o apt deixou {len(dscs)} arquivo(s) .dsc, esperado 1"
     dsc = dscs[0]
@@ -246,7 +257,10 @@ class _Rodada:
                 motivo = f"tempo limite de {self.cfg['tempo_limite']}s na tentativa {t + 1} (grupo de processos morto)"
             else:
                 if rc == 0:
-                    arquivos, erro = _arquivos_verificados(par, pasta)
+                    pulados = []
+                    arquivos, erro = _arquivos_verificados(par, pasta, pulados)
+                    if pulados:
+                        self._log(f"{par}: {len(pulados)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
                     if arquivos is not None:
                         return arquivos, ""
                     motivo = f"tentativa {t + 1}: {erro}"
@@ -526,18 +540,230 @@ def _log_apt(cfg_dir):
     return registros
 
 
-def _autoteste():
+# SELFTEST-PULO-ENGOLE-VERDE (GL-40): controle que nao pode rodar aqui devolve SELFTEST_SKIPPED, nunca True.
+SELFTEST_SKIPPED = object()
+
+
+def _vinculo_ou_pula(alvo, link, e_diretorio):
+    """Cria link -> alvo (relativo ao diretorio do link). False se o SO recusa vinculo simbolico."""
+    rel = os.path.relpath(alvo, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=e_diretorio)
+    except (OSError, NotImplementedError):
+        return False
+    return True
+
+
+def _dsc_de_teste(pasta, nome_dsc):
+    conteudo = b"tar pkg"
+    (pasta / "pkg_1.0.orig.tar.xz").write_bytes(conteudo)
+    digest = hashlib.sha256(conteudo).hexdigest()
+    (pasta / nome_dsc).write_text(
+        "Format: 3.0 (quilt)\nSource: pkg\nVersion: 1.0\nChecksums-Sha256:\n"
+        f" {digest} {len(conteudo)} pkg_1.0.orig.tar.xz\n", encoding="utf-8")
+
+
+def _caso_symlink_dir():
+    """SYMLINK-DIR: vinculo para diretorio com nome .dsc e' pulado, contado e declarado."""
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = Path(tmp) / "pasta"
+        pasta.mkdir()
+        (Path(tmp) / "alvo-dir").mkdir()
+        if not _vinculo_ou_pula(os.path.join(tmp, "alvo-dir"), str(pasta / "zz-dlink.dsc"), True):
+            return SELFTEST_SKIPPED
+        pulados = []
+        arquivos, erro = _arquivos_verificados("pkg=1.0", pasta, pulados)
+        return arquivos is None and "esperado 1" in erro and len(pulados) == 1
+
+
+def _caso_symlink_copia_legitima():
+    """SYMLINK-DIR: o vinculo para diretorio nao recusa a copia legitima (.dsc real ao lado)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = Path(tmp) / "pasta"
+        pasta.mkdir()
+        _dsc_de_teste(pasta, "pkg_1.0.dsc")
+        (Path(tmp) / "alvo-dir").mkdir()
+        if not _vinculo_ou_pula(os.path.join(tmp, "alvo-dir"), str(pasta / "zz-dlink.dsc"), True):
+            return SELFTEST_SKIPPED
+        pulados = []
+        arquivos, erro = _arquivos_verificados("pkg=1.0", pasta, pulados)
+        nomes = [a[0] for a in arquivos] if arquivos is not None else []
+        return erro == "" and nomes == ["pkg_1.0.dsc", "pkg_1.0.orig.tar.xz"] and len(pulados) == 1
+
+
+def _caso_symlink_arquivo():
+    """SYMLINK-ARQUIVO: vinculo para arquivo com nome .dsc continua lido."""
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = Path(tmp) / "pasta"
+        pasta.mkdir()
+        _dsc_de_teste(pasta, "real.txt")
+        if not _vinculo_ou_pula(str(pasta / "real.txt"), str(pasta / "zz-flink.dsc"), False):
+            return SELFTEST_SKIPPED
+        pulados = []
+        arquivos, erro = _arquivos_verificados("pkg=1.0", pasta, pulados)
+        return arquivos is not None and erro == "" and pulados == []
+
+
+def _caso_dsc_quebrado_ao_lado():
+    """y1: vinculo QUEBRADO nao e' vinculo para diretorio: conta, e a copia e' rejeitada como na main."""
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = Path(tmp) / "pasta"
+        pasta.mkdir()
+        _dsc_de_teste(pasta, "pkg_1.0.dsc")
+        if not _vinculo_ou_pula(str(pasta / "nao-existe"), str(pasta / "zz.dsc"), False):
+            return SELFTEST_SKIPPED
+        arquivos, erro = _arquivos_verificados("pkg=1.0", pasta, [])
+        return arquivos is None and erro == "o apt deixou 2 arquivo(s) .dsc, esperado 1"
+
+
+def _caso_dsc_diretorio_real_ao_lado():
+    """y2: DIRETORIO REAL com nome .dsc nao e' vinculo: conta, e a copia e' rejeitada como na main."""
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = Path(tmp) / "pasta"
+        pasta.mkdir()
+        _dsc_de_teste(pasta, "pkg_1.0.dsc")
+        (pasta / "zz.dsc").mkdir()
+        arquivos, erro = _arquivos_verificados("pkg=1.0", pasta, [])
+        return arquivos is None and erro == "o apt deixou 2 arquivo(s) .dsc, esperado 1"
+
+
+TIMEOUT_FILHO_S = 240  # tempo maximo do processo filho do controle de recusa (e a mensagem usa a mesma constante)
+VEREDITO_FILHO = "VINCULO-RECUSADO-NUM-POSIX: todos os controles de vinculo pularam num posix (reprova)"
+
+
+def _filho_reprovou_pelo_vinculo(rc, saida, erro):
+    """Causa do filho: sai com rc 1, declara o controle omitido, e a linha do veredito dos vinculos esta
+    na saida, sem nenhum controle FALHOU nem Traceback. Outra causa de rc 1 reprova o pai."""
+    texto = saida + erro
+    return rc == 1 and "omitido no processo filho" in saida and VEREDITO_FILHO in texto \
+        and "FALHOU" not in texto and "Traceback" not in texto
+
+
+def _caso_veredito_filho():
+    """VEREDITO-FILHO (negativo): so' a causa dos vinculos passa; outra causa, rc 0 ou saida sem o veredito reprova."""
+    causa = _filho_reprovou_pelo_vinculo(1, "omitido no processo filho\n", VEREDITO_FILHO + "\n")
+    outra = _filho_reprovou_pelo_vinculo(1, "omitido no processo filho\nselftest OUTRA: FALHOU - x\n", VEREDITO_FILHO + "\n")
+    rc_zero = _filho_reprovou_pelo_vinculo(0, "omitido no processo filho\n", VEREDITO_FILHO + "\n")
+    sem_veredito = _filho_reprovou_pelo_vinculo(1, "omitido no processo filho\n", "Traceback (x)\n")
+    return causa and not outra and not rc_zero and not sem_veredito
+
+
+def _caso_declaracao_vinculo_resolve():
+    """DECLARACAO-VINCULO-RESOLVE: a passada real, com um apt falso que deixa um vinculo para pasta com nome .dsc
+    ao lado do .dsc real, sai com a linha declarada e a contagem certa na saida (sem a linha, o controle FALHA)."""
+    conteudo = b"tar pkg"
+    digest = hashlib.sha256(conteudo).hexdigest()
+    with tempfile.TemporaryDirectory(prefix="declaracao-vinculo-", dir=os.environ.get("TMPDIR") or None) as tmp:
+        raiz = Path(tmp)
+        apt = raiz / "apt-declaracao"
+        apt.write_text(
+            "#!" + sys.executable + "\n"
+            "import os, sys\n"
+            "if '--download-only' in sys.argv:\n"
+            "    with open('pkg_1.0.orig.tar.xz', 'wb') as f:\n"
+            "        f.write(" + repr(conteudo) + ")\n"
+            "    with open('pkg_1.0.dsc', 'w', encoding='utf-8') as f:\n"
+            "        f.write('Format: 3.0 (quilt)\\nSource: pkg\\nVersion: 1.0\\nChecksums-Sha256:\\n "
+            + digest + " 7 pkg_1.0.orig.tar.xz\\n')\n"
+            "    os.mkdir('dir')\n"
+            "    os.symlink('dir', 'zz-dlink.dsc')\n"
+            "sys.exit(0)\n", encoding="utf-8")
+        apt.chmod(0o755)
+        (raiz / "copia").mkdir()
+        (raiz / "src").mkdir()
+        linhas = []
+        try:
+            r = resolver_c1(["pkg=1.0"], str(apt), str(raiz / "copia"), str(raiz / "src"), "20261127T000000Z",
+                            espera=0, tentativas=1, saida=linhas.append)
+        except OSError:
+            return SELFTEST_SKIPPED
+    declarada = "pkg=1.0: 1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
+    return declarada in linhas and "pkg=1.0" in r["resolvidos"] and not r["falhas"]
+
+
+VINCULO_CASOS = (
+    ("SYMLINK-DIR: vinculo para diretorio com .dsc e pulado, contado e declarado", _caso_symlink_dir),
+    ("SYMLINK-DIR: vinculo para diretorio nao recusa a copia legitima", _caso_symlink_copia_legitima),
+    ("SYMLINK-ARQUIVO: vinculo para arquivo .dsc continua lido", _caso_symlink_arquivo),
+    ("DSC-QUEBRADO: vinculo quebrado ao lado do .dsc real continua rejeitado (como na main)", _caso_dsc_quebrado_ao_lado),
+)
+
+
+@contextlib.contextmanager
+def _symlink_recusado():
+    """Injeta a recusa do SO: os.symlink levanta OSError; a original volta no finally, sempre."""
+    original = os.symlink
+
+    def recusa(*_args, **_kwargs):
+        raise OSError("recusa injetada pelo selftest")
+
+    os.symlink = recusa
+    try:
+        yield
+    finally:
+        os.symlink = original
+
+
+def _caso_recusa_injetada():
+    """VINCULO-RECUSADO (SELFTEST-PULO-ENGOLE-VERDE, GL-40): com o SO recusando vinculo, cada caso
+    devolve SELFTEST_SKIPPED (nunca True), e o veredito reprova num posix e so' la."""
+    with _symlink_recusado():
+        resultados = [(nome, caso()) for nome, caso in VINCULO_CASOS]
+    todos_pulados = all(r is SELFTEST_SKIPPED for _n, r in resultados)
+    reprova = os.name == "posix" and todos_pulados
+    return todos_pulados and (reprova == (os.name == "posix"))
+
+
+def _caso_reprova_selftest_sob_recusa():
+    """VINCULO-RECUSADO-NUM-POSIX: roda o --selftest deste arquivo num subprocesso com os.symlink recusado.
+    `python -I` mantem o cwd fora do sys.path (um json.py ali nao entra). O filho recebe a flag
+    --filho-sem-recursao e nao registra este controle. Num posix o filho tem de sair com rc 1 e nomear
+    VINCULO-RECUSADO-NUM-POSIX; timeout e' falha nomeada; fora de posix o controle se declara PULADO."""
+    if os.name != "posix":
+        return SELFTEST_SKIPPED
+    if "--filho-sem-recursao" in sys.argv:  # barreira: um filho nunca abre outro filho (falha nomeada, sem spawn)
+        print("VINCULO-RECUSADO-NUM-POSIX: recursao barrada no processo filho (FALHA)")
+        return False
+    codigo = (
+        "import os, runpy, sys\n"
+        "def _recusa(*_a, **_k):\n"
+        "    raise OSError('recusa injetada pelo selftest')\n"
+        "os.symlink = _recusa\n"
+        "sys.argv = [sys.argv[1], '--selftest', '--filho-sem-recursao']\n"
+        "runpy.run_path(sys.argv[0], run_name='__main__')\n"
+    )
+    try:
+        proc = subprocess.run([sys.executable, "-I", "-c", codigo, os.path.abspath(__file__)],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT_FILHO_S)
+    except subprocess.TimeoutExpired:
+        print(f"VINCULO-RECUSADO-NUM-POSIX: o filho do --selftest nao terminou em {TIMEOUT_FILHO_S} s (FALHA nomeada, nunca pulada)")
+        return False
+    return _filho_reprovou_pelo_vinculo(proc.returncode, proc.stdout, proc.stderr)
+
+
+def _autoteste(filho=False):
     falhas_st = 0
     ONDA, BUILD, BASE = "20261127T000000Z", "20261209T210000Z", "20261120T120000Z"
 
-    def controle(nome, fn):
+    vinculo_total = [0]
+    vinculo_pulado = [0]
+
+    def controle(nome, fn, vinculo=False):
         nonlocal falhas_st
+        if vinculo:
+            vinculo_total[0] += 1
         try:
-            ok = bool(fn())
+            resultado = fn()
         except Exception as exc:  # o vermelho aparece como FALHOU, com o motivo
             print(f"selftest {nome}: FALHOU ({type(exc).__name__}: {exc})")
             falhas_st += 1
             return
+        if resultado is SELFTEST_SKIPPED:  # o SO recusou vinculo simbolico: pulado, declarado, nunca True
+            print(f"selftest {nome}: PULADO (sem privilegio para vinculo simbolico, declarado)")
+            if vinculo:
+                vinculo_pulado[0] += 1
+            return
+        ok = bool(resultado)
         print(f"selftest {nome}: {'ok' if ok else 'FALHOU'}")
         if not ok:
             falhas_st += 1
@@ -810,6 +1036,10 @@ def _autoteste():
             r = resolver_c1(["a=1.0"], apt, dest, src, ONDA, espera=0, saida=linhas.append)
             return not r["falhas"] and "no indice da onda: nao medido" in linhas
 
+
+
+
+
     controle("positivo: 100% dos pares resolvem na onda", t_positivo)
     controle("retry: um erro transitorio e resolvido na nova tentativa", t_retry)
     controle("passada B1: par fora da onda resolve pelo snapshot do build", t_passada_build)
@@ -844,6 +1074,21 @@ def _autoteste():
     controle("no indice da onda conta os pares que V ja resolveu", t_no_indice_da_onda_conta_os_de_v)
     controle("no indice da onda nao medido nao reprova", t_no_indice_nao_medido_nao_reprova)
     controle("apt com --only-source: o nome do fonte nao vira o do binario", t_only_source_nao_troca_o_nome)
+
+
+    for nome, caso in VINCULO_CASOS:
+        controle(nome, caso, vinculo=True)
+    controle("DSC-DIRETORIO-REAL: diretorio real .dsc ao lado do .dsc real continua rejeitado (como na main)", _caso_dsc_diretorio_real_ao_lado)
+    controle("DECLARACAO-VINCULO-RESOLVE: a passada real declara o vinculo para pasta com a contagem certa na saida", _caso_declaracao_vinculo_resolve)
+    controle("VEREDITO-FILHO: so' a causa dos vinculos aceita o filho; outra causa de rc 1 reprova o pai", _caso_veredito_filho)
+    controle("VINCULO-RECUSADO: com o SO recusando vinculo, cada caso pula com SELFTEST_SKIPPED (nunca True) e o veredito reprova num posix", _caso_recusa_injetada)
+    if filho:  # o filho do proprio controle nao se chama de novo (declarado, nao calado)
+        print("selftest: VINCULO-RECUSADO-NUM-POSIX omitido no processo filho (declarado: o filho nao se chama de novo)")
+    else:
+        controle("VINCULO-RECUSADO-NUM-POSIX: o selftest inteiro com o SO recusando vinculo reprova (rc 1, nomeado)", _caso_reprova_selftest_sob_recusa)
+    if os.name == "posix" and vinculo_total[0] and vinculo_pulado[0] == vinculo_total[0]:
+        print("VINCULO-RECUSADO-NUM-POSIX: todos os controles de vinculo pularam num posix (reprova)")
+        falhas_st += 1
 
     if falhas_st:
         print(f"resolve_fontes: {falhas_st} controle(s) falharam")
@@ -897,8 +1142,8 @@ def _resumo(r, argv, destino):
 
 
 def main(argv):
-    if argv == ["--selftest"]:
-        return _autoteste()
+    if argv in (["--selftest"], ["--selftest", "--filho-sem-recursao"]):
+        return _autoteste(filho=len(argv) == 2)
     if argv[:1] == ["--converter-iso"] and len(argv) == 2:
         carimbo = carimbo_de_iso(argv[1])
         if not carimbo:

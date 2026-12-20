@@ -28,12 +28,18 @@
 # A decisao (decidir) e' pura; a leitura do tar e dos .pkg.tar.zst (zstd e tar)
 # so' existe no modo --publicar, que roda no contenedor.
 
+import contextlib
+import errno
 import hashlib
+import io
+import os
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
+import uuid
 from pathlib import Path
 
 FRASE_CLO = ("pode conter material GPL-2.0 (uapi) e um módulo ligado a "
@@ -211,9 +217,22 @@ def ler_lock(caminho):
     return linhas
 
 
+# Tempo maximo (GL-40): nenhum filho pode prender o gate. Producao: pacote real; teste: filhos
+# do selftest. Estouro vira falha nomeada, nunca traceback.
+TEMPO_LIMITE_PACOTE_S = 600
+TEMPO_LIMITE_TESTE_S = 120
+
+
 def ler_membro_do_pacote(pacote, membro):
-    z = subprocess.run(["zstd", "-dc", "-q", str(pacote)], capture_output=True, check=True)
-    t = subprocess.run(["tar", "-xOf", "-", membro], input=z.stdout, capture_output=True)
+    # GATE-SYMLINK-ENUMERATION: o zstd CLI recusa vinculo simbolico passado como caminho
+    # (rc 1). Os bytes lidos pelo Python seguem o vinculo para arquivo; o zstd le pela entrada.
+    try:
+        z = subprocess.run(["zstd", "-dc", "-q"], input=Path(pacote).read_bytes(),
+                           capture_output=True, check=True, timeout=TEMPO_LIMITE_PACOTE_S)
+        t = subprocess.run(["tar", "-xOf", "-", membro], input=z.stdout, capture_output=True,
+                           timeout=TEMPO_LIMITE_PACOTE_S)
+    except subprocess.TimeoutExpired:
+        raise SystemExit(f"{pacote.name}: zstd ou tar excedeu {TEMPO_LIMITE_PACOTE_S}s (GL-40)")
     if t.returncode != 0:
         raise SystemExit(f"{pacote.name}: sem {membro}: {t.stderr.decode(errors='replace')}")
     return t.stdout.decode("utf-8", errors="replace")
@@ -230,6 +249,19 @@ def ler_campo(texto, chave):
     return ""
 
 
+def _e_vinculo_para_diretorio(p):
+    """Vinculo cujo alvo e' diretorio. No Windows, tarfile.extractall cria todo vinculo com
+    os.symlink(alvo) sem target_is_directory: o vinculo de diretorio vira vinculo de arquivo e
+    is_dir() da False. O tipo, entao, vem do alvo: resolve() segue o vinculo. Quebrado ou em
+    laco nao e' diretorio (False), e cai no ramo que reprova."""
+    if p.is_dir():
+        return True
+    try:
+        return p.resolve().is_dir()
+    except (OSError, RuntimeError):
+        return False
+
+
 def coletar(pub):
     """Le o tar e a pasta de publicacao; devolve os argumentos de decidir()."""
     pub = Path(pub)
@@ -244,8 +276,25 @@ def coletar(pub):
         else:
             tar.extractall(tmp)
 
+    # GATE-SYMLINK-ENUMERATION: so' arquivo e' pacote. Vinculo para DIRETORIO em binarios/ nao
+    # e' pacote, tenha ou nao o sufixo .pkg.tar.zst: e' contado e declarado, nunca lido. Vinculo
+    # para arquivo continua lido (is_file segue o link).
+    bin_dir = tmp / "binarios"
+    todas = sorted(bin_dir.iterdir()) if bin_dir.is_dir() else []
+    dir_links = [p for p in todas if p.is_symlink() and _e_vinculo_para_diretorio(p)]
+    if dir_links:
+        print(f"check_cachyos_onda: {len(dir_links)} vinculo(s) simbolico(s) para diretorio "
+              "fora da varredura (nao e arquivo)")
+    # Toda entrada de binarios/ tem de ser arquivo ou vinculo para diretorio. Qualquer outra
+    # coisa (vinculo quebrado, pasta real, fifo) reprova, com ou sem o sufixo .pkg.tar.zst.
+    for entrada in todas:
+        if entrada in dir_links or entrada.is_file():
+            continue
+        raise SystemExit(f"{entrada.name}: nao e arquivo nem vinculo para diretorio (GL-40)")
+    pacotes = [p for p in todas if p.name.endswith(".pkg.tar.zst") and p not in dir_links]
+
     binarios = {}
-    for pkg in sorted((tmp / "binarios").glob("*.pkg.tar.zst")):
+    for pkg in pacotes:
         info = ler_membro_do_pacote(pkg, ".PKGINFO")
         bi = ler_membro_do_pacote(pkg, ".BUILDINFO")
         binarios[pkg.name] = {
@@ -396,11 +445,636 @@ def _autoteste():
     if not ok_vazio:
         falhas += 1
 
+    falhas += _controles_de_vinculo()
+
     if falhas:
         print(f"check_cachyos_onda: {falhas} controle(s) falharam")
         return 1
     print("check_cachyos_onda: selftest verde")
     return 0
+
+
+# ---------------------------------------------------------------------------
+# GATE-SYMLINK-ENUMERATION: controles de vinculo simbolico em --publicar. Cada
+# controle monta uma publicacao real e minima (tar com pacote zstd) num
+# diretorio temporario e roda o --publicar de verdade, em processo filho. Um
+# controle devolve True, False ou SELFTEST_SKIPPED: pulo declarado e nomeado,
+# nunca True e fora da contagem de OK. Recusa do SO (total ou parcial) vira
+# pulo; falta de zstd ou tar tambem. Num posix em que todos pulam, reprova.
+# ---------------------------------------------------------------------------
+
+SELFTEST_SKIPPED = object()
+PACOTE_MINIMO = "zzpkg-1.0-1-x86_64.pkg.tar.zst"
+DECLARA_VINCULO_DIR = "2 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
+MSG_GL40_ENTRADA = "nao e arquivo nem vinculo para diretorio (GL-40)"
+NOMES_VINCULO = ("SYMLINK-DIR", "SYMLINK-ARQUIVO")
+# Erros que significam "o SO recusa vinculo simbolico" (privilegio, nao suportado). Qualquer
+# outro OSError (ENOSPC, EIO...) e' falha do ambiente e reprova nomeado, nunca vira PULADO.
+ERRNOS_RECUSA_SO = {errno.EPERM, errno.EACCES, errno.ENOSYS}
+for _nome in ("ENOTSUP", "EOPNOTSUPP"):
+    if hasattr(errno, _nome):
+        ERRNOS_RECUSA_SO.add(getattr(errno, _nome))
+WINERRORS_RECUSA_SO = {5, 1314}  # ERROR_ACCESS_DENIED, ERROR_PRIVILEGE_NOT_HELD
+
+
+def _e_recusa(exc):
+    """True quando o erro e' o SO recusando vinculo simbolico (privilegio ou nao suportado)."""
+    if isinstance(exc, NotImplementedError):
+        return True
+    return exc.errno in ERRNOS_RECUSA_SO or getattr(exc, "winerror", None) in WINERRORS_RECUSA_SO
+
+
+def _vinculo_disponivel(raiz):
+    """True se o SO cria vinculo simbolico. Recusa do SO devolve False; qualquer outro erro
+    levanta (quem chama o transforma em falha nomeada)."""
+    # Nome unico por chamada: varias sondas na mesma raiz nao podem colidir.
+    try:
+        os.symlink("alvo", os.path.join(raiz, "vinculo-sonda-" + uuid.uuid4().hex))
+    except NotImplementedError:
+        return False
+    except OSError as exc:
+        if _e_recusa(exc):
+            return False
+        raise
+    return True
+
+
+def _tem_ferramentas():
+    return bool(shutil.which("zstd") and shutil.which("tar"))
+
+
+def _publicacao_minima(raiz, vinculos=(), diretorios=()):
+    """Publicacao real e minima em raiz/pub: um pacote zstd (zzpkg) com fonte, licenca,
+    assinatura, manifesto, SOURCES.md com a ressalva do CLO e cachyos-onda.tar.
+    vinculos: (nome, alvo, e_diretorio) dentro de binarios/. Vinculo para arquivo ganha
+    linha no lock, assinatura e manifesto, como um binario real; vinculo para diretorio
+    nao entra no lock nem no manifesto. diretorios: pastas reais dentro de binarios/."""
+    raiz = Path(raiz)
+    stage, pub = raiz / "stage", raiz / "pub"
+    for d in (stage / "binarios", stage / "fonte" / "zzpkg" / "tarballs",
+              stage / "licencas" / "zzpkg", pub):
+        d.mkdir(parents=True, exist_ok=True)
+    pkgbuild = b"pkgname=zzpkg\n"
+    (stage / "fonte" / "zzpkg" / "PKGBUILD").write_bytes(pkgbuild)
+    pbsha = hashlib.sha256(pkgbuild).hexdigest()
+    fonte = b"fonte de teste\n"
+    (stage / "fonte" / "zzpkg" / "tarballs" / "src.tar.xz").write_bytes(fonte)
+    srcinfo = ("pkgbase = zzpkg\n\tpkgver = 1.0\n\tsource = src.tar.xz\n"
+               f"\tsha256sums = {hashlib.sha256(fonte).hexdigest()}\n\npkgname = zzpkg\n")
+    (stage / "fonte" / "zzpkg" / ".SRCINFO").write_text(srcinfo, encoding="utf-8")
+    (stage / "fonte" / "zzpkg" / "COMMIT").write_text("0a748aa\n", encoding="utf-8")
+    (stage / "licencas" / "zzpkg" / "LICENSE").write_text("GPL de teste\n", encoding="utf-8")
+
+    interno = io.BytesIO()
+    with tarfile.open(fileobj=interno, mode="w") as t:
+        for nome, dados in ((".PKGINFO", b"pkgname = zzpkg\npkgbase = zzpkg\npkgver = 1.0-1\n"),
+                            (".BUILDINFO", f"pkgbuild_sha256sum = {pbsha}\n".encode())):
+            ti = tarfile.TarInfo(nome)
+            ti.size = len(dados)
+            t.addfile(ti, io.BytesIO(dados))
+    zst = subprocess.run(["zstd", "-q", "-c"], input=interno.getvalue(),
+                         capture_output=True, check=True, timeout=TEMPO_LIMITE_TESTE_S).stdout
+    (stage / "binarios" / PACOTE_MINIMO).write_bytes(zst)
+    sha = hashlib.sha256(zst).hexdigest()
+    (stage / "binarios" / (PACOTE_MINIMO + ".sig")).write_bytes(b"assinatura de teste\n")
+    lock = [f"core gcc 16.2.1-1 gcc-16.2.1-1-x86_64.pkg.tar.zst {'0' * 64} -",
+            f"cachyos zzpkg 1.0-1 {PACOTE_MINIMO} {sha} {pbsha}"]
+    manifesto = [f"zzpkg zzpkg 1.0-1 cachyos {sha} {pbsha}"]
+    for nome, alvo, e_dir in vinculos:
+        os.symlink(alvo, stage / "binarios" / nome, target_is_directory=e_dir)
+        if not e_dir:
+            os.symlink(PACOTE_MINIMO + ".sig", stage / "binarios" / (nome + ".sig"))
+            lock.append(f"cachyos zzpkg 1.0-1 {nome} {sha} {pbsha}")
+            manifesto.append(f"zzpkg zzpkg 1.0-1 cachyos {sha} {pbsha}")
+    for nome in diretorios:
+        (stage / "binarios" / nome).mkdir()
+    (pub / "cachyos.lock").write_text("\n".join(lock) + "\n", encoding="utf-8")
+    (pub / "manifesto.txt").write_text("\n".join(manifesto) + "\n", encoding="utf-8")
+    (pub / "SOURCES.md").write_text("fontes de teste\n> " + FRASE_CLO + "\n", encoding="utf-8")
+    (pub / "cachyos-versoes.txt").write_text("zzpkg 1.0-1\n", encoding="utf-8")
+    with tarfile.open(pub / "cachyos-onda.tar", "w") as tar:
+        for d in ("binarios", "fonte", "licencas"):
+            tar.add(stage / d, arcname=d)
+    return pub
+
+
+def _rodar_publicar(pub, raiz, nome):
+    """Roda --publicar em processo filho; o TMPDIR do filho fica dentro da raiz temporaria,
+    para que o diretorio de extracao do script nao vaze para o TMPDIR do usuario."""
+    tmp_filho = Path(raiz) / ("tmp-" + nome)
+    tmp_filho.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env["TMPDIR"] = str(tmp_filho)
+    try:
+        r = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), "--publicar", str(pub)],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           env=env, check=False, timeout=TEMPO_LIMITE_TESTE_S)
+    except subprocess.TimeoutExpired:
+        return 124, f"TIMEOUT: --publicar excedeu {TEMPO_LIMITE_TESTE_S}s (GL-40)"
+    return r.returncode, r.stdout + r.stderr
+
+
+def _pulo(nome, motivo):
+    print(f"selftest controle {nome}: PULADO ({motivo}, declarado)")
+    return SELFTEST_SKIPPED
+
+
+def _montar_ou_pular(controle, pasta, raiz, vinculos=(), diretorios=()):
+    """Monta a publicacao minima; recusa (total ou parcial) do SO vira pulo nomeado: None."""
+    try:
+        # Pasta unica por publicacao: varios controles dividem a mesma raiz temporaria.
+        unica = Path(raiz) / f"{pasta}-{uuid.uuid4().hex[:8]}"
+        return _publicacao_minima(unica, vinculos, diretorios)
+    except OSError as exc:
+        if not _e_recusa(exc):
+            raise  # falha do ambiente (ENOSPC, EIO...): reprova nomeado pelo chamador
+        _pulo(controle, f"recusa do SO ao criar vinculo: {exc}")
+        return None
+
+
+def _controle_symlink_dir(raiz):
+    # Dois vinculos para diretorio: um com o sufixo .pkg.tar.zst e um sem ele. Os dois
+    # tem de ser contados e declarados (nao so os que casam com o glob).
+    pub = _montar_ou_pular("SYMLINK-DIR", "dir", raiz, [
+        ("zz-dlink.pkg.tar.zst", "../licencas", True),
+        ("zz-dlink-sem-sufixo", "../licencas", True)])
+    if pub is None:
+        return SELFTEST_SKIPPED
+    rc, out = _rodar_publicar(pub, raiz, "dir")
+    ok = rc == 0 and DECLARA_VINCULO_DIR in out and "binarios=1" in out
+    print(f"selftest controle SYMLINK-DIR: {'ok' if ok else 'FALHOU'} "
+          f"(vinculos para diretorio fora da varredura, contados e declarados; rc={rc})")
+    if not ok:
+        print(out, file=sys.stderr)
+    return ok
+
+
+def _controle_symlink_arquivo(raiz):
+    pub = _montar_ou_pular("SYMLINK-ARQUIVO", "arq", raiz,
+                           [("zz-flink.pkg.tar.zst", PACOTE_MINIMO, False)])
+    if pub is None:
+        return SELFTEST_SKIPPED
+    rc, out = _rodar_publicar(pub, raiz, "arq")
+    ok = rc == 0 and "binarios=2" in out and "vinculo(s) simbolico(s)" not in out
+    print(f"selftest controle SYMLINK-ARQUIVO: {'ok' if ok else 'FALHOU'} "
+          f"(vinculo para arquivo continua lido e conta como binario; rc={rc})")
+    if not ok:
+        print(out, file=sys.stderr)
+    return ok
+
+
+def _controle_entrada_invalida(controle, pasta, raiz, nome_entrada, vinculos=(), diretorios=()):
+    """Entrada de binarios/ que nao e arquivo nem vinculo para diretorio: reprova (rc 1) com a
+    mensagem GL-40 nomeada pela entrada. Sem OK e sem Traceback na saida."""
+    pub = _montar_ou_pular(controle, pasta, raiz, vinculos, diretorios)
+    if pub is None:
+        return SELFTEST_SKIPPED
+    rc, out = _rodar_publicar(pub, raiz, pasta)
+    ok = (rc == 1 and f"{nome_entrada}: {MSG_GL40_ENTRADA}" in out
+          and "OK (" not in out and "Traceback" not in out)
+    print(f"selftest controle {controle}: {'ok' if ok else 'FALHOU'} "
+          f"(entrada de binarios/ que nao e arquivo nem vinculo para diretorio reprova; rc={rc})")
+    if not ok:
+        print(out, file=sys.stderr)
+    return ok
+
+
+def _controle_vinculo_quebrado_com_sufixo(raiz):
+    return _controle_entrada_invalida("VINCULO-QUEBRADO-COM-SUFIXO", "dq-com", raiz,
+                                      "zz-dq.pkg.tar.zst",
+                                      [("zz-dq.pkg.tar.zst", "nao-existe.pkg.tar.zst", False)])
+
+
+def _controle_vinculo_quebrado_sem_sufixo(raiz):
+    return _controle_entrada_invalida("VINCULO-QUEBRADO-SEM-SUFIXO", "dq-sem", raiz, "zz-dq",
+                                      [("zz-dq", "nao-existe.pkg.tar.zst", False)])
+
+
+def _controle_diretorio_real(raiz):
+    return _controle_entrada_invalida("DIRETORIO-REAL", "dir-real", raiz, "zz-pasta-real",
+                                      diretorios=("zz-pasta-real",))
+
+
+@contextlib.contextmanager
+def _symlink_recusado_quando(condicao, erro=errno.EPERM):
+    """os.symlink levanta OSError quando condicao(args, kwargs) e' True; restaurado em finally."""
+    saved = os.symlink
+
+    def falso(*args, **kwargs):
+        if condicao(args, kwargs):
+            raise OSError(erro, "vinculo recusado pelo SO (controle injetado)")
+        return saved(*args, **kwargs)
+
+    os.symlink = falso
+    try:
+        yield
+    finally:
+        os.symlink = saved
+
+
+def _resultados_de_vinculo(raiz, disponivel=None):
+    """Devolve (resultados, motivo). Cada resultado e' True, False ou SELFTEST_SKIPPED.
+    disponivel: resultado de UMA sonda ja feita pelo chamador (None: sonda agora).
+    motivo: 'recusa' quando o SO recusa vinculo (total ou parcial), 'ferramentas' quando zstd ou
+    tar faltam, None quando os controles rodaram."""
+    if disponivel is None:
+        disponivel = _vinculo_disponivel(raiz)
+    if not disponivel:
+        return [_pulo(n, "o SO recusa vinculo simbolico") for n in NOMES_VINCULO], "recusa"
+    if not _tem_ferramentas():
+        return [_pulo(n, "zstd ou tar ausentes: nenhum controle de vinculo foi exercitado")
+                for n in NOMES_VINCULO], "ferramentas"
+    resultados = [_seguro("SYMLINK-DIR", _controle_symlink_dir, raiz),
+                  _seguro("SYMLINK-ARQUIVO", _controle_symlink_arquivo, raiz)]
+    motivo = "recusa" if any(r is SELFTEST_SKIPPED for r in resultados) else None
+    return resultados, motivo
+
+
+def _veredito_vinculo(resultados, motivo, eh_posix):
+    """Quantos controles de vinculo reprovam. Pulo nao conta como falha nem como OK, exceto
+    num posix em que todos os controles pularam: reprova (recusa do SO ou falta de ferramentas)."""
+    if eh_posix and all(r is SELFTEST_SKIPPED for r in resultados):
+        if motivo == "ferramentas":
+            print("check_cachyos_onda --selftest: VINCULO-NAO-EXERCITADO-NUM-POSIX FALHOU "
+                  "(zstd ou tar ausentes: nenhum controle de vinculo foi exercitado)", file=sys.stderr)
+        else:
+            print("check_cachyos_onda --selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU "
+                  "(todos os controles de vinculo pulados num posix)", file=sys.stderr)
+        return 1
+    return resultados.count(False)
+
+
+def _controle_recusado():
+    """SYMLINK-RECUSADO: os.symlink recusado em todas as chamadas. Prova que o probe devolve False
+    (nao True), que os controles pulam com SELFTEST_SKIPPED (nunca True), declarados e nomeados,
+    fora da contagem de OK, e que num posix em que todos pulam o veredito reprova."""
+    buf = io.StringIO()
+    ok, detalhe = False, ""
+    try:
+        with _symlink_recusado_quando(lambda a, k: True), \
+                tempfile.TemporaryDirectory(prefix="cachyos-onda-recusado-",
+                                            dir=os.environ.get("TMPDIR") or None) as raiz, \
+                contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            probe = _vinculo_disponivel(raiz)
+            if probe is not False:
+                detalhe = f"probe devolveu {probe!r}, nao False"
+            else:
+                resultados, motivo = _resultados_de_vinculo(raiz)
+                sem_true = not any(r is True for r in resultados)
+                pulou = motivo == "recusa" and all(r is SELFTEST_SKIPPED for r in resultados)
+                falhas_posix = _veredito_vinculo(resultados, motivo, True)
+                falhas_nao_posix = _veredito_vinculo(resultados, motivo, False)
+                texto = buf.getvalue()
+                nomeados = all(n in texto for n in NOMES_VINCULO) and "PULADO" in texto
+                ok = (sem_true and pulou and nomeados and falhas_posix == 1
+                      and falhas_nao_posix == 0 and "VINCULO-RECUSADO-NUM-POSIX" in texto)
+                detalhe = (f"sem_true={sem_true} pulou={pulou} nomeados={nomeados} "
+                           f"falhas_posix={falhas_posix} falhas_nao_posix={falhas_nao_posix}")
+    except Exception as exc:  # o controle nomeia a falha em vez de morrer com traceback
+        detalhe = f"excecao {exc!r}"
+    print(f"selftest controle SYMLINK-RECUSADO: {'ok' if ok else 'FALHOU'} "
+          f"(os.symlink recusado injetado: pulo = SELFTEST_SKIPPED, declarado, nomeado, "
+          f"fora do OK; posix reprova; {detalhe})")
+    if not ok:
+        print(buf.getvalue(), file=sys.stderr)
+    return ok
+
+
+def _controle_tempo_e_isolamento():
+    """TEMPO-ESGOTADO-E-ISOLAMENTO: com subprocess.run forcado a estourar o tempo, o filho
+    --publicar tem de sair com 124 e TIMEOUT nomeado, rodar com -I e com timeout; o zstd de
+    producao tem de sair com SystemExit nomeado ('excedeu'), nunca traceback."""
+    registros = []
+    real_run = subprocess.run
+
+    def falso_run(args, **kw):
+        registros.append((list(args), kw.get("timeout")))
+        raise subprocess.TimeoutExpired(args, kw.get("timeout") or 0)
+
+    buf = io.StringIO()
+    codigo, saida, excecao_ler = None, "", None
+    with tempfile.TemporaryDirectory(prefix="cachyos-onda-tempo-",
+                                     dir=os.environ.get("TMPDIR") or None) as raiz:
+        pub = Path(raiz) / "pub"
+        pub.mkdir()
+        pacote = Path(raiz) / "fixture.pkg.tar.zst"
+        pacote.write_bytes(b"")
+        subprocess.run = falso_run
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                codigo, saida = _rodar_publicar(pub, raiz, "tempo")
+                try:
+                    ler_membro_do_pacote(pacote, ".PKGINFO")
+                except SystemExit as exc:
+                    excecao_ler = str(exc)
+                except Exception as exc:  # traceback sem nome: reprova
+                    excecao_ler = f"NAO-NOMEADO {exc!r}"
+        finally:
+            subprocess.run = real_run
+    publicar = registros[0] if registros else ([], None)
+    zstd_ok = len(registros) > 1 and registros[1][1] is not None
+    ok = ("-I" in publicar[0] and publicar[1] is not None and codigo == 124
+          and "TIMEOUT" in saida and zstd_ok
+          and excecao_ler is not None and "excedeu" in excecao_ler)
+    print(f"selftest controle TEMPO-ESGOTADO-E-ISOLAMENTO: {'ok' if ok else 'FALHOU'} "
+          f"(--publicar com -I e timeout; estouro nomeado, sem traceback)")
+    if not ok:
+        print(buf.getvalue(), file=sys.stderr)
+    return ok
+
+
+def _controle_erro_nao_recusa(raiz):
+    """ERRO-NAO-RECUSA: ENOSPC ao criar vinculo nao e recusa do SO. Tem de reprovar nomeado
+    (FALHOU), nunca virar PULADO declarado."""
+    buf = io.StringIO()
+    with _symlink_recusado_quando(lambda a, k: True, errno.ENOSPC), \
+            contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+        resultado = _seguro("SYMLINK-DIR", _controle_symlink_dir, raiz)
+    texto = buf.getvalue()
+    ok = resultado is False and "SYMLINK-DIR: FALHOU" in texto and "PULADO" not in texto
+    print(f"selftest controle ERRO-NAO-RECUSA: {'ok' if ok else 'FALHOU'} "
+          f"(ENOSPC simulado ao criar vinculo reprova nomeado; nunca PULADO)")
+    if not ok:
+        print(texto, file=sys.stderr)
+    return ok
+
+
+def _controle_recusa_so_diretorio(raiz):
+    """SYMLINK-RECUSA-PARCIAL: o SO recusa so vinculo para diretorio. SYMLINK-DIR pula com
+    motivo nomeado, SYMLINK-ARQUIVO roda, nada e' True e nao reprova (nao e recusa total)."""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf), \
+            _symlink_recusado_quando(lambda a, k: bool(k.get("target_is_directory"))):
+        resultados, motivo = _resultados_de_vinculo(raiz)
+        falhas = _veredito_vinculo(resultados, motivo, True)
+    texto = buf.getvalue()
+    ok = (resultados[0] is SELFTEST_SKIPPED and resultados[1] is True and falhas == 0
+          and "SYMLINK-DIR" in texto and "PULADO" in texto and "recusa do SO ao criar vinculo" in texto)
+    print(f"selftest controle SYMLINK-RECUSA-PARCIAL: {'ok' if ok else 'FALHOU'} "
+          f"(SO recusa so vinculo para diretorio: SYMLINK-DIR pulado e declarado, "
+          f"SYMLINK-ARQUIVO lido, nada reprova)")
+    if not ok:
+        print(texto, file=sys.stderr)
+    return ok
+
+
+def _controle_recusa_a_partir_da_segunda(raiz):
+    """SYMLINK-RECUSA-A-PARTIR-DA-2A: a primeira chamada de os.symlink (o probe) passa; da
+    segunda em diante o SO recusa. Os dois controles pulam com motivo nomeado e, num posix,
+    o veredito reprova."""
+    contador = [0]
+
+    def a_partir_da_segunda(args, kwargs):
+        contador[0] += 1
+        return contador[0] >= 2
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf), \
+            _symlink_recusado_quando(a_partir_da_segunda):
+        resultados, motivo = _resultados_de_vinculo(raiz)
+        falhas_posix = _veredito_vinculo(resultados, motivo, True)
+        falhas_nao_posix = _veredito_vinculo(resultados, motivo, False)
+    texto = buf.getvalue()
+    ok = (all(r is SELFTEST_SKIPPED for r in resultados) and motivo == "recusa"
+          and falhas_posix == 1 and falhas_nao_posix == 0
+          and "recusa do SO ao criar vinculo" in texto and "VINCULO-RECUSADO-NUM-POSIX" in texto)
+    print(f"selftest controle SYMLINK-RECUSA-A-PARTIR-DA-2A: {'ok' if ok else 'FALHOU'} "
+          f"(probe passa, da 2a chamada em diante o SO recusa: pulos declarados; posix reprova)")
+    if not ok:
+        print(texto, file=sys.stderr)
+    return ok
+
+
+def _controle_sem_ferramentas(raiz, disponivel=None):
+    """SEM-FERRAMENTAS: zstd ou tar ausentes. Nenhum controle de vinculo e' exercitado: a saida
+    diz isso, num posix reprova, fora do posix nao reprova."""
+    saved = shutil.which
+    shutil.which = lambda *_a, **_k: None
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            resultados, motivo = _resultados_de_vinculo(raiz, disponivel)
+            falhas_posix = _veredito_vinculo(resultados, motivo, True)
+            falhas_nao_posix = _veredito_vinculo(resultados, motivo, False)
+    finally:
+        shutil.which = saved
+    texto = buf.getvalue()
+    ok = (all(r is SELFTEST_SKIPPED for r in resultados) and motivo == "ferramentas"
+          and falhas_posix == 1 and falhas_nao_posix == 0
+          and "nenhum controle de vinculo foi exercitado" in texto
+          and "VINCULO-NAO-EXERCITADO-NUM-POSIX" in texto)
+    print(f"selftest controle SEM-FERRAMENTAS: {'ok' if ok else 'FALHOU'} "
+          f"(zstd ou tar ausentes: nenhum vinculo exercitado, declarado; posix reprova)")
+    if not ok:
+        print(texto, file=sys.stderr)
+    return ok
+
+
+def _seguro(nome, fn, *args):
+    """Roda um controle; excecao vira FALHOU nomeado, nunca traceback sem nome."""
+    try:
+        return fn(*args)
+    except Exception as exc:
+        print(f"selftest controle {nome}: FALHOU (excecao {exc!r})")
+        return False
+
+
+GUARDA_FILHO = "CACHYOS_SELFTEST_RECUSA_TOTAL_FILHO"
+CODIGO_FILHO = """
+import errno, importlib.util, os, sys
+caminho, sistema, modo = sys.argv[1], sys.argv[2], sys.argv[3]
+spec = importlib.util.spec_from_file_location("alvo_recusa_total", caminho)
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+
+contador = [0]
+
+
+class _OsProxy:
+    name = sistema
+
+    def __getattr__(self, nome):
+        return getattr(os, nome)
+
+    def symlink(self, *args, **kwargs):
+        contador[0] += 1
+        if modo == "total" or contador[0] >= 2:
+            raise OSError(errno.EPERM, "recusa do SO (controle injetado)")
+        return os.symlink(*args, **kwargs)
+
+
+m.os = _OsProxy()
+print("CACHYOS_FALHAS_RECUSA_TOTAL=" + str(m._controles_de_vinculo_locais()))
+"""
+
+
+def _zstd_de_teste(pasta):
+    """Dublê local do zstd, so' no posix e so' quando o zstd real nao esta no PATH (container do
+    CI sem o CLI). Identidade: lê a entrada e a devolve. Com isso os controles de vinculo
+    exercitam a enumeracao e o fluxo de leitura de verdade, sem depender do zstd externo. A
+    compressao real do zstd nao e' provada por este caminho: so' no ambiente que o tem."""
+    if os.name != "posix" or shutil.which("zstd"):
+        return None
+    pasta = Path(pasta)
+    pasta.mkdir(parents=True, exist_ok=True)
+    f = pasta / "zstd"
+    f.write_text("#!" + sys.executable + "\n"
+                 "import shutil, sys\n"
+                 "shutil.copyfileobj(sys.stdin.buffer, sys.stdout.buffer)\n", encoding="utf-8")
+    f.chmod(0o755)
+    return str(pasta)
+
+
+def _controles_de_vinculo_locais():
+    """Instala o dublê de zstd no PATH (so' se preciso) e roda os controles de vinculo."""
+    with tempfile.TemporaryDirectory(prefix="cachyos-onda-zstd-de-teste-",
+                                     dir=os.environ.get("TMPDIR") or None) as pasta:
+        antigo = os.environ.get("PATH")
+        novo = _zstd_de_teste(Path(pasta) / "bin")
+        if novo:
+            os.environ["PATH"] = novo + os.pathsep + (antigo or "")
+        try:
+            return _controles_de_vinculo_locais_base()
+        finally:
+            if antigo is None:
+                os.environ.pop("PATH", None)
+            else:
+                os.environ["PATH"] = antigo
+
+
+def _controles_de_vinculo_locais_base():
+    """Controles de vinculo que rodam neste processo. Devolve quantos falharam. A sonda do SO
+    roda UMA vez e o resultado vale para o fluxo inteiro. Com o SO recusando vinculo (total),
+    pula em declarado e nomeado tudo o que depende de vinculo; so' VINCULO-RECUSADO-NUM-POSIX
+    pode reprovar, e so' num posix. Se o SO recusa so' a partir de certa chamada, os controles
+    de recusa injetada pulam (ambiente ja recusa), e o veredito segue a regra de posix."""
+    with tempfile.TemporaryDirectory(prefix="cachyos-onda-selftest-",
+                                     dir=os.environ.get("TMPDIR") or None) as raiz:
+        try:
+            disponivel = _vinculo_disponivel(raiz)
+        except OSError as exc:
+            print(f"selftest controle SONDA-VINCULO: FALHOU (erro do SO que nao e recusa: {exc!r})")
+            return 1
+        resultados, motivo = _resultados_de_vinculo(raiz, disponivel)
+        falhas = _veredito_vinculo(resultados, motivo, os.name == "posix")
+        falhas += 0 if _controle_recusado() else 1
+        falhas += 0 if _controle_erro_nao_recusa(raiz) else 1
+        falhas += 0 if _controle_tempo_e_isolamento() else 1
+        dependentes = (
+            ("SEM-FERRAMENTAS", lambda: _controle_sem_ferramentas(raiz, disponivel)),
+            ("SYMLINK-RECUSA-PARCIAL", lambda: _controle_recusa_so_diretorio(raiz)),
+            ("SYMLINK-RECUSA-A-PARTIR-DA-2A", lambda: _controle_recusa_a_partir_da_segunda(raiz)),
+            ("VINCULO-QUEBRADO-COM-SUFIXO", lambda: _controle_vinculo_quebrado_com_sufixo(raiz)),
+            ("VINCULO-QUEBRADO-SEM-SUFIXO", lambda: _controle_vinculo_quebrado_sem_sufixo(raiz)),
+            ("DIRETORIO-REAL", lambda: _controle_diretorio_real(raiz)),
+        )
+        injetados = ("SYMLINK-RECUSA-PARCIAL", "SYMLINK-RECUSA-A-PARTIR-DA-2A")
+        ambiente_recusa = motivo == "recusa"
+        for nome, fn in dependentes:
+            if not disponivel:
+                _pulo(nome, "o SO recusa vinculo simbolico")
+            elif nome == "SEM-FERRAMENTAS":
+                if _seguro(nome, fn) is False:
+                    falhas += 1
+            elif not _tem_ferramentas():
+                _pulo(nome, "zstd ou tar ausentes: nenhum controle de vinculo foi exercitado")
+            elif ambiente_recusa and nome in injetados:
+                _pulo(nome, "o SO ja recusa vinculo real: controle de recusa injetada nao se aplica")
+            elif _seguro(nome, fn) is False:
+                falhas += 1
+    return falhas
+
+
+def _controle_recusa_total(nome_controle, sistema, esperado, modo="total"):
+    """RECUSA-TOTAL: recusa total do SO simulada num subprocesso 'python -I' com os.name
+    injetado (nt ou posix). 'sem-falha': nao pode reprovar nada. 'so-numposix': so' a linha
+    VINCULO-RECUSADO-NUM-POSIX pode falhar. A guarda de ambiente barra recursao: variavel
+    herdada faz o controle falhar nomeado, nunca virar ok calado."""
+    if os.environ.get(GUARDA_FILHO) is not None:
+        print(f"selftest controle {nome_controle}: FALHOU ({GUARDA_FILHO} herdada: recursao "
+              "barrada, o controle nao pode virar ok calado)")
+        return False
+    with tempfile.TemporaryDirectory(prefix="cachyos-onda-recusa-total-",
+                                     dir=os.environ.get("TMPDIR") or None) as tmp:
+        env = {"TMPDIR": tmp, GUARDA_FILHO: "1", "PATH": os.environ.get("PATH", "")}
+        if os.environ.get("SYSTEMROOT"):
+            env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+        try:
+            r = subprocess.run([sys.executable, "-I", "-c", CODIGO_FILHO, os.path.abspath(__file__),
+                                sistema, modo],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace",
+                               env=env, check=False, timeout=TEMPO_LIMITE_TESTE_S)
+        except subprocess.TimeoutExpired:
+            print(f"selftest controle {nome_controle}: FALHOU (filho excedeu "
+                  f"{TEMPO_LIMITE_TESTE_S}s: GL-40, falha nomeada e nao traceback)")
+            return False
+    saida = r.stdout + r.stderr
+    marcas = [l for l in saida.splitlines() if l.startswith("CACHYOS_FALHAS_RECUSA_TOTAL=")]
+    try:
+        falhas = int(marcas[-1].split("=", 1)[1])
+    except (IndexError, ValueError):
+        falhas = -1
+    linhas_falhou = [l for l in saida.splitlines() if "FALHOU" in l]
+    if esperado == "sem-falha":
+        ok = r.returncode == 0 and falhas == 0 and not linhas_falhou
+    else:
+        ok = (r.returncode == 0 and falhas == 1 and len(linhas_falhou) == 1
+              and "VINCULO-RECUSADO-NUM-POSIX" in linhas_falhou[0])
+    print(f"selftest controle {nome_controle}: {'ok' if ok else 'FALHOU'} "
+          f"(recusa total do SO simulada com os.name={sistema!r}; falhas={falhas}; "
+          f"esperado: {esperado})")
+    if not ok:
+        print(saida, file=sys.stderr)
+    return ok
+
+
+def _controle_guarda_recursao():
+    """RECUSA-TOTAL-GUARDA: com a variavel de guarda herdada, o controle de recusa total tem de
+    falhar nomeado (sem spawn), nunca devolver ok calado."""
+    anterior = os.environ.get(GUARDA_FILHO)
+    os.environ[GUARDA_FILHO] = "1"
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            resultado = _controle_recusa_total("RECUSA-TOTAL-GUARDA", "nt", "sem-falha")
+    finally:
+        if anterior is None:
+            os.environ.pop(GUARDA_FILHO, None)
+        else:
+            os.environ[GUARDA_FILHO] = anterior
+    ok = resultado is False and "recursao barrada" in buf.getvalue()
+    print(f"selftest controle RECUSA-TOTAL-GUARDA: {'ok' if ok else 'FALHOU'} "
+          f"(variavel de guarda herdada: o controle falha nomeado, nunca vira ok calado)")
+    return ok
+
+
+def _controle_recusa_total_nao_posix():
+    return _controle_recusa_total("RECUSA-TOTAL-NAO-POSIX", "nt", "sem-falha")
+
+
+def _controle_recusa_total_posix():
+    return _controle_recusa_total("RECUSA-TOTAL-POSIX", "posix", "so-numposix")
+
+
+def _controle_a_partir_da_2a_nao_posix():
+    return _controle_recusa_total("RECUSA-A-PARTIR-DA-2A-AMBIENTE-NAO-POSIX", "nt", "sem-falha",
+                                  "a-partir-da-2a")
+
+
+def _controle_a_partir_da_2a_posix():
+    return _controle_recusa_total("RECUSA-A-PARTIR-DA-2A-AMBIENTE-POSIX", "posix", "so-numposix",
+                                  "a-partir-da-2a")
+
+
+def _controles_de_vinculo():
+    """Todos os controles de vinculo: os locais e os que simulam recusa total num subprocesso."""
+    falhas = _controles_de_vinculo_locais()
+    for fn in (_controle_guarda_recursao, _controle_recusa_total_nao_posix,
+               _controle_recusa_total_posix, _controle_a_partir_da_2a_nao_posix,
+               _controle_a_partir_da_2a_posix):
+        falhas += 0 if _seguro(fn.__name__, fn) else 1
+    return falhas
 
 
 def main(argv):

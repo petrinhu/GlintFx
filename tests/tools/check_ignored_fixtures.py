@@ -55,18 +55,24 @@ def in_fixture_dir(path):
 
 
 def scan(root):
-    """(ignorados_sob_tests, ignorados_em_fixture, fixtures_rastreadas)."""
+    """(ignorados_sob_tests, ignorados_em_fixture, fixtures_rastreadas, vinculos_para_diretorio).
+    GATE-SYMLINK-ENUMERATION: a link to a DIRECTORY is not a fixture file: it is counted and
+    declared, never counted in the floor. A link to a file stays in the floor."""
     ignorados = git_lines(root, "ls-files", "-z", "-o", "-i", "--exclude-standard", "--", "tests/")
     rastreados = git_lines(root, "ls-files", "-z", "--", "tests/")
-    return ignorados, [p for p in ignorados if in_fixture_dir(p)], [p for p in rastreados if in_fixture_dir(p)]
+    vinculos_dir = [p for p in rastreados if os.path.islink(os.path.join(root, p)) and os.path.isdir(os.path.join(root, p))]
+    arquivos = [p for p in rastreados if p not in vinculos_dir]
+    return ignorados, [p for p in ignorados if in_fixture_dir(p)], [p for p in arquivos if in_fixture_dir(p)], vinculos_dir
 
 
 def run(root):
-    ignorados, ruins, rastreadas = scan(root)
+    ignorados, ruins, rastreadas, vinculos_dir = scan(root)
     print(
         f"{SCRIPT_NAME}: {len(ignorados)} arquivo(s) ignorado(s) sob tests/, {len(ruins)} em pasta de "
         f"fixture (tem de ser 0), {len(rastreadas)} arquivo(s) de fixture rastreado(s)"
     )
+    if vinculos_dir:
+        print(f"{SCRIPT_NAME}: {len(vinculos_dir)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     problemas = [
         f"{p}: fixture IGNORADA pelo .gitignore - existe em disco (o preci passa) mas nao entra no commit (o CI reprova)"
         for p in ruins
@@ -100,6 +106,20 @@ def _repo(files, gitignore="build-*/\n"):
     return tmp
 
 
+def _link(tmp, rel, alvo, is_dir):
+    """GATE-SYMLINK-ENUMERATION: a relative link to `alvo`; False when the platform refuses links."""
+    caminho = os.path.join(tmp, rel)
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    try:
+        os.symlink(os.path.relpath(os.path.join(tmp, alvo), os.path.dirname(caminho)), caminho,
+                   target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print(f"selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: {exc})")
+        return False
+    _sh(tmp, "git", "add", "-f", "--", rel)
+    return True
+
+
 def _rc(root):
     import contextlib
     import io
@@ -116,6 +136,7 @@ def _check(nome, condicao, detalhe=""):
 
 def _run_selftest_controls():
     controles = []
+    pulados = 0
     limpo = _repo([("tests/tools/fixtures/a/dados.json", True), ("tests/tools/__pycache__/x.pyc", False)])
     rc, saida = _rc(limpo)
     controles.append(_check("POSITIVO (fixture rastreada; __pycache__ ignorado fora de fixture nao conta)", rc == 0, saida))
@@ -130,6 +151,28 @@ def _run_selftest_controls():
     vazio = _repo([("tests/tools/outra/coisa.py", True)])
     rc, saida = _rc(vazio)
     controles.append(_check("PISO: nenhuma fixture rastreada reprova (varredura vazia)", rc == 1 and "varredura vazia" in saida, saida))
+    # GATE-SYMLINK-ENUMERATION: vinculo para DIRETORIO dentro de fixtures nao e arquivo de fixture:
+    # fica fora do piso, contado e declarado. Vinculo para ARQUIVO continua contado.
+    dirlink = _repo([("tests/tools/fixtures/a/dados.json", True)])
+    if _link(dirlink, "tests/tools/fixtures/zz-dlink.json", "tests/tools/fixtures/a", True):
+        rc, saida = _rc(dirlink)
+        controles.append(_check("SYMLINK-DIR vinculo para diretorio em fixtures e' pulado e declarado; piso conta so o arquivo (1)",
+                                rc == 0 and "1 arquivo(s) de fixture rastreado(s)" in saida
+                                and "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" in saida, saida))
+    else:
+        pulados += 1
+    fileink = _repo([("tests/tools/fixtures/a/dados.json", True)])
+    if _link(fileink, "tests/tools/fixtures/zz-flink.json", "tests/tools/fixtures/a/dados.json", False):
+        rc, saida = _rc(fileink)
+        controles.append(_check("SYMLINK-ARQUIVO vinculo para arquivo continua contado no piso (2)",
+                                rc == 0 and "2 arquivo(s) de fixture rastreado(s)" in saida, saida))
+    else:
+        pulados += 1
+    if pulados == 2 and os.name == "posix":
+        print(f"{SCRIPT_NAME} --selftest: vinculos PULADOS num POSIX (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
+        sys.exit(1)
+    if pulados:
+        print(f"{SCRIPT_NAME} --selftest: controles de vinculo PULADOS (sem privilegio): {pulados} de 2, declarados")
     controles.append(_check("componente `fixtures_x` conta como pasta de fixture", in_fixture_dir("tests/fixtures_x/a.txt")))
     controles.append(_check("componente parecido (`myfixtures`) NAO conta", not in_fixture_dir("tests/myfixtures/a.txt")))
     if not all(controles):

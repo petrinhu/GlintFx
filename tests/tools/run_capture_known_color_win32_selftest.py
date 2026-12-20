@@ -214,13 +214,18 @@ def selftest_count_pairs():
         check("dois pares contam 2", count_pairs(root) == 2)
 
 
-def _declared_link(target, link, is_dir, rotulo):
+DECLARED_SKIPS = []  # GATE-SYMLINK-ENUMERATION: refused links, named; reported apart from the OK count
+
+
+def _declared_link(target, link, is_dir, rotulo, record=True):
     """GATE-SYMLINK-ENUMERATION: True when the link was made. A refused link is a DECLARED skip: it is printed and
-    named, and it returns None, never True, and it writes no OK check."""
+    named (and listed in DECLARED_SKIPS when record), it returns None, never True, and it writes no OK check."""
     try:
         os.symlink(target, link, target_is_directory=is_dir)
     except (OSError, NotImplementedError) as exc:
         print(f"selftest: {rotulo} PULADO (o SO recusou o vinculo simbolico: {exc}; declarado, fora dos OK)")
+        if record:
+            DECLARED_SKIPS.append(rotulo)
         return None
     return True
 
@@ -279,7 +284,8 @@ def selftest_declared_skip_is_not_counted_ok():
     os.symlink = refused
     try:
         with tempfile.TemporaryDirectory() as tmp:
-            made = _declared_link(Path(tmp) / "alvo", Path(tmp) / "link", True, "SYMLINK-RECUSADO-SIMULADO")
+            made = _declared_link(Path(tmp) / "alvo", Path(tmp) / "link", True, "SYMLINK-RECUSADO-SIMULADO",
+                                  record=False)
     finally:
         os.symlink = real_symlink
     check("SYMLINK-RECUSADO: recusa do SO devolve pulo (None) e nao conta como OK",
@@ -917,3 +923,5 @@ def selftest_main():
     selftest_process_level()
     selftest_driver_keeps_no_controls()
     print(f"selftest: {len(CHECKS)} controles OK")
+    if DECLARED_SKIPS:
+        print(f"selftest: {len(DECLARED_SKIPS)} PULADO(s) declarado(s), fora dos OK ({', '.join(DECLARED_SKIPS)})")

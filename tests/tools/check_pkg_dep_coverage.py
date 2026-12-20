@@ -982,6 +982,8 @@ def vinculos_veredito(sym):
     return falhou, pulados
 
 
+# Teto do subprocesso 'python -I' (GL-09): estouro vira FALHA nomeada, nunca traceback.
+_TIMEOUT_FILHO_S = 60
 GUARDA_FILHO = "PKG_DEP_SELFTEST_RECUSA_TOTAL_FILHO"
 CODIGO_FILHO = """
 import errno, importlib.util, os, sys
@@ -1026,15 +1028,44 @@ def selftest_recusa_total_veredito(scratch, capture):
         env = {"TMPDIR": tmp, GUARDA_FILHO: "1", "PATH": os.environ.get("PATH", "")}
         if os.environ.get("SYSTEMROOT"):
             env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
-        r = subprocess.run([sys.executable, "-I", "-c", CODIGO_FILHO, os.path.abspath(__file__)],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           env=env, check=False)
+        try:
+            r = subprocess.run([sys.executable, "-I", "-c", CODIGO_FILHO, os.path.abspath(__file__)],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace",
+                               env=env, check=False, timeout=_TIMEOUT_FILHO_S)
+        except subprocess.TimeoutExpired:
+            print(f"selftest: RECUSA-TOTAL-VEREDITO FALHOU (TIMEOUT: o filho passou de {_TIMEOUT_FILHO_S} s)", file=sys.stderr)
+            return False
     saida = r.stdout + r.stderr
     marcas = [l for l in saida.splitlines() if l.startswith("PKG_PULADOS_RECUSA_TOTAL=")]
     ok = r.returncode == 1 and "VINCULO-RECUSADO-NUM-POSIX" in saida and marcas == ["PKG_PULADOS_RECUSA_TOTAL=3"]
     print(f"selftest: RECUSA-TOTAL-VEREDITO {'OK' if ok else 'FALHOU'} (subprocesso com os.symlink recusado e posix: rc={r.returncode}, pulados={marcas})")
     if not ok:
         print(saida, file=sys.stderr)
+    return ok
+
+
+def selftest_timeout_nomeado(scratch, capture):
+    # TIMEOUT-NOMEADO: o subprocesso do veredito leva timeout= e o estouro vira FALHA nomeada. Um
+    # espiao no subprocess.run grava o kwarg e estoura: sem o kwarg, o controle reprova nomeado.
+    if os.name != "posix":
+        print("selftest: TIMEOUT-NOMEADO PULADO (fora do posix o veredito nao chama o filho: declarado)")
+        return SELFTEST_SKIPPED
+    registro = {}
+    real_run = subprocess.run
+
+    def espiao(*_a, **kw):
+        registro["timeout"] = kw.get("timeout")
+        raise subprocess.TimeoutExpired(cmd="espiao", timeout=kw.get("timeout") or 0)
+
+    buf = io.StringIO()
+    subprocess.run = espiao
+    try:
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            resultado = selftest_recusa_total_veredito(scratch, capture)
+    finally:
+        subprocess.run = real_run
+    ok = resultado is False and "TIMEOUT" in buf.getvalue() and registro.get("timeout") == _TIMEOUT_FILHO_S
+    print(f"selftest: TIMEOUT-NOMEADO {'OK' if ok else 'FALHOU'} (subprocesso do veredito com timeout={registro.get('timeout')!r}; estouro vira FALHA nomeada)")
     return ok
 
 
@@ -1101,6 +1132,7 @@ def selftest_main():
             selftest_real_dir_named_filter_control(scratch, capture),
             selftest_guarda_recursao(scratch, capture),
             selftest_recusa_total_veredito(scratch, capture),
+            selftest_timeout_nomeado(scratch, capture),
         ]
         # Pulo declarado (SELFTEST_SKIPPED) nunca e' OK e nunca reprova; so o veredito reprova.
         controls.extend(c for c in sym if c is not SELFTEST_SKIPPED)

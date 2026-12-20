@@ -28,6 +28,8 @@
 # A decisao (decidir) e' pura; a leitura do tar e dos .pkg.tar.zst (zstd e tar)
 # so' existe no modo --publicar, que roda no contenedor.
 
+import contextlib
+import errno
 import hashlib
 import io
 import os
@@ -250,14 +252,16 @@ def coletar(pub):
         else:
             tar.extractall(tmp)
 
-    # GATE-SYMLINK-ENUMERATION: so' arquivo e' pacote. Vinculo para DIRETORIO nao e pacote:
-    # e' contado e declarado, nunca lido. Vinculo para arquivo continua lido (is_file segue o link).
-    entradas = sorted((tmp / "binarios").glob("*.pkg.tar.zst"))
-    dir_links = [p for p in entradas if p.is_symlink() and p.is_dir()]
+    # GATE-SYMLINK-ENUMERATION: so' arquivo e' pacote. Vinculo para DIRETORIO em binarios/ nao
+    # e' pacote, tenha ou nao o sufixo .pkg.tar.zst: e' contado e declarado, nunca lido. Vinculo
+    # para arquivo continua lido (is_file segue o link).
+    bin_dir = tmp / "binarios"
+    todas = sorted(bin_dir.iterdir()) if bin_dir.is_dir() else []
+    dir_links = [p for p in todas if p.is_symlink() and p.is_dir()]
     if dir_links:
         print(f"check_cachyos_onda: {len(dir_links)} vinculo(s) simbolico(s) para diretorio "
               "fora da varredura (nao e arquivo)")
-    pacotes = [p for p in entradas if p not in dir_links]
+    pacotes = [p for p in todas if p.name.endswith(".pkg.tar.zst") and p not in dir_links]
     for pkg in pacotes:
         if not pkg.is_file():
             raise SystemExit(f"{pkg.name}: nao e arquivo nem vinculo para diretorio (GL-40)")
@@ -426,16 +430,19 @@ def _autoteste():
 # ---------------------------------------------------------------------------
 # GATE-SYMLINK-ENUMERATION: controles de vinculo simbolico em --publicar. Cada
 # controle monta uma publicacao real e minima (tar com pacote zstd) num
-# diretorio temporario e roda o --publicar de verdade, em processo filho.
+# diretorio temporario e roda o --publicar de verdade, em processo filho. Um
+# controle devolve True, False ou SELFTEST_SKIPPED (pulo declarado: nunca True e
+# fora da contagem de OK).
 # ---------------------------------------------------------------------------
 
 SELFTEST_SKIPPED = object()
 PACOTE_MINIMO = "zzpkg-1.0-1-x86_64.pkg.tar.zst"
-DECLARA_VINCULO_DIR = "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
+DECLARA_VINCULO_DIR = "2 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
+NOMES_VINCULO = ("SYMLINK-DIR", "SYMLINK-ARQUIVO")
 
 
 def _vinculo_disponivel(raiz):
-    """False quando o SO recusa vinculo simbolico (sem privilegio): o controle se declara PULADO."""
+    """True se o SO cria vinculo simbolico; recusa (OSError) devolve False."""
     try:
         os.symlink("alvo", os.path.join(raiz, "vinculo-sonda"))
     except (OSError, NotImplementedError):
@@ -497,7 +504,7 @@ def _publicacao_minima(raiz, vinculos=()):
 
 
 def _rodar_publicar(pub, raiz, nome):
-    """Roda --publicar em processo filho; o TMPDIR do filho e' dentro da raiz temporaria,
+    """Roda --publicar em processo filho; o TMPDIR do filho fica dentro da raiz temporaria,
     para que o diretorio de extracao do script nao vaze para o TMPDIR do usuario."""
     tmp_filho = Path(raiz) / ("tmp-" + nome)
     tmp_filho.mkdir(parents=True, exist_ok=True)
@@ -510,11 +517,15 @@ def _rodar_publicar(pub, raiz, nome):
 
 
 def _controle_symlink_dir(raiz):
-    pub = _publicacao_minima(Path(raiz) / "dir", [("zz-dlink.pkg.tar.zst", "../licencas", True)])
+    # Dois vinculos para diretorio: um com o sufixo .pkg.tar.zst e um sem ele. Os dois
+    # tem de ser contados e declarados (nao so os que casam com o glob).
+    pub = _publicacao_minima(Path(raiz) / "dir", [
+        ("zz-dlink.pkg.tar.zst", "../licencas", True),
+        ("zz-dlink-sem-sufixo", "../licencas", True)])
     rc, out = _rodar_publicar(pub, raiz, "dir")
     ok = rc == 0 and DECLARA_VINCULO_DIR in out and "binarios=1" in out
     print(f"selftest controle SYMLINK-DIR: {'ok' if ok else 'FALHOU'} "
-          f"(vinculo para diretorio fora da varredura, contado e declarado; rc={rc})")
+          f"(vinculos para diretorio fora da varredura, contados e declarados; rc={rc})")
     if not ok:
         print(out, file=sys.stderr)
     return ok
@@ -531,25 +542,82 @@ def _controle_symlink_arquivo(raiz):
     return ok
 
 
+def _pulo(nome, motivo):
+    print(f"selftest controle {nome}: PULADO ({motivo}, declarado)")
+    return SELFTEST_SKIPPED
+
+
+def _resultados_de_vinculo(raiz):
+    """Devolve (resultados, recusado). Cada resultado e' True, False ou SELFTEST_SKIPPED.
+    recusado so' e' True quando o SO recusa vinculo simbolico."""
+    if not _vinculo_disponivel(raiz):
+        return [_pulo(n, "o SO recusa vinculo simbolico") for n in NOMES_VINCULO], True
+    if not (shutil.which("zstd") and shutil.which("tar")):
+        return [_pulo(n, "zstd ou tar ausente") for n in NOMES_VINCULO], False
+    return [_controle_symlink_dir(raiz), _controle_symlink_arquivo(raiz)], False
+
+
+def _veredito_vinculo(resultados, recusado, eh_posix):
+    """Quantos controles de vinculo reprovam. Pulo nao conta como falha nem como OK, exceto
+    o caso em que o SO recusa vinculo, o sistema e' posix e todos os controles pularam."""
+    if recusado and eh_posix and all(r is SELFTEST_SKIPPED for r in resultados):
+        print("check_cachyos_onda --selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU "
+              "(todos os controles de vinculo pulados num posix)", file=sys.stderr)
+        return 1
+    return resultados.count(False)
+
+
+def _controle_recusado():
+    """SYMLINK-RECUSADO: os.symlink injetado levantando OSError, restaurado em finally.
+    Prova que o probe devolve False (nao True), que os controles pulam com SELFTEST_SKIPPED
+    (nunca True), que o pulo e' declarado e nomeado, que fica fora da contagem de OK e que,
+    num posix em que todos pulam, o veredito reprova com VINCULO-RECUSADO-NUM-POSIX."""
+    saved = os.symlink
+
+    def recusa(*_args, **_kwargs):
+        raise OSError(errno.EPERM, "vinculo recusado pelo SO (controle injetado)")
+
+    buf = io.StringIO()
+    ok, detalhe = False, ""
+    try:
+        os.symlink = recusa
+        with tempfile.TemporaryDirectory(prefix="cachyos-onda-recusado-",
+                                         dir=os.environ.get("TMPDIR") or None) as raiz, \
+                contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            probe = _vinculo_disponivel(raiz)
+            if probe is not False:
+                detalhe = f"probe devolveu {probe!r}, nao False"
+            else:
+                resultados, recusado = _resultados_de_vinculo(raiz)
+                sem_true = not any(r is True for r in resultados)
+                pulou = recusado and all(r is SELFTEST_SKIPPED for r in resultados)
+                falhas_posix = _veredito_vinculo(resultados, recusado, True)
+                falhas_nao_posix = _veredito_vinculo(resultados, recusado, False)
+                texto = buf.getvalue()
+                nomeados = all(n in texto for n in NOMES_VINCULO) and "PULADO" in texto
+                ok = (sem_true and pulou and nomeados and falhas_posix == 1
+                      and falhas_nao_posix == 0 and "VINCULO-RECUSADO-NUM-POSIX" in texto)
+                detalhe = (f"sem_true={sem_true} pulou={pulou} nomeados={nomeados} "
+                           f"falhas_posix={falhas_posix} falhas_nao_posix={falhas_nao_posix}")
+    except Exception as exc:  # o controle nomeia a falha em vez de morrer com traceback
+        detalhe = f"excecao {exc!r}"
+    finally:
+        os.symlink = saved
+    print(f"selftest controle SYMLINK-RECUSADO: {'ok' if ok else 'FALHOU'} "
+          f"(os.symlink recusado injetado: pulo = SELFTEST_SKIPPED, declarado, nomeado, "
+          f"fora do OK; posix reprova; {detalhe})")
+    if not ok:
+        print(buf.getvalue(), file=sys.stderr)
+    return ok
+
+
 def _controles_de_vinculo():
-    """Devolve quantos controles de vinculo falharam. Sem vinculo simbolico, ou sem zstd e
-    tar, o controle se declara PULADO (nunca True). Num posix em que o SO recusa vinculo e
-    todos pulam, reprova."""
+    """Devolve quantos controles de vinculo falharam (inclui o controle de recusa injetada)."""
     with tempfile.TemporaryDirectory(prefix="cachyos-onda-selftest-",
                                      dir=os.environ.get("TMPDIR") or None) as raiz:
-        if not _vinculo_disponivel(raiz):
-            print("selftest controle SYMLINK-DIR: PULADO (o SO recusa vinculo simbolico, declarado)")
-            print("selftest controle SYMLINK-ARQUIVO: PULADO (o SO recusa vinculo simbolico, declarado)")
-            if os.name == "posix":
-                print("check_cachyos_onda --selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU "
-                      "(todos os controles de vinculo pulados num posix)", file=sys.stderr)
-                return 1
-            return 0
-        if not (shutil.which("zstd") and shutil.which("tar")):
-            print("selftest controles SYMLINK-DIR e SYMLINK-ARQUIVO: PULADOS (zstd ou tar ausente, declarado)")
-            return 0
-        resultados = [_controle_symlink_dir(raiz), _controle_symlink_arquivo(raiz)]
-    return resultados.count(False)
+        resultados, recusado = _resultados_de_vinculo(raiz)
+    falhas = _veredito_vinculo(resultados, recusado, os.name == "posix")
+    return falhas + (0 if _controle_recusado() else 1)
 
 
 def main(argv):

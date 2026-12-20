@@ -662,26 +662,33 @@ def _caso_recusa_injetada():
 
 def _caso_reprova_selftest_sob_recusa():
     """VINCULO-RECUSADO-NUM-POSIX: roda o --selftest deste arquivo num subprocesso com os.symlink recusado.
-    O filho nao registra este controle (guarda GLINTFX_RESOLVE_SUBSELFTEST, sem recursao). Num posix o filho
-    tem de sair com rc 1 e nomear VINCULO-RECUSADO-NUM-POSIX; fora de posix o controle se declara PULADO."""
+    `python -I` mantem o cwd fora do sys.path (um json.py ali nao entra). O filho recebe a flag
+    --filho-sem-recursao e nao registra este controle. Num posix o filho tem de sair com rc 1 e nomear
+    VINCULO-RECUSADO-NUM-POSIX; timeout e' falha nomeada; fora de posix o controle se declara PULADO."""
     if os.name != "posix":
         return SELFTEST_SKIPPED
+    if "--filho-sem-recursao" in sys.argv:  # barreira: um filho nunca abre outro filho (falha nomeada, sem spawn)
+        print("VINCULO-RECUSADO-NUM-POSIX: recursao barrada no processo filho (FALHA)")
+        return False
     codigo = (
         "import os, runpy, sys\n"
         "def _recusa(*_a, **_k):\n"
         "    raise OSError('recusa injetada pelo selftest')\n"
         "os.symlink = _recusa\n"
-        "sys.argv = [sys.argv[1], '--selftest']\n"
+        "sys.argv = [sys.argv[1], '--selftest', '--filho-sem-recursao']\n"
         "runpy.run_path(sys.argv[0], run_name='__main__')\n"
     )
-    env = dict(os.environ)
-    env["GLINTFX_RESOLVE_SUBSELFTEST"] = "1"
-    proc = subprocess.run([sys.executable, "-c", codigo, os.path.abspath(__file__)],
-                          capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=900)
-    return proc.returncode == 1 and "VINCULO-RECUSADO-NUM-POSIX" in proc.stdout
+    try:
+        proc = subprocess.run([sys.executable, "-I", "-c", codigo, os.path.abspath(__file__)],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240)
+    except subprocess.TimeoutExpired:
+        print("VINCULO-RECUSADO-NUM-POSIX: o filho do --selftest nao terminou em 240 s (FALHA nomeada, nunca pulada)")
+        return False
+    filho_honrou = "omitido no processo filho" in proc.stdout
+    return proc.returncode == 1 and filho_honrou and "VINCULO-RECUSADO-NUM-POSIX" in proc.stdout
 
 
-def _autoteste():
+def _autoteste(filho=False):
     falhas_st = 0
     ONDA, BUILD, BASE = "20261127T000000Z", "20261209T210000Z", "20261120T120000Z"
 
@@ -1020,7 +1027,9 @@ def _autoteste():
         controle(nome, caso, vinculo=True)
     controle("DSC-DIRETORIO-REAL: diretorio real .dsc ao lado do .dsc real continua rejeitado (como na main)", _caso_dsc_diretorio_real_ao_lado)
     controle("VINCULO-RECUSADO: com o SO recusando vinculo, cada caso pula com SELFTEST_SKIPPED (nunca True) e o veredito reprova num posix", _caso_recusa_injetada)
-    if not os.environ.get("GLINTFX_RESOLVE_SUBSELFTEST"):  # o filho do proprio controle nao se chama de novo
+    if filho:  # o filho do proprio controle nao se chama de novo (declarado, nao calado)
+        print("selftest: VINCULO-RECUSADO-NUM-POSIX omitido no processo filho (declarado: o filho nao se chama de novo)")
+    else:
         controle("VINCULO-RECUSADO-NUM-POSIX: o selftest inteiro com o SO recusando vinculo reprova (rc 1, nomeado)", _caso_reprova_selftest_sob_recusa)
     if os.name == "posix" and vinculo_total[0] and vinculo_pulado[0] == vinculo_total[0]:
         print("VINCULO-RECUSADO-NUM-POSIX: todos os controles de vinculo pularam num posix (reprova)")
@@ -1078,8 +1087,8 @@ def _resumo(r, argv, destino):
 
 
 def main(argv):
-    if argv == ["--selftest"]:
-        return _autoteste()
+    if argv in (["--selftest"], ["--selftest", "--filho-sem-recursao"]):
+        return _autoteste(filho=len(argv) == 2)
     if argv[:1] == ["--converter-iso"] and len(argv) == 2:
         carimbo = carimbo_de_iso(argv[1])
         if not carimbo:

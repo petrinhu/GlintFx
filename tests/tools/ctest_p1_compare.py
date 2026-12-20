@@ -31,7 +31,9 @@ import importlib.util
 import json
 import math
 import os
+import shutil
 import sys
+import tempfile
 import xml.etree.ElementTree as ElementTree
 from datetime import datetime
 
@@ -57,8 +59,22 @@ def fail(message):
     sys.exit(1)
 
 
-def find_legs(round_dir):
-    return sorted(d for d in os.listdir(round_dir) if d.startswith("ctest-junit-") and os.path.isdir(os.path.join(round_dir, d)))
+def find_legs(round_dir, pulados=None):
+    """Pernas `ctest-junit-*` (diretorios) de uma rodada. Vinculo simbolico para DIRETORIO nao e' perna
+    nova: e' pulado (nao entra no relatorio nem na contagem) e vai para `pulados`, que quem chama declara.
+    Vinculo para arquivo nao e' perna (perna e' diretorio), e o JUnit dentro dela segue sendo lido."""
+    legs = []
+    for d in sorted(os.listdir(round_dir)):
+        if not d.startswith("ctest-junit-"):
+            continue
+        caminho = os.path.join(round_dir, d)
+        if os.path.islink(caminho) and os.path.isdir(caminho):
+            if pulados is not None:
+                pulados.append(d)
+            continue
+        if os.path.isdir(caminho):
+            legs.append(d)
+    return legs
 
 
 def _one(pattern, root):
@@ -165,10 +181,13 @@ def compare(round_dirs, jobs_files=None):
     """(rc, linhas de relatorio, erros)."""
     if len(round_dirs) != ROUNDS:
         return 1, [], [f"{ROUNDS} rodadas esperadas (r0 serial + r1..r5 paralelas), recebi {len(round_dirs)}"]
-    legs = find_legs(round_dirs[0])
+    pulados = []
+    legs = find_legs(round_dirs[0], pulados)
     if not legs:
         return 1, [], [f"varredura vazia: nenhuma perna `ctest-junit-*` em {round_dirs[0]} - GL-40"]
     relatorio, erros = [], []
+    if pulados:
+        relatorio.append(f"{len(pulados)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo): {', '.join(pulados)}")
     maximos, timeouts = {}, {}
     for leg in legs:
         por_rodada = []
@@ -218,6 +237,17 @@ def compare(round_dirs, jobs_files=None):
 def _rounds(variante):
     base = os.path.join(FIXTURES, "p1_rounds", variante)
     return [os.path.join(base, f"r{i}") for i in range(ROUNDS)]
+
+
+def _copia_rodadas(variante):
+    """Copia das 6 rodadas reais em TMPDIR (a fixture nao e' alterada); devolve os caminhos da copia."""
+    tmp = tempfile.mkdtemp(prefix="p1-vinculo-selftest-", dir=os.environ.get("TMPDIR") or None)
+    copias = []
+    for origem in _rounds(variante):
+        destino = os.path.join(tmp, os.path.basename(origem))
+        shutil.copytree(origem, destino)
+        copias.append(destino)
+    return copias
 
 
 def _check(nome, condicao, detalhe=""):
@@ -270,6 +300,52 @@ def selftest_main():
     rc_ok3, rel3, erros3 = compare(_rounds("ok"), [jobs_real] * ROUNDS)
     controles.append(_check("P3: jobs medidos >= pernas do P1 nao dispara o piso (o P3 reprova so' pelo ganho 0%)",
                             not any("varredura vazia" in e for e in erros3), str(erros3)))
+    # GATE-SYMLINK-ENUMERATION: copias reais das 6 rodadas (TMPDIR) com vinculos simbolicos.
+    # SYMLINK-DIR: vinculo para o DIRETORIO de uma perna nao vira perna duplicada nem infla a contagem.
+    # SYMLINK-ARQUIVO: vinculo para ARQUIVO dentro de uma perna continua lido (o JUnit e' lido).
+    # SELFTEST-PULO-ENGOLE-VERDE: se o SO recusa vinculo simbolico, o controle se declara PULADO;
+    # reprova so' se os dois controles de vinculo pularem num posix.
+    vinculos_pulados = []
+    perna_ref = sorted(d for d in os.listdir(_rounds("ok")[0]) if d.startswith("ctest-junit-"))[0]
+    rodadas_dir = _copia_rodadas("ok")
+    criados = True
+    for rd in rodadas_dir:
+        try:
+            os.symlink(perna_ref, os.path.join(rd, "ctest-junit-zz-dlink"), target_is_directory=True)
+        except (OSError, NotImplementedError):
+            criados = False
+    if criados:
+        rc_dl, rel_dl, erros_dl = compare(rodadas_dir)
+        texto_dl = "\n".join(rel_dl)
+        controles.append(_check("SYMLINK-DIR: vinculo para diretorio de perna nao duplica a perna nem infla a contagem, e e' declarado",
+                                rc_dl == 0 and "P1 ctest-junit-zz-dlink" not in texto_dl
+                                and "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" in texto_dl,
+                                texto_dl + str(erros_dl)))
+    else:
+        print("selftest: SYMLINK-DIR PULADO (sem privilegio para vinculo simbolico, declarado)")
+        vinculos_pulados.append("SYMLINK-DIR")
+    rodadas_arq = _copia_rodadas("ok")
+    criado_arq = True
+    junit_r0 = _one("ctest-results-junit.xml", os.path.join(rodadas_arq[0], perna_ref))
+    try:
+        os.replace(junit_r0, junit_r0 + ".real")
+        os.symlink(os.path.basename(junit_r0) + ".real", junit_r0)
+    except (OSError, NotImplementedError):
+        criado_arq = False
+    if criado_arq:
+        try:
+            rc_arq, rel_arq, erros_arq = compare(rodadas_arq)
+        except SystemExit as exc:  # fail() do leitor: o controle registra FALHOU, nao derruba o --selftest
+            rc_arq, rel_arq, erros_arq = 1, [], [f"leitor saiu com {exc.code}"]
+        controles.append(_check("SYMLINK-ARQUIVO: JUnit de perna que e' vinculo para arquivo continua lido (perna conta, rc 0)",
+                                rc_arq == 0 and f"P1 {perna_ref}: " in "\n".join(rel_arq) and "IDENTICO" in "\n".join(rel_arq),
+                                "\n".join(rel_arq) + str(erros_arq)))
+    else:
+        print("selftest: SYMLINK-ARQUIVO PULADO (sem privilegio para vinculo simbolico, declarado)")
+        vinculos_pulados.append("SYMLINK-ARQUIVO")
+    if os.name == "posix" and len(vinculos_pulados) == 2:
+        print(f"{SCRIPT_NAME} --selftest: todos os controles de vinculo pularam num posix (reprova)", file=sys.stderr)
+        sys.exit(1)
     controles.extend(_selftest_p3())
     if not all(controles):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

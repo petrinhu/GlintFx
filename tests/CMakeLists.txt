@@ -10670,12 +10670,13 @@ target_compile_definitions(renderer_2d_facade_atlas_test PRIVATE GLINTFX_LIBRARY
 # is the only place where apt exists. Declared absence on Windows, same pattern as
 # win32_runner_probe_test above; the configure log says so, and the Linux legs of ci.yml run it.
 if(UNIX)
+    # glintfx-nested-build: heavy - o selftest roda resolve_fontes.py com fake apt e copia; mediu 45,4 a 45,9 s no CI do servidor (20/12/2026), acima da regua de 40 s do ctest_aggregate.py; trinco por MEDICAO (MEASURED_HEAVY em check_ctest_parallel_policy.py)
     add_test(
         NAME resolve_fontes_selftest
         COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/resolve_fontes.py" --selftest
     )
-    set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
 else()
     message(STATUS "glintfx: resolve_fontes_selftest skipped (Linux-only: fake apt with shebang and os.killpg; runs in the ubuntu image, see tools/ci/imagem/ubuntu/resolve_fontes.py)")
 endif()

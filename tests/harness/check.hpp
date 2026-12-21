@@ -113,34 +113,63 @@ template <class T> [[nodiscard]] std::string check_value_text(const T &value) {
 void record_check_eq_failure_text(std::string_view file, int line, std::string_view expr,
                                   const std::string &lhs_text, const std::string &rhs_text);
 
-// Binds one operand of GLINTFX_CHECK_EQ. A class-type operand comes back as a reference when it is
-// an lvalue and by value (a move) when it is an rvalue, so the macro's auto&& binding never
-// dangles. A scalar operand is copied, lvalue or rvalue: a bit-field lvalue cannot bind to any
-// reference (GCC picks the T&& overload for it and then fails), and a scalar's copy is free and
-// compares by value exactly as the operand did. Limit: a class-type rvalue operand must be movable,
-// since it is returned by value (move-only types are fine; a non-movable prvalue is not accepted).
-template <class T>
-    requires(!std::is_scalar_v<std::remove_cvref_t<T>>)
-constexpr T check_operand(T &&value) {
-    return static_cast<T &&>(value);
-}
-
-template <class T>
-    requires std::is_scalar_v<T>
-constexpr std::remove_cv_t<T> check_operand(const T &value) {
-    return value;
-}
-
-// Re-forwards a bound operand to the comparison with the category it was bound with: an lvalue
-// stays an lvalue, an rvalue stays an rvalue (what an operator== with a && qualifier needs).
-template <class T> constexpr T &&check_forward(std::remove_reference_t<T> &value) noexcept {
-    return static_cast<T &&>(value);
-}
-
 template <class A, class B>
 void record_check_eq_values(std::string_view file, int line, std::string_view expr, const A &lhs,
                             const B &rhs) {
     record_check_eq_failure_text(file, line, expr, check_value_text(lhs), check_value_text(rhs));
+}
+
+// GLINTFX_CHECK_EQ compares and, on failure, prints INSIDE ONE function call. A prvalue operand is
+// then bound to the parameter and lives until the end of the full expression of that call, so it is
+// never moved or copied, not even when its type has neither a move nor a copy constructor. (A
+// helper that returned the operand by value, or a reference stored in a declaration, cannot do
+// this: the temporary would be copied, or would die before the comparison.)
+//
+// Overload set on the operand category, because one forwarding reference cannot bind a bit-field
+// lvalue (GCC picks the T&& overload and then fails). A scalar operand (bit-field included) is
+// taken as const& so an array or a function is never seen as a scalar after decay (taking it by
+// value would make `int[3]` look like `int*` and clash with the class overload); it is copied once
+// (volatile read once, as the old form did), and compares by value exactly as the operand did. Any
+// other operand is forwarded with its value category, so an rvalue still reaches an operator== with
+// a && qualifier as an rvalue, and an lvalue still reaches a const& or non-const operator==.
+template <class L, class R>
+void check_eq_run(std::string_view file, int line, std::string_view expr, L &&lhs, R &&rhs) {
+    if (!(static_cast<L &&>(lhs) == static_cast<R &&>(rhs))) {
+        record_check_eq_values(file, line, expr, lhs, rhs);
+        throw case_check_failed{};
+    }
+}
+
+template <class T> constexpr std::remove_cvref_t<T> check_scalar_copy(const T &value) {
+    return value;
+}
+
+template <class A, class B>
+    requires(!std::is_scalar_v<std::remove_cvref_t<A>> && !std::is_scalar_v<std::remove_cvref_t<B>>)
+void check_eq(std::string_view file, int line, std::string_view expr, A &&lhs, B &&rhs) {
+    check_eq_run(file, line, expr, static_cast<A &&>(lhs), static_cast<B &&>(rhs));
+}
+
+template <class A, class B>
+    requires(std::is_scalar_v<std::remove_cvref_t<A>> && std::is_scalar_v<std::remove_cvref_t<B>>)
+void check_eq(std::string_view file, int line, std::string_view expr, const A &lhs, const B &rhs) {
+    const auto lhs_value = check_scalar_copy(lhs);
+    const auto rhs_value = check_scalar_copy(rhs);
+    check_eq_run(file, line, expr, lhs_value, rhs_value);
+}
+
+template <class A, class B>
+    requires(!std::is_scalar_v<std::remove_cvref_t<A>> && std::is_scalar_v<std::remove_cvref_t<B>>)
+void check_eq(std::string_view file, int line, std::string_view expr, A &&lhs, const B &rhs) {
+    const auto rhs_value = check_scalar_copy(rhs);
+    check_eq_run(file, line, expr, static_cast<A &&>(lhs), rhs_value);
+}
+
+template <class A, class B>
+    requires(std::is_scalar_v<std::remove_cvref_t<A>> && !std::is_scalar_v<std::remove_cvref_t<B>>)
+void check_eq(std::string_view file, int line, std::string_view expr, const A &lhs, B &&rhs) {
+    const auto lhs_value = check_scalar_copy(lhs);
+    check_eq_run(file, line, expr, lhs_value, static_cast<B &&>(rhs));
 }
 
 } // namespace glintfx::test
@@ -154,18 +183,23 @@ void record_check_eq_values(std::string_view file, int line, std::string_view ex
         }                                                                                          \
     } while (false)
 
-// Each operand is evaluated ONCE, then compared with its value category kept (an rvalue reaches
-// an operator== with a && qualifier as an rvalue); on failure both values are printed next to the
-// expression (file:line: failed: (a) == (b) [lhs = .., rhs = ..]).
+// Each operand is evaluated ONCE (as an argument of one call to check_eq), keeps its value category
+// (an rvalue reaches an operator== with a && qualifier as an rvalue), and is never moved or copied
+// unless it is a scalar; on failure both values are printed next to the expression
+// (file:line: failed: (a) == (b) [lhs = .., rhs = ..]).
+//
+// LIMIT, measured with g++ 16.2.1, -std=c++23 -O3 -Wall -Wextra -Wpedantic, old macro against this
+// one: the comparison now happens in a function body on parameters, so a compile-time constant is
+// no longer seen as one. (1) `const char *p; CMP(p, "abc")` loses -Waddress ("comparison with
+// string literal"). (2) `char buf[4]; CMP(buf, "abc")` loses -Waddress and gets -Warray-compare
+// instead. (3) `CMP(-1, 1u)` was silent and now gets -Wsign-compare, because the constant -1 is no
+// longer folded. Keeping these needs the comparison written in the macro's own expression, and that
+// evaluates each operand twice on the failure path (once to compare, once to print), which the
+// once-only rule forbids. Under GLINTFX_WERROR=ON: (3) is a NEW failure at a call site that
+// compares a negative constant with an unsigned operand; (2) already failed in the old form
+// (-Waddress) and fails now with a different diagnostic; (1) passes now, where the old form failed.
 #define GLINTFX_CHECK_EQ(a, b)                                                                     \
     do {                                                                                           \
-        auto &&glintfx_check_lhs = ::glintfx::test::check_operand((a));                            \
-        auto &&glintfx_check_rhs = ::glintfx::test::check_operand((b));                            \
-        if (!(::glintfx::test::check_forward<decltype(glintfx_check_lhs)>(glintfx_check_lhs) ==    \
-              ::glintfx::test::check_forward<decltype(glintfx_check_rhs)>(glintfx_check_rhs))) {   \
-            ::glintfx::test::record_check_eq_values(__FILE__, __LINE__, "(" #a ") == (" #b ")",    \
-                                                    glintfx_check_lhs, glintfx_check_rhs);         \
-            throw ::glintfx::test::case_check_failed{};                                            \
-        }                                                                                          \
+        ::glintfx::test::check_eq(__FILE__, __LINE__, "(" #a ") == (" #b ")", (a), (b));           \
     } while (false)
 // NOLINTEND(bugprone-std-exception-baseclass) reason: same region

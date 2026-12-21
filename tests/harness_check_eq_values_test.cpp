@@ -194,8 +194,14 @@ struct bit_holder {
     int b : 4;
 };
 
+// The right operand is another type on purpose: with the same type on both sides, C++20 rewrites
+// `rhs == lhs` into the && member and warns that the candidates are ambiguous
+// (-Wambiguous-reversed- operator, an error under GLINTFX_WERROR). The && qualifier is what this
+// fixture must keep covering.
+struct rvalue_key {};
+
 struct rvalue_only_eq {
-    bool operator==(const rvalue_only_eq &) && { return true; }
+    bool operator==(const rvalue_key &) && { return true; }
 };
 
 struct const_lvalue_eq {
@@ -209,6 +215,30 @@ struct move_only_eq {
 };
 
 move_only_eq make_move_only(int v) { return move_only_eq{std::make_unique<int>(v)}; }
+
+// Non-movable (move ctor deleted, copy ctor deleted): only guaranteed copy elision from a prvalue
+// can build one, so the operand must reach the comparison without ever being moved or copied.
+struct nonmovable_eq {
+    int v = 0;
+    nonmovable_eq() = default;
+    explicit nonmovable_eq(int value) : v(value) {}
+    nonmovable_eq(const nonmovable_eq &) = delete;
+    nonmovable_eq(nonmovable_eq &&) = delete;
+    bool operator==(const nonmovable_eq &o) const { return v == o.v; }
+};
+
+// Copy-only: the move ctor is deleted, so a move that overload resolution would prefer fails.
+struct copy_only_eq {
+    int v = 0;
+    copy_only_eq() = default;
+    explicit copy_only_eq(int value) : v(value) {}
+    copy_only_eq(const copy_only_eq &) = default;
+    copy_only_eq(copy_only_eq &&) = delete;
+    bool operator==(const copy_only_eq &o) const { return v == o.v; }
+};
+
+nonmovable_eq make_nonmovable(int v) { return nonmovable_eq{v}; }
+copy_only_eq make_copy_only(int v) { return copy_only_eq{v}; }
 
 } // namespace
 
@@ -233,7 +263,32 @@ GLINTFX_TEST(check_eq_prints_bit_field_values_when_it_fails) {
 }
 
 GLINTFX_TEST(check_eq_accepts_an_operator_eq_with_rvalue_ref_qualifier) {
-    GLINTFX_CHECK_EQ(rvalue_only_eq{}, rvalue_only_eq{});
+    GLINTFX_CHECK_EQ(rvalue_only_eq{}, rvalue_key{});
+}
+
+GLINTFX_TEST(check_eq_accepts_a_non_movable_prvalue_operand_on_either_side) {
+    GLINTFX_CHECK_EQ(make_nonmovable(7), make_nonmovable(7));
+    const nonmovable_eq fixed(8);
+    GLINTFX_CHECK_EQ(fixed, make_nonmovable(8));
+    GLINTFX_CHECK_EQ(make_nonmovable(9).v, 9);
+}
+
+GLINTFX_TEST(check_eq_accepts_a_copy_only_prvalue_operand_with_move_deleted) {
+    GLINTFX_CHECK_EQ(make_copy_only(3), make_copy_only(3));
+}
+
+GLINTFX_TEST(check_eq_prints_a_non_movable_prvalue_pair_when_it_fails) {
+    int left_calls = 0;
+    const auto make_counted = [&left_calls](int v) {
+        ++left_calls;
+        return nonmovable_eq{v};
+    };
+    const recorded_failure r =
+        run_expecting_failure([&] { GLINTFX_CHECK_EQ(make_counted(1), make_counted(2)); });
+    GLINTFX_CHECK(r.threw);
+    GLINTFX_CHECK(r.count == 1);
+    GLINTFX_CHECK(left_calls == 2);
+    GLINTFX_CHECK(r.line.find(unprintable_pair()) != std::string::npos);
 }
 
 GLINTFX_TEST(check_eq_accepts_an_operator_eq_with_const_lvalue_ref_qualifier) {

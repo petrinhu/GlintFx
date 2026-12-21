@@ -23,9 +23,9 @@
 # NOT checked: the content of a cell, the Status values, the order of the
 # rows, or the dependencies (other gates own those).
 #
-# Piso (GL-40): fewer than PISO_LINHAS_DADOS data rows reproves. A table
-# that shrinks below the floor is a parse that stopped early, not a table
-# that got shorter. The counts print on every run.
+# Floor (GL-40): fewer than DATA_ROW_FLOOR data rows fails. A table that
+# shrinks below the floor is a parse that stopped early, not a table that
+# got shorter. The counts print on every run.
 #
 # The gate only READS TODO.md. It never writes it. Pure python: it runs the
 # same on every platform.
@@ -41,7 +41,7 @@ import sys
 TODO_NAME = "TODO.md"
 TABLE_HEADING = "## TABELA UNIFICADA"
 EXPECTED_COLUMNS = 10
-PISO_LINHAS_DADOS = 500
+DATA_ROW_FLOOR = 500
 UNESCAPED_PIPE = re.compile(r"(?<!\\)\|")
 SEPARATOR_CELL = re.compile(r"^:?-+:?$")
 
@@ -72,7 +72,7 @@ def _row_defect(line):
 def check_shape(todo_text):
     """Return (errors, info). info holds the counts printed on every run."""
     errors = []
-    info = {"linhas_tabela": 0, "linhas_dados": 0, "escapadas": 0}
+    info = {"table_rows": 0, "data_rows": 0, "escaped_pipes": 0}
     lines = todo_text.split("\n")
     headings = [i for i, line in enumerate(lines) if line.rstrip() == TABLE_HEADING]
     if len(headings) != 1:
@@ -98,13 +98,14 @@ def check_shape(todo_text):
     while end < len(lines) and lines[end].startswith("|"):
         end += 1
     block = list(range(start, end))
-    info["linhas_tabela"] = len(block)
-    info["linhas_dados"] = max(0, len(block) - 2)
+    info["table_rows"] = len(block)
+    info["data_rows"] = max(0, len(block) - 2)
     for i in range(end, len(lines)):
         if lines[i].strip():
             if lines[i].startswith("|"):
+                # lines[end] is the blank line that opened the gap; report it.
                 errors.append("linha %d: linha em branco dentro da tabela ou segunda tabela "
-                              "depois de linha em branco" % (i + 1))
+                              "depois de linha em branco" % (end + 1))
             else:
                 errors.append("linha %d: conteudo depois da ultima linha da tabela "
                               "(EOF deve vir logo apos a ultima linha)" % (i + 1))
@@ -127,19 +128,19 @@ def check_shape(todo_text):
                 errors.append("linha %d: separador do cabecalho invalido (%d colunas)"
                               % (i + 1, len(cells)))
             continue
-        info["escapadas"] += line.count("\\|")
+        info["escaped_pipes"] += line.count("\\|")
         if len(cells) != EXPECTED_COLUMNS:
             errors.append("linha %d: %d colunas, esperado %d (barra crua `|` dentro de "
                           "uma celula ou coluna faltando)"
                           % (i + 1, len(cells), EXPECTED_COLUMNS))
-    if info["linhas_dados"] < PISO_LINHAS_DADOS:
+    if info["data_rows"] < DATA_ROW_FLOOR:
         errors.append("piso: %d linhas de dados, minimo %d; a leitura parou antes do fim"
-                      % (info["linhas_dados"], PISO_LINHAS_DADOS))
+                      % (info["data_rows"], DATA_ROW_FLOOR))
     return errors, info
 
 
 def run_gate(todo_text):
-    """Return (rc, report_lines). rc 0 passes, 1 reproves."""
+    """Return (rc, report_lines). rc 0 passes, 1 fails."""
     errors, info = check_shape(todo_text)
     out = [
         "check_todo_table_shape: escopo: cada linha da TABELA UNIFICADA de TODO.md, "
@@ -148,7 +149,7 @@ def run_gate(todo_text):
         "  NAO varre: conteudo das celulas, Status, ordem das linhas, dependencias.",
         "  linhas de tabela: %d; linhas de dados: %d (piso %d); barras escapadas "
         "(\\|) em linhas de dados: %d"
-        % (info["linhas_tabela"], info["linhas_dados"], PISO_LINHAS_DADOS, info["escapadas"]),
+        % (info["table_rows"], info["data_rows"], DATA_ROW_FLOOR, info["escaped_pipes"]),
     ]
     for error in errors[:30]:
         out.append("  FALHA: %s" % _safe(error))
@@ -158,11 +159,11 @@ def run_gate(todo_text):
         out.append("check_todo_table_shape: REPROVADO (%d falha(s))" % len(errors))
         return 1, out
     out.append("check_todo_table_shape: ok (%d linhas de dados em %d colunas)"
-               % (info["linhas_dados"], EXPECTED_COLUMNS))
+               % (info["data_rows"], EXPECTED_COLUMNS))
     return 0, out
 
 
-# --- fixtures e controles do --selftest -----------------------------------
+# --- fixtures and selftest controls ---------------------------------------
 
 _HEADER = ("| WSJF | ID | Onda | Grupo | Descricao Tecnica | Prioridade | Pre-requisito "
            "| Dificuldade | Status | Estado Auditado |")
@@ -174,7 +175,7 @@ def _row(index):
             % index)
 
 
-def _table(rows=PISO_LINHAS_DADOS, header=_HEADER, edit=None):
+def _table(rows=DATA_ROW_FLOOR, header=_HEADER, edit=None):
     """Fixture: a table of `rows` valid rows. edit(lines) may change the lines."""
     lines = ["# fixture", "", TABLE_HEADING, "", header, _SEPARATOR]
     lines.extend(_row(i) for i in range(rows))
@@ -192,44 +193,49 @@ def _replace_row(index, old, new):
     return edit
 
 
+def _add_second_table(lines):
+    """Append a second table after a blank line (the fixture ends with one)."""
+    if lines[-1:] == [""]:
+        lines.extend(["", "| a | b |", "| - | - |"])
+
+
 def _controls():
     """(name, todo_text, expected_rc, must_contain, must_not_contain)."""
     controls = []
-    controls.append(("tabela de 500 linhas em 10 colunas passa",
+    controls.append(("500-row table in 10 columns passes",
                      _table(), 0, "ok (500 linhas de dados", None))
-    controls.append(("499 linhas reprovam pelo piso",
-                     _table(PISO_LINHAS_DADOS - 1), 1, "piso: 499 linhas de dados", None))
-    controls.append(("barra crua na descricao reprova (11 colunas)",
+    controls.append(("499 rows fail the floor",
+                     _table(DATA_ROW_FLOOR - 1), 1, "piso: 499 linhas de dados", None))
+    controls.append(("raw pipe in the description fails (11 columns)",
                      _table(edit=_replace_row(250, " descricao |", " descricao | x |")),
                      1, "11 colunas, esperado 10", None))
-    controls.append(("barra crua dentro de crase reprova (crase nao protege)",
+    controls.append(("raw pipe inside a code span fails (backticks do not protect)",
                      _table(edit=_replace_row(250, " descricao |", " `a|b` |")),
                      1, "11 colunas, esperado 10", None))
-    controls.append(("barra escapada dentro de crase NAO reprova",
+    controls.append(("escaped pipe inside a code span does NOT fail",
                      _table(edit=_replace_row(250, " descricao |", " `a\\|b` |")),
                      0, "ok (500 linhas de dados", None))
-    controls.append(("coluna a menos reprova (9 colunas)",
+    controls.append(("one column missing fails (9 columns)",
                      _table(edit=_replace_row(250, " descricao |", ""))
                      , 1, "9 colunas, esperado 10", None))
-    controls.append(("cabecalho com 9 colunas reprova",
+    controls.append(("header with 9 columns fails",
                      _table(header="| WSJF | ID | Onda | Grupo | Descricao Tecnica | Prioridade "
                                    "| Pre-requisito | Dificuldade | Status |"),
                      1, "cabecalho: 9 colunas, esperado 10", None))
-    controls.append(("linha em branco dentro da tabela reprova",
+    controls.append(("blank line inside the table fails",
                      _table(edit=lambda lines: lines.insert(6 + 100, "")),
                      1, "linha em branco dentro da tabela", None))
-    controls.append(("segunda tabela depois de linha em branco reprova",
-                     _table(edit=lambda lines: lines[-1:] == [""] and lines.extend(
-                         ["", "| a | b |", "| - | - |"])),
+    controls.append(("second table after a blank line fails",
+                     _table(edit=_add_second_table),
                      1, "depois de linha em branco", None))
-    controls.append(("texto depois da ultima linha reprova (EOF)",
+    controls.append(("text after the last row fails (EOF)",
                      _table(edit=lambda lines: lines.extend(["", "texto solto"])),
                      1, "conteudo depois da ultima linha da tabela", None))
-    controls.append(("linha que termina em barra escapada reprova",
+    controls.append(("row ending in an escaped pipe fails",
                      _table(edit=lambda lines: lines.__setitem__(
                          6 + 3, lines[6 + 3][:-1] + "\\|")),
                      1, "nao termina em barra nao escapada", None))
-    controls.append(("sem o cabecalho da tabela reprova",
+    controls.append(("missing table heading fails",
                      "# sem tabela\n", 1, "cabecalho '## TABELA UNIFICADA' nao encontrado", None))
     return controls
 

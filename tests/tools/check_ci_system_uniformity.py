@@ -24,8 +24,10 @@
 #   check_ci_system_uniformity.py --check <ci.yml> <systems.txt> <env_dir>
 #   check_ci_system_uniformity.py --selftest
 
+import builtins
 import os
 import re
+import subprocess
 import sys
 import tempfile
 
@@ -195,12 +197,23 @@ def _step_bifurca_por_sistema_errors(job_name, ci_yml_text):
 # proprio - D-A12 do CTO, "o preparo dele e' pwsh dentro do ci.yml").
 
 
+def _env_scripts(env_dir):
+    """(slugs dos scripts em env_dir, quantos vinculos para diretorio foram pulados). So' conta
+    arquivo: um diretorio chamado slug.sh, ou um vinculo para diretorio, nao e script."""
+    slugs = set()
+    dir_links = 0
+    for path in sorted(Path(env_dir).glob("*.sh")):
+        if path.is_symlink() and path.is_dir():
+            dir_links += 1
+        elif path.is_file():
+            slugs.add(path.stem)
+    return slugs, dir_links
+
+
 def _env_script_correspondence_errors(env_dir, systems):
     errors = []
     linux_slugs = set(ci_systems.slugs_of_family(systems, "linux"))
-    script_slugs = set()
-    for path in sorted(Path(env_dir).glob("*.sh")):
-        script_slugs.add(path.stem)
+    script_slugs, _dir_links = _env_scripts(env_dir)
 
     so_no_systems = sorted(linux_slugs - script_slugs)
     for slug in so_no_systems:
@@ -340,6 +353,11 @@ def real_main(args):
 
     if not Path(env_dir).is_dir():
         fail(f"diretorio nao encontrado: {env_dir}")
+
+    # GATE-SYMLINK-ENUMERATION: a link to a DIRECTORY is not a script; it is counted and declared, never read.
+    _slugs, dir_links = _env_scripts(env_dir)
+    if dir_links:
+        print(f"{SCRIPT_NAME}: {dir_links} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
 
     errors = run_check(ci_yml_text, systems, env_dir)
     if errors:
@@ -632,8 +650,299 @@ def selftest_job_not_found_reproves():
     return False
 
 
+# GATE-SYMLINK-ENUMERATION (GL-40): um vinculo simbolico para DIRETORIO chamado slug.sh nao e script.
+# Nao satisfaz a presenca (ubuntu segue sem script e reprova com a frase literal) e e' contado e
+# declarado no --check, nunca lido. Um vinculo para ARQUIVO continua sendo script.
+SELFTEST_SKIPPED = None
+
+
+def _symlink_or_skip(link, target, is_dir, rotulo):
+    """True when the link was made; None (declared skip, named, outside the OK count) when the OS refuses it."""
+    try:
+        os.symlink(target, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print(f"selftest: {rotulo} PULADO (o SO recusou o vinculo simbolico: {exc}; declarado, fora dos OK)")
+        return None
+    return True
+
+
+def selftest_symlink_dir_is_not_a_script_and_is_declared(rotulo="SYMLINK-DIR"):
+    env_dir = _fake_env_dir("dirlink", ["fedora"])
+    target = tempfile.mkdtemp(prefix="glintfx-uniformity-selftest-dirtarget-")
+    if _symlink_or_skip(os.path.join(env_dir, "ubuntu.sh"), target, True, rotulo) is None:
+        return SELFTEST_SKIPPED
+    errors = _env_script_correspondence_errors(env_dir, _FAKE_SYSTEMS)
+    expected_errors = ["slug 'ubuntu' (familia linux, tools/ci/systems.txt) nao tem script tools/ci/env/ubuntu.sh"]
+    expected_scripts = ({"fedora"}, 1)
+    if errors != expected_errors or _env_scripts(env_dir) != expected_scripts:
+        print(f"selftest: SYMLINK-DIR FALHOU (vinculo para diretorio nao e script: esperava {expected_errors} "
+              f"e {expected_scripts}, veio {errors} e {_env_scripts(env_dir)})", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-DIR OK (vinculo para diretorio nao satisfaz a presenca, contado e declarado)")
+    return True
+
+
+def selftest_symlink_file_env_script_still_counts():
+    env_dir = _fake_env_dir("filelink", ["fedora"])
+    made = _symlink_or_skip(os.path.join(env_dir, "ubuntu.sh"), os.path.join(env_dir, "fedora.sh"), False, "SYMLINK-ARQUIVO")
+    if made is None:
+        return SELFTEST_SKIPPED
+    errors = run_check(_FAKE_CI_YML_GOOD, _FAKE_SYSTEMS, env_dir)
+    if errors != [] or _env_scripts(env_dir) != ({"fedora", "ubuntu"}, 0):
+        print(f"selftest: SYMLINK-ARQUIVO FALHOU (vinculo para arquivo continua script: esperava [] e "
+              f"({{'fedora', 'ubuntu'}}, 0), veio {errors} e {_env_scripts(env_dir)})", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-ARQUIVO OK (vinculo para arquivo continua script e e' lido pelo --check)")
+    return True
+
+
+def selftest_symlink_refusal_is_a_declared_skip():
+    # SYMLINK-RECUSADO: the OS refusing a symbolic link is a DECLARED skip (SELFTEST_SKIPPED), never True.
+    real_symlink = os.symlink
+
+    def refused(*_args, **_kwargs):
+        raise OSError(1, "simulado: SO recusa vinculo simbolico")
+
+    os.symlink = refused
+    try:
+        result = selftest_symlink_dir_is_not_a_script_and_is_declared("SYMLINK-RECUSADO (simulado)")
+    finally:
+        os.symlink = real_symlink
+    if result is not SELFTEST_SKIPPED:
+        print(f"selftest: SYMLINK-RECUSADO FALHOU (recusa do SO deve ser pulo declarado, veio {result!r})", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-RECUSADO OK (recusa do SO e' pulo declarado, nunca True)")
+    return True
+
+
+_PRESENCA_UBUNTU = "slug 'ubuntu' (familia linux, tools/ci/systems.txt) nao tem script tools/ci/env/ubuntu.sh"
+
+
+def selftest_real_dir_named_script_reproves():
+    # U4: a REAL directory named ubuntu.sh is not a script: the presence gate still reproves it.
+    env_dir = _fake_env_dir("realdir", ["fedora"])
+    Path(env_dir, "ubuntu.sh").mkdir()
+    errors = _env_script_correspondence_errors(env_dir, _FAKE_SYSTEMS)
+    if errors != [_PRESENCA_UBUNTU] or _env_scripts(env_dir) != ({"fedora"}, 0):
+        print(f"selftest: DIR-REAL-NAO-SCRIPT FALHOU (diretorio real nao e script: esperava [{_PRESENCA_UBUNTU!r}], "
+              f"veio {errors} e {_env_scripts(env_dir)})", file=sys.stderr)
+        return False
+    print("selftest: DIR-REAL-NAO-SCRIPT OK (diretorio real chamado slug.sh nao satisfaz a presenca)")
+    return True
+
+
+def selftest_broken_link_named_script_reproves():
+    # U5/U7: a BROKEN link named ubuntu.sh is not a script. It must reprove by the presence gate, never crash
+    # the install check, and never be accepted. A refused link is a declared skip.
+    env_dir = _fake_env_dir("brokenlink", ["fedora"])
+    if _symlink_or_skip(os.path.join(env_dir, "ubuntu.sh"), os.path.join(env_dir, "nao_existe.sh"),
+                        False, "VINCULO-QUEBRADO-NAO-SCRIPT") is None:
+        return SELFTEST_SKIPPED
+    try:
+        errors = run_check(_FAKE_CI_YML_GOOD, _FAKE_SYSTEMS, env_dir)
+    except OSError as exc:
+        print(f"selftest: VINCULO-QUEBRADO-NAO-SCRIPT FALHOU (vinculo quebrado derrubou o --check: {exc})", file=sys.stderr)
+        return False
+    if errors != [_PRESENCA_UBUNTU] or _env_scripts(env_dir) != ({"fedora"}, 0):
+        print(f"selftest: VINCULO-QUEBRADO-NAO-SCRIPT FALHOU (vinculo quebrado nao e script: esperava "
+              f"[{_PRESENCA_UBUNTU!r}] e ({{'fedora'}}, 0), veio {errors} e {_env_scripts(env_dir)})", file=sys.stderr)
+        return False
+    print("selftest: VINCULO-QUEBRADO-NAO-SCRIPT OK (vinculo quebrado nao satisfaz a presenca, nao derruba o --check)")
+    return True
+
+
+# PINNED by name: the rule "every link control skipped on posix reproves" is proved by running this script's own
+# --selftest in a CHILD process (python -I, named time limit) with os.symlink refused. A child is recognised ONLY when
+# it is isolated (sys.flags.isolated, set by `python -I` alone) AND carries the marker naming its parent (== getppid).
+# The parent never treats itself as a child; a child never spawns a child (cut at the spawn point). Elsewhere, refusal
+# is not a reproof: rc must be 0.
+_PINNED_BOOT = (
+    "import builtins, os, runpy, sys\n"
+    "builtins._GLINTFX_FILHO_PAI = {pai}\n"
+    "sys.path.insert(0, os.path.dirname(sys.argv[1]))\n"
+    "def _recusa(*_a, **_k):\n"
+    "    raise OSError(1, 'simulado: SO recusa vinculo simbolico')\n"
+    "os.symlink = _recusa\n"
+    "sys.argv = [sys.argv[1], '--selftest']\n"
+    "runpy.run_path(sys.argv[0], run_name='__main__')\n"
+)
+_PINNED_MOTIVO = "todos os controles de vinculo pularam num posix"
+_TEMPO_FILHO_S = 120  # named time limit for the child
+# A forging invoker's sitecustomize on PYTHONPATH replaces os.symlink with a PYTHON function. TOTAL refuses every
+# link; PARCIAL refuses only links to directories. Either way the replacement is not the native function.
+_FORJADOR_SITECUSTOMIZE = (
+    "import os\n"
+    "def _recusa(*_a, **_k):\n"
+    "    raise OSError(1, 'simulado: SO recusa vinculo simbolico')\n"
+    "os.symlink = _recusa\n"
+)
+_FORJADOR_PARCIAL_SITECUSTOMIZE = (
+    "import os\n"
+    "_real = os.symlink\n"
+    "def _recusa(src, dst, target_is_directory=False, **kw):\n"
+    "    if target_is_directory:\n"
+    "        raise OSError(1, 'simulado: SO recusa vinculo simbolico para diretorio')\n"
+    "    return _real(src, dst, target_is_directory=target_is_directory, **kw)\n"
+    "os.symlink = _recusa\n"
+)
+SUBSTITUIDO_MOTIVO = "os.symlink substituído: pulo não aceito"
+FORJADO_NOME = "VINCULO-FORJADO-NAO-PASSA"
+FORJADO_PARCIAL_NOME = "VINCULO-FORJADO-PARCIAL-NAO-PASSA"
+
+
+def _classifica_filho(isolado, marca, pid_pai):
+    """None: not a pinned child (not isolated, or no marker). True: isolated, marker names our parent. False: isolated,
+    marker names another parent. Pure, so PREDICADOS-DO-FILHO pins each branch."""
+    if not isolado or marca is None:
+        return None
+    return marca == pid_pai
+
+
+def _roda_forjador(isolado, argv):
+    """The forger control runs only in the top-level process; its own forged run is marked by an ARGUMENT
+    (--sem-forjador), never by an environment variable, because a forger controls the environment."""
+    return not isolado and "--sem-forjador" not in argv
+
+
+def _symlink_nativo():
+    f = os.symlink
+    return type(f).__name__ == "builtin_function_or_method" and getattr(f, "__module__", None) in ("posix", "nt")
+
+
+def _pulo_vale():
+    """A declared link skip counts on posix only if os.symlink is the native function, or this process is a verified
+    pinned child (its boot replaces os.symlink on purpose, and the marker names its parent)."""
+    if os.name != "posix" or _symlink_nativo():
+        return True
+    return _classifica_filho(sys.flags.isolated, getattr(builtins, "_GLINTFX_FILHO_PAI", None), os.getppid()) is True
+
+
+def _filho_isolado(nome):
+    """None: not a pinned child, the control runs itself. True or False: this IS a pinned child and the marker check is
+    its verdict. A marker naming another parent FAILS by name."""
+    veredito = _classifica_filho(sys.flags.isolated, getattr(builtins, "_GLINTFX_FILHO_PAI", None), os.getppid())
+    if veredito is None:
+        return None
+    if veredito:
+        return True
+    return _falha_filho(nome, "filho isolado com marcador de outro pai")
+
+
+def selftest_predicados_do_filho():
+    # PREDICADOS-DO-FILHO: pins every branch by name. U-isolated (isolated test dropped) lets a plain process with a
+    # forged marker count as a child; U-pid (pid test dropped) accepts a child of another parent; U-forjado-true (the
+    # forger flag read from the environment) disables the forger control.
+    nome = "PREDICADOS-DO-FILHO"
+    if not _classifica_filho(False, 99, 5) is None:
+        return _falha_filho(nome, "processo nao isolado nao pode ser filho (U-isolated)")
+    if not _classifica_filho(True, None, 5) is None:
+        return _falha_filho(nome, "isolado sem marca nao e filho")
+    if not _classifica_filho(True, 5, 5) is True:
+        return _falha_filho(nome, "isolado com a marca do proprio pai deve ser filho")
+    if not _classifica_filho(True, 6, 5) is False:
+        return _falha_filho(nome, "isolado com marca de outro pai deve ser reprovado (U-pid)")
+    builtins._GLINTFX_FORJADOR_FILHO = True
+    try:
+        if _roda_forjador(False, ["run", "--selftest"]) is not True:
+            return _falha_filho(nome, "a bandeira de ambiente nao pode desligar o controle forjador (U-forjado-true)")
+    finally:
+        del builtins._GLINTFX_FORJADOR_FILHO
+    if _roda_forjador(False, ["run", "--selftest", "--sem-forjador"]) is not False:
+        return _falha_filho(nome, "o argumento --sem-forjador deve desligar o controle no proprio forjador")
+    if _roda_forjador(True, ["run"]) is not False:
+        return _falha_filho(nome, "filho isolado nunca roda o controle forjador")
+    print(f"selftest: {nome} OK (guardas do filho e do forjador pinadas por ramo)")
+    return True
+
+
+def selftest_vinculo_recusado_num_posix_reproves():
+    veredito = _filho_isolado("VINCULO-RECUSADO-NUM-POSIX")
+    if veredito is not None:
+        return veredito
+    if _classifica_filho(sys.flags.isolated, getattr(builtins, "_GLINTFX_FILHO_PAI", None), os.getppid()) is not None:
+        return _falha_filho("VINCULO-RECUSADO-NUM-POSIX", "filho tentou lancar outro filho (reentrada cortada)")
+    try:
+        proc = subprocess.run([sys.executable, "-I", "-c", _PINNED_BOOT.format(pai=os.getpid()), os.path.abspath(__file__)],
+                              capture_output=True, text=True, timeout=_TEMPO_FILHO_S, check=False)
+    except subprocess.TimeoutExpired:
+        return _falha_filho("VINCULO-RECUSADO-NUM-POSIX", f"o filho passou do tempo-limite de {_TEMPO_FILHO_S} s")
+    texto = proc.stdout + proc.stderr
+    esperado_rc = 1 if os.name == "posix" else 0
+    esperado_motivo = (_PINNED_MOTIVO in texto) if os.name == "posix" else (_PINNED_MOTIVO not in texto)
+    if proc.returncode != esperado_rc or not esperado_motivo:
+        print(f"selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU (recusa total: esperava rc {esperado_rc} e o motivo "
+              f"{_PINNED_MOTIVO!r} conforme o SO; veio rc={proc.returncode})", file=sys.stderr)
+        print("  saida do filho, so para diagnostico (o veredito e o FALHOU acima):", file=sys.stderr)
+        for linha in texto.splitlines()[-8:]:
+            print(f"    {linha}", file=sys.stderr)
+        return False
+    print("selftest: VINCULO-RECUSADO-NUM-POSIX OK (recusa total: reprova num posix com o motivo; fora de posix passa)")
+    return True
+
+
+def _forjador_controle(nome, sitecustomize):
+    # The selftest runs as a NON-isolated process under a forging sitecustomize (argument --sem-forjador, so the forger
+    # control does not recurse). os.symlink is then not native, so the run must be rejected by name on posix. On
+    # non-posix nothing is refused and rc is 0.
+    if not _roda_forjador(sys.flags.isolated, sys.argv):
+        print(f"selftest: {nome} OK (filho ou forjador nao relanca o controle forjador: guarda)")
+        return True
+    forjador = Path(tempfile.mkdtemp(prefix="glintfx-uniformity-selftest-forjador-"))
+    (forjador / "sitecustomize.py").write_text(sitecustomize, encoding="utf-8")
+    ambiente = dict(os.environ)
+    ambiente["PYTHONPATH"] = os.pathsep.join(p for p in (str(forjador), ambiente.get("PYTHONPATH", "")) if p)
+    try:
+        proc = subprocess.run([sys.executable, os.path.abspath(__file__), "--selftest", "--sem-forjador"],
+                              capture_output=True, text=True, timeout=_TEMPO_FILHO_S, check=False, env=ambiente)
+    except subprocess.TimeoutExpired:
+        return _falha_filho(nome, f"o forjador passou do tempo-limite de {_TEMPO_FILHO_S} s")
+    texto = proc.stdout + proc.stderr
+    if os.name == "posix":
+        ok = proc.returncode == 1 and SUBSTITUIDO_MOTIVO in texto
+    else:
+        ok = proc.returncode == 0 and "FALHOU" not in texto
+    if not ok:
+        return _falha_filho(nome, f"o forjador passou: esperava rc {1 if os.name == 'posix' else 0} com "
+                                  f"'{SUBSTITUIDO_MOTIVO}': veio rc={proc.returncode}")
+    print(f"selftest: {nome} OK (os.symlink substituido por ambiente nao passa; num posix rejeitado nomeado)")
+    return True
+
+
+def selftest_vinculo_forjado_nao_passa():
+    return _forjador_controle(FORJADO_NOME, _FORJADOR_SITECUSTOMIZE)
+
+
+def selftest_vinculo_forjado_parcial_nao_passa():
+    return _forjador_controle(FORJADO_PARCIAL_NOME, _FORJADOR_PARCIAL_SITECUSTOMIZE)
+
+
+def _falha_filho(nome, motivo):
+    print(f"selftest: {nome} FALHOU ({motivo})", file=sys.stderr)
+    return False
+
+
+LINK_NAMES = ("SYMLINK-DIR", "SYMLINK-ARQUIVO", "VINCULO-QUEBRADO-NAO-SCRIPT")
+
+
 def _run_selftest_controls():
-    controls = [
+    # Link controls report on their own line ("vinculos: K ok, J PULADO(s)"), so the OS privilege never moves the
+    # invariant "os N controles OK" line. A refused link is a declared skip (SELFTEST_SKIPPED), never True. Only when
+    # every link control skips on posix nothing was proven, and that reproves (pinned by VINCULO-RECUSADO-NUM-POSIX).
+    link_results = [
+        selftest_symlink_dir_is_not_a_script_and_is_declared(),
+        selftest_symlink_file_env_script_still_counts(),
+        selftest_broken_link_named_script_reproves(),
+    ]
+    if any(c is False for c in link_results):
+        print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
+        sys.exit(1)
+    if any(c is SELFTEST_SKIPPED for c in link_results) and not _pulo_vale():
+        print(f"{SCRIPT_NAME} --selftest: VINCULO-SUBSTITUIDO-NAO-ACEITO FALHOU ({SUBSTITUIDO_MOTIVO})", file=sys.stderr)
+        sys.exit(1)
+    if os.name == "posix" and all(c is SELFTEST_SKIPPED for c in link_results):
+        print(f"selftest: VINCULO-RECUSADO-NUM-POSIX: {_PINNED_MOTIVO} (reprova: nada foi provado) FALHOU", file=sys.stderr)
+        sys.exit(1)
+    non_link = [
         selftest_positive_control(),
         selftest_extra_field_in_one_entry_reproves(),
         selftest_if_citing_system_outside_preparo_reproves(),
@@ -649,15 +958,31 @@ def _run_selftest_controls():
         selftest_target_without_matrix_entry_reproves(),
         selftest_missing_piso_step_reproves(),
         selftest_job_not_found_reproves(),
+        selftest_symlink_refusal_is_a_declared_skip(),
+        selftest_real_dir_named_script_reproves(),
+        selftest_vinculo_recusado_num_posix_reproves(),
+        selftest_vinculo_forjado_nao_passa(),
+        selftest_vinculo_forjado_parcial_nao_passa(),
+        selftest_predicados_do_filho(),
     ]
-    if not all(controls):
+    # Only True passes for the invariant controls; a skip never sits among them.
+    if not all(c is True for c in non_link):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    ok_links = sum(1 for c in link_results if c is True)
+    skipped = [name for c, name in zip(link_results, LINK_NAMES) if c is SELFTEST_SKIPPED]
+    print(f"{SCRIPT_NAME} --selftest: os {len(non_link)} controles OK")
+    print(f"{SCRIPT_NAME} --selftest: vinculos: {ok_links} ok, {len(skipped)} PULADO(s) declarado(s), "
+          f"fora dos controles OK" + (f" ({', '.join(skipped)})" if skipped else ""))
 
 
 def selftest_main():
-    root = tempfile.mkdtemp(prefix="glintfx-uniformity-selftest-", dir=os.environ.get("TMPDIR"))
+    try:
+        root = tempfile.mkdtemp(prefix="glintfx-uniformity-selftest-", dir=os.environ.get("TMPDIR"))
+    except OSError as exc:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU (TMPDIR nao gravavel: {exc}; o selftest precisa de uma pasta temporaria "
+              f"gravavel)", file=sys.stderr)
+        sys.exit(1)
     previous = tempfile.tempdir
     tempfile.tempdir = root
     try:

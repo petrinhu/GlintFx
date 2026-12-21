@@ -42,15 +42,35 @@ def line_agrees_with_code(code, output):
     return bool(lines) and lines[-1].startswith(verdict_line_prefix(VERDICT_NAME_BY_CODE[code]))
 
 
+def _is_directory_link(path):
+    """GATE-SYMLINK-ENUMERATION: a symbolic link that points to a DIRECTORY. Only this kind is skipped; a real
+    directory and a broken link are not links to a directory, and they still count as before."""
+    return path.is_symlink() and path.is_dir()
+
+
+def directory_links(directory):
+    """How many `*.raw` entries of the directory are symbolic links to a DIRECTORY: never read as captures."""
+    if not Path(directory).is_dir():
+        return 0
+    return sum(1 for raw in Path(directory).glob("*.raw") if _is_directory_link(raw))
+
+
 def count_pairs(directory):
-    """How many .raw files the directory holds, each with its .meta beside it; -1 when a .raw has none."""
-    raws = sorted(Path(directory).glob("*.raw")) if Path(directory).is_dir() else []
+    """How many .raw files the directory holds, each with its .meta beside it; -1 when a .raw has none.
+    GATE-SYMLINK-ENUMERATION: a link to a DIRECTORY named *.raw is skipped here and declared by check_capture_pairs.
+    A real directory named *.raw, or a broken link, is not skipped: it counts and reprove (-1), as before."""
+    raws = sorted(raw for raw in Path(directory).glob("*.raw") if not _is_directory_link(raw)) \
+        if Path(directory).is_dir() else []
     return len(raws) if all(raw.with_suffix(".meta").is_file() for raw in raws) else -1
 
 
 def check_capture_pairs(directory, who):
     """0 when each mechanism's directory holds exactly one complete pair."""
     for mechanism in MECHANISMS:
+        links = directory_links(Path(directory) / mechanism)
+        if links:
+            print(f"{who}: {links} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo) "
+                  f"em {Path(directory) / mechanism}")
         pairs = count_pairs(Path(directory) / mechanism)
         if pairs != 1:
             print(f"{who}: FAIL {mechanism}: {pairs} pair(s) in {Path(directory) / mechanism}, exactly 1 expected",

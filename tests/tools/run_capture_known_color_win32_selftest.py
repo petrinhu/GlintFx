@@ -7,8 +7,13 @@
 
 from pathlib import Path
 import ast
+import builtins
+import os
+import subprocess
+import sys
 from run_capture_known_color_win32 import *  # the driver's names, unqualified, as before the move
 from selftest_controls import CHECKS, check
+from win32_capture_protocol import directory_links
 
 DRIVER_SCRIPT = Path(__file__).resolve().parent / "run_capture_known_color_win32.py"
 
@@ -210,6 +215,287 @@ def selftest_count_pairs():
         (root / "conn2_surface1.raw").write_bytes(b"x")
         (root / "conn2_surface1.meta").write_text("m")
         check("dois pares contam 2", count_pairs(root) == 2)
+
+
+DECLARED_SKIPS = []  # GATE-SYMLINK-ENUMERATION: refused links, named; reported apart from the OK count
+LINK_OK = []  # the link controls that passed; they are NOT in the "N controles OK" line (that count is invariant)
+LINK_CONTROLS = ("SYMLINK-DIR", "SYMLINK-ARQUIVO", "VINCULO-QUEBRADO")
+MOTIVO_TODOS_PULADOS = "todos os controles de vinculo pularam num posix"
+
+
+def link_check(name, condition):
+    """A check of a link control: a pass goes to LINK_OK, never to CHECKS, so a refused link cannot move the
+    invariant count. A false condition still stops the selftest, like check()."""
+    if not condition:
+        print(f"selftest: {name} FALHOU", file=sys.stderr)
+        sys.exit(1)
+    LINK_OK.append(name)
+
+
+def _declared_link(target, link, is_dir, rotulo, record=True):
+    """GATE-SYMLINK-ENUMERATION: True when the link was made. A refused link is a DECLARED skip: it is printed and
+    named (and listed in DECLARED_SKIPS when record), it returns None, never True, and it writes no OK check."""
+    try:
+        os.symlink(target, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        if record and not _pulo_vale():
+            print(f"selftest: VINCULO-SUBSTITUIDO-NAO-ACEITO FALHOU ({SUBSTITUIDO_MOTIVO}; {rotulo})", file=sys.stderr)
+            sys.exit(1)
+        print(f"selftest: {rotulo} PULADO (o SO recusou o vinculo simbolico: {exc}; declarado, fora dos OK)")
+        if record:
+            DECLARED_SKIPS.append(rotulo)
+        return None
+    return True
+
+
+def selftest_count_pairs_skips_directory_link():
+    # GATE-SYMLINK-ENUMERATION: a link to a DIRECTORY named *.raw is not a capture. Before the fix it made
+    # count_pairs answer -1 with the message of a .raw without .meta; now it is skipped, counted and declared.
+    # Only when both link controls skip on posix does it reprove: then nothing was proven.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for mechanism in MECHANISMS:
+            mechanism_dir = root / mechanism
+            mechanism_dir.mkdir()
+            (mechanism_dir / "conn1_surface1.raw").write_bytes(b"x")
+            (mechanism_dir / "conn1_surface1.meta").write_text("m")
+        target = root / "alvo_dir"
+        target.mkdir()
+        if _declared_link(target, root / MECHANISMS[0] / "zz-dlink.raw", True, "SYMLINK-DIR") is not None:
+            link_check("SYMLINK-DIR: vinculo para diretorio em *.raw nao reprova o par (conta 1)",
+                  count_pairs(root / MECHANISMS[0]) == 1)
+            link_check("SYMLINK-DIR: vinculo para diretorio em *.raw e' contado (1)",
+                  directory_links(root / MECHANISMS[0]) == 1)
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = check_capture_pairs(root, "quem_chama_teste")
+            declared = "quem_chama_teste: 1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
+            link_check("SYMLINK-DIR: check_capture_pairs declara o vinculo e aceita os dois pares",
+                  code == 0 and any(line.startswith(declared) for line in stdout.getvalue().splitlines()))
+    # SYMLINK-ARQUIVO: a *.raw link to a FILE is still a capture; skipping every link would miss this pair.
+    with tempfile.TemporaryDirectory() as tmp:
+        file_root = Path(tmp) / "flink"
+        file_root.mkdir()
+        (file_root / "real.raw").write_bytes(b"x")
+        (file_root / "real.meta").write_text("m")
+        (file_root / "zz-flink.meta").write_text("m")
+        if _declared_link(file_root / "real.raw", file_root / "zz-flink.raw", False, "SYMLINK-ARQUIVO") is not None:
+            link_check("SYMLINK-ARQUIVO: vinculo para arquivo em *.raw continua capturado (conta 2)",
+                  count_pairs(file_root) == 2)
+
+
+# PINNED children run the driver's own --selftest in a CHILD process (python -I, named time limit) with os.symlink
+# refused. A child is recognised ONLY when it is isolated (sys.flags.isolated, which only `python -I` sets) AND carries
+# the builtins marker, which must name its parent (== os.getppid()). The parent never treats itself as a child, and
+# without isolated the marker is ignored: an environment that forges the marker (PYTHONPATH + sitecustomize) is not a
+# child, and the forger control below rejects it. This is a boundary against inherited environment; code the invoker
+# runs in this same process is outside it (declared).
+_CHILD_BOOT = (
+    "import builtins, os, runpy, sys\n"
+    "builtins._GLINTFX_FILHO_PAI = {pai}\n"
+    "sys.path.insert(0, os.path.dirname(sys.argv[1]))\n"
+    "_real = os.symlink\n"
+    "def _recusa(src, dst, target_is_directory=False, **kw):\n"
+    "    if {modo}:\n"
+    "        raise OSError(1, 'simulado: SO recusa vinculo simbolico')\n"
+    "    return _real(src, dst, target_is_directory=target_is_directory, **kw)\n"
+    "os.symlink = _recusa\n"
+    "sys.argv = [sys.argv[1], '--selftest']\n"
+    "runpy.run_path(sys.argv[0], run_name='__main__')\n"
+)
+_TEMPO_FILHO_S = 120  # named time limit for each child
+# A forging invoker's sitecustomize on PYTHONPATH replaces os.symlink with a PYTHON function. TOTAL refuses every
+# link; PARCIAL refuses only links to directories. Either way the replacement is not the native function.
+_FORJADOR_SITECUSTOMIZE = (
+    "import os\n"
+    "def _recusa(*_a, **_k):\n"
+    "    raise OSError(1, 'simulado: SO recusa vinculo simbolico')\n"
+    "os.symlink = _recusa\n"
+)
+_FORJADOR_PARCIAL_SITECUSTOMIZE = (
+    "import os\n"
+    "_real = os.symlink\n"
+    "def _recusa(src, dst, target_is_directory=False, **kw):\n"
+    "    if target_is_directory:\n"
+    "        raise OSError(1, 'simulado: SO recusa vinculo simbolico para diretorio')\n"
+    "    return _real(src, dst, target_is_directory=target_is_directory, **kw)\n"
+    "os.symlink = _recusa\n"
+)
+SUBSTITUIDO_NOME = "VINCULO-SUBSTITUIDO-NAO-ACEITO"
+SUBSTITUIDO_MOTIVO = "os.symlink substituído: pulo não aceito"
+
+
+def _classifica_filho(isolado, marca, pid_pai):
+    """None: not a pinned child (not isolated, or no marker). True: isolated, marker names our parent. False: isolated,
+    marker names another parent. Pure, so PREDICADOS-DO-FILHO pins each branch."""
+    if not isolado or marca is None:
+        return None
+    return marca == pid_pai
+
+
+def _roda_forjador(isolado, argv):
+    """The forger control runs only in the top-level process. Its own forged run is marked by an ARGUMENT
+    (--sem-forjador), never by an environment variable, because a forger controls the environment."""
+    return not isolado and "--sem-forjador" not in argv
+
+
+def _symlink_nativo():
+    f = os.symlink
+    return type(f).__name__ == "builtin_function_or_method" and getattr(f, "__module__", None) in ("posix", "nt")
+
+
+def _pulo_vale():
+    """A declared link skip counts on posix only if os.symlink is the native function, or this process is a verified
+    pinned child (its boot replaces os.symlink on purpose, and the marker names its parent)."""
+    if os.name != "posix" or _symlink_nativo():
+        return True
+    return _classifica_filho(sys.flags.isolated, getattr(builtins, "_GLINTFX_FILHO_PAI", None), os.getppid()) is True
+
+
+def _filho_isolado(nome):
+    """False: not a pinned child, the control runs itself. True: a pinned child whose marker names our parent (the
+    control stops here). A marker naming another parent FAILS by name."""
+    veredito = _classifica_filho(sys.flags.isolated, getattr(builtins, "_GLINTFX_FILHO_PAI", None), os.getppid())
+    if veredito is None:
+        return False
+    check(f"{nome}: filho isolado lancado pelo pai certo (guarda)", veredito)
+    return True
+
+
+def _roda_filho(modo, nome):
+    """The driver's --selftest in a child, os.symlink refused where `modo` is true. A timeout FAILS by name."""
+    if _classifica_filho(sys.flags.isolated, getattr(builtins, "_GLINTFX_FILHO_PAI", None), os.getppid()) is not None:
+        check(f"{nome}: filho tentou lancar outro filho (reentrada cortada)", False)
+    try:
+        return subprocess.run([sys.executable, "-I", "-c", _CHILD_BOOT.format(pai=os.getpid(), modo=modo),
+                               str(DRIVER_SCRIPT)], capture_output=True, text=True, timeout=_TEMPO_FILHO_S,
+                              check=False)
+    except subprocess.TimeoutExpired:
+        check(f"{nome}: o filho passou do tempo-limite de {_TEMPO_FILHO_S} s", False)
+        return None
+
+
+def selftest_vinculo_recusado_pinned_by_name():
+    # VINCULO-RECUSADO-NUM-POSIX: the rule "every link control skipped on posix reproves" is pinned BY NAME. With
+    # every link refused, the child reproves with the reason named on posix; elsewhere (no privilege is not a
+    # reproof) it passes.
+    nome = "VINCULO-RECUSADO-NUM-POSIX"
+    if _filho_isolado(nome):
+        return
+    proc = _roda_filho("True", nome)
+    texto = proc.stdout + proc.stderr
+    if os.name == "posix":
+        ok = proc.returncode == 1 and MOTIVO_TODOS_PULADOS in texto
+    else:
+        ok = proc.returncode == 0 and MOTIVO_TODOS_PULADOS not in texto
+    check(f"{nome}: recusa total reprova num posix com o motivo nomeado; fora de posix passa", ok)
+
+
+def selftest_pulado_fora_da_contagem():
+    # VINCULO-PULADO-FORA-DA-CONTAGEM: under an injected PARTIAL refusal (directory links only) the invariant line
+    # stays "115 controles OK" and the skip is reported on the vinculos line, never counted as OK. A skip that
+    # counts as True (the sentinel mutant) moves the invariant line, and this control names it.
+    nome = "VINCULO-PULADO-FORA-DA-CONTAGEM"
+    if _filho_isolado(nome):
+        return
+    proc = _roda_filho("target_is_directory", nome)
+    if proc is None:
+        return
+    linhas = (proc.stdout + proc.stderr).splitlines()
+    esperadas = ["selftest: 124 controles OK",
+                 "selftest: vinculos: 2 ok, 1 PULADO(s) declarado(s), fora dos controles OK (SYMLINK-DIR)"]
+    check(f"{nome}: recusa parcial mantem a linha invariante e declara o pulo fora dos OK",
+          proc.returncode == 0 and all(linha in linhas for linha in esperadas))
+
+
+def _forjador_controle(nome, sitecustomize):
+    # The selftest runs as a NON-isolated process under a forging sitecustomize (argument --sem-forjador, so the
+    # forger control does not recurse). The replacement of os.symlink is not native: the run must be rejected by
+    # name. Elsewhere (non-posix) nothing is refused and rc is 0.
+    if not _roda_forjador(sys.flags.isolated, sys.argv):
+        check(f"{nome}: filho ou forjador nao relanca o controle forjador (guarda; conta igual no pai e no filho)", True)
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        forjador = Path(tmp)
+        (forjador / "sitecustomize.py").write_text(sitecustomize, encoding="utf-8")
+        ambiente = dict(os.environ)
+        ambiente["PYTHONPATH"] = os.pathsep.join(p for p in (str(forjador), ambiente.get("PYTHONPATH", "")) if p)
+        try:
+            proc = subprocess.run([sys.executable, str(DRIVER_SCRIPT), "--selftest", "--sem-forjador"],
+                                  capture_output=True, text=True, timeout=_TEMPO_FILHO_S, check=False, env=ambiente)
+        except subprocess.TimeoutExpired:
+            check(f"{nome}: o forjador passou do tempo-limite de {_TEMPO_FILHO_S} s", False)
+            return
+    texto = proc.stdout + proc.stderr
+    if os.name == "posix":
+        ok = proc.returncode == 1 and SUBSTITUIDO_MOTIVO in texto
+    else:
+        ok = proc.returncode == 0 and "FALHOU" not in texto
+    check(f"{nome}: os.symlink substituido por ambiente nao passa (rejeitado nomeado no posix)", ok)
+
+
+def selftest_vinculo_forjado_nao_passa():
+    _forjador_controle("VINCULO-FORJADO-NAO-PASSA", _FORJADOR_SITECUSTOMIZE)
+
+
+def selftest_vinculo_forjado_parcial_nao_passa():
+    _forjador_controle("VINCULO-FORJADO-PARCIAL-NAO-PASSA", _FORJADOR_PARCIAL_SITECUSTOMIZE)
+
+
+def selftest_predicados_do_filho():
+    # PREDICADOS-DO-FILHO: pins every branch of the guards, by name. U-isolated (the isolated test dropped) lets a
+    # plain process with a forged marker count as a child; U-pid (the pid test dropped) accepts a child of another
+    # parent; U-forjado-true (the forger flag read from the environment) disables the forger control.
+    nome = "PREDICADOS-DO-FILHO"
+    check(f"{nome}: processo nao isolado ignora a marca (U-isolated)", _classifica_filho(False, 99, 5) is None)
+    check(f"{nome}: isolado sem marca nao e filho", _classifica_filho(True, None, 5) is None)
+    check(f"{nome}: isolado com a marca do proprio pai e filho", _classifica_filho(True, 5, 5) is True)
+    check(f"{nome}: isolado com marca de outro pai e reprovado (U-pid)", _classifica_filho(True, 6, 5) is False)
+    builtins._GLINTFX_FORJADOR_FILHO = True
+    try:
+        check(f"{nome}: a bandeira de ambiente nao desliga o controle forjador (U-forjado-true)",
+              _roda_forjador(False, ["run_capture_known_color_win32.py", "--selftest"]) is True)
+    finally:
+        del builtins._GLINTFX_FORJADOR_FILHO
+    check(f"{nome}: o argumento --sem-forjador desliga o controle (no proprio forjador)",
+          _roda_forjador(False, ["x", "--selftest", "--sem-forjador"]) is False)
+    check(f"{nome}: filho isolado nunca roda o controle forjador", _roda_forjador(True, ["x"]) is False)
+
+
+def selftest_declared_skip_is_not_counted_ok():
+    # SYMLINK-RECUSADO: a refused link is a declared skip (None), never True, and it writes no OK check.
+    real_symlink = os.symlink
+
+    def refused(*_args, **_kwargs):
+        raise OSError(1, "simulado: SO recusa vinculo simbolico")
+
+    before = len(CHECKS)
+    os.symlink = refused
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            made = _declared_link(Path(tmp) / "alvo", Path(tmp) / "link", True, "SYMLINK-RECUSADO (simulado)",
+                                  record=False)
+    finally:
+        os.symlink = real_symlink
+    check("SYMLINK-RECUSADO: recusa do SO devolve pulo (None) e nao conta como OK",
+          made is None and len(CHECKS) == before)
+
+
+def selftest_count_pairs_rejects_real_dir_and_broken_link():
+    # GATE-SYMLINK-ENUMERATION: only a link to a DIRECTORY is skipped. A real directory named *.raw and a
+    # broken *.raw link are not that: both still count, and reprove (-1), as before the fix.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "conn1_surface1.raw").write_bytes(b"x")
+        (root / "conn1_surface1.meta").write_text("m")
+        (root / "x.raw").mkdir()
+        check("DIR-REAL: diretorio real x.raw reprova a contagem (-1), nao some", count_pairs(root) == -1)
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "conn1_surface1.raw").write_bytes(b"x")
+        (root / "conn1_surface1.meta").write_text("m")
+        if _declared_link(root / "nao_existe", root / "x.raw", False, "VINCULO-QUEBRADO") is not None:
+            link_check("VINCULO-QUEBRADO: vinculo quebrado em *.raw reprova a contagem (-1)", count_pairs(root) == -1)
 
 
 def selftest_check_capture_pairs_names_the_caller():
@@ -805,6 +1091,14 @@ def selftest_main():
     selftest_budgets_are_coherent()
     selftest_occlude_reaches_only_the_tool()
     selftest_count_pairs()
+    selftest_count_pairs_skips_directory_link()
+    selftest_count_pairs_rejects_real_dir_and_broken_link()
+    selftest_declared_skip_is_not_counted_ok()
+    selftest_vinculo_recusado_pinned_by_name()
+    selftest_vinculo_forjado_nao_passa()
+    selftest_vinculo_forjado_parcial_nao_passa()
+    selftest_predicados_do_filho()
+    selftest_pulado_fora_da_contagem()
     selftest_check_capture_pairs_names_the_caller()
     selftest_wiring_all_clean()
     selftest_wiring_each_part_counts()
@@ -823,3 +1117,9 @@ def selftest_main():
     selftest_process_level()
     selftest_driver_keeps_no_controls()
     print(f"selftest: {len(CHECKS)} controles OK")
+    skipped_names = ", ".join(DECLARED_SKIPS)
+    print(f"selftest: vinculos: {len(LINK_OK)} ok, {len(DECLARED_SKIPS)} PULADO(s) declarado(s), fora dos controles OK"
+          + (f" ({skipped_names})" if DECLARED_SKIPS else ""))
+    if os.name == "posix" and not LINK_OK and set(LINK_CONTROLS) <= set(DECLARED_SKIPS):
+        print(f"selftest: VINCULO-RECUSADO-NUM-POSIX: {MOTIVO_TODOS_PULADOS} (reprova: nada foi provado) FALHOU", file=sys.stderr)
+        sys.exit(1)

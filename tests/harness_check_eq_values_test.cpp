@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <format>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -180,4 +181,74 @@ GLINTFX_TEST(check_eq_failure_path_never_lets_a_formatter_exception_escape) {
     GLINTFX_CHECK(r.threw);
     GLINTFX_CHECK(r.count == 1);
     GLINTFX_CHECK(r.line.find(unprintable_pair()) != std::string::npos);
+}
+
+// Round 2 (CHECK-EQ-VALUES): the operands of GLINTFX_CHECK_EQ must accept what the old
+// GLINTFX_CHECK((a) == (b)) accepted. Two shapes broke the first version: a bit-field lvalue
+// (no reference can bind to it) and an operator== with a ref-qualifier (&& needs an rvalue).
+
+namespace {
+
+struct bit_holder {
+    unsigned a : 3;
+    int b : 4;
+};
+
+struct rvalue_only_eq {
+    bool operator==(const rvalue_only_eq &) && { return true; }
+};
+
+struct const_lvalue_eq {
+    bool operator==(const const_lvalue_eq &) const & { return true; }
+};
+
+// Move-only: no copy constructor, so any path that copies the operand stops compiling.
+struct move_only_eq {
+    std::unique_ptr<int> p;
+    bool operator==(const move_only_eq &o) const { return *p == *o.p; }
+};
+
+move_only_eq make_move_only(int v) { return move_only_eq{std::make_unique<int>(v)}; }
+
+} // namespace
+
+GLINTFX_TEST(check_eq_accepts_bit_field_operands_on_either_side) {
+    bit_holder s{};
+    s.a = 2;
+    s.b = -3;
+    GLINTFX_CHECK_EQ(s.a, 2u);
+    GLINTFX_CHECK_EQ(2u, s.a);
+    GLINTFX_CHECK_EQ(s.b, -3);
+    GLINTFX_CHECK_EQ(-3, s.b);
+    GLINTFX_CHECK_EQ(s.a, s.a);
+}
+
+GLINTFX_TEST(check_eq_prints_bit_field_values_when_it_fails) {
+    bit_holder s{};
+    s.a = 2;
+    const recorded_failure r = run_expecting_failure([&] { GLINTFX_CHECK_EQ(s.a, 3u); });
+    GLINTFX_CHECK(r.threw);
+    GLINTFX_CHECK(r.count == 1);
+    GLINTFX_CHECK(r.line.find("[lhs = 2, rhs = 3]") != std::string::npos);
+}
+
+GLINTFX_TEST(check_eq_accepts_an_operator_eq_with_rvalue_ref_qualifier) {
+    GLINTFX_CHECK_EQ(rvalue_only_eq{}, rvalue_only_eq{});
+}
+
+GLINTFX_TEST(check_eq_accepts_an_operator_eq_with_const_lvalue_ref_qualifier) {
+    const_lvalue_eq left;
+    GLINTFX_CHECK_EQ(left, const_lvalue_eq{});
+    GLINTFX_CHECK_EQ(const_lvalue_eq{}, left);
+    GLINTFX_CHECK_EQ(const_lvalue_eq{}, const_lvalue_eq{});
+}
+
+GLINTFX_TEST(check_eq_keeps_move_only_and_const_operands_working) {
+    GLINTFX_CHECK_EQ(make_move_only(7), make_move_only(7));
+    const move_only_eq fixed = make_move_only(8);
+    GLINTFX_CHECK_EQ(fixed, make_move_only(8));
+    const int ci = 5;
+    GLINTFX_CHECK_EQ(ci, 5);
+    int *null_ptr = nullptr;
+    GLINTFX_CHECK_EQ(null_ptr, nullptr);
 }

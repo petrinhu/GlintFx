@@ -113,6 +113,30 @@ template <class T> [[nodiscard]] std::string check_value_text(const T &value) {
 void record_check_eq_failure_text(std::string_view file, int line, std::string_view expr,
                                   const std::string &lhs_text, const std::string &rhs_text);
 
+// Binds one operand of GLINTFX_CHECK_EQ. A class-type operand comes back as a reference when it is
+// an lvalue and by value (a move) when it is an rvalue, so the macro's auto&& binding never
+// dangles. A scalar operand is copied, lvalue or rvalue: a bit-field lvalue cannot bind to any
+// reference (GCC picks the T&& overload for it and then fails), and a scalar's copy is free and
+// compares by value exactly as the operand did. Limit: a class-type rvalue operand must be movable,
+// since it is returned by value (move-only types are fine; a non-movable prvalue is not accepted).
+template <class T>
+    requires(!std::is_scalar_v<std::remove_cvref_t<T>>)
+constexpr T check_operand(T &&value) {
+    return static_cast<T &&>(value);
+}
+
+template <class T>
+    requires std::is_scalar_v<T>
+constexpr std::remove_cv_t<T> check_operand(const T &value) {
+    return value;
+}
+
+// Re-forwards a bound operand to the comparison with the category it was bound with: an lvalue
+// stays an lvalue, an rvalue stays an rvalue (what an operator== with a && qualifier needs).
+template <class T> constexpr T &&check_forward(std::remove_reference_t<T> &value) noexcept {
+    return static_cast<T &&>(value);
+}
+
 template <class A, class B>
 void record_check_eq_values(std::string_view file, int line, std::string_view expr, const A &lhs,
                             const B &rhs) {
@@ -130,13 +154,15 @@ void record_check_eq_values(std::string_view file, int line, std::string_view ex
         }                                                                                          \
     } while (false)
 
-// Each operand is evaluated ONCE, into a reference, then compared; on failure both values are
-// printed next to the expression (file:line: failed: (a) == (b) [lhs = .., rhs = ..]).
+// Each operand is evaluated ONCE, then compared with its value category kept (an rvalue reaches
+// an operator== with a && qualifier as an rvalue); on failure both values are printed next to the
+// expression (file:line: failed: (a) == (b) [lhs = .., rhs = ..]).
 #define GLINTFX_CHECK_EQ(a, b)                                                                     \
     do {                                                                                           \
-        auto &&glintfx_check_lhs = (a);                                                            \
-        auto &&glintfx_check_rhs = (b);                                                            \
-        if (!(glintfx_check_lhs == glintfx_check_rhs)) {                                           \
+        auto &&glintfx_check_lhs = ::glintfx::test::check_operand((a));                            \
+        auto &&glintfx_check_rhs = ::glintfx::test::check_operand((b));                            \
+        if (!(::glintfx::test::check_forward<decltype(glintfx_check_lhs)>(glintfx_check_lhs) ==    \
+              ::glintfx::test::check_forward<decltype(glintfx_check_rhs)>(glintfx_check_rhs))) {   \
             ::glintfx::test::record_check_eq_values(__FILE__, __LINE__, "(" #a ") == (" #b ")",    \
                                                     glintfx_check_lhs, glintfx_check_rhs);         \
             throw ::glintfx::test::case_check_failed{};                                            \

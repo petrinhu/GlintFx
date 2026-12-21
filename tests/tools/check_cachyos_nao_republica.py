@@ -24,8 +24,14 @@
 #   (sem argumento) confere tests/ ... .github/workflows/ci.yml da arvore.
 #   --selftest      fixtures: positivo e sabotagem em cada regra, varredura vazia.
 
+import contextlib
+import errno
+import io
+import os
 import re
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -292,8 +298,513 @@ def _autoteste_r6(falhas_ref):
     controle("R6 varredura vazia (zero workflows) reprova", varrer_r6({}, df)[0], True)
 
 
+def workflows_da_pasta(pasta):
+    """Le os *.yml da pasta: devolve ({nome: texto}, vinculos para diretorio pulados).
+    GATE-SYMLINK-ENUMERATION: vinculo para DIRETORIO nao e' workflow; sai da varredura sem ser
+    aberto (abrir daria IsADirectoryError) e main declara a contagem."""
+    lidos, pulados = {}, 0
+    for p in pasta.glob("*.yml"):
+        if p.is_symlink() and p.is_dir():
+            pulados += 1
+            continue
+        lidos[p.name] = p.read_text(encoding="utf-8")
+    return lidos, pulados
+
+
+# GATE-SYMLINK-ENUMERATION (GL-40): vinculo simbolico para DIRETORIO em .github/workflows nao e
+# workflow: sai da varredura sem ser aberto e e' contado e declarado. Cada vinculo e' criado e
+# testado A PARTE: a recusa do SO pula so' o controle que recusou (sentinela SELFTEST_SKIPPED, por
+# identidade, nunca True). So reprova se TODOS os controles de vinculo pularem num posix.
+SELFTEST_SKIPPED = object()
+DECLARACAO_VINCULOS = "{n} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
+
+
+# SO REAL, capturado no import: as politicas de recusa dos controles (_recusa_so) decidem por cima
+# dele, nunca por cima de outra politica (um controle aninhado nao herda a recusa do outro).
+_SYMLINK_REAL = os.symlink
+# Teto dos subprocessos 'python -I' (GL-09): estouro vira FALHA nomeada, nunca traceback.
+_TIMEOUT_FILHO_S = 60
+
+
+# Recusa do SO (GATE-SYMLINK-ENUMERATION, rodada 4): so' estes errnos e NotImplementedError pulam.
+# Qualquer outro OSError (ENOSPC, EIO, EROFS, EEXIST, ELOOP, ENAMETOOLONG, EMFILE, ENOENT, sem errno)
+# NAO e recusa: reprova nomeado.
+_ERRNOS_RECUSA_DO_SO = frozenset(
+    e for e in (errno.EPERM, errno.EACCES, getattr(errno, "ENOSYS", None), getattr(errno, "ENOTSUP", None),
+                getattr(errno, "EOPNOTSUPP", None)) if e is not None)
+
+
+def _e_recusa_do_so(exc):
+    if isinstance(exc, NotImplementedError):
+        return True
+    return isinstance(exc, OSError) and exc.errno in _ERRNOS_RECUSA_DO_SO
+
+
+def _nome_errno(exc):
+    if not isinstance(exc, OSError) or exc.errno is None:
+        return "sem errno"
+    return errno.errorcode.get(exc.errno, str(exc.errno))
+
+
+def _symlink_ou_pulo(alvo, link, is_dir):
+    """True: vinculo criado. SELFTEST_SKIPPED: o SO recusou (errno estreito). False: erro que nao e
+    recusa, FALHOU nomeado aqui (quem chama propaga o False e o controle reprova)."""
+    rel = os.path.relpath(alvo, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        if _e_recusa_do_so(exc):
+            return SELFTEST_SKIPPED
+        print(f"selftest: controle de vinculo FALHOU (erro do SO que nao e recusa, errno={_nome_errno(exc)}: {exc!r}; "
+              f"so EPERM, EACCES, ENOSYS, ENOTSUP, EOPNOTSUPP e NotImplementedError pulam)", file=sys.stderr)
+        return False
+    return True
+
+
+def _pasta_com_ci(tmp):
+    pasta = Path(tmp) / "workflows"
+    pasta.mkdir()
+    (pasta / "ci.yml").write_text("name: ci\n", encoding="utf-8")
+    return pasta
+
+
+def _controle_dir():
+    """SYMLINK-DIR: vinculo para DIRETORIO sai da varredura, contado, sem ser aberto."""
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        pasta = _pasta_com_ci(tmp)
+        alvo = Path(tmp) / "alvo-dir"
+        alvo.mkdir()
+        estado = _symlink_ou_pulo(alvo, pasta / "zz-dlink.yml", True)
+        if estado is SELFTEST_SKIPPED:
+            print("selftest SYMLINK-DIR: PULADO (o SO recusou vinculo simbolico; declarado)")
+            return SELFTEST_SKIPPED
+        if estado is False:
+            return False
+        try:
+            lidos, pulados = workflows_da_pasta(pasta)
+        except OSError as exc:
+            print(f"selftest SYMLINK-DIR FALHOU (vinculo para diretorio deve ser pulado e declarado, nunca aberto): {exc}")
+            return False
+        ok = "zz-dlink.yml" not in lidos and pulados == 1
+        print(f"selftest SYMLINK-DIR: {'ok' if ok else 'FALHOU'} (vinculo para diretorio fora da varredura, contado={pulados})")
+        return ok
+
+
+def _controle_arq():
+    """SYMLINK-ARQUIVO: vinculo para ARQUIVO continua lido."""
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        pasta = _pasta_com_ci(tmp)
+        alvo = Path(tmp) / "alvo.txt"
+        alvo.write_text("name: arq\n", encoding="utf-8")
+        estado = _symlink_ou_pulo(alvo, pasta / "zz-flink.yml", False)
+        if estado is SELFTEST_SKIPPED:
+            print("selftest SYMLINK-ARQUIVO: PULADO (o SO recusou vinculo simbolico; declarado)")
+            return SELFTEST_SKIPPED
+        if estado is False:
+            return False
+        try:
+            lidos, _ = workflows_da_pasta(pasta)
+        except OSError as exc:
+            print(f"selftest SYMLINK-ARQUIVO FALHOU (vinculo para arquivo deve continuar lido): {exc}")
+            return False
+        ok = lidos.get("zz-flink.yml") == "name: arq\n"
+        print(f"selftest SYMLINK-ARQUIVO: {'ok' if ok else 'FALHOU'} (vinculo para arquivo continua lido)")
+        return ok
+
+
+def _controle_quebrado():
+    """SYMLINK-QUEBRADO-NOME: vinculo QUEBRADO com nome .yml. A main NAO o pula: abre e quebra (OSError)."""
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        pasta = _pasta_com_ci(tmp)
+        estado = _symlink_ou_pulo(Path(tmp) / "zz-nao-existe.txt", pasta / "zz-quebrado.yml", False)
+        if estado is SELFTEST_SKIPPED:
+            print("selftest SYMLINK-QUEBRADO-NOME: PULADO (o SO recusou vinculo simbolico; declarado)")
+            return SELFTEST_SKIPPED
+        if estado is False:
+            return False
+        try:
+            workflows_da_pasta(pasta)
+        except OSError:
+            print("selftest SYMLINK-QUEBRADO-NOME OK (vinculo quebrado com nome .yml quebra alto, como na main)")
+            return True
+        print("selftest SYMLINK-QUEBRADO-NOME FALHOU (vinculo quebrado com nome .yml deve quebrar como na main, nunca sumir calado)")
+        return False
+
+
+def _controle_dir_real():
+    """DIR-REAL-NOME: diretorio REAL (sem vinculo) com nome .yml. A main NAO o pula: abre e quebra (OSError)."""
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        pasta = _pasta_com_ci(tmp)
+        (pasta / "zz-dirreal.yml").mkdir()
+        try:
+            workflows_da_pasta(pasta)
+        except OSError:
+            print("selftest DIR-REAL-NOME OK (diretorio real com nome .yml quebra alto, como na main)")
+            return True
+        print("selftest DIR-REAL-NOME FALHOU (diretorio real com nome .yml deve quebrar como na main, nunca sumir calado)")
+        return False
+
+
+def _controle_declaracao_vinculo():
+    """DECLARACAO-VINCULO: a linha 'N vinculo(s)...' sai da main DE VERDADE. Copia o script e o
+    ci.yml/Dockerfile reais para uma arvore temporaria, poe um vinculo para diretorio em
+    .github/workflows, roda o script num 'python -I' e exige rc 0 e a linha declarada."""
+    real = Path(__file__).resolve().parents[2]
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        raiz = Path(tmp) / "arvore"
+        for sub in ("tests/tools", ".github/workflows", "tools/ci/imagem/ubuntu"):
+            (raiz / sub).mkdir(parents=True)
+        (raiz / "tests/tools/check_cachyos_nao_republica.py").write_bytes(Path(__file__).read_bytes())
+        (raiz / ".github/workflows/ci.yml").write_bytes((real / ".github/workflows/ci.yml").read_bytes())
+        (raiz / "tools/ci/imagem/ubuntu/Dockerfile").write_bytes((real / "tools/ci/imagem/ubuntu/Dockerfile").read_bytes())
+        alvo = Path(tmp) / "alvo-dir"
+        alvo.mkdir()
+        estado = _symlink_ou_pulo(alvo, raiz / ".github/workflows/zz-dlink.yml", True)
+        if estado is SELFTEST_SKIPPED:
+            print("selftest DECLARACAO-VINCULO: PULADO (o SO recusou vinculo simbolico; declarado)")
+            return SELFTEST_SKIPPED
+        if estado is False:
+            return False
+        env = {"TMPDIR": tmp, "PATH": os.environ.get("PATH", "")}
+        if os.environ.get("SYSTEMROOT"):
+            env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+        try:
+            r = subprocess.run([sys.executable, "-I", str(raiz / "tests/tools/check_cachyos_nao_republica.py")],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", env=env,
+                               check=False, timeout=_TIMEOUT_FILHO_S)
+        except subprocess.TimeoutExpired:
+            print(f"selftest DECLARACAO-VINCULO FALHOU (TIMEOUT: o filho passou de {_TIMEOUT_FILHO_S} s)")
+            return False
+    saida = r.stdout + r.stderr
+    ok = r.returncode == 0 and ("check_cachyos_nao_republica: " + DECLARACAO_VINCULOS.format(n=1)) in saida
+    print(f"selftest DECLARACAO-VINCULO {'OK' if ok else 'FALHOU'} (main real com 1 vinculo para diretorio: rc={r.returncode}, linha declarada={'sim' if ok else 'nao'})")
+    if not ok:
+        print(saida, file=sys.stderr)
+    return ok
+
+
+def veredito_vinculos(resultados):
+    """O unico veredito de vinculo: devolve (falhou, pulados). Falha so' se TODOS pularem num posix."""
+    pulados = sum(1 for r in resultados if r is SELFTEST_SKIPPED)
+    falhou = pulados == len(resultados) and os.name == "posix"
+    if falhou:
+        print("selftest VINCULO-RECUSADO-NUM-POSIX FALHOU (todos os controles de vinculo pulados num posix)")
+    return falhou, pulados
+
+
+@contextlib.contextmanager
+def _recusa_so(quando):
+    """os.symlink que recusa (OSError) so' as chamadas para as quais quando(is_dir) for True."""
+    saved = os.symlink
+
+    def falso(src, dst, target_is_directory=False, **_kw):
+        if quando(target_is_directory):
+            raise OSError(errno.EPERM, "recusa do SO (controle simulado)")
+        return _SYMLINK_REAL(src, dst, target_is_directory=target_is_directory)
+
+    os.symlink = falso
+    try:
+        yield
+    finally:
+        os.symlink = saved
+
+
+def _controle_recusado_identidade():
+    """SYMLINK-RECUSADO: com o SO recusando tudo, CADA controle de vinculo devolve o sentinela
+    SELFTEST_SKIPPED por identidade (nunca True, nunca False)."""
+    with _recusa_so(lambda d: True):
+        resultados = [_controle_dir(), _controle_arq(), _controle_quebrado(), _controle_declaracao_vinculo()]
+    ok = all(r is SELFTEST_SKIPPED for r in resultados)
+    print(f"selftest SYMLINK-RECUSADO {'OK' if ok else 'FALHOU'} (recusa total: os 4 controles de vinculo devolvem o sentinela PULADO por identidade)")
+    return ok
+
+
+def _so_real_aceita(is_dir):
+    """Sonda do SO REAL (sem politica de teste: _SYMLINK_REAL). Devolve True se o SO cria o vinculo;
+    SELFTEST_SKIPPED se o SO RECUSA (errno de recusa, tabela de _e_recusa_do_so); False, com FALHOU
+    nomeado, para qualquer outro erro (ENOSPC, EIO...): nunca vira PULADO."""
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        alvo = Path(tmp) / "alvo"
+        if is_dir:
+            alvo.mkdir()
+        else:
+            alvo.write_text("x", encoding="utf-8")
+        try:
+            _SYMLINK_REAL(str(alvo), str(Path(tmp) / "link"), target_is_directory=is_dir)
+        except (OSError, NotImplementedError) as exc:
+            if _e_recusa_do_so(exc):
+                return SELFTEST_SKIPPED
+            print(f"selftest: sonda do SO real FALHOU (erro que nao e recusa, errno={_nome_errno(exc)}: {exc!r})")
+            return False
+    return True
+
+
+def _complemento(r, nome, is_dir):
+    """Complemento = o tipo que a politica NAO recusa. Esperado: True se o SO real aceita esse tipo
+    (testado de verdade); PULADO declarado se o SO real tambem recusa. Qualquer outra coisa reprova."""
+    sonda = _so_real_aceita(is_dir)
+    if sonda is False:
+        return False
+    esperado = True if sonda is True else SELFTEST_SKIPPED
+    if r is SELFTEST_SKIPPED:
+        print(f"selftest {nome}: complemento PULADO (o SO real recusou este tipo de vinculo; declarado)")
+    return r is esperado
+
+
+def _controle_recusa_parcial_dir():
+    """SYMLINK-RECUSA-PARCIAL-DIR: a politica recusa so' vinculo para diretorio. O de diretorio tem
+    de pular por identidade; o de arquivo e' o complemento (testado, ou PULADO se o SO real recusar)."""
+    with _recusa_so(lambda d: d):
+        r_dir = _controle_dir()
+        r_arq = _controle_arq()
+    ok = r_dir is SELFTEST_SKIPPED and _complemento(r_arq, "SYMLINK-RECUSA-PARCIAL-DIR", is_dir=False)
+    print(f"selftest SYMLINK-RECUSA-PARCIAL-DIR {'OK' if ok else 'FALHOU'} (dir pulado por identidade={r_dir is SELFTEST_SKIPPED}, arq={'testado' if r_arq is True else 'pulado' if r_arq is SELFTEST_SKIPPED else repr(r_arq)})")
+    return ok
+
+
+def _controle_recusa_parcial_arq():
+    """SYMLINK-RECUSA-PARCIAL-ARQ: a politica recusa so' vinculo para arquivo. O de arquivo tem de
+    pular por identidade; o de diretorio e' o complemento."""
+    with _recusa_so(lambda d: not d):
+        r_dir = _controle_dir()
+        r_arq = _controle_arq()
+    ok = r_arq is SELFTEST_SKIPPED and _complemento(r_dir, "SYMLINK-RECUSA-PARCIAL-ARQ", is_dir=True)
+    print(f"selftest SYMLINK-RECUSA-PARCIAL-ARQ {'OK' if ok else 'FALHOU'} (arq pulado por identidade={r_arq is SELFTEST_SKIPPED}, dir={'testado' if r_dir is True else 'pulado' if r_dir is SELFTEST_SKIPPED else repr(r_dir)})")
+    return ok
+
+
+def _controle_recusa_a_partir_da_segunda():
+    """SYMLINK-RECUSA-A-PARTIR-DA-2A: a 1a chamada de os.symlink passa, as seguintes recusam. O
+    controle de diretorio (1a chamada) testa, ou pula se o SO real recusar; o de arquivo (2a) pula."""
+    n = [0]
+
+    def depois_da_primeira(_d):
+        n[0] += 1
+        return n[0] > 1
+
+    with _recusa_so(depois_da_primeira):
+        r_dir = _controle_dir()
+        r_arq = _controle_arq()
+    ok = _complemento(r_dir, "SYMLINK-RECUSA-A-PARTIR-DA-2A", is_dir=True) and r_arq is SELFTEST_SKIPPED
+    print(f"selftest SYMLINK-RECUSA-A-PARTIR-DA-2A {'OK' if ok else 'FALHOU'} (1a chamada dir={'testado' if r_dir is True else 'pulado' if r_dir is SELFTEST_SKIPPED else repr(r_dir)}, 2a arq pulado por identidade={r_arq is SELFTEST_SKIPPED})")
+    return ok
+
+
+GUARDA_FILHO = "CACHYOS_SELFTEST_RECUSA_TOTAL_FILHO"
+CODIGO_FILHO = """
+import errno, importlib.util, os, sys
+spec = importlib.util.spec_from_file_location("alvo_recusa_total", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+
+class _OsProxy:
+    name = "posix"
+
+    def __getattr__(self, nome):
+        return getattr(os, nome)
+
+    def symlink(self, *args, **kwargs):
+        raise OSError(errno.EPERM, "recusa total do SO (controle injetado)")
+
+
+m.os = _OsProxy()
+resultados = [m._controle_dir(), m._controle_arq(), m._controle_quebrado(), m._controle_declaracao_vinculo()]
+falhou, pulados = m.veredito_vinculos(resultados)
+print("CAC_PULADOS_RECUSA_TOTAL=" + str(pulados))
+sys.exit(1 if falhou else 0)
+"""
+
+
+def _controle_veredito_recusa_total():
+    """RECUSA-TOTAL-VEREDITO: o unico ramo que reprova por vinculo ('todos pulam num posix') roda
+    de verdade num 'python -I' com os.symlink recusado e os.name posix: exige rc 1, a linha
+    VINCULO-RECUSADO-NUM-POSIX e 4 pulados. Guarda de ambiente: variavel herdada falha nomeado."""
+    if os.environ.get(GUARDA_FILHO) is not None:
+        print(f"selftest RECUSA-TOTAL-VEREDITO FALHOU ({GUARDA_FILHO} herdada: recursao barrada, o controle nao pode virar OK calado)")
+        return False
+    if os.name != "posix":
+        print("selftest RECUSA-TOTAL-VEREDITO PULADO (fora do posix o veredito nao reprova: declarado)")
+        return SELFTEST_SKIPPED
+    with tempfile.TemporaryDirectory(prefix="cachyos-recusa-total-", dir=os.environ.get("TMPDIR") or None) as tmp:
+        env = {"TMPDIR": tmp, GUARDA_FILHO: "1", "PATH": os.environ.get("PATH", "")}
+        if os.environ.get("SYSTEMROOT"):
+            env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+        try:
+            r = subprocess.run([sys.executable, "-I", "-c", CODIGO_FILHO, os.path.abspath(__file__)],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", env=env,
+                               check=False, timeout=_TIMEOUT_FILHO_S)
+        except subprocess.TimeoutExpired:
+            print(f"selftest RECUSA-TOTAL-VEREDITO FALHOU (TIMEOUT: o filho passou de {_TIMEOUT_FILHO_S} s)")
+            return False
+    saida = r.stdout + r.stderr
+    marcas = [l for l in saida.splitlines() if l.startswith("CAC_PULADOS_RECUSA_TOTAL=")]
+    ok = r.returncode == 1 and "VINCULO-RECUSADO-NUM-POSIX" in saida and marcas == ["CAC_PULADOS_RECUSA_TOTAL=4"]
+    print(f"selftest RECUSA-TOTAL-VEREDITO {'OK' if ok else 'FALHOU'} (subprocesso com os.symlink recusado e posix: rc={r.returncode}, pulados={marcas})")
+    if not ok:
+        print(saida, file=sys.stderr)
+    return ok
+
+
+def _levanta(exc):
+    def falso(*_a, **_kw):
+        raise exc
+    return falso
+
+
+def _controle_sonda_so_real_errno():
+    """SONDA-SO-REAL-ERRNO: a sonda do SO real so' pula com errno de recusa. ENOSPC reprova nomeado
+    (nunca PULADO); EPERM e NotImplementedError pulam; sem errno reprova. Expectativa literal."""
+    global _SYMLINK_REAL
+    real = _SYMLINK_REAL
+    casos = [
+        ("ENOSPC", _levanta(OSError(errno.ENOSPC, "No space left on device (controle)")), False),
+        ("EPERM", _levanta(OSError(errno.EPERM, "recusa (controle)")), SELFTEST_SKIPPED),
+        ("NotImplementedError", _levanta(NotImplementedError("sem suporte (controle)")), SELFTEST_SKIPPED),
+        ("sem errno", _levanta(OSError("sem errno (controle)")), False),
+    ]
+    ok_total = True
+    relatorio = []
+    buf = io.StringIO()
+    try:
+        for nome, falso, esperado in casos:
+            _SYMLINK_REAL = falso
+            try:
+                with contextlib.redirect_stdout(buf):
+                    obtido = _so_real_aceita(True)
+            except Exception as exc:  # a sonda deve devolver True/PULADO/False, nunca estourar
+                obtido = exc
+            ok = obtido is esperado
+            ok_total = ok_total and ok
+            relatorio.append(f"{nome}: {'ok' if ok else 'FALHOU obtido=' + repr(obtido)}")
+    finally:
+        _SYMLINK_REAL = real
+    ok_total = ok_total and ("ENOSPC" in buf.getvalue())
+    print(f"selftest SONDA-SO-REAL-ERRNO {'OK' if ok_total else 'FALHOU'} ({'; '.join(relatorio)})")
+    return ok_total
+
+
+def _controle_timeout_nomeado():
+    """TIMEOUT-NOMEADO: os DOIS subprocessos do script (veredito e declaracao) levam timeout= e o
+    estouro vira FALHA nomeada, nunca traceback. Um espiao no subprocess.run grava o kwarg de cada
+    chamada e estoura: sem o kwarg (ou com outro valor), o controle reprova nomeado."""
+    if os.name != "posix":
+        print("selftest TIMEOUT-NOMEADO PULADO (fora do posix: os filhos nao rodam; declarado)")
+        return SELFTEST_SKIPPED
+    sonda = _so_real_aceita(True)
+    if sonda is False:
+        return False
+    if sonda is SELFTEST_SKIPPED:
+        print("selftest TIMEOUT-NOMEADO PULADO (o SO real recusou vinculo para diretorio: os filhos nao rodam; declarado)")
+        return SELFTEST_SKIPPED
+    registro = []
+    real_run = subprocess.run
+
+    def espiao(*_a, **kw):
+        registro.append(kw.get("timeout"))
+        raise subprocess.TimeoutExpired(cmd="espiao", timeout=kw.get("timeout") or 0)
+
+    buf = io.StringIO()
+    subprocess.run = espiao
+    try:
+        # Aceitacao forcada (sobre o SO real): a declaracao so' chega ao filho com o vinculo criado.
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf), _recusa_so(lambda d: False):
+            r_veredito = _controle_veredito_recusa_total()
+            r_decl = _controle_declaracao_vinculo()
+    finally:
+        subprocess.run = real_run
+    ok = (r_veredito is False and r_decl is False and buf.getvalue().count("TIMEOUT") == 2
+          and registro == [_TIMEOUT_FILHO_S, _TIMEOUT_FILHO_S])
+    print(f"selftest TIMEOUT-NOMEADO {'OK' if ok else 'FALHOU'} (timeouts dos 2 filhos={registro}; estouro vira FALHA nomeada)")
+    return ok
+
+
+def _tmpdir_utilizavel():
+    t = os.environ.get("TMPDIR")
+    return (not t) or (os.path.isdir(t) and os.access(t, os.W_OK))
+
+
+def _controle_guarda_recursao():
+    """RECUSA-TOTAL-GUARDA: com a variavel de guarda herdada, o veredito falha nomeado, nunca OK calado."""
+    anterior = os.environ.get(GUARDA_FILHO)
+    os.environ[GUARDA_FILHO] = "1"
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            resultado = _controle_veredito_recusa_total()
+    finally:
+        if anterior is None:
+            os.environ.pop(GUARDA_FILHO, None)
+        else:
+            os.environ[GUARDA_FILHO] = anterior
+    ok = resultado is False and "recursao barrada" in buf.getvalue()
+    print(f"selftest RECUSA-TOTAL-GUARDA {'OK' if ok else 'FALHOU'} (variavel herdada: o controle falha nomeado, nunca vira OK calado)")
+    return ok
+
+
+def _politica_errno(quando):
+    """os.symlink que falha com o erro de quando(n), n = numero da chamada (1-based): errno int, -1 =
+    OSError sem errno, -2 = NotImplementedError, None = chamada real."""
+    real = _SYMLINK_REAL
+    n = [0]
+
+    def falso(src, dst, target_is_directory=False, **_kw):
+        n[0] += 1
+        e = quando(n[0])
+        if e is None:
+            return real(src, dst, target_is_directory=target_is_directory)
+        if e == -1:
+            raise OSError("erro sem errno (controle)")
+        if e == -2:
+            raise NotImplementedError("sem suporte (controle)")
+        raise OSError(e, os.strerror(e))
+
+    return falso
+
+
+_ERRNO_CASOS = [
+    ("ENOSPC em todas", lambda n: errno.ENOSPC, "ENOSPC", [False, False, False]),
+    ("ENOSPC so na 3a", lambda n: errno.ENOSPC if n == 3 else None, "ENOSPC", [True, True, False]),
+    ("ENOSPC a partir da 2a", lambda n: errno.ENOSPC if n >= 2 else None, "ENOSPC", [True, False, False]),
+    ("EIO em todas", lambda n: errno.EIO, "EIO", [False, False, False]),
+    ("OSError sem errno", lambda n: -1, "sem errno", [False, False, False]),
+    ("NotImplementedError (recusa)", lambda n: -2, None, [SELFTEST_SKIPPED] * 3),
+    ("EPERM em todas (recusa do SO)", lambda n: errno.EPERM, None, [SELFTEST_SKIPPED] * 3),
+]
+
+
+def _controle_errno_nao_recusa():
+    # ERRNO-NAO-RECUSA (GATE-SYMLINK-ENUMERATION, rodada 4): so' errno de recusa do SO pula. Qualquer
+    # outro erro reprova NOMEADO, com o errno no texto, em qualquer chamada; nunca vira PULADO.
+    ok_total = True
+    relatorio = []
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR") or None) as tmp:
+        cmake_dir = os.path.join(tmp, "cmake")
+        os.makedirs(cmake_dir)
+        alvo = os.path.join(tmp, "zz-alvo.txt")
+        with open(alvo, "w", encoding="utf-8") as handle:
+            handle.write("x\n")
+        real = os.symlink
+        for ci, (nome, quando, marca, esperado) in enumerate(_ERRNO_CASOS):
+            os.symlink = _politica_errno(quando)
+            buf = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                    obtido = [_symlink_ou_pulo(alvo, os.path.join(cmake_dir, f"zz-{ci}-{i}.link"), False) for i in range(3)]
+            finally:
+                os.symlink = real
+            ok = obtido == esperado and (marca is None or marca in buf.getvalue())
+            ok_total = ok_total and ok
+            relatorio.append(f"{nome}: {'ok' if ok else 'FALHOU obtido=' + repr([x if x is not SELFTEST_SKIPPED else 'PULADO' for x in obtido])}")
+    print(f"selftest: ERRNO-NAO-RECUSA {'OK' if ok_total else 'FALHOU'} ({'; '.join(relatorio)})")
+    return ok_total
+
+
 def _autoteste():
     falhas = 0
+    if not _tmpdir_utilizavel():
+        print(f"check_cachyos_nao_republica: FALHOU - TMPDIR inutilizavel ({os.environ.get('TMPDIR')!r} nao e diretorio gravavel): os controles nao rodam (GL-09)")
+        return 1
     base = _ci_bom()
 
     def controle(nome, texto, esperar_erro):
@@ -335,6 +846,23 @@ def _autoteste():
     _autoteste_r6(falhas_r6)
     falhas += falhas_r6[0]
 
+    resultados_vinc = [_controle_dir(), _controle_arq(), _controle_quebrado(), _controle_declaracao_vinculo()]
+    falhou_vinc, _ = veredito_vinculos(resultados_vinc)
+    falhas += 1 if falhou_vinc else 0
+    mais_controles = [
+        _controle_dir_real(),
+        _controle_recusado_identidade(),
+        _controle_recusa_parcial_dir(),
+        _controle_recusa_parcial_arq(),
+        _controle_recusa_a_partir_da_segunda(),
+        _controle_veredito_recusa_total(),
+        _controle_timeout_nomeado(),
+        _controle_errno_nao_recusa(),
+        _controle_guarda_recursao(),
+        _controle_sonda_so_real_errno(),
+    ]
+    falhas += sum(1 for r in resultados_vinc + mais_controles if r is False)
+
     erros_vazio, _ = varrer("")
     ok_vazio = any("piso" in e or "R5" in e for e in erros_vazio) and bool(erros_vazio)
     print(f"selftest varredura vazia reprova: {'ok' if ok_vazio else 'FALHOU'} ({len(erros_vazio)} erro(s))")
@@ -356,7 +884,9 @@ def main(argv):
         return 2
     texto = CI_YML.read_text(encoding="utf-8")
     erros, cont = varrer(texto)
-    workflows = {p.name: p.read_text(encoding="utf-8") for p in (REPO / ".github" / "workflows").glob("*.yml")}
+    workflows, vinculos_dir = workflows_da_pasta(REPO / ".github" / "workflows")
+    if vinculos_dir:
+        print("check_cachyos_nao_republica: " + DECLARACAO_VINCULOS.format(n=vinculos_dir))
     dockerfile = (REPO / "tools" / "ci" / "imagem" / "ubuntu" / "Dockerfile").read_text(encoding="utf-8")
     erros6, cont6 = varrer_r6(workflows, dockerfile)
     erros = erros + erros6

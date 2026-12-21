@@ -7039,7 +7039,7 @@ if(UNIX AND BUILD_SHARED_LIBS)
     # compiler; it needs no .so, but it sits in the same block so it is registered with its control).
     add_test(
         NAME display_passkey_link_selftest
-        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_link_selftest.sh"
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_link_selftest.sh" --selftest
     )
     set_tests_properties(display_passkey_link_selftest PROPERTIES LABELS "selftest")
 endif()

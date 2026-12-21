@@ -266,6 +266,9 @@ MEASURED_HEAVY = {
     # Windows estatico); varredura de 181 jobs Windows (38087850239 a 39546765562) nao achou outro.
     "layers_oracle_selftest": "58,5 s Windows estatico, 39546765562",
     "libdir_includedir_mix_rejected_test": "41,3 s Windows estatico, 39546765562",
+    # RESOLVE-FONTES-TRINCO (20/12/2026): o selftest do resolvedor da imagem Ubuntu mediu 45,4 a 45,9 s no CI
+    # do servidor (Arch e CachyOS, a mesma linha no agregado); trinco glintfx_nested_build no add_test.
+    "resolve_fontes_selftest": "45,9 s Arch e CachyOS, 20/12/2026",
 }
 
 
@@ -284,7 +287,7 @@ def measured_heavy_errors(cmake_text, known):
     return errors, travados
 
 
-MEASURED_HEAVY_MIN = 19  # piso LITERAL: a lista so' cresce; encolher exige editar ESTA linha, visivel no diff
+MEASURED_HEAVY_MIN = 20 # piso LITERAL: a lista so' cresce; encolher exige editar ESTA linha, visivel no diff
 
 
 def measured_heavy_floor_errors(cmake_text, known, minimo):

@@ -2690,6 +2690,46 @@ run_selftest_assert_count_controls() {
     run_selftest_assert_count_negative_control
 }
 
+# NOLINT-PISO-FIXTURE-EXCLUSAO: enumerate_tracked_cpp_hpp is the real
+# enumeration of the cpp/hpp stages and carries ':!:tests/preci_fixtures/*'.
+# The fixture controls above call nolint_sobre_files with an explicit file,
+# so nothing else proves that exclusion: dropping it passed --selftest, and
+# the real gate then scanned the bad fixtures on the server. The function
+# hardcodes ROOT_DIR (readonly), so this control stages a copy of this
+# script inside a throwaway git repo and calls the function there (the same
+# trick as nolint_selftest_floor_expect).
+run_selftest_enumerate_fixture_exclusion_control() {
+    local repo staged out rc
+    log "selftest: varredura real exclui tests/preci_fixtures/ (enumerate_tracked_cpp_hpp)"
+    repo="$(mktemp -d "${TMPDIR}/glintfx-preci-enum-fixture.XXXXXX")" \
+        || fail "controle enumerate: mktemp falhou"
+    git init -q "$repo" || fail "controle enumerate: git init falhou"
+    mkdir -p "$repo/tools" "$repo/src" "$repo/tests/preci_fixtures/nolint"
+    printf 'int limpo() { return 0; }\n' > "$repo/src/limpo.cpp"
+    printf 'int ruim() { return 0; } // NOLINT(misc-unused-parameters)\n' \
+        > "$repo/tests/preci_fixtures/nolint/ruim.cpp"
+    git -C "$repo" add -- src tests || fail "controle enumerate: git add falhou"
+    staged="$repo/tools/preci-corpo.sh"
+    sed '$d' "$ROOT_DIR/tools/preci.sh" > "$staged"
+    printf '%s\n' 'enumerate_tracked_cpp_hpp' 'printf "%s\n" "${FILES[@]}"' >> "$staged"
+    rc=0
+    out="$(bash "$staged" 2>&1)" || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        printf '%s\n' "$out" >&2
+        fail "controle enumerate FALHOU: a varredura real recusou o repositorio de prova (rc=$rc)"
+    fi
+    if ! printf '%s\n' "$out" | grep -qxF 'src/limpo.cpp'; then
+        printf '%s\n' "$out" >&2
+        fail "controle enumerate FALHOU: src/limpo.cpp (arquivo limpo) nao esta na lista"
+    fi
+    if printf '%s\n' "$out" | grep -q '^tests/preci_fixtures/'; then
+        printf '%s\n' "$out" >&2
+        fail "controle enumerate FALHOU: a varredura real enumerou arquivo sob tests/preci_fixtures/ (exclusao ':!:tests/preci_fixtures/*' perdida)"
+    fi
+    rm -rf "$repo"
+    echo "selftest: varredura real exclui tests/preci_fixtures/ OK"
+}
+
 # NOLINT-PROSA-ESCAPA-SO-COM-NOLINTNEXTLINE-LITERAL (TODO.md): the
 # justification gate must read prose as prose and a real directive as a
 # directive, in BOTH forms of prose: the literal word NOLINTNEXTLINE and a
@@ -2716,6 +2756,36 @@ nolint_selftest_expect() {
     echo "selftest: NOLINT '$1' OK (rc=$rc, diretivas=$d, mencoes inertes=$i)"
 }
 
+# NOLINT piso (estagio 5b): a varredura vazia TEM que ser recusada pelo
+# piso (require_nonempty dentro de stage_nolint_justification), nao aprovada
+# como "0 diretiva(s)". O piso mora no corpo do estagio e ROOT_DIR e readonly,
+# entao o estagio real roda num subprocesso cujo $0 fica num repo git vazio
+# (mesmo truque de resolve_root_dir). Confere a mensagem EXATA do piso: rc 1
+# por outra causa nao conta como prova do piso.
+nolint_selftest_floor_expect() {
+    local empty_repo staged out rc
+    empty_repo="$(mktemp -d "${TMPDIR}/glintfx-preci-nolint-piso.XXXXXX")"
+    git init -q "$empty_repo" || fail "controle NOLINT piso: git init falhou"
+    mkdir "$empty_repo/tools"
+    staged="$empty_repo/tools/preci-corpo.sh"
+    sed '$d' "$ROOT_DIR/tools/preci.sh" > "$staged"
+    echo 'stage_nolint_justification' >> "$staged"
+    rc=0
+    out="$(bash "$staged" 2>&1)" || rc=$?
+    rm -rf "$empty_repo"
+    if [ "$rc" -eq 0 ]; then
+        fail "controle NOLINT 'varredura vazia' FALHOU: o estagio passou com 0 arquivos (piso desligado?)"
+    fi
+    case "$out" in
+        *'NOLINT-justification: varredura vazia (0 arquivos)'*) ;;
+        *)
+            printf '%s\n' "$out" >&2
+            fail "controle NOLINT 'varredura vazia' FALHOU: o estagio recusou, mas nao pelo piso (esperava 'NOLINT-justification: varredura vazia (0 arquivos)')"
+            ;;
+    esac
+    echo "selftest: NOLINT 'varredura vazia reprova pelo piso' OK (rc=$rc, piso recusou 0 arquivos)"
+}
+
 run_selftest_nolint_controls() {
     log "selftest: justificativa de NOLINT (estagio 5b) - prosa nas duas formas e diretivas reais"
     nolint_selftest_expect "prosa com NOLINTNEXTLINE por extenso" tests/preci_fixtures/nolint/prosa_nolintnextline.cpp 0 0 1
@@ -2723,6 +2793,72 @@ run_selftest_nolint_controls() {
     nolint_selftest_expect "diretiva real sem razao reprova" tests/preci_fixtures/nolint/diretiva_sem_razao.cpp 1 1 0
     nolint_selftest_expect "diretiva de faixa sem razao reprova" tests/preci_fixtures/nolint/diretiva_faixa_sem_razao.cpp 1 2 0
     nolint_selftest_expect "diretivas reais com razao passam" tests/preci_fixtures/nolint/diretiva_com_razao.cpp 0 2 0
+    nolint_selftest_floor_expect
+}
+
+# PRECI-REQUIRE-NONEMPTY-PISO: the real stages (stage_format, stage_tidy,
+# stage_cppcheck, stage_ps_syntax) call require_nonempty on a scan that
+# comes from enumerate_*, and no other control reaches that call site:
+# the selftest helpers above call selftest_stage_* with their own copies.
+# Like nolint_selftest_floor_expect, this stages a copy of this script
+# (minus its last line, `main "$@"`) inside a throwaway git repo with no
+# tracked .cpp/.hpp/.ps1, and runs the REAL stage there. Stub tools on PATH
+# record a call to the external tool with a marker file: the tool must never
+# run when the floor works. Passes only if the stage refuses (rc != 0), the
+# refusal is the stage's own literal message, and the marker is absent.
+stage_floor_real_expect() {
+    _pfr_fn="$1"; _pfr_tool="$2"; _pfr_expected="$3"
+    _pfr_repo="$(mktemp -d "${TMPDIR}/glintfx-preci-piso-${_pfr_fn}.XXXXXX")" \
+        || fail "controle piso real ($_pfr_fn): mktemp falhou"
+    git init -q "$_pfr_repo" || fail "controle piso real ($_pfr_fn): git init falhou"
+    mkdir "$_pfr_repo/tools" "$_pfr_repo/stubs" "$_pfr_repo/build-preci" \
+        || fail "controle piso real ($_pfr_fn): mkdir falhou"
+    # Pre-condicoes que tidy e cppcheck exigem ANTES da ferramenta, para que
+    # um mutante sem o piso chegue ate ela: um banco de compilacao com uma
+    # entrada (tidy_sobre_files_em) e PRECI_JOBS (main nao roda no staged).
+    # Nao alteram o piso: a varredura continua vazia (nada rastreado).
+    printf '[{"directory": "%s", "file": "src/prova.cpp", "command": "c++ -std=c++23 -c src/prova.cpp"}]\n' \
+        "$_pfr_repo" > "$_pfr_repo/build-preci/compile_commands.json"
+    printf '#!/bin/sh\n: > "%s"\nexit 0\n' "$_pfr_repo/ferramenta-chamada" > "$_pfr_repo/stubs/$_pfr_tool"
+    chmod +x "$_pfr_repo/stubs/$_pfr_tool"
+    _pfr_staged="$_pfr_repo/tools/preci-corpo.sh"
+    sed '$d' "$ROOT_DIR/tools/preci.sh" > "$_pfr_staged"
+    printf '%s\n' "$_pfr_fn" >> "$_pfr_staged"
+    _pfr_rc=0
+    _pfr_out="$(PRECI_JOBS=1 PATH="$_pfr_repo/stubs:$PATH" bash "$_pfr_staged" 2>&1)" || _pfr_rc=$?
+    if [ -e "$_pfr_repo/ferramenta-chamada" ]; then
+        printf '%s\n' "$_pfr_out" >&2
+        fail "controle piso real ($_pfr_fn) FALHOU: '$_pfr_tool' foi chamada com varredura vazia (o piso nao recusou antes da ferramenta)"
+    fi
+    if [ "$_pfr_rc" -eq 0 ]; then
+        printf '%s\n' "$_pfr_out" >&2
+        fail "controle piso real ($_pfr_fn) FALHOU: o estagio passou com 0 arquivos (piso desligado?)"
+    fi
+    case "$_pfr_out" in
+        *"$_pfr_expected"*) ;;
+        *)
+            printf '%s\n' "$_pfr_out" >&2
+            fail "controle piso real ($_pfr_fn) FALHOU: o estagio recusou, mas nao pela frase literal do piso (esperava '$_pfr_expected')"
+            ;;
+    esac
+    rm -rf "$_pfr_repo"
+    _pfr_ran=$((_pfr_ran + 1))
+    echo "selftest: piso de varredura vazia no estagio real $_pfr_fn OK (rc=$_pfr_rc, '$_pfr_tool' nao chamada)"
+}
+
+# Limite honesto: o piso do clang-tidy (stage_tidy, recusa de tidy_gate_decide
+# com 0 arquivos) NAO tem controle de selftest. Mutante conhecido: piso
+# removido + ramificacao 5 reescrita com a frase do piso passa neste
+# selftest (pendencia PRECI-REQUIRE-NONEMPTY-PISO). O piso em si continua
+# no estagio; so o controle ficou de fora.
+run_selftest_stage_floor_real_controls() {
+    log "selftest: piso de varredura vazia nos estagios reais (format, cppcheck, sintaxe PowerShell)"
+    _pfr_ran=0
+    stage_floor_real_expect stage_format clang-format "estagio format recusado (varredura vazia)"
+    stage_floor_real_expect stage_cppcheck cppcheck "estagio cppcheck recusado (varredura vazia)"
+    stage_floor_real_expect stage_ps_syntax docker "estagio sintaxe PowerShell recusado (varredura vazia de *.ps1 rastreado - GATE-PS-SYNTAX, GODS_LAWS.md GL-40)"
+    [ "$_pfr_ran" -eq 3 ] || fail "selftest: controles do piso real rodaram $_pfr_ran de 3 (um controle foi removido ou quebrou)"
+    echo "selftest: 3 de 3 controles do piso real rodaram"
 }
 
 # --- selftest controls for stage_win32_link's strict/diagnostic
@@ -3715,6 +3851,8 @@ run_selftest() {
     run_selftest_untracked_guard_controls
     run_selftest_assert_count_controls
     run_selftest_nolint_controls
+    run_selftest_stage_floor_real_controls
+    run_selftest_enumerate_fixture_exclusion_control
     run_selftest_win32_link_controls
     run_selftest_noexcept_alloc_controls
     run_selftest_floor_controls

@@ -2490,3 +2490,100 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Estado:** commits `b7ce8d7a` (C1, P7b) e `48c97521` (C2, nits e `TIMEOUT 120`). Este registro é o C4. Nada empurrado.
 - **Não é porta de mão única.** Não muda API pública, ABI nem contrato.
 - **TODO:** APP-PUMP.
+
+## 19/12/2026 - 19:50 | GFX-POWER-SAVER: ratificação da D-W7D-06, texto corrigido, CHANGELOG e CI (D-WP1-0521)
+
+### D-WP1-0521 - o líder ratifica a D-W7D-06 e decide três ações sobre a economia de energia
+
+- **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion. Respostas verbatim:
+  - "Ratificar a D-W7D-06 (Recomendado)";
+  - "Corrigir o texto (Recomendado)";
+  - "Declarar no CHANGELOG, tipo B (Recomendado)";
+  - "Esperar o CI mostrar (Recomendado)".
+- **O que cada resposta fixou:**
+  1. **D-W7D-06 ratificada:** o modo de economia do sistema vira a fatia `GFX-POWER-SAVER` (W9-B). Esta ratificação fecha a dependência declarada na D-WP1-0255, que executou a linha "sobre a D-W7D-06 ainda não ratificada" e disse que, se o líder recusasse a D-W7D-06, o ramo não seria mesclado.
+  2. **Texto corrigido:** o comentário do enumerador `power_saver` e o `LIMIT` de `include/glintfx/platform/gl/gfx_option.hpp` passam a dizer que o valor é o que o sistema relata, não o pedido do usuário. No Linux o valor vem do nome do perfil de energia, que um usuário ou um daemon define. No Windows vem do flag de economia de bateria, que o sistema liga sozinho com bateria baixa. Mesmo trecho em `docs/auditoria-api-gfx-power-saver.md`. Commit `c9d36f43`. Sem mudança de comportamento nem de identificador.
+  3. **CHANGELOG, tipo B:** entrada em `[Unreleased]`, sem número de versão. O enumerador novo (id 9) é mudança compatível; um `switch` exaustivo sem `default` sobre `gltfx_gfx_option` passa a receber `-Wswitch`, e vira erro com `-Werror` ou `-Werror=switch`. Commit `5ec982aa`.
+  4. **CI:** nenhuma linha em `tests/measured_exceptions.txt`. O comportamento de `power_saver` em máquina real fica como o CI mostrar; até lá não há exceção medida.
+- **Fato:** as três ações de texto e changelog estão nos commits citados. Nesta rodada não se rodou cmake, ninja, ctest, preci, docker nem Wine, por ordem do líder; nenhum teste foi executado.
+- **Inferência:** o texto anterior podia ser lido como "o usuário pediu economia". No Windows isso é falso quando o sistema liga o flag sozinho. Tratado como correção de texto, não de comportamento.
+- **Prova deste registro:** `tests/tools/check_layers.py .` com rc 0 (0 violações em 274 arquivos). `clang-format --dry-run --Werror` do cabeçalho com rc 0. O número `D-WP1-0521` estava livre: a maior ocorrência em `origin/main` e nos ramos remotos `w9*` é `D-WP1-0520`.
+- **Não muda API pública, ABI nem contrato.** O enumerador já estava no ramo antes deste registro.
+- **Em aberto, fora desta ordem:** `src/platform/port/power_saver.hpp`, linha 7, ainda repete a frase antiga ("the operating system report that the user asked for energy saving"). Só comentário interno; não foi tocado porque a ordem do líder restringia a mudança ao cabeçalho público, à auditoria e ao changelog.
+- **Pendente:** o CI do ramo ainda não mostrou `power_saver`; o PR #44 segue sem mesclagem.
+
+---
+
+## 19/12/2026 - ~20:2x | GATE-SYMLINK-ENUMERATION (#187): rodada 3 fora da regra das duas rodadas (D-WP1-0526)
+
+### D-WP1-0526 - o líder abre uma terceira rodada de revisão do #187, exceção à regra de duas rodadas do GL-12
+
+- **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Corrigir os 2 e rever uma terceira vez (Recomendado)".
+- **O que fixou:** o líder mandou corrigir os 2 achados que a rodada 2 apontou e rever uma terceira vez. Isso sai da regra do GL-12 (no máximo duas rodadas), só por decisão do líder. Nenhum agente pode repetir essa exceção por conta própria.
+- **Prova deste registro:** o ramo `w9c-symlink-orphan-paths` tem os commits de correção de 19/12 entre 20:19 e 20:31 (`ef3bf49b`, `49591264`, `33fa4518`, `b77e8ad0`).
+- **Não muda API pública, ABI nem contrato.**
+
+## 19/12/2026 - ~20:3x | GATE-SYMLINK-ENUMERATION (#187): rodada 4, a última (D-WP1-0527)
+
+### D-WP1-0527 - a rodada 3 do #187 reprovou o orphan, e o líder autoriza uma quarta rodada só nesses pontos
+
+- **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Mais uma rodada só nesses pontos (Recomendado)".
+- **O que fixou:** a rodada 3 reprovou o orphan. A rodada 4 fica limitada aos pontos que a rodada 3 apontou, e é a última.
+- **Prova deste registro:** os commits `f167aefa` e `84c02911` do ramo `w9c-symlink-orphan-paths`, de 19/12 entre 20:39 e 20:41, têm "PR #187 rodada 4" na mensagem.
+- **Não muda API pública, ABI nem contrato.**
+
+## 19/12/2026 - ~20:3x | PRECI-REQUIRE-NONEMPTY-PISO (#191): rodada extra só do clang-tidy, e PR com um controle a menos (D-WP1-0528)
+
+### D-WP1-0528 - uma rodada extra só para o controle do clang-tidy, e a rodada extra reprovou
+
+- **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Uma rodada extra só para o clang-tidy (Recomendado)".
+- **O que fixou:** a rodada extra cobre só o controle do piso do clang-tidy. A revisão final reprovou o controle do clang-tidy porque um mutante (piso removido e a ramificação 5 de `tidy_sobre_files_em` reescrita para imprimir a frase do piso) continua passando; isso foi relatado pelo revisor e declarado no corpo do PR #191.
+- **Prova deste registro:** commits `ace9001a` (o controle do piso clang-tidy exige a linha do próprio piso) e `ef028730` (retira o controle do piso clang-tidy, "3 de 3 controles") no ramo `w9c-preci-piso` (PR #191).
+
+### D-WP1-0529 - o PR abre sem o controle do clang-tidy, com três controles e a pendência registrada
+
+- **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Abrir PR sem o controle do clang-tidy (Recomendado)".
+- **O que fixou:** o PR #191 sai com três controles. O controle do clang-tidy fica como pendência, e não entra no PR.
+- **Prova deste registro:** commit `ef028730`, mensagem "retira o controle do piso clang-tidy (3 de 3 controles)". O PR #191 foi aberto em 19/12 com três controles (ramo `w9c-preci-piso`, ainda OPEN no momento deste registro).
+
+## 19/12/2026 - ~20:2x | LAYERS-GATE-GFSS-GFUI: rebaixado de ✅ para pendente de verificação (D-WP1-0530)
+
+### D-WP1-0530 - o item LAYERS-GATE-GFSS-GFUI volta a 🔍 Pendente verificação
+
+- **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Rebaixar para 🔍 Pendente verificação (Recomendado)".
+- **Por quê:** o item já estava marcado como ✅ quando um mutante vivo do portão de camada (`gfss/` e `gfui/`) ainda passava. O #172 consertou esse mutante depois, em commits de 19/12 (merge `d12af876`, `e47ecd1a`). Com o conserto, o ✅ voltou a ser dado antes da prova, então o status baixa até a verificação.
+- **Prova deste registro:** `git log` de `TODO.md` mostra os commits de 19/12 que mexem no item; o #172 está em `d12af876`.
+- **Não muda API pública, ABI nem contrato.**
+
+## 19/12/2026 - hora não registrada na sessão | Escolhas de 19/12 que faltavam no registro (D-WP1-0531 a D-WP1-0536)
+### D-WP1-0531 - ligar o `--selftest-tree` no `ci.yml` em fatia própria
+
+- **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Ligar em fatia própria".
+- **Ramo ligado:** `w9c-selftest-tree-ci`. Ligação: PR #185 (ramo `w9c-selftest-tree-ci`, aberta em 19/12 e ainda OPEN no momento deste registro).
+
+### D-WP1-0532 - a fatia de conserto dos achados do #174 segue para o #183
+
+- **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Abrir fatia de conserto".
+- **Ligação:** PR #183 (`432726cb`, merge de 19/12 20:06), que é o conserto dos achados do PR #174; o #174 (ramo `w9c-verif-tmpleak`) está aberto no momento deste registro.
+
+### D-WP1-0533 - mesclar a PR #44 só com o CI verde
+
+- **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Mesclar com CI verde".
+- **Ligação:** PR #44, ramo `w9b-power-saver`. Ainda aberto no momento deste registro (ver D-WP1-0521 no mesmo ramo).
+
+### D-WP1-0534 - a contagem da PR #43 é pública
+
+- **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Contagem pública".
+- **Ligação:** PR #43, ramo `w9b-anim-easing`; o `TODO.md` do `origin/main` diz "ANIM-EASING ainda não está no main, PR #43 aberto" (`15c3e47d`, 19/12 14:30).
+
+### D-WP1-0535 - o cancelado no preparo não conta como falha de teste no rerun_guard
+
+- **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Permitir no preparo".
+- **Ligação:** PR #163 (`2f136320`, merge de 19/12 12:16), commit `f1289744` ("cancelado no preparo nao e' falha de teste no rerun_guard").
+
+### D-WP1-0536 - abrir PR de cada uma das duas fatias pendentes, #43 e #44
+
+- **Quem decidiu:** o líder, em 19/12/2026, por AskUserQuestion, com a resposta verbatim: "Abrir PR de cada".
+- **Ligação:** PR #43 (ramo `w9b-anim-easing`) e PR #44 (ramo `w9b-power-saver`).
+
+- **Prova deste registro:** `python3 tests/tools/check_law_prefix.py` e o pré-commit do ramo. Nada foi executado de build, teste ou push.

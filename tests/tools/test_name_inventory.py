@@ -32,9 +32,13 @@
 #   test_name_inventory.py --check <repo-root>
 #   test_name_inventory.py --selftest
 
+import contextlib
+import io
 import os
 import re
+import subprocess
 import sys
+import tempfile
 
 import check_container_fixture_inventory
 import check_selftest_orphan
@@ -64,6 +68,16 @@ def read_text_lenient(path):
             return handle.read()
     except OSError:
         return None
+
+
+def split_directory_links(root, relpaths):
+    """GATE-SYMLINK-ENUMERATION: devolve (relpaths sem os vinculos simbolicos para DIRETORIO, quantos
+    foram tirados). Um vinculo para diretorio nao e arquivo: nao e aberto, e a contagem o declara."""
+    dir_links = {
+        p for p in relpaths
+        if os.path.islink(os.path.join(root, p)) and os.path.isdir(os.path.join(root, p))
+    }
+    return [p for p in relpaths if p not in dir_links], len(dir_links)
 
 
 # --- fonte 1: tests/CMakeLists.txt (add_test(NAME ...) / glintfx_add_test(nome)) --
@@ -171,6 +185,11 @@ def real_main(args):
     if not ok:
         fail(f"'git ls-files' falhou em '{root}' (nao e repositorio git, ou git indisponivel)")
     cpp_paths = [p for p in cpp_paths if p.endswith(".cpp")]
+    # GATE-SYMLINK-ENUMERATION: a link to a DIRECTORY is not a source file; it is counted and declared,
+    # never opened (a silent skip there was the defect). A link to a file stays in the scan.
+    cpp_paths, dir_link_count = split_directory_links(root, cpp_paths)
+    if dir_link_count:
+        print(f"{SCRIPT_NAME}: {dir_link_count} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     if not cpp_paths:
         fail("varredura vazia: 0 arquivo(s) .cpp rastreado(s) - GODS_LAWS.md GL-40")
     cpp_texts = {p: read_text_lenient(os.path.join(root, p)) for p in cpp_paths}
@@ -335,20 +354,22 @@ def _selftest_all_sources_empty_yields_empty_inventory():
 # mesma convencao de check_selftest_orphan.py's own selftest_measured_
 # false_positive_count_on_real_tree(). Pula, declarado e contado, se
 # git nao funcionar neste ambiente.
-def _selftest_measured_inventory_on_real_tree():
-    here = os.path.dirname(os.path.abspath(__file__))
-    repo_root = os.path.abspath(os.path.join(here, "..", ".."))
+def _selftest_measured_inventory_on_real_tree(repo_root=None):
+    if repo_root is None:
+        here = os.path.dirname(os.path.abspath(__file__))
+        repo_root = os.path.abspath(os.path.join(here, "..", ".."))
     cmake_path = os.path.join(repo_root, "tests", "CMakeLists.txt")
     cmake_text = read_text_lenient(cmake_path)
     if cmake_text is None:
         print("selftest: MEDIDO-ARVORE-REAL PULADO (tests/CMakeLists.txt indisponivel aqui - declarado, nao calado)")
-        return True
+        return SELFTEST_SKIPPED
     containerfile_text = read_text_lenient(os.path.join(repo_root, "tests", "container", "Containerfile"))
     cpp_paths, ok = check_selftest_orphan.scanned_paths(repo_root)
     if not ok:
         print("selftest: MEDIDO-ARVORE-REAL PULADO (git ls-files indisponivel aqui - declarado, nao calado)")
-        return True
+        return SELFTEST_SKIPPED
     cpp_paths = [p for p in cpp_paths if p.endswith(".cpp")]
+    cpp_paths, _dir_links = split_directory_links(repo_root, cpp_paths)
     cpp_texts = {p: read_text_lenient(os.path.join(repo_root, p)) for p in cpp_paths}
     _expanded, holes = expand_cmake_registrations(cmake_text)
     if holes:
@@ -652,24 +673,223 @@ def _selftest_unexpandable_foreach_declared_as_hole():
     return True
 
 
+# SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle que nao pode rodar aqui devolve
+# SELFTEST_SKIPPED, nunca True. O relatorio do --selftest nomeia o pulado como PULADO
+# e nao o conta como OK.
+SELFTEST_SKIPPED = object()
+
+
+def _selftest_pulo_sem_git_declared():
+    # SELFTEST-PULO-ENGOLE-VERDE: sem binario git no PATH, o controle medido na
+    # arvore real tem de se declarar PULADO (o sentinela), nunca devolver True.
+    with tempfile.TemporaryDirectory() as empty_path:
+        saved_path = os.environ.get("PATH")
+        os.environ["PATH"] = empty_path
+        captured = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(captured):
+                result = _selftest_measured_inventory_on_real_tree()
+        finally:
+            if saved_path is None:
+                os.environ.pop("PATH", None)
+            else:
+                os.environ["PATH"] = saved_path
+    ok = result is SELFTEST_SKIPPED and "pulado" in captured.getvalue().lower()
+    print(f"{SCRIPT_NAME} --selftest: PULO-SEM-GIT {'OK' if ok else 'FALHOU'}: sem git no PATH, o controle medido se declara PULADO (nao conta como OK)")
+    return ok
+
+
+def _selftest_pulo_sem_cmake_declared():
+    # SELFTEST-PULO-ENGOLE-VERDE: raiz sem tests/CMakeLists.txt faz o controle medido
+    # se declarar PULADO (sitio "indisponivel"), nunca devolver True.
+    with tempfile.TemporaryDirectory() as tmp:
+        captured = io.StringIO()
+        with contextlib.redirect_stdout(captured):
+            result = _selftest_measured_inventory_on_real_tree(tmp)
+    text = captured.getvalue()
+    ok = result is SELFTEST_SKIPPED and "tests/CMakeLists.txt indisponivel" in text and "pulado" in text.lower()
+    print(f"{SCRIPT_NAME} --selftest: PULO-SEM-CMAKE {'OK' if ok else 'FALHOU'}: sem tests/CMakeLists.txt, o controle medido se declara PULADO (nao conta como OK)")
+    return ok
+
+
+def _selftest_relatorio_pulo():
+    # SELFTEST-PULO-ENGOLE-VERDE (GL-40): a regra do relatorio e' ela mesma um controle.
+    def exit_of(table):
+        captured = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+                _selftest_report_and_exit(table)
+        except SystemExit as exit_request:
+            return exit_request.code, captured.getvalue()
+        return None, captured.getvalue()
+
+    mixed_code, mixed_text = exit_of([("passa", True), ("pulado-x", SELFTEST_SKIPPED)])
+    all_code, _ = exit_of([("pulado-a", SELFTEST_SKIPPED)])
+    plain_code, plain_text = exit_of([("a", True), ("b", True)])
+    # SELFTEST-PULO-ENGOLE-VERDE: um controle False reprova (rc != 0 e != 77) e nomeia
+    # o falho como FALHOU; falha vence pulo (rc != 0 mesmo com um PULADO na lista).
+    falha_code, falha_text = exit_of([("ok", True), ("quebrado", False)])
+    misto_code, misto_text = exit_of([("falha", False), ("pulado", SELFTEST_SKIPPED)])
+    # SELFTEST-PULO-ENGOLE-VERDE: a truthy value that is not True (1) must also reprovar.
+    truthy_code, truthy_text = exit_of([("truthy", 1)])
+    ok = (
+        mixed_code is None
+        and "PULADO" in mixed_text
+        and "pulado-x" in mixed_text
+        and "os 2 controles OK" not in mixed_text
+        and all_code == 77
+        and plain_code is None
+        and "os 2 controles OK" in plain_text
+        and falha_code not in (None, 0, 77)
+        and "FALHOU" in falha_text
+        and "quebrado" in falha_text
+        and misto_code not in (None, 0, 77)
+        and "falha" in misto_text
+        and truthy_code not in (None, 0, 77)
+        and "FALHOU" in truthy_text
+        and "truthy" in truthy_text
+    )
+    print(f"{SCRIPT_NAME} --selftest: RELATORIO-PULO {'OK' if ok else 'FALHOU'}: pulado nomeado, nao contado como OK; so-pulado sai 77")
+    return ok
+
+
+def _selftest_report_and_exit(named_results):
+    # SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle pulado nao e OK. Sem pulo, a
+    # linha "os N controles OK" fica como estava; com pulo, nomeia cada PULADO e
+    # sai 0 se algum controle rodou e passou; sai 77 so se NENHUM rodou.
+    failed = [name for name, ok in named_results if ok is not SELFTEST_SKIPPED and not ok]
+    skipped = [name for name, ok in named_results if ok is SELFTEST_SKIPPED]
+    total = len(named_results)
+    ran = total - len(skipped)
+    # SELFTEST-PULO-ENGOLE-VERDE: reprovar nao depende so da lista 'failed'; qualquer
+    # valor que nao seja True nem PULADO reprova e nomeia o controle.
+    reprovados = [name for name, ok in named_results if ok is not True and ok is not SELFTEST_SKIPPED]
+    if failed or reprovados or not named_results:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU: {', '.join(reprovados) or 'lista de controles vazia'}", file=sys.stderr)
+        sys.exit(1)
+    if not skipped:
+        print(f"{SCRIPT_NAME} --selftest: os {ran} controles OK")
+        return
+    print(
+        f"{SCRIPT_NAME} --selftest: {ran} de {total} controles rodaram e passaram; "
+        f"{len(skipped)} PULADO(S), nao rodaram aqui e nao sao OK: {', '.join(skipped)}"
+    )
+    if ran == 0:
+        print(f"{SCRIPT_NAME} --selftest: nenhum controle rodou (todos PULADOS)", file=sys.stderr)
+        sys.exit(77)
+
+
+# GATE-SYMLINK-ENUMERATION (GL-40): um vinculo simbolico para DIRETORIO com nome .cpp nao e arquivo de
+# codigo. O --check conta o vinculo e declara a linha "N vinculo(s) simbolico(s) para diretorio fora da
+# varredura (nao e arquivo)"; um vinculo para ARQUIVO .cpp continua lido pelo proprio link. Os controles
+# rodam o --check de verdade (processo filho, o mesmo real_main) sobre um repositorio git temporario.
+def _symlink_or_skip(target, link, is_dir):
+    """Cria link -> target (alvo relativo ao diretorio do link; target_is_directory para diretorio).
+    False quando a plataforma recusa vinculo simbolico (sem privilegio): o controle se declara PULADO."""
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print(f"selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: {exc})")
+        return False
+    return True
+
+
+def _symlink_inventory_repo(links):
+    """Repositorio git temporario: tests/CMakeLists.txt com um add_test real, um .cpp com GLINTFX_TEST,
+    um alvo .txt com GLINTFX_TEST (so' alcancavel pelo vinculo) e `links` (link -> (alvo, e_diretorio)).
+    None se o SO recusa vinculo simbolico."""
+    root = tempfile.mkdtemp(prefix="name-inventory-symlink-selftest-", dir=os.environ.get("TMPDIR") or None)
+    files = {
+        os.path.join("tests", "CMakeLists.txt"): "add_test(NAME alpha_test COMMAND true)\n",
+        os.path.join("tests", "container", "Containerfile"): "",
+        os.path.join("tests", "x.cpp"): "GLINTFX_TEST(beta_test)\n",
+        os.path.join("tests", "alvo.txt"): "GLINTFX_TEST(gamma_test)\n",
+        os.path.join("tests", "sub", "inner.txt"): "x\n",
+    }
+    for name, text in files.items():
+        path = os.path.join(root, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+    for link, (target, is_dir) in links.items():
+        if not _symlink_or_skip(os.path.join(root, target), os.path.join(root, link), is_dir):
+            return None
+    subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+    subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+    return root
+
+
+def _run_inventory_check(root):
+    completed = subprocess.run(
+        [sys.executable, os.path.abspath(__file__), "--check", root],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    return completed.returncode, completed.stdout + completed.stderr
+
+
+def _selftest_symlink_dir_control():
+    link = os.path.join("tests", "zz-dlink.cpp")
+    root = _symlink_inventory_repo({link: (os.path.join("tests", "sub"), True)})
+    if root is None:
+        print("selftest: SYMLINK-DIR PULADO (sem privilegio para vinculo simbolico, declarado)")
+        return SELFTEST_SKIPPED if os.name != "posix" else False
+    rc, out = _run_inventory_check(root)
+    ok = (
+        rc == 0
+        and f"{SCRIPT_NAME}: 1 arquivo(s) .cpp varrido(s)," in out
+        and "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" in out
+    )
+    if not ok:
+        print(f"selftest: SYMLINK-DIR FALHOU (vinculo para diretorio deve ser pulado e declarado): rc={rc}\n{out}", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-DIR OK (vinculo .cpp para diretorio fora da varredura, contado e declarado; aprovado)")
+    return True
+
+
+def _selftest_symlink_file_control():
+    link = os.path.join("tests", "zz-flink.cpp")
+    root = _symlink_inventory_repo({link: (os.path.join("tests", "alvo.txt"), False)})
+    if root is None:
+        print("selftest: SYMLINK-ARQUIVO PULADO (sem privilegio para vinculo simbolico, declarado)")
+        return SELFTEST_SKIPPED if os.name != "posix" else False
+    rc, out = _run_inventory_check(root)
+    ok = (
+        rc == 0
+        and f"{SCRIPT_NAME}: 2 arquivo(s) .cpp varrido(s), 3 nome(s) de teste no inventario" in out
+        and "vinculo(s) simbolico(s)" not in out
+    )
+    if not ok:
+        print(f"selftest: SYMLINK-ARQUIVO FALHOU (vinculo para arquivo deve continuar lido: gamma_test entra pelo link): rc={rc}\n{out}", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-ARQUIVO OK (vinculo .cpp para arquivo continua lido: nome que so existe no alvo entra no inventario)")
+    return True
+
+
 def selftest_main():
     controls = [
-        _selftest_inventoried_names_from_cmake(),
-        _selftest_malformed_block_without_name_keyword_ignored(),
-        _selftest_bracket_commented_registration_excluded(),
-        _selftest_container_fixture_names_included(),
-        _selftest_glintfx_test_macro_names_included(),
-        _selftest_all_sources_empty_yields_empty_inventory(),
-        _selftest_add_test_executable_name_inventoried(),
-        _selftest_add_test_executable_in_comment_not_inventoried(),
-        _selftest_measured_inventory_on_real_tree(),
-        _selftest_foreach_registered_names_inventoried(),
-        _selftest_unexpandable_foreach_declared_as_hole(),
+        ("inventoried_names_from_cmake", _selftest_inventoried_names_from_cmake()),
+        ("malformed_block_without_name_keyword_ignored", _selftest_malformed_block_without_name_keyword_ignored()),
+        ("bracket_commented_registration_excluded", _selftest_bracket_commented_registration_excluded()),
+        ("container_fixture_names_included", _selftest_container_fixture_names_included()),
+        ("glintfx_test_macro_names_included", _selftest_glintfx_test_macro_names_included()),
+        ("all_sources_empty_yields_empty_inventory", _selftest_all_sources_empty_yields_empty_inventory()),
+        ("add_test_executable_name_inventoried", _selftest_add_test_executable_name_inventoried()),
+        ("add_test_executable_in_comment_not_inventoried", _selftest_add_test_executable_in_comment_not_inventoried()),
+        ("measured_inventory_on_real_tree", _selftest_measured_inventory_on_real_tree()),
+        ("foreach_registered_names_inventoried", _selftest_foreach_registered_names_inventoried()),
+        ("unexpandable_foreach_declared_as_hole", _selftest_unexpandable_foreach_declared_as_hole()),
+        ("pulo_sem_git_declared", _selftest_pulo_sem_git_declared()),
+        ("pulo_sem_cmake_declared", _selftest_pulo_sem_cmake_declared()),
+        ("relatorio_pulo", _selftest_relatorio_pulo()),
+        ("symlink_dir_control", _selftest_symlink_dir_control()),
+        ("symlink_file_control", _selftest_symlink_file_control()),
     ]
-    if not all(controls):
-        print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
-        sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    _selftest_report_and_exit(controls)
 
 
 def main():

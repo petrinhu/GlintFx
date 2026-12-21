@@ -453,6 +453,63 @@ selftest_missing_baseline_fails_closed() {
     fi
 }
 
+# -- ISOLATION-FULL-BASELINE-CALL-UNTESTED: main() itself must call the whole-block compare ----------------------------
+# main_run <raw text> runs the REAL main() of check_isolation.sh on a text HostConfig. Only the steps that touch docker
+# or the socket are stubbed (raw_host_config, the key count, the masked-path count, the socket check); the whole-block
+# compare stays the real one unless a control stubs it on purpose. The stubs live in the subshell and die with it.
+# The socket stub prints MAIN_REACHED: a run prints it only when every check before it passed. No docker, no socket.
+main_run() {
+    _mr_raw="$1"
+    _mr_out="$( ( raw_host_config() { printf '%s' "$_mr_raw"; }
+                  assert_hostconfig_key_count_matches_baseline() { :; }
+                  assert_cpu_masked_path_count_matches_host() { :; }
+                  assert_only_internal_socket() { echo MAIN_REACHED; }
+                  main ctr sock ) 2>&1 )"
+    _mr_rc=$?
+}
+
+# Control A (kills mutant M3, the call removed from main): main() refuses a HostConfig with a smuggled device.
+selftest_main_refuses_a_poisoned_hostconfig() {
+    line="$(read_baseline_or_fail "$(baseline_file_for_variant ci)")"
+    poisoned="$(hc_variant_b "$line")"
+    main_run "$poisoned"
+    if [ "$_mr_rc" -eq 0 ]; then
+        echo "main() aceitou HostConfig envenenado (rc 0): a comparacao completa nao e chamada" >&2
+        return 1
+    fi
+    case "$_mr_out" in *MAIN_REACHED*) echo "main() chegou ao socket com HostConfig envenenado" >&2; return 1 ;; esac
+}
+
+# Control B: the call point of main() hands the RAW HostConfig and the ci baseline file to the whole-block compare.
+# The compare is replaced by a recorder, so this proves the call and its arguments, not the compare itself (A does).
+selftest_main_calls_the_full_compare_with_its_baseline() {
+    line="$(read_baseline_or_fail "$(baseline_file_for_variant ci)")"
+    ci_file="$(baseline_file_for_variant ci)"
+    _mr_raw="$line"
+    _mr_out="$( ( raw_host_config() { printf '%s' "$_mr_raw"; }
+                  assert_hostconfig_key_count_matches_baseline() { :; }
+                  assert_cpu_masked_path_count_matches_host() { :; }
+                  assert_full_hostconfig_matches_baseline() { printf 'FULL_RAW=%s BASE=%s\n' "$2" "$3"; }
+                  assert_only_internal_socket() { echo MAIN_REACHED; }
+                  main ctr sock ) 2>&1 )"
+    case "$_mr_out" in
+        *"FULL_RAW=$line BASE=$ci_file"*) return 0 ;;
+    esac
+    echo "main() nao chamou a comparacao completa com o baseline ci: $_mr_out" >&2
+    return 1
+}
+
+# Control C: with the real compare, main() accepts the measured baseline and reaches the end (rc 0, MAIN_REACHED).
+selftest_main_passes_the_measured_baseline() {
+    line="$(read_baseline_or_fail "$(baseline_file_for_variant ci)")"
+    main_run "$line"
+    if [ "$_mr_rc" -eq 0 ]; then
+        case "$_mr_out" in *MAIN_REACHED*) return 0 ;; esac
+    fi
+    echo "main() reprovou o baseline medido (rc $_mr_rc): $_mr_out" >&2
+    return 1
+}
+
 selftest_main() {
     selftest_check selftest_golden_a
     selftest_check selftest_golden_b
@@ -505,5 +562,8 @@ selftest_main() {
     selftest_check selftest_key_count_message_names_the_version_of_its_baseline
     selftest_check selftest_ci_default_passes_its_baseline
     selftest_check selftest_missing_baseline_fails_closed
+    selftest_check selftest_main_refuses_a_poisoned_hostconfig
+    selftest_check selftest_main_calls_the_full_compare_with_its_baseline
+    selftest_check selftest_main_passes_the_measured_baseline
     echo "selftest: $SELFTEST_CHECKS controles OK"
 }

@@ -5123,6 +5123,17 @@ jobs:
           tests/tools/check_gl_codegen_host_cross.sh \
             "$GITHUB_WORKSPACE" /usr/bin/c++ /usr/share/mingw/toolchain-mingw64.cmake Ninja
 
+      # GL-CODEGEN-HOST-TOOL (W9-C, 19/12/2026): controles do proprio
+      # passo de copia da arvore de trabalho (arquivo nao commitado,
+      # arquivo novo, ignorado fora, rastreado apagado fora, piso zero).
+      # Sem cmake, custo de milissegundos; so' acrescenta prova ao passo
+      # de cima, nunca o substitui.
+      - name: check_gl_codegen_host_cross.sh --selftest-tree (controles da copia)
+        run: |
+          set -eux
+          export TMPDIR=/var/tmp
+          tests/tools/check_gl_codegen_host_cross.sh --selftest-tree
+
   # LACUNA 1 (GODS_LAWS.md GL-04, medido pelo lider antes desta fatia):
   # o job `sanitizer` acima so roda no Fedora/GNU-Clang - MSVC nunca
   # tinha sido exercitado sob nenhum sanitizer. GlintfxCompileOptions.cmake

@@ -43,14 +43,19 @@ glintfx_add_test(err_format_test)
 glintfx_add_test(harness_check_invariant_test)
 
 # HARNESS-ZERO-CASOS (GODS_LAWS.md GL-40, CTO finding of 30/09/2026): an executable with ZERO
-# registered cases must REPROVE, never pass silently. The fixture registers no GLINTFX_TEST on
-# purpose; WILL_FAIL TRUE is the house mechanism for "this process MUST exit non-zero" (see
-# gl_registry_codegen_empty_registry_reproves_test below). See the fixture's header comment.
+# registered cases must REPROVE, never pass silently, and for the RIGHT reason. The fixture registers
+# no GLINTFX_TEST on purpose. WILL_FAIL is NOT used: it accepts any non-zero exit (a crash, an exit(2),
+# a reworded refusal). tests/tools/harness_zero_cases_reproves.cmake requires rc == 1 exactly and the
+# refusal line (spelled out in that script) exactly once. See the fixture's header comment.
 add_executable(harness_zero_cases_fixture harness_zero_cases_fixture.cpp)
 target_link_libraries(harness_zero_cases_fixture PRIVATE glintfx_test_harness)
 glintfx_apply_compile_options(harness_zero_cases_fixture)
-add_test(NAME harness_zero_cases_reproves_test COMMAND harness_zero_cases_fixture)
-set_tests_properties(harness_zero_cases_reproves_test PROPERTIES LABELS unit WILL_FAIL TRUE)
+add_test(
+    NAME harness_zero_cases_reproves_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:harness_zero_cases_fixture>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/harness_zero_cases_reproves.cmake"
+)
+set_tests_properties(harness_zero_cases_reproves_test PROPERTIES LABELS unit)
 
 # CORE-COLOR (TODO.md, GODS_LAWS.md GL-19/GL-26): frozen layout of
 # gltfx_rgba plus the round-trip/premultiply conversions - see
@@ -261,6 +266,10 @@ target_sources(gpu_kind_report_test PRIVATE
 # library, so it registers unconditionally on all five platforms,
 # exactly like version_test.
 glintfx_add_test(math2d_test)
+
+# ANIM-EASING (TODO.md; docs/auditoria-api-easing.md): the easing curves of core/easing.hpp, their
+# references and tolerances, and the closed enumeration (GL-40). No if(UNIX) guard: pure core.
+glintfx_add_test(easing_test)
 
 # ASSET-LOAD (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-22/GL-40, ESCOPO.md
 # SS2 decisions 4 and 8): path-to-bytes loader - see
@@ -1807,6 +1816,17 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/power_supply_rule.cpp"
     )
 endif()
+
+# GFX-POWER-SAVER P1 (D-WP1-0258): the pure header-only rules of the power-saver row. Both compile on all five systems
+# (no if(UNIX) guard): the Linux text rule and the Windows status rule are plain data-to-value functions.
+glintfx_add_test(power_profile_rule_test)
+target_include_directories(power_profile_rule_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+glintfx_add_test(power_saver_status_rule_test)
+target_include_directories(power_saver_status_rule_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+glintfx_add_test(power_saver_adapter_test)
+target_include_directories(power_saver_adapter_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
 # R2D-BATCH (docs/plano-w7d.md sec. 4.3): the PURE atoms of src/draw2d/ - each test compiles the translation
 # units it proves (they are not exported), the same shape the atoms of src/platform/gl/ use.
@@ -6497,6 +6517,18 @@ add_test(
 )
 set_tests_properties(rslt_precondition_test PROPERTIES LABELS consume)
 
+# rslt_precondition_selftest - the controls of check_rslt_precondition.py
+# (--selftest). They read the err.hpp phrases and compile nothing, so this
+# is plain text and runs on every platform, with no guard. It is registered
+# because the orphan gate (check_selftest_orphan.py) requires every
+# self-declared --selftest to be cited by an add_test() here.
+add_test(
+    NAME rslt_precondition_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rslt_precondition.py" --selftest
+)
+set_tests_properties(rslt_precondition_selftest PROPERTIES LABELS selftest)
+
 # loop_mark_precondition_test - LOOP-CONTEXT-MARK (S1d, docs/plano-
 # loop-callbacks.md sec. 3.4 item 4): the SAME subprocess-based
 # molde as rslt_precondition_test right above (see check_loop_mark_
@@ -7003,6 +7035,13 @@ if(UNIX AND BUILD_SHARED_LIBS)
             "${CMAKE_CURRENT_BINARY_DIR}/display_passkey_link"
     )
     set_tests_properties(display_passkey_link_test PROPERTIES LABELS "consume")
+    # DISPLAY-PASSKEY-CONTROL: selftest of the negative control above (the script runs against a fake
+    # compiler; it needs no .so, but it sits in the same block so it is registered with its control).
+    add_test(
+        NAME display_passkey_link_selftest
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_link_selftest.sh"
+    )
+    set_tests_properties(display_passkey_link_selftest PROPERTIES LABELS "selftest")
 endif()
 
 # E2c: o autoteste do auxiliar que copia a fonte para o rascunho (tests/tools/source_snapshot.py).
@@ -7869,7 +7908,7 @@ set_tests_properties(single_test_registry_test PROPERTIES LABELS consume)
 add_test(
     NAME single_test_registry_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=check_single_test_registry.py --selftest: os 15 controles OK"
+        "-DEXPECT_LINE=check_single_test_registry.py --selftest: os 17 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_single_test_registry.py" --selftest
@@ -8999,7 +9038,9 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_orphan.py" --selftest
 )
-set_tests_properties(check_selftest_orphan_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_selftest_orphan_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # SELFTEST-CHECK-CANARY, CANARY-2 (D-W8-357, GODS_LAWS.md L-33, L-36, GL-40): one owner for check(). The
 # SELFTEST-CHECK-CANARY, CANARY-3 (D-W8-360 to D-W8-362, GODS_LAWS.md L-17, L-36, GL-40): the EFFECT of check().
@@ -9017,7 +9058,7 @@ set_tests_properties(selftest_check_effect_test PROPERTIES LABELS consume)
 add_test(
     NAME check_selftest_check_effect_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 8 controles OK"
+        "-DEXPECT_LINE=selftest: 9 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_check_effect.py" --selftest
@@ -9238,7 +9279,9 @@ add_test(
         --selftest
         "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
 )
-set_tests_properties(check_windows_static_parallel_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_windows_static_parallel_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # Teto de tempo por trabalho no CI (TODO.md CI-TIMEOUTS-GATE, GODS_LAWS.md
 # GL-04/GL-17/GL-20/GL-23/L-36/GL-40). A fatia CI-TIMEOUTS deu timeout-minutes
@@ -9272,7 +9315,9 @@ add_test(
         --selftest
         "${CMAKE_SOURCE_DIR}/.github/workflows"
 )
-set_tests_properties(check_ci_timeouts_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_ci_timeouts_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # CI-FEDORA-DNF-RETRY (GODS_LAWS.md GL-04, GL-20, GL-40, 19/12/2026): the Fedora preparation steps retry the dnf
 # zchunk metadata error (and only that) up to 3 times. The --check mode is text-only and runs on every OS; the
@@ -9513,7 +9558,7 @@ if(UNIX)
     add_test(
         NAME check_isolation_selftest
         COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-            "-DEXPECT_LINE=selftest: 51 controles OK"
+            "-DEXPECT_LINE=selftest: 54 controles OK"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/check_isolation.sh" --selftest
     )
@@ -10625,12 +10670,13 @@ target_compile_definitions(renderer_2d_facade_atlas_test PRIVATE GLINTFX_LIBRARY
 # is the only place where apt exists. Declared absence on Windows, same pattern as
 # win32_runner_probe_test above; the configure log says so, and the Linux legs of ci.yml run it.
 if(UNIX)
+    # glintfx-nested-build: heavy - o selftest roda resolve_fontes.py com fake apt e copia; mediu 45,4 a 45,9 s no CI do servidor (20/12/2026), acima da regua de 40 s do ctest_aggregate.py; trinco por MEDICAO (MEASURED_HEAVY em check_ctest_parallel_policy.py)
     add_test(
         NAME resolve_fontes_selftest
         COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/resolve_fontes.py" --selftest
     )
-    set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
 else()
     message(STATUS "glintfx: resolve_fontes_selftest skipped (Linux-only: fake apt with shebang and os.killpg; runs in the ubuntu image, see tools/ci/imagem/ubuntu/resolve_fontes.py)")
 endif()

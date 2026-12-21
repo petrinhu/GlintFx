@@ -269,6 +269,9 @@ MEASURED_HEAVY = {
     # CI-SELFTEST-DRIVER-TRINCO: o driver de captura roda filhos aninhados (pinado e forjador, cada um re-executa o
     # selftest inteiro); mediu 49,7 s no Windows compartilhado (run 50574721810), sem trinco.
     "run_capture_known_color_win32_selftest": "49,7 s Windows compartilhado, 50574721810",
+    # RESOLVE-FONTES-TRINCO (20/12/2026): o selftest do resolvedor da imagem Ubuntu mediu 45,4 a 45,9 s no CI
+    # do servidor (Arch e CachyOS, a mesma linha no agregado); trinco glintfx_nested_build no add_test.
+    "resolve_fontes_selftest": "45,9 s Arch e CachyOS, 20/12/2026",
 }
 
 
@@ -287,7 +290,7 @@ def measured_heavy_errors(cmake_text, known):
     return errors, travados
 
 
-MEASURED_HEAVY_MIN = 20  # piso LITERAL: a lista so' cresce; encolher exige editar ESTA linha, visivel no diff
+MEASURED_HEAVY_MIN = 21  # piso LITERAL: a lista so' cresce; encolher exige editar ESTA linha, visivel no diff
 
 
 def measured_heavy_floor_errors(cmake_text, known, minimo):

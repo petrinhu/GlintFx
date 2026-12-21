@@ -71,7 +71,7 @@ Nenhuma flag do projeto aparece como depreciada nas notas lidas (FATO por leitur
 
 ### 2.4 Novos modos e parâmetros (oportunidade, nada adotado)
 
-- `--pids-limit N`: teto de processos por container, complementa a L-11. Hoje aparece só em plano (`docs/reviews/auditoria-plano-w7d.md:955`) e, segundo a memória do projeto, reprova o baseline até recapturá-lo.
+- `--pids-limit N`: teto de processos por container, complementa a L-11. Já está em uso no código: no `ps_container_create` de `tools/preci.sh`, em `tests/container/composed_photo.sh` e em `tests/tools/check_host_alerts.py`; os baselines `tests/container/hostconfig_baseline_gpu_geforce.txt` e `tests/container/hostconfig_baseline_gpu_integrated_photo.txt` gravam o campo `PidsLimit`.
 - `--memory`, `--cpus`, `--read-only` com `--tmpfs`: nenhum `docker run/create` do projeto os usa; mudariam `run_compositor.sh`, o CI e o baseline.
 - BuildKit: `RUN --mount=type=cache`, `COPY --link` e secrets reduziriam o tempo do Containerfile de mais de 1100 linhas (hoje só há cache de camada via `type=gha`).
 - `buildx build --call check`: lint nativo de Dockerfile; o repositório não tem hadolint (grep em `ci.yml` e `preci.sh`).

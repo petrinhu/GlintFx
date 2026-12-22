@@ -405,16 +405,16 @@ def selftest_main():
                           ["declarados: 0", "piso de varredura vazia"], junit_text=sem_casos)
     # A --lista path that cannot be read must reprove by itself: the JUnit and the inventory are the
     # passing pair of the POSITIVO control, so skipping the list check in silence would be rc 0.
-    with tempfile.TemporaryDirectory() as pasta_lista:
-        lista_ausente = os.path.join(pasta_lista, "lista_que_nao_existe.txt")
-        rc_lista, saida_lista = _capture(lambda: run(pasta_lista, _fixture("inventory_allpass.txt"),
-                                                     _fixture("junit_allpass.xml"), None, None, "1",
-                                                     lista_path=lista_ausente))
-    lista_ilegivel = rc_lista == 1 and "--lista ilegivel" in saida_lista
-    if lista_ilegivel:
+    with tempfile.TemporaryDirectory() as list_dir:
+        list_missing = os.path.join(list_dir, "list_that_does_not_exist.txt")
+        list_rc, list_output = _capture(lambda: run(list_dir, _fixture("inventory_allpass.txt"),
+                                                    _fixture("junit_allpass.xml"), None, None, "1",
+                                                    lista_path=list_missing))
+    list_unreadable = list_rc == 1 and "--lista ilegivel" in list_output
+    if list_unreadable:
         print("selftest: LISTA-ILEGIVEL (caminho de --lista que nao existe) OK")
     else:
-        print(f"selftest: LISTA-ILEGIVEL FALHOU (rc={rc_lista}, esperado 1 com '--lista ilegivel'): {saida_lista!r}",
+        print(f"selftest: LISTA-ILEGIVEL FALHOU (rc={list_rc}, esperado 1 com '--lista ilegivel'): {list_output!r}",
               file=sys.stderr)
     controls = [
         _case("POSITIVO (3 passaram, JUnit real)", 0, "junit_allpass.xml", "inventory_allpass.txt",
@@ -477,13 +477,19 @@ def selftest_main():
         _case("LISTA-RODAPE-DIVERGE (JUnit com um nome repetido, mesma contagem)", 1, None, "inventory_allpass.txt",
               ["esperados 2; reportados 2", "Total Tests do filtrado (3) != tamanho de lista & inventario (2)"],
               junit_text=re.sub(r'testcase name="passa3"', 'testcase name="passa2"', real), lista=("passa1", "passa2")),
+        # The list names zzfora, which the inventory does not declare, so lista & inventario = {passa1, passa2}.
+        # The footer says 3 and must be compared with that intersection (2), not with the list (3). The real
+        # JUnit is the input; the footer message is what the mutant esperados = lista does not print.
+        _case("LISTA-FORA-DO-INVENTARIO (lista com nome que o inventario nao declara)", 1, "junit_allpass.xml",
+              "inventory_allpass.txt", ["Total Tests do filtrado (3) != tamanho de lista & inventario (2)"],
+              lista=("passa1", "passa2", "zzfora")),
         _case("JUNIT-ILEGIVEL", 1, None, "inventory_allpass.txt", ["ilegivel"], junit_text="<testsuite"),
         _case("RODAPE-AUSENTE", 1, "junit_allpass.xml", sem_rodape, ["Total Tests"]),
         _case("FALHA-SOZINHA-REPROVA (caso falho real no lugar de passa2)", 1, None, "inventory_allpass.txt",
               ["passaram: 2, falharam: 1, pulados: 0, desligados: 0, nao_rodou: 0", "1 teste(s) falharam"],
               junit_text=so_uma_falha),
         piso_zero,
-        lista_ilegivel,
+        list_unreadable,
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

@@ -29,6 +29,7 @@ target_sources(glintfx_library PRIVATE
     keyword_kind.cpp
     property.cpp
     property_status.cpp
+    interpolation_class.cpp
     declaration_split.cpp
     important_flag.cpp
     property_name_lookup.cpp

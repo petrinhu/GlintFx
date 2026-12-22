@@ -21,8 +21,12 @@ Comment lines never count.
 USAGE: check_ci_step_shape.py <workflow.yml>   (exit 0 clean; 1 defect; 2 bad usage)
        check_ci_step_shape.py --selftest      (controls: clean passes, each defect fails)
 """
+import contextlib
+import io
+import os
 import re
 import sys
+import tempfile
 
 STEP_KEYS = ("name", "uses", "run")
 KEY_RE = re.compile(r"^( *)(?:- )?([A-Za-z_][A-Za-z0-9_-]*):(?:\s|$)")
@@ -198,6 +202,16 @@ jobs:
 """
 
 
+def verdict_of(text):
+    """The exit code of check_file on a workflow text written to a temporary file (TMPDIR), output silenced."""
+    with tempfile.TemporaryDirectory(prefix="step_shape_") as folder:
+        path = os.path.join(folder, "workflow.yml")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        with contextlib.redirect_stdout(io.StringIO()):
+            return check_file(path)
+
+
 def selftest():
     controls = [
         ("limpo passa", step_defects(CLEAN) == []),
@@ -206,6 +220,10 @@ def selftest():
         ("chave repetida reprova", len(step_defects(DUPLICATE_KEY)) == 1),
         ("chaves orfas sob comentario reprovam", len(step_defects(ORPHAN_KEYS)) >= 1),
         ("passo sem name, uses nem run reprova", len(step_defects(STEP_WITHOUT_KEY)) == 1),
+        # The combined verdict and its exit code: the pure functions above do not reach check_file.
+        ("veredito: results sem inventario sai 1", verdict_of(RESULT_ONLY) == 1),
+        ("veredito: chave repetida sai 1", verdict_of(DUPLICATE_KEY) == 1),
+        ("veredito: texto pareado e limpo sai 0", verdict_of(PAIRED) == 0),
     ]
     for label, ok in controls:
         if not ok:

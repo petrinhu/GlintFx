@@ -65,14 +65,14 @@
 //   - Focus loss and occlusion by ANOTHER window: neither executor
 //     provokes either one. Declared absence, never "proven identical".
 //   - open() refusing by the names "display" and "window" (P10): now
-//     PROVEN LIVE on Linux by the P10 block below, with the same husk
-//     technique as "context": the display or window handle is moved
-//     out, open() is called, and the handle is moved straight back
-//     before any other assertion runs. Each refusal is asserted by
-//     name, and the order display-before-window is asserted too. The
-//     Windows side has NOT yet run these cells: that is pending until
-//     the CI runs this commit. Only "context" carries a live Windows
-//     measurement from an earlier commit.
+//     ASSERTED by the P10 block below, with the same husk technique as
+//     "context": the display or window handle is moved out, open() is
+//     called, and the handle is moved straight back before any other
+//     assertion runs. Each refusal is asserted by name, and the order
+//     display-before-window is asserted too. NO run has measured these
+//     cells yet, on either system: their verdict is pending until the
+//     CI runs this commit. Only "context" carries a live measurement
+//     (Windows, from an earlier commit).
 //   - A moved-from gltfx_loop handed to set_callbacks()/step(): that
 //     is an assert() in Debug and undefined behaviour in Release,
 //     provable only from a subprocess fixture. Item LOOP-MOVED-FROM-

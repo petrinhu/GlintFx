@@ -48,6 +48,7 @@
 #   check_readme_windows_build_anchors.py <readme-path> <ci-yml-path>
 #   check_readme_windows_build_anchors.py --selftest
 
+import ast
 import re
 import sys
 from pathlib import Path
@@ -355,6 +356,8 @@ SELFTEST_CONTROL_NAMES = (
     "DESPACHO DO main",
     "GUARDA DA ENTRADA",
     "GUARDA DA CHAMADA",
+    "VEREDITO",
+    "CHAMADA DO VEREDITO",
     "PISO POR NOME",
 )
 # Set to True by selftest_main() only after every control passed; read by the
@@ -670,7 +673,8 @@ def _floor_problems(ran):
     if repeated:
         problems.append(f"repetido: {repeated}")
     if not problems and list(ran) != expected:
-        problems.append("fora de ordem")
+        pos = next(i for i, (got, want) in enumerate(zip(ran, expected)) if got != want)
+        problems.append(f"fora de ordem: na posição {pos} veio '{ran[pos]}', esperado '{expected[pos]}'")
     return problems
 
 
@@ -686,7 +690,8 @@ def selftest_floor_by_name(tmp_path):
         ("trocado por duplicata", list(names[:-1]) + ["CLEAN"],
          ["faltando: ['PISO POR NOME']", "repetido: ['CLEAN']"]),
         ("trocado por True (sem registro)", list(names[:-1]), ["faltando: ['PISO POR NOME']"]),
-        ("fora de ordem", [names[1], names[0]] + list(names[2:]), ["fora de ordem"]),
+        ("fora de ordem", [names[1], names[0]] + list(names[2:]),
+         ["fora de ordem: na posição 0 veio 'RENAMED-STEP', esperado 'CLEAN'"]),
         ("vazio", [], [f"faltando: {list(names)}"]),
     )
     for label, ran, expected in cases:
@@ -697,8 +702,74 @@ def selftest_floor_by_name(tmp_path):
     return True
 
 
-def selftest_main():
+def _selftest_verdict(ran, controls):
+    # The verdict of selftest_main(): the floor first, then every control.
+    # Its own function, so selftest_verdict() can pin it in-process.
     global _SELFTEST_RAN
+    problems = _floor_problems(ran)
+    if problems:
+        for problem in problems:
+            print(f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: {problem})", file=sys.stderr)
+        sys.exit(1)
+    if not all(controls):
+        print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
+        sys.exit(1)
+    _SELFTEST_RAN = True
+    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+
+
+def selftest_verdict(tmp_path):
+    # The verdict itself, fed hand-written records: a failing control or a
+    # broken floor must exit 1 with its literal message; only a full pass
+    # sets the sentinel. Both globals are restored in finally.
+    del tmp_path
+    names = list(SELFTEST_CONTROL_NAMES)
+    swapped = [names[1], names[0]] + names[2:]
+    cases = (
+        ("tudo certo", names, [True] * 18, None,
+         f"{SCRIPT_NAME} --selftest: os 18 controles OK\n", "", True),
+        ("um controle falhou", names, [True] * 17 + [False], 1,
+         "", f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)\n", False),
+        ("piso: nome trocado", names[:-1] + ["X"], [True] * 18, 1, "",
+         f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: faltando: ['PISO POR NOME'])\n"
+         f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: sobrando: ['X'])\n", False),
+        ("piso: fora de ordem", swapped, [True] * 18, 1, "",
+         f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: fora de ordem: na posição 0 "
+         "veio 'RENAMED-STEP', esperado 'CLEAN')\n", False),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    try:
+        for label, ran, controls, expected_code, expected_out, expected_err, expected_ran in cases:
+            globals()["_SELFTEST_RAN"] = False
+            _result, code, out, err = _run_gate(lambda ran=ran, controls=controls: _selftest_verdict(ran, controls))
+            if code != expected_code or out != expected_out or err != expected_err \
+                    or globals()["_SELFTEST_RAN"] is not expected_ran:
+                return _selftest_failed("VEREDITO", f"{label}: saída={code!r}, out={out!r}, err={err!r}")
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    print(f"selftest: controle VEREDITO OK ({len(cases)} casos)")
+    return True
+
+
+def selftest_verdict_call_site(tmp_path):
+    # Pins, by the AST of this file, that selftest_main() ends by calling
+    # _selftest_verdict(ran, controls): a removed call would skip the floor
+    # and the controls verdict, and no other control would notice.
+    del tmp_path
+    tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+    main_fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "selftest_main")
+    last = main_fn.body[-1]
+    ok = (isinstance(last, ast.Expr) and isinstance(last.value, ast.Call)
+          and isinstance(last.value.func, ast.Name) and last.value.func.id == "_selftest_verdict"
+          and [a.id for a in last.value.args if isinstance(a, ast.Name)] == ["ran", "controls"]
+          and len(last.value.args) == 2)
+    if not ok:
+        return _selftest_failed("CHAMADA DO VEREDITO", "selftest_main não termina com _selftest_verdict(ran, controls)")
+    print("selftest: controle CHAMADA DO VEREDITO OK (1 caso)")
+    return True
+
+
+def selftest_main():
     import tempfile
 
     repo_root = Path(__file__).resolve().parents[2]
@@ -730,18 +801,11 @@ def selftest_main():
             control("DESPACHO DO main", selftest_main_dispatch, tmp_path),
             control("GUARDA DA ENTRADA", selftest_entry_guard, tmp_path),
             control("GUARDA DA CHAMADA", selftest_entry_call_site, tmp_path),
+            control("VEREDITO", selftest_verdict, tmp_path),
+            control("CHAMADA DO VEREDITO", selftest_verdict_call_site, tmp_path),
             control("PISO POR NOME", selftest_floor_by_name, tmp_path),
         ]
-    problems = _floor_problems(ran)
-    if problems:
-        for problem in problems:
-            print(f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: {problem})", file=sys.stderr)
-        sys.exit(1)
-    if not all(controls):
-        print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
-        sys.exit(1)
-    _SELFTEST_RAN = True
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    _selftest_verdict(ran, controls)
 
 
 def real_main(args):
@@ -773,5 +837,10 @@ def _check_selftest_ran(argv):
 
 
 if __name__ == "__main__":
-    main()
-    _check_selftest_ran(sys.argv)
+    # finally: the guard also runs when main() exits early (a failing control
+    # exits through SystemExit), so no exit path of --selftest can leave rc 0
+    # without the sentinel set.
+    try:
+        main()
+    finally:
+        _check_selftest_ran(sys.argv)

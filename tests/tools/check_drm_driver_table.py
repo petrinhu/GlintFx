@@ -258,13 +258,14 @@ def selftest_harness_verdicts() -> bool:
 
     # Known-bad inputs for the verdict helpers themselves: each must answer
     # False and name the field that differs, and the good cases must pass.
+    # A failing check prints its own label, so the ctest FALHOU names it.
     def refused(label, action, expected_code, expected_out, expected_err):
         accepted, _out, err = _capture(_selftest_expect, label, action, expected_code, expected_out, expected_err)
         return _is_refusal(accepted, err, label)
 
-    def refused_count(label, cases, expected):
+    def refused_count(label, cases, expected, message):
         accepted, _out, err = _capture(_cases_pinned, label, cases, expected)
-        return (accepted, err) == (False, f"{SCRIPT_NAME} --selftest: FALHOU: {label} has 2 cases, expected 3\n")
+        return (accepted, err) == (False, message)
 
     def boom():
         fail("boom")
@@ -284,33 +285,44 @@ def selftest_harness_verdicts() -> bool:
         [True] * 5)
     fail_rc, fail_out, fail_err = _capture(
         selftest_verdict, list(EXPECTED_CONTROL_NAMES), [True, False, True, True, True])
-    checks = [
-        refused("known-bad: wrong code", boom, 2, "", "check_drm_driver_table.py: boom\n"),
-        refused("known-bad: wrong out", boom, 1, "x", "check_drm_driver_table.py: boom\n"),
-        refused("known-bad: wrong err", boom, 1, "", "x"),
-        _selftest_expect("known-good: exact match", boom, 1, "", "check_drm_driver_table.py: boom\n") is True,
-        refused_count("known-bad: count", (1, 2), 3),
-        _cases_pinned("known-good: count", (1, 2, 3), 3) is True,
-        # a refusal needs both a False verdict and a message that names the case
-        _is_refusal(True, f"{SCRIPT_NAME} --selftest: FALHOU: p (", "p") is False,
-        _is_refusal(False, "", "p") is False,
-        _is_refusal(False, f"{SCRIPT_NAME} --selftest: FALHOU: p (", "p") is True,
-        (ok_run, ok_out, ok_err) == (True, "selftest: probe verdicts OK (1 cases)\n", ""),
-        (count_run, count_err) == (False, "check_drm_driver_table.py --selftest: FALHOU: probe has 1 cases, expected 2\n"),
-        (case_run, case_out, _is_refusal(False, case_err, "probe case")) == (False, "", True),
-        names_ok == (0, "check_drm_driver_table.py --selftest: all 10 controls OK\n", ""),
-        names_missing[0] == 1 and names_missing[1] == ""
+    checks = {
+        "known-bad: wrong code": refused("known-bad: wrong code", boom, 2, "", "check_drm_driver_table.py: boom\n"),
+        "known-bad: wrong out": refused("known-bad: wrong out", boom, 1, "x", "check_drm_driver_table.py: boom\n"),
+        "known-bad: wrong err": refused("known-bad: wrong err", boom, 1, "", "x"),
+        "known-good: exact match": _selftest_expect(
+            "known-good: exact match", boom, 1, "", "check_drm_driver_table.py: boom\n") is True,
+        "known-bad: count below": refused_count(
+            "known-bad: count below", (1, 2), 3,
+            "check_drm_driver_table.py --selftest: FALHOU: known-bad: count below has 2 cases, expected 3\n"),
+        "known-bad: count above": refused_count(
+            "known-bad: count above", (1, 2, 3), 2,
+            "check_drm_driver_table.py --selftest: FALHOU: known-bad: count above has 3 cases, expected 2\n"),
+        "known-good: count": _cases_pinned("known-good: count", (1, 2, 3), 3) is True,
+        "refusal needs a False verdict": _is_refusal(True, f"{SCRIPT_NAME} --selftest: FALHOU: p (", "p") is False,
+        "refusal needs an empty message": _is_refusal(False, "", "p") is False,
+        "refusal with both": _is_refusal(False, f"{SCRIPT_NAME} --selftest: FALHOU: p (", "p") is True,
+        "probe run ok line": (ok_run, ok_out, ok_err) == (True, "selftest: probe verdicts OK (1 cases)\n", ""),
+        "probe count line": (count_run, count_err)
+        == (False, "check_drm_driver_table.py --selftest: FALHOU: probe has 1 cases, expected 2\n"),
+        "probe case refused": (case_run, case_out, _is_refusal(False, case_err, "probe case")) == (False, "", True),
+        "names all present": names_ok == (0, "check_drm_driver_table.py --selftest: all 10 controls OK\n", ""),
+        "names missing": names_missing[0] == 1 and names_missing[1] == ""
         and names_missing[2] == "check_drm_driver_table.py --selftest: FALHOU (selftest controls missing: run_real verdicts)\n",
-        names_extra[0] == 1 and names_extra[1] == ""
+        "names unexpected": names_extra[0] == 1 and names_extra[1] == ""
         and names_extra[2] == "check_drm_driver_table.py --selftest: FALHOU (selftest controls unexpected: extra control)\n",
-        names_repeated[0] == 1 and names_repeated[1] == ""
+        "names repeated": names_repeated[0] == 1 and names_repeated[1] == ""
         and names_repeated[2] == "check_drm_driver_table.py --selftest: FALHOU (selftest controls repeated: MATCH control)\n",
-        (fail_rc, fail_out, fail_err) == (1, "", "check_drm_driver_table.py --selftest: FALHOU (see above)\n"),
-        names_swapped[0] == 1 and names_swapped[1] == ""
+        "names swapped": names_swapped[0] == 1 and names_swapped[1] == ""
         and names_swapped[2] == "check_drm_driver_table.py --selftest: FALHOU (selftest controls missing: "
         "run_real verdicts; repeated: compare_driver_names verdicts)\n",
-    ]
-    return all(checks)
+        "verdict false gives rc 1": (fail_rc, fail_out, fail_err)
+        == (1, "", "check_drm_driver_table.py --selftest: FALHOU (see above)\n"),
+    }
+    failed = [label for label, ok in checks.items() if ok is not True]
+    if failed:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU (harness check: {'; '.join(failed)})", file=sys.stderr)
+        return False
+    return True
 
 
 def selftest_compare_verdicts() -> bool:

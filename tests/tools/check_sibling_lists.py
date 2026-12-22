@@ -505,6 +505,38 @@ def selftest_end_without_start_reproves():
     return True
 
 
+# Controle START-ANINHADO: um START com outro bloco ainda aberto reprova por nome, nunca descarta
+# o bloco aberto em silencio.
+def selftest_nested_start_reproves():
+    text = (
+        "# GLINTFX-SIBLING-LIST:externo:START\n"
+        "# GLINTFX-SIBLING-LIST:interno:START\n"
+        'X="a b"\n'
+        "# GLINTFX-SIBLING-LIST:interno:END\n"
+    )
+    _blocks, structural = _run({"a.sh": text})
+    if not any("START aninhado" in e for e in structural):
+        print(f"selftest: controle START-ANINHADO FALHOU: {structural}", file=sys.stderr)
+        return False
+    print(f"selftest: controle START-ANINHADO OK: {structural}")
+    return True
+
+
+# Controle END-TROCADO: um END cujo grupo nao e o do START aberto reprova por nome.
+def selftest_end_mismatch_reproves():
+    text = (
+        "# GLINTFX-SIBLING-LIST:aberto:START\n"
+        'X="a b"\n'
+        "# GLINTFX-SIBLING-LIST:outro:END\n"
+    )
+    _blocks, structural = _run({"a.sh": text})
+    if not any("nao casa com o START aberto" in e for e in structural):
+        print(f"selftest: controle END-TROCADO FALHOU: {structural}", file=sys.stderr)
+        return False
+    print(f"selftest: controle END-TROCADO OK: {structural}")
+    return True
+
+
 # Controle NUNCA-POR-SEMELHANCA - a garantia central do desenho (item
 # GATE-SIBLING-LIST, verbatim: "O desenho e OPT-IN POR MARCADOR
 # EXPLICITO, nunca por semelhanca"): duas listas NAO marcadas, de nomes
@@ -619,6 +651,8 @@ def selftest_main():
         selftest_empty_extraction_reproves(),
         selftest_unterminated_block_reproves(),
         selftest_end_without_start_reproves(),
+        selftest_nested_start_reproves(),
+        selftest_end_mismatch_reproves(),
         selftest_unmarked_divergence_never_flagged(),
     ]
     controls += [r for r in sym if r is not None]

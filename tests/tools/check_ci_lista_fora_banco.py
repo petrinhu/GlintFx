@@ -24,8 +24,12 @@
 #   check_ci_lista_fora_banco.py --selftest
 # Exit 0 = ok; 1 = REPROVA; 2 = usage.
 
+import contextlib
+import io
+import os
 import re
 import sys
+import tempfile
 
 JOB = "lint"
 BUILD_ID_RE = re.compile(r"(?m)^\s+id:\s*build\s*$")
@@ -178,6 +182,18 @@ def selftest():
             print(f"AUTOTESTE FALHOU: {nome}: esperado ok={esperado_ok}, obtido ok={obtido_ok} {problems}")
         else:
             print(f"autoteste ok: {nome} (passos={count})")
+    # check_file is the verdict the ctest reads by its exit code: a negative file must give rc 1.
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "ci.yml")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(synth_doc(SYNTH_BUILD, SYNTH_PUBLISH))
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = check_file(path)
+    if rc != 1:
+        falhas += 1
+        print(f"AUTOTESTE FALHOU: check_file sobre arquivo sem passo garantidor deu rc {rc}, esperado 1")
+    else:
+        print("autoteste ok: check_file reprova arquivo sem passo garantidor (rc 1)")
     if falhas:
         print(f"CHECK-CI-LISTA-FORA-BANCO SELFTEST: REPROVA ({falhas} caso(s))")
         return 1

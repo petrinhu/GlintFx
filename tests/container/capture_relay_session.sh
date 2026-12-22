@@ -53,9 +53,13 @@ if ! valid_wait_settings "$SOCKET_WAIT_TRIES" "$SOCKET_WAIT_SLEEP"; then
     exit 2
 fi
 
-# require_container: aborts the shell (or the substitution it runs in) when CONTAINER is empty, before any docker call.
+# require_container: aborts the shell (or the substitution it runs in) when CONTAINER is empty or only whitespace,
+# before any docker call. A bare ${CONTAINER:?} lets a value of spaces or tabs through.
 require_container() {
-    : "${CONTAINER:?capture_relay_session.sh: CONTAINER vazio; o chamador define antes de usar}"
+    case "${CONTAINER-}" in
+        *[![:space:]]*) ;;
+        *) echo "capture_relay_session.sh: CONTAINER vazio ou em branco; o chamador define antes de usar" >&2; exit 1 ;;
+    esac
 }
 
 # in_container <command...>: runs a command in the test container, with the runtime dir the compositor uses.
@@ -148,7 +152,10 @@ stop_capture_relay() {
 }
 
 copy_out() {
-    : "${OUT_DIR:?capture_relay_session.sh: OUT_DIR vazio; o chamador define antes de usar}"
+    case "${OUT_DIR-}" in
+        *[![:space:]]*) ;;
+        *) echo "capture_relay_session.sh: OUT_DIR vazio ou em branco; o chamador define antes de usar" >&2; exit 1 ;;
+    esac
     require_container
     mode="$1"
     mkdir -p "$OUT_DIR/$mode/frames" "$OUT_DIR/$mode/readback"

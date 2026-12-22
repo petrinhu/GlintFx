@@ -48,9 +48,10 @@
 #   check_dup_laws.py <repo-root-directory>
 #   check_dup_laws.py --selftest
 #
-# --selftest roda quatro controles (positivo, negativo, varredura
-# vazia, e conjunto de IDs divergente) contra fixtures descartaveis
-# sob tempfile.mkdtemp, nunca contra a arvore rastreada real.
+# --selftest roda os quatro controles originais (positivo, negativo,
+# varredura vazia, e conjunto de IDs divergente) e os treze de veredito
+# (SELFTEST_EXPECTED_CONTROLS), contra fixtures descartaveis sob
+# tempfile.mkdtemp, nunca contra a arvore rastreada real.
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
@@ -340,6 +341,305 @@ def selftest_id_set_mismatch_control(scratch, capture):
     return True
 
 
+# Verdict controls: the four controls above check the bool plus one word
+# of the message. The ones below pin the exact lines each reprove path
+# prints, the anchor-pairing edge cases block_text() decides, the rc
+# real_main() hands to ctest, and the order, count and byte edges. Removing
+# one of them trips the floor.
+SELFTEST_EXPECTED_CONTROLS = 17
+
+
+def _run_gate(action):
+    import contextlib
+    import io
+
+    out, err = io.StringIO(), io.StringIO()
+    result, exit_code = None, None
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            result = action()
+        except SystemExit as exc:
+            exit_code = exc.code
+        except Exception as exc:  # a crash is a verdict too, named in the message
+            exit_code = f"exception {type(exc).__name__}"
+    return result, exit_code, out.getvalue(), err.getvalue()
+
+
+def _write_pair(scratch, label, text_a, text_b):
+    a = os.path.join(scratch, f"{label}_a.md")
+    b = os.path.join(scratch, f"{label}_b.md")
+    for path, text in ((a, text_a), (b, text_b)):
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+    return a, b
+
+
+def _block(block_id, body):
+    return f"<!-- DUP-BLOCK:{block_id}:START -->\n{body}<!-- DUP-BLOCK:{block_id}:END -->\n"
+
+
+def _selftest_failed(label, detail):
+    print(f"selftest: controle {label} FALHOU ({detail})", file=sys.stderr)
+    return False
+
+
+def selftest_pass_summary_control(scratch):
+    a, b = _write_pair(scratch, "summary", _block("ALPHA", "um\n") + _block("BETA", "dois\n"), _block("BETA", "dois\n") + _block("ALPHA", "um\n"))
+    result, code, out, err = _run_gate(lambda: check_dup_laws(a, b))
+    expected = "check_dup_laws.py: 2 bloco(s) duplicado(s) comparados, 0 divergencias\n"
+    if result is not True or code is not None or out != expected or err != "":
+        return _selftest_failed("RESUMO DO APROVADO", f"result={result}, code={code}, out={out!r}, err={err!r}")
+    print("selftest: controle RESUMO DO APROVADO OK")
+    return True
+
+
+def selftest_id_set_report_control(scratch):
+    # Written in reverse order over nine IDs, so the sorted listing is the
+    # gate's own work (9! orderings: an unsorted listing matches this order
+    # by chance 1 time in 362880).
+    common = "".join(
+        _block(block_id, "comum\n")
+        for block_id in ("SIGMA", "OMEGA", "MU", "LAMBDA", "KAPPA", "DELTA", "CHI", "BETA")
+    )
+    a, b = _write_pair(scratch, "idreport", _block("SO_EM_A", "orfao\n") + common, common)
+    result, code, out, err = _run_gate(lambda: check_dup_laws(a, b))
+    expected = (
+        f"check_dup_laws.py: CONJUNTO DE IDs DIVERGENTE entre '{a}' e '{b}':\n"
+        f"  IDs em {a}:\n"
+        "    - BETA\n"
+        "    - CHI\n"
+        "    - DELTA\n"
+        "    - KAPPA\n"
+        "    - LAMBDA\n"
+        "    - MU\n"
+        "    - OMEGA\n"
+        "    - SIGMA\n"
+        "    - SO_EM_A\n"
+        f"  IDs em {b}:\n"
+        "    - BETA\n"
+        "    - CHI\n"
+        "    - DELTA\n"
+        "    - KAPPA\n"
+        "    - LAMBDA\n"
+        "    - MU\n"
+        "    - OMEGA\n"
+        "    - SIGMA\n"
+    )
+    if result is not False or code is not None or out != "" or err != expected:
+        return _selftest_failed("RELATORIO DE IDs", f"result={result}, code={code}, err={err!r}")
+    print("selftest: controle RELATORIO DE IDs OK")
+    return True
+
+
+def selftest_one_side_empty_control(scratch):
+    for label, text_a, text_b in (
+        ("empty_left", "# sem blocos\n", _block("DELTA", "comum\n")),
+        ("empty_right", _block("DELTA", "comum\n"), "# sem blocos\n"),
+    ):
+        a, b = _write_pair(scratch, label, text_a, text_b)
+        result, code, _out, err = _run_gate(lambda a=a, b=b: check_dup_laws(a, b))
+        listing_a = "    - DELTA\n" if label == "empty_right" else ""
+        listing_b = "    - DELTA\n" if label == "empty_left" else ""
+        expected = (
+            f"check_dup_laws.py: CONJUNTO DE IDs DIVERGENTE entre '{a}' e '{b}':\n"
+            f"  IDs em {a}:\n{listing_a}"
+            f"  IDs em {b}:\n{listing_b}"
+        )
+        if result is not False or code is not None or err != expected:
+            return _selftest_failed("UM LADO VAZIO", f"{label}: result={result}, code={code}, err={err!r}")
+    a, b = _write_pair(scratch, "empty_both", "# sem blocos\n", "# sem blocos\n")
+    result, code, out, err = _run_gate(lambda: check_dup_laws(a, b))
+    expected = "check_dup_laws.py: varredura vazia (0 blocos DUP-BLOCK em qualquer um dos dois arquivos)\n"
+    if result is not False or code is not None or out != "" or err != expected:
+        return _selftest_failed("UM LADO VAZIO", f"empty_both: result={result}, code={code}, out={out!r}, err={err!r}")
+    print("selftest: controle UM LADO VAZIO OK (so um arquivo sem bloco e' conjunto divergente, nao varredura vazia)")
+    return True
+
+
+def selftest_block_diff_report_control(scratch):
+    a, b = _write_pair(scratch, "diffreport", _block("GAMMA", "linha comum\nversao original\n"), _block("GAMMA", "linha comum\nversao EDITADA\n"))
+    result, code, out, err = _run_gate(lambda: check_dup_laws(a, b))
+    header = "check_dup_laws.py: bloco 'GAMMA' DIVERGE entre os dois arquivos:\n"
+    wanted = (f"--- {a}\n", f"+++ {b}\n", "\n-versao original", "+versao EDITADA")
+    missing = [piece for piece in wanted if piece not in err]
+    # The diff carries the block's text, never its anchor lines (block_text
+    # excludes them, and the header says so).
+    if "DUP-BLOCK" in err:
+        missing.append("ancora DUP-BLOCK no diff")
+    if result is not False or code is not None or out != "" or not err.startswith(header) or missing:
+        return _selftest_failed("DIFF DO BLOCO", f"result={result}, code={code}, sem={missing}, err={err!r}")
+    print("selftest: controle DIFF DO BLOCO OK")
+    return True
+
+
+def selftest_missing_end_anchor_control(scratch):
+    whole = _block("EPSILON", "conteudo\n")
+    open_only = "<!-- DUP-BLOCK:EPSILON:START -->\nconteudo\n"
+    header = "check_dup_laws.py: bloco 'EPSILON' DIVERGE entre os dois arquivos:\n"
+    for label, text_a, text_b, diff_line in (
+        ("noend_right", whole, open_only, "\n-conteudo"),
+        ("noend_left", open_only, whole, "\n+conteudo"),
+    ):
+        a, b = _write_pair(scratch, label, text_a, text_b)
+        result, code, out, err = _run_gate(lambda a=a, b=b: check_dup_laws(a, b))
+        if result is not False or code is not None or out != "" or not err.startswith(header) or diff_line not in err:
+            return _selftest_failed("ANCORA END AUSENTE", f"{label}: result={result}, code={code}, err={err!r}")
+    print("selftest: controle ANCORA END AUSENTE OK (bloco sem END de qualquer lado reprova)")
+    return True
+
+
+def selftest_anchor_lines_and_preamble_control(scratch):
+    # Same block body, but a different preamble, an indented anchor line,
+    # a stray END anchor and an unclosed START comment above the block on
+    # side A only: none of that is a block, so the pair must pass.
+    text_a = (
+        "# doc\nprefacio A\n<!-- DUP-BLOCK:ZETA:END -->\n<!-- DUP-BLOCK:IOTA:START sem fechar\n"
+        "  <!-- DUP-BLOCK:ZETA:START -->\nmesmo corpo\n<!-- DUP-BLOCK:ZETA:END -->\n"
+    )
+    text_b = "# doc\nprefacio B\n" + _block("ZETA", "mesmo corpo\n")
+    a, b = _write_pair(scratch, "preamble", text_a, text_b)
+    result, code, out, err = _run_gate(lambda: check_dup_laws(a, b))
+    expected = "check_dup_laws.py: 1 bloco(s) duplicado(s) comparados, 0 divergencias\n"
+    if result is not True or code is not None or out != expected or err != "":
+        return _selftest_failed("ANCORAS E PREFACIO", f"result={result}, code={code}, out={out!r}, err={err!r}")
+    print("selftest: controle ANCORAS E PREFACIO OK")
+    return True
+
+
+def selftest_repeated_start_anchor_control(scratch):
+    text_a = "<!-- DUP-BLOCK:ETA:START -->\nantigo\n" + _block("ETA", "corpo\n")
+    a, b = _write_pair(scratch, "repeated", text_a, _block("ETA", "corpo\n"))
+    result, code, _out, err = _run_gate(lambda: check_dup_laws(a, b))
+    header = "check_dup_laws.py: bloco 'ETA' DIVERGE entre os dois arquivos:\n"
+    if result is not False or code is not None or not err.startswith(header) or "\n-antigo" not in err:
+        return _selftest_failed("START REPETIDO", f"result={result}, code={code}, err={err!r}")
+    print("selftest: controle START REPETIDO OK (o bloco comeca na primeira ancora START)")
+    return True
+
+
+def _make_repo_root(scratch, label, gods_text, escopo_text):
+    root = os.path.join(scratch, label)
+    os.makedirs(os.path.join(root, "docs", "manuals"), exist_ok=True)
+    for parts, text in ((("GODS_LAWS.md",), gods_text), (("docs", "manuals", "ESCOPO.md"), escopo_text)):
+        if text is not None:
+            with open(os.path.join(root, *parts), "w", encoding="utf-8") as handle:
+                handle.write(text)
+    return root
+
+
+def selftest_real_main_exit_control(scratch):
+    same = _block("THETA", "corpo\n")
+    no_files = _make_repo_root(scratch, "main_no_files", None, None)
+    no_escopo = _make_repo_root(scratch, "main_no_escopo", same, None)
+    diverging = _make_repo_root(scratch, "main_diverging", same, _block("THETA", "outro\n"))
+    matching = _make_repo_root(scratch, "main_matching", same, same)
+    missing_dir = os.path.join(scratch, "main_missing")
+    usage = "check_dup_laws.py: usage: check_dup_laws.py <repo-root-directory>\n"
+    final = "check_dup_laws.py: blocos duplicados divergiram ou conjunto de IDs nao bate (ver mensagem acima)\n"
+    cases = (
+        ("argv vazio", [], 1, usage, True),
+        ("dois argumentos", [matching, matching], 1, usage, True),
+        ("pasta inexistente", [missing_dir], 1, f"check_dup_laws.py: directory not found: {missing_dir}\n", True),
+        ("sem GODS_LAWS.md", [no_files], 1, f"check_dup_laws.py: arquivo nao encontrado: {os.path.join(no_files, 'GODS_LAWS.md')}\n", True),
+        ("sem ESCOPO.md", [no_escopo], 1, f"check_dup_laws.py: arquivo nao encontrado: {os.path.join(no_escopo, 'docs', 'manuals', 'ESCOPO.md')}\n", True),
+        ("blocos divergentes", [diverging], 1, final, False),
+        ("blocos iguais", [matching], None, "", True),
+    )
+    for label, args, expected_code, expected_err, whole in cases:
+        _result, code, _out, err = _run_gate(lambda args=args: real_main(args))
+        err_ok = err == expected_err if whole else err.endswith(expected_err)
+        if code != expected_code or not err_ok:
+            return _selftest_failed("RC DO real_main", f"{label}: saida {code}, esperado {expected_code}, err={err!r}")
+    print(f"selftest: controle RC DO real_main OK ({len(cases)} casos)")
+    return True
+
+
+def _selftest_dispatch_trap():
+    raise RuntimeError("main() dispatched to the selftest")
+
+
+def selftest_main_dispatch_control(scratch):
+    # main() must send a repository root to real_main(), never to the
+    # selftest; the trap turns a wrong dispatch into a named failure.
+    matching = _make_repo_root(scratch, "dispatch_matching", _block("THETA", "corpo\n"), _block("THETA", "corpo\n"))
+    cases = (
+        ("sem argumento", [SCRIPT_NAME], 1, "", "check_dup_laws.py: usage: check_dup_laws.py <repo-root-directory>\n"),
+        ("raiz valida", [SCRIPT_NAME, matching], None,
+         "check_dup_laws.py: 1 bloco(s) duplicado(s) comparados, 0 divergencias\n", ""),
+    )
+    saved_argv, saved_selftest = sys.argv, globals()["selftest_main"]
+    globals()["selftest_main"] = _selftest_dispatch_trap
+    try:
+        for label, argv, expected_code, expected_out, expected_err in cases:
+            sys.argv = argv
+            _result, code, out, err = _run_gate(main)
+            if code != expected_code or out != expected_out or err != expected_err:
+                return _selftest_failed("DESPACHO DO main", f"{label}: saida {code}, out={out!r}, err={err!r}")
+    finally:
+        sys.argv = saved_argv
+        globals()["selftest_main"] = saved_selftest
+    print(f"selftest: controle DESPACHO DO main OK ({len(cases)} casos)")
+    return True
+
+
+def selftest_block_order_control(scratch):
+    # Two divergent blocks, the first written in file order after ZULU on
+    # side A: the report lists them sorted by ID, ALFA before ZULU.
+    a, b = _write_pair(
+        scratch, "order",
+        _block("ZULU", "x\n") + _block("ALFA", "y\n"),
+        _block("ZULU", "x2\n") + _block("ALFA", "y2\n"),
+    )
+    result, code, out, err = _run_gate(lambda: check_dup_laws(a, b))
+    first, second = err.find("bloco 'ALFA'"), err.find("bloco 'ZULU'")
+    if result is not False or code is not None or out != "" or first < 0 or second < 0 or first > second:
+        return _selftest_failed("ORDEM DOS BLOCOS", f"result={result}, code={code}, err={err!r}")
+    print("selftest: controle ORDEM DOS BLOCOS OK (blocos divergentes saem em ordem de ID)")
+    return True
+
+
+def selftest_repeated_id_count_control(scratch):
+    # The same ID twice on side A is one block: the summary counts distinct
+    # IDs, and both files still agree on the first occurrence.
+    a, b = _write_pair(scratch, "repeat_count", _block("ETA", "corpo\n") * 2, _block("ETA", "corpo\n"))
+    result, code, out, err = _run_gate(lambda: check_dup_laws(a, b))
+    expected = "check_dup_laws.py: 1 bloco(s) duplicado(s) comparados, 0 divergencias\n"
+    if result is not True or code is not None or out != expected or err != "":
+        return _selftest_failed("ID REPETIDO CONTA UMA VEZ", f"result={result}, code={code}, out={out!r}, err={err!r}")
+    print("selftest: controle ID REPETIDO CONTA UMA VEZ OK")
+    return True
+
+
+def selftest_hyphen_id_control(scratch):
+    # An ID with a hyphen is a valid anchor ID: the identical pair must be
+    # found and counted, not reported as an empty scan.
+    a, b = _write_pair(scratch, "hyphen", _block("ALFA-BETA", "corpo\n"), _block("ALFA-BETA", "corpo\n"))
+    result, code, out, err = _run_gate(lambda: check_dup_laws(a, b))
+    expected = "check_dup_laws.py: 1 bloco(s) duplicado(s) comparados, 0 divergencias\n"
+    if result is not True or code is not None or out != expected or err != "":
+        return _selftest_failed("ID COM HIFEN", f"result={result}, code={code}, out={out!r}, err={err!r}")
+    print("selftest: controle ID COM HIFEN OK")
+    return True
+
+
+def selftest_non_utf8_control(scratch):
+    # A stray byte outside UTF-8 in an identical block must not crash the
+    # gate: both sides decode the same way and the pair passes.
+    body = b"corpo \xff bruto\n"
+    block = b"<!-- DUP-BLOCK:OMICRON:START -->\n" + body + b"<!-- DUP-BLOCK:OMICRON:END -->\n"
+    a = os.path.join(scratch, "nonutf8_a.md")
+    b = os.path.join(scratch, "nonutf8_b.md")
+    for path in (a, b):
+        with open(path, "wb") as handle:
+            handle.write(block)
+    result, code, out, err = _run_gate(lambda: check_dup_laws(a, b))
+    expected = "check_dup_laws.py: 1 bloco(s) duplicado(s) comparados, 0 divergencias\n"
+    if result is not True or code is not None or out != expected or err != "":
+        return _selftest_failed("BYTE FORA DE UTF-8", f"result={result}, code={code}, out={out!r}, err={err!r}")
+    print("selftest: controle BYTE FORA DE UTF-8 OK")
+    return True
+
+
 def selftest_main():
     scratch = make_scratch_workdir()
     capture = _make_capture()
@@ -349,7 +649,27 @@ def selftest_main():
             selftest_negative_control(scratch, capture),
             selftest_empty_scan_control(scratch, capture),
             selftest_id_set_mismatch_control(scratch, capture),
+            selftest_pass_summary_control(scratch),
+            selftest_id_set_report_control(scratch),
+            selftest_one_side_empty_control(scratch),
+            selftest_block_diff_report_control(scratch),
+            selftest_missing_end_anchor_control(scratch),
+            selftest_anchor_lines_and_preamble_control(scratch),
+            selftest_repeated_start_anchor_control(scratch),
+            selftest_real_main_exit_control(scratch),
+            selftest_main_dispatch_control(scratch),
+            selftest_block_order_control(scratch),
+            selftest_repeated_id_count_control(scratch),
+            selftest_hyphen_id_control(scratch),
+            selftest_non_utf8_control(scratch),
         ]
+        if len(controls) != SELFTEST_EXPECTED_CONTROLS:
+            print(
+                f"check_dup_laws.py --selftest: FALHOU (piso do selftest: {len(controls)} "
+                f"executados, {SELFTEST_EXPECTED_CONTROLS} esperados)",
+                file=sys.stderr,
+            )
+            sys.exit(1)
         if not all(controls):
             print("check_dup_laws.py --selftest: FALHOU (ver acima)", file=sys.stderr)
             sys.exit(1)

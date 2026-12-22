@@ -2553,11 +2553,14 @@ def selftest_r3_witness_names_and_include(scratch):
     """R3-WITNESS-DEAD (22/12/2026): _find_module_witness_name() cut ".cmake" off the basename and then
     matched regexes that still demanded ".cmake", so it returned None for every argument and the witness
     never fired. Pure over the function and over trace events, no configure runs. The three shapes of the
-    docstring plus <X>ConfigVersion give "OpenSSL"; the names our own tree really include() (measured on
-    the shared and static configure of 22/12/2026) give None. On events, include(FindZzOutsideAllowlist)
-    from our tree gives exactly one R3-witness, include(GNUInstallDirs) from our tree gives none, and
+    docstring plus <X>ConfigVersion give "OpenSSL"; the names in `plain` are a subset of the names our own
+    tree include()s (measured on the shared and static configure of 22/12/2026, which lists more names
+    than these), and they give None. On events: include(FindZzOutsideAllowlist) from our tree gives one
+    R3-witness named ZzOutsideAllowlist; include(FindPkgConfig), include(findpkgconfig) (other case) and
+    include(GlintfxConfig) from our tree give none (allowlisted, case-folded); include(FindFoo-Bar) from
+    our tree gives one R3-witness named Foo-Bar; include(GNUInstallDirs) from our tree gives none; and
     include(FindPackageHandleStandardArgs) written in a file outside our tree (CMake's own modules
-    including each other) gives none."""
+    including each other) gives none. Expected violation lines are literal: [3, 9]."""
     shapes = ["FindOpenSSL", "FindOpenSSL.cmake", "/abs/OpenSSLConfig.cmake",
               "OpenSSLConfigVersion.cmake", "OpenSSL-config.cmake", "OpenSSL-config-version.cmake"]
     plain = ["CTest", "GNUInstallDirs", "CMakePackageConfigHelpers", "GenerateExportHeader",
@@ -2576,13 +2579,19 @@ def selftest_r3_witness_names_and_include(scratch):
         event(ours, "FindZzOutsideAllowlist", 3),
         event(ours, "GNUInstallDirs", 4),
         event(outside, "FindPackageHandleStandardArgs", 5),
+        event(ours, "FindPkgConfig", 6),
+        event(ours, "findpkgconfig", 7),
+        event(ours, "GlintfxConfig", 8),
+        event(ours, "FindFoo-Bar", 9),
     ]
-    rules = sorted(v.rule for v in evaluate_r3_find_package(events, root))
+    violations = evaluate_r3_find_package(events, root)
+    rules = sorted(v.rule for v in violations)
+    lines = sorted(v.line for v in violations)
     return selftest_report(
         "R3 witness: Find<X>/<X>Config shapes name the module, our include(FindX) reproves",
         shape_names == ["OpenSSL"] * len(shapes) and plain_names == [None] * len(plain)
-        and rules == ["R3-witness"],
-        detail=f"shapes={shape_names} plain={plain_names} rules={rules}",
+        and rules == ["R3-witness", "R3-witness"] and lines == [3, 9],
+        detail=f"shapes={shape_names} plain={plain_names} rules={rules} lines={lines}",
     )
 
 

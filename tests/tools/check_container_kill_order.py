@@ -540,6 +540,8 @@ def selftest_read_errors(scratch):
     # Bytes that are not UTF-8 raise a non-OSError: the gate must never pass them.
     if code != "exception UnicodeDecodeError" or out != "" or err != "":
         return _selftest_failed("LEITURA DO ARQUIVO", f"utf-8 inválido: saída={code!r}, err={err!r}")
+    # Environment fact (fato do ambiente, LINE_ENDING): the line ending built below is a synthetic
+    # fixture of a Windows checkout's line ending, not a comparison against this machine's state.
     crlf = _write(scratch, "crlf.yml", _FAKE_CI_YML_GOOD_ORDER.replace("\n", "\r\n"))
     with open(crlf, "rb") as handle:
         has_crlf = b"\r\n" in handle.read()

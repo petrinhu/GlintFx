@@ -390,9 +390,11 @@ def _fail_fast_scan(ci_yml_text):
         value = values[0]
         if job_name in _FAIL_FAST_EXEMPT:
             exempt += 1
-            exempt_value, _reason = _FAIL_FAST_EXEMPT[job_name]
+            exempt_value, reason = _FAIL_FAST_EXEMPT[job_name]
             if value != exempt_value:
-                errors.append(f"job {job_name!r}: fail-fast = {value!r}, isencao exige {exempt_value!r}")
+                errors.append(
+                    f"job {job_name!r}: fail-fast = {value!r}, isencao exige {exempt_value!r} (motivo: {reason})"
+                )
             continue
         if value != _FAIL_FAST_EXPECTED:
             errors.append(
@@ -577,6 +579,45 @@ def selftest_fail_fast_empty_scan_reproves():
         print(f"selftest: FAIL-FAST-VAZIO FALHOU (deveria reprovar varredura vazia: {errors})", file=sys.stderr)
         return False
     print(f"selftest: FAIL-FAST-VAZIO OK (zero blocos reprova: {errors})")
+    return True
+
+
+_FAIL_FAST_EXEMPT_BLOCK = (
+    "  windows-debug-varredura:\n"
+    "    strategy:\n"
+    "      fail-fast: {value}\n"
+    "      matrix:\n"
+    "        include:\n"
+    "          - slug: windows\n"
+    "    steps: []\n"
+)
+
+
+def selftest_fail_fast_exempt_exact_reproves():
+    # The exempt job carries `false || true`: CONTAINS `false`, so only an exact comparison refuses it.
+    # Through run_check, and the refusal must name the job and the reason of the exemption.
+    ci_superset = _FAKE_CI_YML_GOOD + _FAIL_FAST_EXEMPT_BLOCK.format(value="false || true")
+    env_dir = _fake_env_dir("isencao-subconjunto", ["fedora", "ubuntu"])
+    errors = run_check(ci_superset, _FAKE_SYSTEMS, env_dir)
+    if not any("'windows-debug-varredura'" in error and "250095e6" in error for error in errors):
+        print(f"selftest: FAIL-FAST-ISENCAO-EXATA FALHOU (deveria nomear o job isento e o motivo: {errors})",
+              file=sys.stderr)
+        return False
+    print(f"selftest: FAIL-FAST-ISENCAO-EXATA OK (isencao que contem false reprova com o motivo: {errors})")
+    return True
+
+
+def selftest_fail_fast_exempt_exact_false_passes():
+    # Positive twin: the exact `false` on the exempt job passes and is counted as exempt.
+    ci_exato = _FAKE_CI_YML_GOOD + _FAIL_FAST_EXEMPT_BLOCK.format(value="false")
+    env_dir = _fake_env_dir("isencao-exata", ["fedora", "ubuntu"])
+    errors = run_check(ci_exato, _FAKE_SYSTEMS, env_dir)
+    scanned, exempt, _no_matrix, _ff = _fail_fast_scan(ci_exato)
+    if errors or scanned != 3 or exempt != 1:
+        print(f"selftest: FAIL-FAST-ISENCAO-EXATA-POSITIVO FALHOU (esperava zero erros, 3 blocos e 1 isento: "
+              f"{errors}, {scanned}, {exempt})", file=sys.stderr)
+        return False
+    print("selftest: FAIL-FAST-ISENCAO-EXATA-POSITIVO OK (false exato passa e conta como isento)")
     return True
 
 
@@ -1141,6 +1182,8 @@ def _run_selftest_controls():
         selftest_fail_fast_wrong_value_reproves(),
         selftest_fail_fast_empty_scan_reproves(),
         selftest_fail_fast_superset_value_reproves(),
+        selftest_fail_fast_exempt_exact_reproves(),
+        selftest_fail_fast_exempt_exact_false_passes(),
         selftest_fail_fast_missing_key_through_run_check_reproves(),
         selftest_fail_fast_no_matrix_count_is_printed(),
         selftest_extra_field_in_one_entry_reproves(),

@@ -61,7 +61,7 @@ if hasattr(sys.stderr, "reconfigure"):
 SCRIPT_NAME = "check_changelog_matches_tags.py"
 CHANGELOG_NAME = "CHANGELOG.md"
 UNRELEASED = "Unreleased"
-SELFTEST_EXPECTED_CONTROLS = 13
+SELFTEST_EXPECTED_CONTROLS = 18
 
 SECTION_RE = re.compile(r"^## \[([^\]]+)\]", re.MULTILINE)
 LINK_RE = re.compile(r"^\[([^\]]+)\]:[ \t]*(\S+)[ \t]*$", re.MULTILINE)
@@ -208,41 +208,62 @@ def check_changelog(text, tags, declared):
 # --- git plumbing (never the porcelain tag verb) -------------------------
 
 
+# A hung git (lock, stuck hook, slow filesystem) must not hang CI, and a
+# timeout reproves, never skips. 60 s is far above the milliseconds a local
+# for-each-ref or rev-parse takes on this repository.
+GIT_TIMEOUT_S = 60
+TAG_REF_PREFIX = "refs/tags/v"
+
+
 def run_git(root, args):
     return subprocess.run(
-        ["git", "-C", root, *args], capture_output=True, text=True, check=False
+        ["git", "-C", root, *args],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=GIT_TIMEOUT_S,
     )
 
 
-def is_git_repo(root):
-    try:
-        result = run_git(root, ["rev-parse", "--git-dir"])
-    except FileNotFoundError:
-        return False
+def is_git_repo(root, git=run_git):
+    """False for a directory that is not a repository. A missing git
+    executable is NOT caught here: FileNotFoundError propagates and
+    check_repo turns it into a reproof, never a declared skip."""
+    result = git(root, ["rev-parse", "--git-dir"])
     return result.returncode == 0
 
 
-def is_shallow(root):
-    result = run_git(root, ["rev-parse", "--is-shallow-repository"])
+def is_shallow(root, git=run_git):
+    result = git(root, ["rev-parse", "--is-shallow-repository"])
     return result.returncode == 0 and result.stdout.strip() == "true"
 
 
-def reachable_tag_versions(root):
+def tag_version_from_refname(refname):
+    """'refs/tags/v0.5.2.0' -> '0.5.2.0'. A line of any other shape raises:
+    a tag that cannot be read must reprove, never vanish silently."""
+    if not refname.startswith(TAG_REF_PREFIX):
+        raise ValueError(f"ref de etiqueta inesperada: {refname!r}")
+    return refname[len(TAG_REF_PREFIX):]
+
+
+def reachable_tag_versions(root, git=run_git):
     """Versions of every `v[0-9]*` tag that is an ancestor of HEAD, without
-    the `v`. None when git fails."""
-    result = run_git(
+    the `v`. Asks for the full ref name (`%(refname)`), never the short
+    form: a branch with the same name as a tag turns the short form into
+    `tags/v...`, and that tag would be lost. None when git fails."""
+    result = git(
         root,
-        ["for-each-ref", "--merged", "HEAD", "--format=%(refname:short)", "refs/tags/v[0-9]*"],
+        ["for-each-ref", "--merged", "HEAD", "--format=%(refname)", "refs/tags/v[0-9]*"],
     )
     if result.returncode != 0:
         return None
-    return [line[1:] for line in result.stdout.splitlines() if line.startswith("v")]
+    return [tag_version_from_refname(line) for line in result.stdout.splitlines() if line]
 
 
-def read_declared(root):
+def read_declared(root, git=run_git):
     """`A.B.C.D` from `project(glintfx VERSION ...)` as committed at HEAD,
     or None when the file or the line cannot be read."""
-    result = run_git(root, ["show", "HEAD:CMakeLists.txt"])
+    result = git(root, ["show", "HEAD:CMakeLists.txt"])
     if result.returncode != 0:
         return None
     match = DECLARED_RE.search(result.stdout)
@@ -262,8 +283,21 @@ def read_changelog(root):
 # --- real mode -----------------------------------------------------------
 
 
-def check_repo(root):
-    if not is_git_repo(root):
+def check_repo(root, git=run_git):
+    """Git-facing entry point. A missing git executable, a hung git and a
+    tag line that cannot be read all reprove. None of them is a skip."""
+    try:
+        return _check_repo(root, git)
+    except FileNotFoundError:
+        fail("'git' nao encontrado no PATH - o portao nao consegue olhar o historico: REPROVADO, nunca PULADO")
+    except subprocess.TimeoutExpired:
+        fail(f"git nao respondeu em {GIT_TIMEOUT_S} s em '{root}' - REPROVADO, nunca PULADO")
+    except ValueError as error:
+        fail(f"{error} - REPROVADO")
+
+
+def _check_repo(root, git):
+    if not is_git_repo(root, git):
         print(
             f"{SCRIPT_NAME}: '{root}' nao e um repositorio git - portao "
             "PULADO (a ligacao CHANGELOG-etiqueta so faz sentido com "
@@ -271,10 +305,13 @@ def check_repo(root):
         )
         return True
 
-    tags = reachable_tag_versions(root)
+    tags = reachable_tag_versions(root, git)
     if tags is None:
         fail(f"'git for-each-ref --merged HEAD' falhou em '{root}'")
-    if not tags and is_shallow(root):
+    text = read_changelog(root)
+    sections = parse_sections(text) if text is not None else []
+    if not tags and is_shallow(root, git):
+        print(f"{SCRIPT_NAME}: secoes={len(sections)} etiquetas=0 piso=PULADO")
         print(
             f"{SCRIPT_NAME}: PULADO - clone raso (git rev-parse "
             "--is-shallow-repository=true) sem etiqueta v* visivel: "
@@ -283,18 +320,16 @@ def check_repo(root):
         )
         return True
 
-    text = read_changelog(root)
     if text is None:
         print(f"{SCRIPT_NAME}: REPROVADO - '{CHANGELOG_NAME}' ausente em '{root}'", file=sys.stderr)
         return False
-    declared = read_declared(root)
+    declared = read_declared(root, git)
     if declared is None:
         fail(
             "nao foi possivel ler 'project(glintfx VERSION A.B.C.D ...)' de "
             "CMakeLists.txt no HEAD - erro de configuracao"
         )
 
-    sections = parse_sections(text)
     piso = "OK" if sections and tags else "FALHOU"
     print(f"{SCRIPT_NAME}: secoes={len(sections)} etiquetas={len(tags)} piso={piso}")
     problems = check_changelog(text, tags, declared)
@@ -445,10 +480,126 @@ def control_shallow_clone_skip(scratch):
     buffer = io.StringIO()
     with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(buffer):
         passed = check_repo(clone)
-    if not passed or "PULADO" not in buffer.getvalue():
+    output = buffer.getvalue()
+    if not passed or "PULADO" not in output:
         print("selftest: controle SHALLOW-CLONE-SKIP FALHOU (clone raso sem etiqueta deve ser PULADO declarado)", file=sys.stderr)
         return False
-    print("selftest: controle SHALLOW-CLONE-SKIP OK (clone raso sem etiqueta e pulo declarado)")
+    if "secoes=" not in output or "etiquetas=0" not in output:
+        print("selftest: controle SHALLOW-CLONE-SKIP FALHOU (o pulo nao imprimiu a contagem: GL-40)", file=sys.stderr)
+        return False
+    print("selftest: controle SHALLOW-CLONE-SKIP OK (clone raso sem etiqueta e pulo declarado, com contagem)")
+    return True
+
+
+def _git_output(path, args):
+    return subprocess.run(
+        ["git", "-C", path, *args], capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+
+def _init_commit(path):
+    os.makedirs(path)
+    _git_fixture(path, ["init", "-q"])
+    _git_fixture(path, ["commit", "-q", "--allow-empty", "-m", "fixture"])
+    return _git_output(path, ["rev-parse", "HEAD"])
+
+
+def control_shadowed_tag_is_kept(scratch):
+    """A branch named like a tag (`v0.5.2.0`) must not make the tag vanish:
+    `%(refname:short)` would print `tags/v0.5.2.0` and the tag would be
+    dropped without a word. The read must still return 0.5.2.0."""
+    repo = os.path.join(scratch, "shadowed-tag")
+    head = _init_commit(repo)
+    _git_fixture(repo, ["update-ref", "refs/tags/v0.5.2.0", head])
+    _git_fixture(repo, ["update-ref", "refs/heads/v0.5.2.0", head])
+    try:
+        tags = reachable_tag_versions(repo)
+    except ValueError as error:
+        print(f"selftest: controle SHADOWED-TAG FALHOU (linha de etiqueta ilegivel: {error})", file=sys.stderr)
+        return False
+    if tags != ["0.5.2.0"]:
+        print(f"selftest: controle SHADOWED-TAG FALHOU (etiqueta sombreada sumiu: {tags!r})", file=sys.stderr)
+        return False
+    print("selftest: controle SHADOWED-TAG OK (ramo de mesmo nome nao esconde a etiqueta)")
+    return True
+
+
+def control_missing_changelog_reproves(scratch):
+    """A git repository with a tag and no CHANGELOG.md must REPROVE, and
+    the message must name the file."""
+    repo = os.path.join(scratch, "no-changelog")
+    head = _init_commit(repo)
+    _git_fixture(repo, ["update-ref", "refs/tags/v0.1.0.0", head])
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(buffer):
+        passed = check_repo(repo)
+    if passed is not False or CHANGELOG_NAME not in buffer.getvalue():
+        print("selftest: controle MISSING-CHANGELOG FALHOU (CHANGELOG.md ausente deveria reprovar nomeando o arquivo)", file=sys.stderr)
+        return False
+    print("selftest: controle MISSING-CHANGELOG OK (CHANGELOG.md ausente reprova e o nome aparece)")
+    return True
+
+
+def _git_not_installed(root, args):
+    raise FileNotFoundError(2, "No such file or directory", "git")
+
+
+def _git_hangs(root, args):
+    raise subprocess.TimeoutExpired(["git", *args], GIT_TIMEOUT_S)
+
+
+def _exit_code_of(function):
+    """Runs `function`, returns (exit code, captured text) when it calls
+    sys.exit, or (None, text) when it returns."""
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(buffer):
+        try:
+            function()
+        except SystemExit as exit_request:
+            return exit_request.code, buffer.getvalue()
+    return None, buffer.getvalue()
+
+
+def control_missing_git_reproves(scratch):
+    """git absent from PATH is a reproof with a clear message, never the
+    PULADO used for a directory that is not a repository."""
+    code, text = _exit_code_of(lambda: check_repo(scratch, git=_git_not_installed))
+    if code != 1 or "git' nao encontrado" not in text:
+        print(f"selftest: controle GIT-AUSENTE FALHOU (code={code!r}, deveria ser rc 1 com 'git nao encontrado'; saida: {text!r})", file=sys.stderr)
+        return False
+    print("selftest: controle GIT-AUSENTE OK (git ausente reprova com rc 1, nunca PULADO)")
+    return True
+
+
+def control_hung_git_reproves(scratch):
+    """A git that never answers is a reproof, never a skip."""
+    code, text = _exit_code_of(lambda: check_repo(scratch, git=_git_hangs))
+    if code != 1 or "nao respondeu" not in text:
+        print(f"selftest: controle GIT-TIMEOUT FALHOU (code={code!r}, deveria ser rc 1 com 'nao respondeu'; saida: {text!r})", file=sys.stderr)
+        return False
+    print("selftest: controle GIT-TIMEOUT OK (git que nao responde reprova, nunca PULADO)")
+    return True
+
+
+def control_git_runs_with_timeout(scratch):
+    """Every git call goes through run_git with a timeout set: the
+    subprocess call's own keyword arguments are inspected."""
+    seen = {}
+    real_run = subprocess.run
+
+    def recording_run(args, **kwargs):
+        seen.update(kwargs)
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    subprocess.run = recording_run
+    try:
+        run_git(scratch, ["rev-parse", "--git-dir"])
+    finally:
+        subprocess.run = real_run
+    if seen.get("timeout") != GIT_TIMEOUT_S:
+        print(f"selftest: controle GIT-TIMEOUT-ARG FALHOU (timeout passado ao subprocess: {seen.get('timeout')!r})", file=sys.stderr)
+        return False
+    print(f"selftest: controle GIT-TIMEOUT-ARG OK (run_git passa timeout={GIT_TIMEOUT_S} s)")
     return True
 
 
@@ -469,6 +620,11 @@ def selftest_main():
             run_text_control(*control) for control in text_controls()
         ]
         controls.append(control_shallow_clone_skip(scratch))
+        controls.append(control_shadowed_tag_is_kept(scratch))
+        controls.append(control_missing_changelog_reproves(scratch))
+        controls.append(control_missing_git_reproves(scratch))
+        controls.append(control_hung_git_reproves(scratch))
+        controls.append(control_git_runs_with_timeout(scratch))
         if len(controls) != SELFTEST_EXPECTED_CONTROLS:
             print(
                 f"{SCRIPT_NAME} --selftest: FALHOU (piso do selftest: "

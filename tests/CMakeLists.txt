@@ -10935,6 +10935,25 @@ add_test(
 )
 set_tests_properties(todo_dep_order_selftest PROPERTIES LABELS selftest)
 
+# TODO-TABLE-SHAPE (TODO.md item TABELA-DE-PENDENCIAS-NAO-TEM-PORTAO-DE-FORMA,
+# wave WM13): every row of the "TABELA UNIFICADA" has exactly 10 cells when
+# split on UNESCAPED pipes ("\|" does not separate); one table only; no
+# blank line inside it; EOF right after its last row; floor of 500 data
+# rows. Pure python, no system guard: same on every platform.
+add_test(
+    NAME todo_table_shape_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_table_shape.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(todo_table_shape_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME todo_table_shape_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_table_shape.py" --selftest
+)
+set_tests_properties(todo_table_shape_selftest PROPERTIES LABELS selftest)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -

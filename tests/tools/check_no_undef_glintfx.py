@@ -109,6 +109,8 @@
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
+import contextlib
+import io
 import shutil
 import subprocess
 import sys
@@ -368,7 +370,8 @@ def selftest_empty_scan_control():
         )
         return False
     try:
-        require_nonempty_scan(len(symbols), "teste")
+        with contextlib.redirect_stderr(io.StringIO()):
+            require_nonempty_scan(len(symbols), "teste")
     except SystemExit:
         print(
             "selftest: controle de VARREDURA VAZIA OK (require_nonempty_"
@@ -383,12 +386,239 @@ def selftest_empty_scan_control():
     return False
 
 
+# --- verdict controls: the four controls above prove the parser and the
+# filter, never the verdict check_shared_library() returns, nor the rc
+# real_main() hands to ctest, nor the nm presence check. Here nm is
+# replaced by a canned symbol list (no binary, no real nm), the same
+# seam for every case, restored after each run. ---
+
+_VERDICT_HEALTHY_SYMBOLS = ("memcpy@GLIBC_2.14", "wl_display_connect")
+_VERDICT_INTRUDER = "_ZN7glintfx4gfui6detail3gapEv"
+
+
+def _run_with_fake_nm(symbols, action):
+    module_globals = globals()
+    saved = (module_globals["run_nm_undefined_only"], module_globals["require_nm_present"])
+    module_globals["run_nm_undefined_only"] = lambda _nm_args, _path: list(symbols)
+    module_globals["require_nm_present"] = lambda: None
+    out, err = io.StringIO(), io.StringIO()
+    result, exit_code = None, None
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                result = action()
+            except SystemExit as exc:
+                exit_code = exc.code
+            except Exception as exc:  # a crash is a verdict too, named in the message
+                exit_code = f"exception {type(exc).__name__}"
+    finally:
+        module_globals["run_nm_undefined_only"], module_globals["require_nm_present"] = saved
+    return result, exit_code, out.getvalue(), err.getvalue()
+
+
+def selftest_shared_verdict_control():
+    healthy = _VERDICT_HEALTHY_SYMBOLS
+    result, code, out, _err = _run_with_fake_nm(healthy, lambda: check_shared_library("fake.so"))
+    if result is not True or code is not None or "ok: nenhum simbolo glintfx:: indefinido" not in out:
+        print(f"selftest: controle VEREDITO .so SAUDAVEL FALHOU (result={result}, exit={code})", file=sys.stderr)
+        return False
+    defective = healthy + (_VERDICT_INTRUDER,)
+    result, code, _out, err = _run_with_fake_nm(defective, lambda: check_shared_library("fake.so"))
+    if result is not False or code is not None or f"  {_VERDICT_INTRUDER}" not in err:
+        print(f"selftest: controle VEREDITO .so COM INTRUSO FALHOU (result={result}, exit={code})", file=sys.stderr)
+        return False
+    print("selftest: controle VEREDITO .so OK (saudavel passa, intruso glintfx:: reprova e e' citado)")
+    return True
+
+
+def selftest_real_main_exit_control():
+    healthy = _VERDICT_HEALTHY_SYMBOLS
+    defective = healthy + (_VERDICT_INTRUDER,)
+    cases = (
+        ("argv vazio", [], healthy, 1),
+        ("modo desconhecido", ["--bogus", "fake.so"], healthy, 1),
+        ("--shared saudavel", ["--shared", "fake.so"], healthy, None),
+        ("--shared com intruso", ["--shared", "fake.so"], defective, 1),
+        ("--static com simbolo glintfx::", ["--static", "fake.a"], defective, None),
+        ("tres argumentos", ["--shared", "fake.so", "extra"], healthy, 1),
+    )
+    for label, argv, symbols, expected in cases:
+        _result, code, _out, _err = _run_with_fake_nm(symbols, lambda argv=argv: real_main(argv))
+        if code != expected:
+            print(f"selftest: controle RC DO real_main FALHOU ({label}: saida {code}, esperado {expected})", file=sys.stderr)
+            return False
+    print(f"selftest: controle RC DO real_main OK ({len(cases)} casos: uso, modo, .so saudavel, .so com intruso, .a)")
+    return True
+
+
+def selftest_nm_presence_control():
+    # The check must run inside check_shared_library itself, before any
+    # nm call: with nm absent, the fake symbol list below would still
+    # return healthy, so only the presence check can turn the case red.
+    module_globals = globals()
+    saved_which = shutil.which
+    saved_nm = module_globals["run_nm_undefined_only"]
+    shutil.which = lambda _name: None
+    module_globals["run_nm_undefined_only"] = lambda _nm_args, _path: list(_VERDICT_HEALTHY_SYMBOLS)
+    exit_code, err = None, ""
+    try:
+        err_buffer = io.StringIO()
+        with contextlib.redirect_stderr(err_buffer):
+            try:
+                check_shared_library("fake.so")
+            except SystemExit as exc:
+                exit_code = exc.code
+            except Exception as exc:  # an unhandled crash is a red case too
+                exit_code = f"exception {type(exc).__name__}"
+        err = err_buffer.getvalue()
+    finally:
+        shutil.which = saved_which
+        module_globals["run_nm_undefined_only"] = saved_nm
+    if exit_code != 1 or "'nm' not found in PATH" not in err:
+        print(
+            f"selftest: controle NM AUSENTE FALHOU (sem nm dentro de check_shared_library: saida {exit_code}, "
+            "esperado 1 com a mensagem \"'nm' not found in PATH\")",
+            file=sys.stderr,
+        )
+        return False
+    codes = []
+    saved_which = shutil.which
+    try:
+        shutil.which = lambda _name: "/usr/bin/nm"
+        try:
+            with contextlib.redirect_stderr(io.StringIO()):
+                require_nm_present()
+        except SystemExit as exc:
+            codes.append(exc.code)
+        else:
+            codes.append(None)
+    finally:
+        shutil.which = saved_which
+    if codes != [None]:
+        print(f"selftest: controle NM PRESENTE FALHOU (saida {codes}, esperado [None])", file=sys.stderr)
+        return False
+    print("selftest: controle NM AUSENTE OK (sem nm reprova nomeando 'nm' em check_shared_library, com nm segue)")
+    return True
+
+
+def selftest_nm_exit_code_control():
+    class _FailedRun:
+        returncode = 1
+        stdout = "                 U memcpy\n"
+        stderr = "nm: fake.so: file format not recognized"
+
+    saved_run = subprocess.run
+    subprocess.run = lambda *_args, **_kwargs: _FailedRun()
+    code = None
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            run_nm_undefined_only(["-D"], "fake.so")
+    except SystemExit as exc:
+        code = exc.code
+    finally:
+        subprocess.run = saved_run
+    if code != 1:
+        print(f"selftest: controle RC DO nm FALHOU (nm saiu 1 e o portao deu saida {code}, esperado 1)", file=sys.stderr)
+        return False
+    print("selftest: controle RC DO nm OK (nm com codigo diferente de 0 reprova, mesmo com texto na saida)")
+    return True
+
+
+def selftest_archive_member_header_control():
+    # nm over a .a prints one "member.o:" header line per object: a
+    # single token, never a symbol name.
+    text = "\nlibglintfx.a:\n\ncompound_match.cpp.o:\n                 U memcpy\n"
+    symbols = parse_undefined_symbol_names(text)
+    if symbols != ["memcpy"]:
+        print(f"selftest: controle CABECALHO DE MEMBRO FALHOU (esperava ['memcpy'], veio {symbols})", file=sys.stderr)
+        return False
+    print("selftest: controle CABECALHO DE MEMBRO OK (linha 'objeto.o:' do .a nao conta como simbolo)")
+    return True
+
+
+_NM_HEALTHY_STDOUT = "                 U memcpy@GLIBC_2.14\n                 U wl_display_connect\n"
+
+
+class _CompletedNm:
+    returncode = 0
+    stdout = _NM_HEALTHY_STDOUT
+    stderr = ""
+
+
+def selftest_nm_invocation_control():
+    # The recording seam: subprocess.run is replaced, so the argv nm
+    # really receives is what the control asserts, literal by literal.
+    recorded_calls = []
+    saved_run = subprocess.run
+    saved_which = shutil.which
+
+    def _recording_run(argv, *_args, **_kwargs):
+        recorded_calls.append(list(argv))
+        return _CompletedNm()
+
+    subprocess.run = _recording_run
+    shutil.which = lambda _name: "/usr/bin/nm"
+    symbols, verdict, exit_code = None, None, None
+    try:
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                symbols = run_nm_undefined_only(["-D"], "fake.so")
+                verdict = check_shared_library("fake.so")
+            except SystemExit as exc:
+                exit_code = exc.code
+            except Exception as exc:  # a crash is a red case, named in the message
+                exit_code = f"exception {type(exc).__name__}"
+    finally:
+        subprocess.run = saved_run
+        shutil.which = saved_which
+    expected_argv = ["nm", "-D", "--undefined-only", "fake.so"]
+    expected_symbols = ["memcpy@GLIBC_2.14", "wl_display_connect"]
+    if exit_code is not None or symbols != expected_symbols or verdict is not True:
+        print(
+            f"selftest: controle SAIDA DO nm FALHOU (simbolos {symbols}, veredito {verdict}, saida {exit_code}, "
+            f"esperado {expected_symbols}, True, sem saida de erro)",
+            file=sys.stderr,
+        )
+        return False
+    if recorded_calls != [expected_argv, expected_argv]:
+        print(
+            f"selftest: controle ARGUMENTOS DO nm FALHOU (chamadas {recorded_calls}, "
+            f"esperado duas vezes {expected_argv}: -D e --undefined-only)",
+            file=sys.stderr,
+        )
+        return False
+    print("selftest: controle ARGUMENTOS DO nm OK (nm recebe -D e --undefined-only; saida de sucesso devolvida)")
+    return True
+
+
+def selftest_empty_nm_verdict_control():
+    # An empty .so scan must turn the whole check red, not into "ok":
+    # the verdict path, not only require_nonempty_scan() on its own.
+    result, exit_code, out, err = _run_with_fake_nm((), lambda: check_shared_library("fake.so"))
+    if result is not None or exit_code != 1 or "varredura vazia" not in err or "ok:" in out:
+        print(
+            f"selftest: controle VARREDURA VAZIA DO .so FALHOU (resultado {result}, saida {exit_code}, "
+            "esperado saida 1 com 'varredura vazia' e sem 'ok:')",
+            file=sys.stderr,
+        )
+        return False
+    print("selftest: controle VARREDURA VAZIA DO .so OK (nm sem simbolo reprova, nunca vira ok)")
+    return True
+
+
 def selftest_main():
     controls = (
         selftest_positive_control,
         selftest_negative_control_real_defect_shape,
         selftest_negative_control_const_member_shape,
         selftest_empty_scan_control,
+        selftest_shared_verdict_control,
+        selftest_real_main_exit_control,
+        selftest_nm_presence_control,
+        selftest_nm_exit_code_control,
+        selftest_archive_member_header_control,
+        selftest_nm_invocation_control,
+        selftest_empty_nm_verdict_control,
     )
     overall_ok = True
     for control in controls:
@@ -398,7 +628,7 @@ def selftest_main():
     if not overall_ok:
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os quatro controles OK")
+    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
 
 
 def main():

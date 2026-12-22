@@ -109,6 +109,8 @@
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
+import contextlib
+import io
 import shutil
 import subprocess
 import sys
@@ -383,12 +385,138 @@ def selftest_empty_scan_control():
     return False
 
 
+# --- verdict controls: the four controls above prove the parser and the
+# filter, never the verdict check_shared_library() returns, nor the rc
+# real_main() hands to ctest, nor the nm presence check. Here nm is
+# replaced by a canned symbol list (no binary, no real nm), the same
+# seam for every case, restored after each run. ---
+
+_VERDICT_HEALTHY_SYMBOLS = ("memcpy@GLIBC_2.14", "wl_display_connect")
+_VERDICT_INTRUDER = "_ZN7glintfx4gfui6detail3gapEv"
+
+
+def _run_with_fake_nm(symbols, action):
+    module_globals = globals()
+    saved = (module_globals["run_nm_undefined_only"], module_globals["require_nm_present"])
+    module_globals["run_nm_undefined_only"] = lambda _nm_args, _path: list(symbols)
+    module_globals["require_nm_present"] = lambda: None
+    out, err = io.StringIO(), io.StringIO()
+    result, exit_code = None, None
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                result = action()
+            except SystemExit as exc:
+                exit_code = exc.code
+            except Exception as exc:  # a crash is a verdict too, named in the message
+                exit_code = f"exception {type(exc).__name__}"
+    finally:
+        module_globals["run_nm_undefined_only"], module_globals["require_nm_present"] = saved
+    return result, exit_code, out.getvalue(), err.getvalue()
+
+
+def selftest_shared_verdict_control():
+    healthy = _VERDICT_HEALTHY_SYMBOLS
+    result, code, out, _err = _run_with_fake_nm(healthy, lambda: check_shared_library("fake.so"))
+    if result is not True or code is not None or "ok: nenhum simbolo glintfx:: indefinido" not in out:
+        print(f"selftest: controle VEREDITO .so SAUDAVEL FALHOU (result={result}, exit={code})", file=sys.stderr)
+        return False
+    defective = healthy + (_VERDICT_INTRUDER,)
+    result, code, _out, err = _run_with_fake_nm(defective, lambda: check_shared_library("fake.so"))
+    if result is not False or code is not None or f"  {_VERDICT_INTRUDER}" not in err:
+        print(f"selftest: controle VEREDITO .so COM INTRUSO FALHOU (result={result}, exit={code})", file=sys.stderr)
+        return False
+    print("selftest: controle VEREDITO .so OK (saudavel passa, intruso glintfx:: reprova e e' citado)")
+    return True
+
+
+def selftest_real_main_exit_control():
+    healthy = _VERDICT_HEALTHY_SYMBOLS
+    defective = healthy + (_VERDICT_INTRUDER,)
+    cases = (
+        ("argv vazio", [], healthy, 1),
+        ("modo desconhecido", ["--bogus", "fake.so"], healthy, 1),
+        ("--shared saudavel", ["--shared", "fake.so"], healthy, None),
+        ("--shared com intruso", ["--shared", "fake.so"], defective, 1),
+        ("--static com simbolo glintfx::", ["--static", "fake.a"], defective, None),
+    )
+    for label, argv, symbols, expected in cases:
+        _result, code, _out, _err = _run_with_fake_nm(symbols, lambda argv=argv: real_main(argv))
+        if code != expected:
+            print(f"selftest: controle RC DO real_main FALHOU ({label}: saida {code}, esperado {expected})", file=sys.stderr)
+            return False
+    print(f"selftest: controle RC DO real_main OK ({len(cases)} casos: uso, modo, .so saudavel, .so com intruso, .a)")
+    return True
+
+
+def selftest_nm_presence_control():
+    saved_which = shutil.which
+    codes = []
+    try:
+        for found in (None, "/usr/bin/nm"):
+            shutil.which = lambda _name, found=found: found
+            code = None
+            try:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    require_nm_present()
+            except SystemExit as exc:
+                code = exc.code
+            codes.append(code)
+    finally:
+        shutil.which = saved_which
+    if codes != [1, None]:
+        print(f"selftest: controle NM AUSENTE FALHOU (saidas {codes}, esperado [1, None])", file=sys.stderr)
+        return False
+    print("selftest: controle NM AUSENTE OK (sem nm reprova, com nm segue)")
+    return True
+
+
+def selftest_nm_exit_code_control():
+    class _FailedRun:
+        returncode = 1
+        stdout = "                 U memcpy\n"
+        stderr = "nm: fake.so: file format not recognized"
+
+    saved_run = subprocess.run
+    subprocess.run = lambda *_args, **_kwargs: _FailedRun()
+    code = None
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            run_nm_undefined_only(["-D"], "fake.so")
+    except SystemExit as exc:
+        code = exc.code
+    finally:
+        subprocess.run = saved_run
+    if code != 1:
+        print(f"selftest: controle RC DO nm FALHOU (nm saiu 1 e o portao deu saida {code}, esperado 1)", file=sys.stderr)
+        return False
+    print("selftest: controle RC DO nm OK (nm com codigo diferente de 0 reprova, mesmo com texto na saida)")
+    return True
+
+
+def selftest_archive_member_header_control():
+    # nm over a .a prints one "member.o:" header line per object: a
+    # single token, never a symbol name.
+    text = "\nlibglintfx.a:\n\ncompound_match.cpp.o:\n                 U memcpy\n"
+    symbols = parse_undefined_symbol_names(text)
+    if symbols != ["memcpy"]:
+        print(f"selftest: controle CABECALHO DE MEMBRO FALHOU (esperava ['memcpy'], veio {symbols})", file=sys.stderr)
+        return False
+    print("selftest: controle CABECALHO DE MEMBRO OK (linha 'objeto.o:' do .a nao conta como simbolo)")
+    return True
+
+
 def selftest_main():
     controls = (
         selftest_positive_control,
         selftest_negative_control_real_defect_shape,
         selftest_negative_control_const_member_shape,
         selftest_empty_scan_control,
+        selftest_shared_verdict_control,
+        selftest_real_main_exit_control,
+        selftest_nm_presence_control,
+        selftest_nm_exit_code_control,
+        selftest_archive_member_header_control,
     )
     overall_ok = True
     for control in controls:
@@ -398,7 +526,7 @@ def selftest_main():
     if not overall_ok:
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os quatro controles OK")
+    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
 
 
 def main():

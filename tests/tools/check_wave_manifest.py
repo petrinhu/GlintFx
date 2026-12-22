@@ -34,6 +34,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -118,6 +119,35 @@ def _listas(titulo, dicionario):
         print(f"  {pacote} {dicionario[pacote]}")
 
 
+def _selftest_conferir():
+    """Exercise the real verdict of _conferir (its exit code), not only
+    comparar. Manifests and fixtures live in a TemporaryDirectory under
+    TMPDIR. Returns the number of failed controls."""
+    falhas = 0
+    with tempfile.TemporaryDirectory(prefix="wave-manifest-") as tmp:
+        raiz = Path(tmp)
+        manifesto = raiz / "manifesto.txt"
+        manifesto.write_text("cmake 4.2.3\nninja 1.13\n", encoding="utf-8")
+        igual = raiz / "igual.txt"
+        igual.write_text("cmake 4.2.3\nninja 1.13\n", encoding="utf-8")
+        sabotada = raiz / "sabotada.txt"
+        sabotada.write_text("cmake 4.2.4\nninja 1.13\n", encoding="utf-8")
+        so_comentario = raiz / "so_comentario.txt"
+        so_comentario.write_text("# nada\n\n", encoding="utf-8")
+        casos = [
+            ("verde", 0, _conferir("ubuntu", str(manifesto), str(igual))),
+            ("versao sabotada", 1, _conferir("ubuntu", str(manifesto), str(sabotada))),
+            ("manifesto so comentario", 1, _conferir("ubuntu", str(so_comentario), str(igual))),
+            ("slug fora de SLUGS", 1, _conferir("nao-existe", str(manifesto), str(igual))),
+        ]
+    for nome, esperado, obtido in casos:
+        ok = obtido == esperado
+        print(f"selftest conferir {nome}: {'ok' if ok else 'FALHOU'} (rc {obtido})")
+        if not ok:
+            falhas += 1
+    return falhas
+
+
 def _autoteste():
     casos = [
         ("verde", {"cmake": "4.2.3", "ninja": "1.13"}, {"cmake": "4.2.3", "ninja": "1.13"}, 0),
@@ -159,6 +189,7 @@ def _autoteste():
     if "cachyos" not in SLUGS:
         print("selftest slug cachyos: FALHOU (fora de SLUGS)")
         falhas += 1
+    falhas += _selftest_conferir()
     if falhas:
         print(f"check_wave_manifest: {falhas} controle(s) falharam")
         return 1

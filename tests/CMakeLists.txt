@@ -7558,6 +7558,28 @@ add_test(
 )
 set_tests_properties(version_matches_tag_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
 
+# Changelog-vs-tag gate (TODO.md item CHANGELOG-TAG-GATE, WM13; GODS_LAWS.md
+# do projeto GL-40 piso de varredura). O defeito medido: o CHANGELOG.md
+# ficou atras das marcas publicadas duas vezes (sete versoes depois de
+# 0.3.0.0, e 0.4.1.0 a 0.5.2.0). check_changelog_matches_tags.py exige uma
+# secao `## [X]` para cada etiqueta `vX` alcancavel de HEAD, os links de
+# comparacao do rodape conferidos, e piso nao vazio. Clone raso sem
+# etiqueta e pulo declarado, igual ao portao de versao acima.
+add_test(
+    NAME changelog_matches_tags_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_changelog_matches_tags.py"
+        --check "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(changelog_matches_tags_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME changelog_matches_tags_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_changelog_matches_tags.py" --selftest
+)
+set_tests_properties(changelog_matches_tags_selftest PROPERTIES LABELS selftest)
+
 # Rounding-order gate (TODO.md GATE-LLROUND-ORDER, GODS_LAWS.md GL-20/
 # L-36/GL-40): closed static check that every llround/lround/round/
 # nearbyint/rint call under src/ and include/ is either guarded by a

@@ -513,7 +513,7 @@ SELFTEST_CONTROL_NAMES = (
     "POSITIVO",
     "NEGATIVO (sem limpeza)",
     "NEGATIVO (dono errado)",
-    "NEGATIVO (fn(dc,)",
+    "NEGATIVO (fn livre sem limpeza)",
     "VARREDURA VAZIA",
     "MOTIVOS LITERAIS",
     "PADRÕES",
@@ -594,6 +594,8 @@ def selftest_literal_reasons(scratch, capture):
          _WINDOW.format("SwapBuffers", 2)),
         ("limpeza com código na mesma linha não vale", "::SetLastError(0); int x = 0;\n::SwapBuffers(m_dc);\n", 2,
          _BOUNDARY.format(1)),
+        ("limpeza com valor diferente de zero não vale", "::SetLastError(1);\n::SwapBuffers(m_dc);\n", 2,
+         _BOUNDARY.format(1)),
     )
     for label, text, call_line, expected in cases:
         reason = _site(text, call_line)
@@ -629,6 +631,13 @@ _PATTERN_LINES = (
     ("m_dc = ::GetDC(other);", []),
     ("::SwapBuffers(m_dc);", ["SwapBuffers"]),
     ("::SwapBuffers(other);", []),
+    ("SwapBuffers(m_dc);", []),
+    ("::SwapBuffers(m_dcX);", []),
+    ("DescribePixelFormat(m_dc, f, s, &p);", []),
+    ("::wglMakeCurrent(m_dc, m_contextX);", []),
+    ("wglMakeCurrent(m_dc, m_context);", []),
+    ("::GetDC(hwndX);", []),
+    ("hfn(dc, attribs, nullptr, 1, &f, &n);", []),
     ("swap_interval(interval);", ["wglSwapIntervalEXT (swap_interval)"]),
     ("my_swap_interval(interval);", []),
     ("swap_interval(0);", []),
@@ -868,7 +877,7 @@ def selftest_entry_guard(scratch, capture):
     del scratch, capture
     cases = (
         ("não rodou", [SCRIPT_NAME, "--selftest"], False, 1,
-         _PREFIX + "FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+         _GUARD_TEXT + "\n"),
         ("rodou", [SCRIPT_NAME, "--selftest"], True, None, ""),
         ("modo real", [SCRIPT_NAME, "raiz"], False, None, ""),
         ("sem argumento", [SCRIPT_NAME], False, None, ""),
@@ -977,7 +986,27 @@ def selftest_verdict(scratch, capture):
                 return _selftest_failed("VEREDITO DO SELFTEST", f"{label}: sentinela={globals()['_SELFTEST_RAN']!r}")
     finally:
         globals()["_SELFTEST_RAN"] = saved
-    print(f"selftest: controle VEREDITO DO SELFTEST OK ({len(cases)} casos)")
+    # The real entry path (_run_entry, the same finally the __main__ block uses):
+    # a verdict or a bare exit 0 must leave the process with exit 1 unless the
+    # green verdict was reached. Sentinel and exit restored in finally.
+    entry_cases = (
+        ("sem --selftest", ["x", "raiz"], lambda: None, None, "", ""),
+        ("veredito verde", ["x", "--selftest"], lambda: _finish_selftest([True] * len(names), names), None,
+         _SELFTEST_PREFIX + f"os {len(names)} controles OK\n", ""),
+        ("controle falho", ["x", "--selftest"], lambda: _finish_selftest(failing, names), 1, "",
+         _SELFTEST_PREFIX + "FALHOU (ver acima)\n" + _GUARD_TEXT + "\n"),
+        ("saída zero do run", ["x", "--selftest"], lambda: sys.exit(0), 1, "", _GUARD_TEXT + "\n"),
+        ("run sem veredito", ["x", "--selftest"], lambda: None, 1, "", _GUARD_TEXT + "\n"),
+    )
+    try:
+        for label, argv, run, expected_code, expected_out, expected_err in entry_cases:
+            globals()["_SELFTEST_RAN"] = False
+            _result, code, out, err = _run_gate(lambda argv=argv, run=run: _run_entry(argv, run))
+            if code != expected_code or out != expected_out or err != expected_err:
+                return _selftest_failed("VEREDITO DO SELFTEST", f"entrada {label}: saída={code!r}, out={out!r}, err={err!r}")
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    print(f"selftest: controle VEREDITO DO SELFTEST OK ({len(cases) + len(entry_cases)} casos)")
     return True
 
 
@@ -997,7 +1026,7 @@ def selftest_entry_block(scratch, capture):
     # Reads this file's own text (no child process): the __main__ block must
     # call main() and then the guard with sys.argv. Known-bad text: no guard.
     del scratch, capture
-    expected = ["main()", "_check_selftest_ran(sys.argv)"]
+    expected = ["_run_entry(sys.argv, main)"]
     with open(__file__, "r", encoding="utf-8") as handle:
         source = handle.read()
     found = _main_block_calls(source)
@@ -1042,7 +1071,7 @@ def selftest_main():
             control("POSITIVO", selftest_positive_control),
             control("NEGATIVO (sem limpeza)", selftest_negative_control_no_clear),
             control("NEGATIVO (dono errado)", selftest_negative_control_wrong_owner),
-            control("NEGATIVO (fn(dc,)", selftest_negative_control_free_function_choose),
+            control("NEGATIVO (fn livre sem limpeza)", selftest_negative_control_free_function_choose),
             control("VARREDURA VAZIA", selftest_empty_scan_control),
             control("MOTIVOS LITERAIS", selftest_literal_reasons),
             control("PADRÕES", selftest_patterns),
@@ -1072,14 +1101,27 @@ def main():
         real_main(args)
 
 
+_GUARD_TEXT = f"{SCRIPT_NAME}: FALHOU: --selftest não chegou ao veredito verde (não rodou, ou um controle reprovou)"
+
+
 def _check_selftest_ran(argv):
-    """Runs after main() returns: a --selftest that never reached the end of
-    selftest_main() (a dispatch removed, for example) must not exit 0."""
+    """Runs after main() returns or leaves by any exit: a --selftest that never
+    reached the green verdict (not run, dispatch removed, or a control failed)
+    must exit 1."""
     if "--selftest" in argv[1:] and not _SELFTEST_RAN:
-        print(f"{SCRIPT_NAME}: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        print(_GUARD_TEXT, file=sys.stderr)
         sys.exit(1)
 
 
+def _run_entry(argv, run):
+    # The exit of the selftest does not depend on the failing branch alone: any
+    # exit from run() (a sys.exit(0) included) passes through this finally, and
+    # a --selftest without the green verdict replaces it with exit 1.
+    try:
+        run()
+    finally:
+        _check_selftest_ran(argv)
+
+
 if __name__ == "__main__":
-    main()
-    _check_selftest_ran(sys.argv)
+    _run_entry(sys.argv, main)

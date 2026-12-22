@@ -1403,7 +1403,7 @@ BLIND_SPOTS_TEXT = (
     "  (portao de TIPO, guardiao irmao deste script). ERR-COPY-FIX (F4, f0dbea6)\n"
     "  tornou a copia noexcept de verdade; a base congelada\n"
     "  (tests/noexcept_alloc_err_copy_baseline.txt) foi ESVAZIADA nesta fatia -\n"
-    "  qualquer sitio de familia C que reaparecer reprova na hora, sem tolerancia\n"
+    "  qualquer sítio de família C que reaparecer reprova na hora, sem tolerância\n"
     "substr() sobre nome declarado como std::string_view E como std::string em\n"
     "  algum ponto da árvore (B-ambiguo) não é decidido pelo texto: o portão conta\n"
     "  e lista cada caso, e só aprova o número declarado em\n"
@@ -2802,7 +2802,7 @@ def _ambiguous_substr_control_body():
     def gate(body, declared):
         src = _AMBIGUOUS_SUBSTR_DECLS + body
         return run_gate(
-            Path("/nonexistent"), "# nenhuma exceção\n", "# nenhum sitio na linha de base\n", None,
+            Path("/nonexistent"), "# nenhuma exceção\n", "# nenhum sítio na linha de base\n", None,
             _fixture_path("."), enumerate_fn=lambda _root: ["src/probe.cpp"], read_fn=lambda _path: src,
             ambiguous_substr_declared=declared,
         )

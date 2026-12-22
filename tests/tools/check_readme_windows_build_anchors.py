@@ -51,6 +51,7 @@
 import ast
 import re
 import sys
+from itertools import zip_longest
 from pathlib import Path
 
 SCRIPT_NAME = "check_readme_windows_build_anchors.py"
@@ -363,6 +364,9 @@ SELFTEST_CONTROL_NAMES = (
 # Set to True by selftest_main() only after every control passed; read by the
 # entry guard at the bottom, so a dispatch that skips the selftest fails.
 _SELFTEST_RAN = False
+# Names of the controls that returned False in this run; read by the entry
+# guard, so a failing control cannot reach rc 0 through the verdict alone.
+_SELFTEST_FAILED = []
 
 _PREFIX = "check_readme_windows_build_anchors.py: "
 _STEP = "Preparar ambiente do compilador (MSVC x64)"
@@ -483,7 +487,8 @@ def selftest_step_name(tmp_path):
     for label, block, expected in cases:
         if check_step_name_present(block) is not expected:
             return _selftest_failed("NOME DO PASSO", f"{label}: {check_step_name_present(block)!r}")
-    marker = (("marcador presente", "x CI-WIN-GEN y", True), ("marcador ausente", "x CI-WIN y", False))
+    marker = (("marcador presente", "x CI-WIN-GEN y", True), ("marcador ausente", "x CI-WIN y", False),
+              ("caixa trocada", "x ci-win-gen y", False))
     for label, block, expected in marker:
         if check_comment_marker_present(block) is not expected:
             return _selftest_failed("NOME DO PASSO", f"{label}: {check_comment_marker_present(block)!r}")
@@ -576,7 +581,7 @@ def selftest_real_main_exit(tmp_path):
 
 
 def _selftest_dispatch_trap():
-    raise RuntimeError("main() dispatched to the selftest")
+    raise RuntimeError("main() despachou para o selftest")
 
 
 def selftest_main_dispatch(tmp_path):
@@ -635,28 +640,37 @@ def selftest_entry_guard(tmp_path):
 
 
 def selftest_entry_call_site(tmp_path):
-    # Runs an in-process copy of this file with the dispatch of --selftest
-    # removed (no subprocess, no recursion: the copy's main() does nothing).
-    # The entry guard after main() must then exit 1 with its literal message;
-    # a guard call removed from the bottom of the file makes this control fail.
+    # Runs in-process copies of this file with the dispatch of --selftest
+    # replaced (no subprocess, no recursion: each copy's main() returns, raises
+    # or exits by itself). The entry guard must turn a silent return and a
+    # SystemExit(0) without the sentinel into exit 1 with the literal message;
+    # a SystemExit(1) and a crash must pass through unchanged.
     del tmp_path
     src = Path(__file__).read_text(encoding="utf-8")
     dispatch = '        selftest_main()\n    else:'
     if src.count(dispatch) != 1:
         return _selftest_failed("GUARDA DA CHAMADA", f"trecho do despacho achado {src.count(dispatch)}x")
-    ns = {"__name__": "__main__", "__file__": __file__}
+    not_ran = _PREFIX + "FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"
+    exit_zero = _PREFIX + "FALHOU: --selftest saiu com código 0 sem ligar o sentinela (um controle falhou)\n"
+    cases = (
+        ("sem despacho", '        pass\n    else:', 1, "", not_ran),
+        ("saída 0 sem sentinela", '        raise SystemExit(0)\n    else:', 1, "", exit_zero),
+        ("saída 1 do main passa", '        raise SystemExit(1)\n    else:', 1, "", ""),
+        ("crash do main passa", '        raise RuntimeError("x")\n    else:', "exception RuntimeError", "", ""),
+    )
     saved_argv = sys.argv
-    sys.argv = [SCRIPT_NAME, "--selftest"]
     try:
-        _result, code, out, err = _run_gate(
-            lambda: exec(compile(src.replace(dispatch, '        pass\n    else:'), __file__, "exec"), ns)
-        )
+        for label, body, expected_code, expected_out, expected_err in cases:
+            sys.argv = [SCRIPT_NAME, "--selftest"]
+            ns = {"__name__": "__main__", "__file__": __file__}
+            _result, code, out, err = _run_gate(
+                lambda body=body, ns=ns: exec(compile(src.replace(dispatch, body), __file__, "exec"), ns)
+            )
+            if code != expected_code or out != expected_out or err != expected_err:
+                return _selftest_failed("GUARDA DA CHAMADA", f"{label}: saída={code!r}, out={out!r}, err={err!r}")
     finally:
         sys.argv = saved_argv
-    expected_err = _PREFIX + "FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"
-    if code != 1 or out != "" or err != expected_err:
-        return _selftest_failed("GUARDA DA CHAMADA", f"saída={code!r}, out={out!r}, err={err!r}")
-    print("selftest: controle GUARDA DA CHAMADA OK (1 caso)")
+    print(f"selftest: controle GUARDA DA CHAMADA OK ({len(cases)} casos)")
     return True
 
 
@@ -673,8 +687,10 @@ def _floor_problems(ran):
     if repeated:
         problems.append(f"repetido: {repeated}")
     if not problems and list(ran) != expected:
-        pos = next(i for i, (got, want) in enumerate(zip(ran, expected)) if got != want)
-        problems.append(f"fora de ordem: na posição {pos} veio '{ran[pos]}', esperado '{expected[pos]}'")
+        mismatch = next(((i, got, want) for i, (got, want) in enumerate(zip_longest(ran, expected)) if got != want), None)
+        if mismatch is not None:
+            pos, got, want = mismatch
+            problems.append(f"fora de ordem: na posição {pos} veio {got!r}, esperado {want!r}")
     return problems
 
 
@@ -765,7 +781,36 @@ def selftest_verdict_call_site(tmp_path):
           and len(last.value.args) == 2)
     if not ok:
         return _selftest_failed("CHAMADA DO VEREDITO", "selftest_main não termina com _selftest_verdict(ran, controls)")
-    print("selftest: controle CHAMADA DO VEREDITO OK (1 caso)")
+
+    # The verdict must keep its exit on a failing control: without
+    # `if not all(controls): sys.exit(1)` a failing record passes silently,
+    # and no control names it. Pinned by the AST, the only place it is visible.
+    def _is_exit_on_failed_control(node):
+        if not isinstance(node, ast.If):
+            return False
+        test = node.test
+        if not (isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not)
+                and isinstance(test.operand, ast.Call) and isinstance(test.operand.func, ast.Name)
+                and test.operand.func.id == "all"):
+            return False
+        return any(isinstance(s, ast.Expr) and isinstance(s.value, ast.Call)
+                   and ast.unparse(s.value.func) == "sys.exit" and len(s.value.args) == 1
+                   and isinstance(s.value.args[0], ast.Constant) and s.value.args[0].value == 1
+                   for s in node.body)
+
+    verdict = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_selftest_verdict")
+    if not any(_is_exit_on_failed_control(n) for n in ast.walk(verdict)):
+        return _selftest_failed("CHAMADA DO VEREDITO", "_selftest_verdict não sai com 1 quando um controle falha")
+
+    # The __main__ block must re-raise the SystemExit of the verdict: a handler
+    # that swallows it turns a failing control into rc 0 at the top level.
+    entry = next(n for n in tree.body if isinstance(n, ast.If) and "'__main__'" in ast.unparse(n.test))
+    try_node = entry.body[0]
+    handler = try_node.handlers[0] if isinstance(try_node, ast.Try) and try_node.handlers else None
+    if (handler is None or ast.unparse(handler.type) != "SystemExit"
+            or not (isinstance(handler.body[-1], ast.Raise) and handler.body[-1].exc is None)):
+        return _selftest_failed("CHAMADA DO VEREDITO", "o bloco __main__ não re-lança o SystemExit do veredito")
+    print("selftest: controle CHAMADA DO VEREDITO OK (3 casos)")
     return True
 
 
@@ -781,7 +826,10 @@ def selftest_main():
         # Records the name of every control that actually runs, so a control
         # replaced by a literal disappears from the record and fails the floor.
         ran.append(name)
-        return check(*args)
+        ok = check(*args)
+        if not ok:
+            _SELFTEST_FAILED.append(name)
+        return ok
 
     with tempfile.TemporaryDirectory(prefix="glintfx-readme-win-anchors-selftest-") as tmp_dir:
         tmp_path = Path(tmp_dir)
@@ -830,17 +878,29 @@ def main():
 
 def _check_selftest_ran(argv):
     """Runs after main() returns: a --selftest that never reached the end of
-    selftest_main() (a dispatch removed, for example) must not exit 0."""
-    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+    selftest_main() (a dispatch removed, for example) must not exit 0, and
+    neither may one in which a control failed, whatever the verdict said."""
+    if "--selftest" not in argv[1:]:
+        return
+    if not _SELFTEST_RAN:
         print(f"{SCRIPT_NAME}: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
+    if _SELFTEST_FAILED:
+        print(f"{SCRIPT_NAME}: FALHOU: --selftest terminou com controle(s) falho(s) {_SELFTEST_FAILED} (ver acima)",
+              file=sys.stderr)
         sys.exit(1)
 
 
 if __name__ == "__main__":
-    # finally: the guard also runs when main() exits early (a failing control
-    # exits through SystemExit), so no exit path of --selftest can leave rc 0
-    # without the sentinel set.
+    # The guard sees both ways out of main(). A return that never set the
+    # sentinel ends in exit 1; so does a --selftest that exits 0 without the
+    # sentinel (a failing control whose exit was lost). Any other SystemExit,
+    # and any crash, passes through unchanged: the guard never masks a verdict.
     try:
         main()
-    finally:
-        _check_selftest_ran(sys.argv)
+    except SystemExit as exc:
+        if "--selftest" in sys.argv[1:] and not _SELFTEST_RAN and exc.code in (None, 0):
+            print(f"{SCRIPT_NAME}: FALHOU: --selftest saiu com código 0 sem ligar o sentinela (um controle falhou)", file=sys.stderr)
+            sys.exit(1)
+        raise
+    _check_selftest_ran(sys.argv)

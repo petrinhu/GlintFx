@@ -229,7 +229,11 @@ def selftest_outside_section_ignored():
 def selftest_missing_section_fails(tmp_path):
     text = "# Doc\n\nSem a secao alvo aqui.\n"
     tmp_path.write_text(text, encoding="utf-8")
-    ok = check_claude_md_state_numbers(tmp_path)
+    import contextlib
+    import io
+
+    with contextlib.redirect_stderr(io.StringIO()):
+        ok = check_claude_md_state_numbers(tmp_path)
     if ok:
         print("selftest: controle MISSING-SECTION FALHOU (deveria reprovar)", file=sys.stderr)
         return False
@@ -248,12 +252,35 @@ def selftest_real_tree_passes(claude_md_path):
 
 # Verdict controls: the controls above call find_violations() directly or
 # check only the bool. The ones below pin the exact lines and the bool of
-# every path of check_claude_md_state_numbers(), and the rc real_main()
-# hands to ctest. Removing one of them trips the floor.
-SELFTEST_EXPECTED_CONTROLS = 9
+# every path of check_claude_md_state_numbers(), the rc real_main() hands to
+# ctest, and the dispatch of main(). The floor compares the NAMES of the
+# controls actually run (recorded by control()) with the literal tuple below:
+# a control removed, duplicated, added or replaced by a literal fails naming
+# the control at fault.
+# Set only when selftest_main() finishes every control; read by the __main__
+# guard, so a dispatch that skips the selftest cannot pass green.
+SELFTEST_COMPLETED = False
+SELFTEST_CONTROL_NAMES = (
+    "CLEAN-SECTION",
+    "GL-EXEMPT",
+    "BARE-DIGIT",
+    "OUTSIDE-SECTION",
+    "MISSING-SECTION",
+    "REAL-TREE",
+    "LINHAS DO VEREDITO",
+    "ISENCOES LITERAIS",
+    "ESCOPO DA SECAO",
+    "ERRO DE LEITURA",
+    "RC DO real_main",
+    "DESPACHO DO main",
+)
 
 _HEADING_LITERAL = "## Estado atual do repositório"
 _LONG_LINE = "9 " + "x" * 200
+# The gate's own message texts copied below ("nao foi possivel", "nao
+# encontrada", "numero volatil", "isencoes", "secao") keep the gate's wording
+# without accents on purpose: this change is scoped to the selftest. Every
+# message the selftest writes itself is pt-br with accents.
 
 
 def _run_gate(action):
@@ -311,33 +338,113 @@ def selftest_check_verdict_lines(scratch):
     clean, dirty, no_section, missing = _make_verdict_files(scratch)
     prefix = "check_claude_md_state_numbers.py: "
     cases = (
-        ("secao limpa", clean, True,
+        ("seção limpa", clean, True,
          prefix + "0 digito(s) fora das isencoes em '## Estado atual do repositório' (5 linha(s) varrida(s))\n", ""),
-        ("secao com numero", dirty, False, "",
+        ("seção com número", dirty, False, "",
          prefix + "2 linha(s) da secao '## Estado atual do repositório' carregam digito fora das isencoes "
          "(numero volatil escrito em vez do comando que o mede):\n"
          "  secao:linha 4: tem 56 commits\n"
          "  secao:linha 5: 9 " + "x" * 158 + "\n"),
-        ("secao ausente", no_section, False, "",
+        ("seção ausente", no_section, False, "",
          prefix + f"secao '## Estado atual do repositório' nao encontrada em {no_section} "
          "(GODS_LAWS.md GL-40: ausencia e' falha, nunca sucesso silencioso)\n"),
     )
     for label, path, expected_result, expected_out, expected_err in cases:
         result, code, out, err = _run_gate(lambda path=path: check_claude_md_state_numbers(path))
         if result is not expected_result or code is not None or out != expected_out or err != expected_err:
-            return _selftest_failed("LINHAS DO VEREDITO", f"{label}: result={result}, code={code}, out={out!r}, err={err!r}")
+            return _selftest_failed("LINHAS DO VEREDITO", f"{label}: resultado={result}, saída={code}, out={out!r}, err={err!r}")
     result, code, out, err = _run_gate(lambda: check_claude_md_state_numbers(missing))
-    os_error_text = _os_error_text(missing)
-    unreadable = prefix + f"nao foi possivel ler {missing} ({os_error_text})\n"
+    unreadable = prefix + f"nao foi possivel ler {missing} ({_os_error_text(missing)})\n"
     if result is not False or code is not None or out != "" or err != unreadable:
-        return _selftest_failed("LINHAS DO VEREDITO", f"arquivo ilegivel: result={result}, code={code}, err={err!r}")
+        return _selftest_failed("LINHAS DO VEREDITO", f"arquivo ilegível: resultado={result}, saída={code}, err={err!r}")
     # Bytes that are not UTF-8 raise a non-OSError: the gate must never return True.
     invalid = scratch / "invalid_utf8.md"
     invalid.write_bytes(b"# Doc\n\n" + _HEADING_LITERAL.encode("utf-8") + b"\n\n\xff\xfe limpo\n")
     result, code, out, err = _run_gate(lambda: check_claude_md_state_numbers(invalid))
     if result is True or code != "exception UnicodeDecodeError" or out != "" or err != "":
-        return _selftest_failed("LINHAS DO VEREDITO", f"utf-8 invalido: result={result}, code={code}, err={err!r}")
+        return _selftest_failed("LINHAS DO VEREDITO", f"utf-8 inválido: resultado={result}, saída={code}, err={err!r}")
     print(f"selftest: controle LINHAS DO VEREDITO OK ({len(cases) + 2} casos)")
+    return True
+
+
+def selftest_exemption_literals(scratch):
+    # Literal texts written by hand: each line isolates one exemption or one
+    # kind of violation, so a gate that drops it shows up here.
+    clean = scratch / "literal_clean.md"
+    clean.write_text(
+        "# Doc\n\n" + _HEADING_LITERAL + "\n\n"
+        "data 1/8/2026 e 21/08/26\n"
+        "versao v0.1.0.0, v1.2 e v1.2.3 em prosa\n"
+        "sha 1234567890123456789012345678901234567890\n"
+        "lei GL-04 e GM-03\n\n## Outra\n\n7 aqui\n",
+        encoding="utf-8",
+    )
+    dirty = scratch / "literal_dirty.md"
+    dirty.write_text(
+        "# Doc\n\n" + _HEADING_LITERAL + "\n\nver XGL-04 aqui\n\n## Outra\n\nignorado\n",
+        encoding="utf-8",
+    )
+    cases = (
+        ("datas, versões, SHA de 40 dígitos e leis", clean, True,
+         "check_claude_md_state_numbers.py: 0 digito(s) fora das isencoes em '## Estado atual do repositório' (6 linha(s) varrida(s))\n", ""),
+        ("lei com prefixo colado (XGL-04)", dirty, False, "",
+         "check_claude_md_state_numbers.py: 1 linha(s) da secao '## Estado atual do repositório' carregam digito fora das isencoes "
+         "(numero volatil escrito em vez do comando que o mede):\n"
+         "  secao:linha 3: ver XGL-04 aqui\n"),
+    )
+    for label, path, expected_result, expected_out, expected_err in cases:
+        result, code, out, err = _run_gate(lambda path=path: check_claude_md_state_numbers(path))
+        if result is not expected_result or code is not None or out != expected_out or err != expected_err:
+            return _selftest_failed("ISENCOES LITERAIS", f"{label}: resultado={result}, saída={code}, out={out!r}, err={err!r}")
+    print(f"selftest: controle ISENCOES LITERAIS OK ({len(cases)} casos)")
+    return True
+
+
+def selftest_section_scope(scratch):
+    two_headings = scratch / "two_headings.md"
+    two_headings.write_text(
+        "# Doc\n\n" + _HEADING_LITERAL + "\n\nlimpo\n\n" + _HEADING_LITERAL + "\n\n56 commits\n",
+        encoding="utf-8",
+    )
+    eof = scratch / "eof.md"
+    eof.write_text("# Doc\n\n" + _HEADING_LITERAL + "\n\n56 commits\n", encoding="utf-8")
+    cases = (
+        ("dois títulos: vale o primeiro", two_headings, True,
+         "check_claude_md_state_numbers.py: 0 digito(s) fora das isencoes em '## Estado atual do repositório' (3 linha(s) varrida(s))\n", ""),
+        ("seção no fim do arquivo", eof, False, "",
+         "check_claude_md_state_numbers.py: 1 linha(s) da secao '## Estado atual do repositório' carregam digito fora das isencoes "
+         "(numero volatil escrito em vez do comando que o mede):\n"
+         "  secao:linha 3: 56 commits\n"),
+    )
+    for label, path, expected_result, expected_out, expected_err in cases:
+        result, code, out, err = _run_gate(lambda path=path: check_claude_md_state_numbers(path))
+        if result is not expected_result or code is not None or out != expected_out or err != expected_err:
+            return _selftest_failed("ESCOPO DA SECAO", f"{label}: resultado={result}, saída={code}, out={out!r}, err={err!r}")
+    print(f"selftest: controle ESCOPO DA SECAO OK ({len(cases)} casos)")
+    return True
+
+
+def selftest_read_error_control(scratch):
+    import pathlib
+
+    clean, _dirty, _no_section, _missing = _make_verdict_files(scratch)
+
+    def _read_denied(self, *args, **kwargs):
+        raise PermissionError(13, "Permissão negada")
+
+    # Seam: the gate's read_text is replaced for this one call and restored in finally.
+    original_read_text = pathlib.Path.read_text
+    pathlib.Path.read_text = _read_denied
+    try:
+        result, code, out, err = _run_gate(lambda: check_claude_md_state_numbers(clean))
+    finally:
+        pathlib.Path.read_text = original_read_text
+    expected_err = (
+        f"check_claude_md_state_numbers.py: nao foi possivel ler {clean} ([Errno 13] Permissão negada)\n"
+    )
+    if result is not False or code is not None or out != "" or err != expected_err:
+        return _selftest_failed("ERRO DE LEITURA", f"permissão negada: resultado={result}, saída={code}, err={err!r}")
+    print("selftest: controle ERRO DE LEITURA OK (permissão negada reprova com o erro do SO)")
     return True
 
 
@@ -352,14 +459,15 @@ def selftest_real_main_exit_control(scratch):
         ("argv vazio", [], 1, usage, True),
         ("dois argumentos", [str(clean), str(clean)], 1, usage, True),
         ("arquivo inexistente", [str(missing)], 1, f"check_claude_md_state_numbers.py: file not found: {missing}\n", True),
-        ("secao com numero", [str(dirty)], 1, final, False),
-        ("secao limpa", [str(clean)], None, "", True),
+        ("diretório no lugar do arquivo", [str(scratch)], 1, f"check_claude_md_state_numbers.py: file not found: {scratch}\n", True),
+        ("seção com número", [str(dirty)], 1, final, False),
+        ("seção limpa", [str(clean)], None, "", True),
     )
     for label, args, expected_code, expected_err, whole in cases:
         _result, code, _out, err = _run_gate(lambda args=args: real_main(args))
         err_ok = err == expected_err if whole else err.endswith(expected_err)
         if code != expected_code or not err_ok:
-            return _selftest_failed("RC DO real_main", f"{label}: saida {code}, esperado {expected_code}, err={err!r}")
+            return _selftest_failed("RC DO real_main", f"{label}: saída {code}, esperado {expected_code}, err={err!r}")
     print(f"selftest: controle RC DO real_main OK ({len(cases)} casos)")
     return True
 
@@ -370,7 +478,8 @@ def _selftest_dispatch_trap():
 
 def selftest_main_dispatch_control(scratch):
     # main() must send a CLAUDE.md path to real_main(), never to the
-    # selftest; the trap turns a wrong dispatch into a named failure.
+    # selftest, and --selftest to the selftest; the trap turns a wrong
+    # dispatch into a named failure.
     clean, _dirty, _no_section, _missing = _make_verdict_files(scratch)
     cases = (
         ("sem argumento", [SCRIPT_NAME], 1, "",
@@ -378,6 +487,7 @@ def selftest_main_dispatch_control(scratch):
         ("arquivo limpo", [SCRIPT_NAME, str(clean)], None,
          "check_claude_md_state_numbers.py: 0 digito(s) fora das isencoes em '## Estado atual do repositório' "
          "(5 linha(s) varrida(s))\n", ""),
+        ("--selftest vai ao selftest", [SCRIPT_NAME, "--selftest"], "exception RuntimeError", "", ""),
     )
     saved_argv, saved_selftest = sys.argv, globals()["selftest_main"]
     globals()["selftest_main"] = _selftest_dispatch_trap
@@ -386,7 +496,7 @@ def selftest_main_dispatch_control(scratch):
             sys.argv = argv
             _result, code, out, err = _run_gate(main)
             if code != expected_code or out != expected_out or err != expected_err:
-                return _selftest_failed("DESPACHO DO main", f"{label}: saida {code}, out={out!r}, err={err!r}")
+                return _selftest_failed("DESPACHO DO main", f"{label}: saída {code}, out={out!r}, err={err!r}")
     finally:
         sys.argv = saved_argv
         globals()["selftest_main"] = saved_selftest
@@ -395,32 +505,46 @@ def selftest_main_dispatch_control(scratch):
 
 
 def selftest_main():
+    global SELFTEST_COMPLETED
     import tempfile
+
+    ran = []
+
+    def control(name, check, *args):
+        # Records the name of every control that actually runs, so a control
+        # replaced by a literal disappears from the record and fails the floor.
+        ran.append(name)
+        return check(*args)
 
     with tempfile.TemporaryDirectory(prefix="glintfx-claude-md-state-numbers-selftest-") as tmp_dir:
         tmp_path = Path(tmp_dir) / "CLAUDE.md"
         real_claude_md = Path(__file__).resolve().parents[2] / "CLAUDE.md"
+        scratch = Path(tmp_dir)
         controls = [
-            selftest_clean_section_passes(),
-            selftest_gl_citation_exempt(),
-            selftest_bare_digit_fails(),
-            selftest_outside_section_ignored(),
-            selftest_missing_section_fails(tmp_path),
-            selftest_real_tree_passes(real_claude_md),
-            selftest_check_verdict_lines(Path(tmp_dir)),
-            selftest_real_main_exit_control(Path(tmp_dir)),
-            selftest_main_dispatch_control(Path(tmp_dir)),
+            control("CLEAN-SECTION", selftest_clean_section_passes),
+            control("GL-EXEMPT", selftest_gl_citation_exempt),
+            control("BARE-DIGIT", selftest_bare_digit_fails),
+            control("OUTSIDE-SECTION", selftest_outside_section_ignored),
+            control("MISSING-SECTION", selftest_missing_section_fails, tmp_path),
+            control("REAL-TREE", selftest_real_tree_passes, real_claude_md),
+            control("LINHAS DO VEREDITO", selftest_check_verdict_lines, scratch),
+            control("ISENCOES LITERAIS", selftest_exemption_literals, scratch),
+            control("ESCOPO DA SECAO", selftest_section_scope, scratch),
+            control("ERRO DE LEITURA", selftest_read_error_control, scratch),
+            control("RC DO real_main", selftest_real_main_exit_control, scratch),
+            control("DESPACHO DO main", selftest_main_dispatch_control, scratch),
         ]
-    if len(controls) != SELFTEST_EXPECTED_CONTROLS:
-        print(
-            f"{SCRIPT_NAME} --selftest: FALHOU (piso do selftest: {len(controls)} executados, "
-            f"{SELFTEST_EXPECTED_CONTROLS} esperados)",
-            file=sys.stderr,
-        )
+    expected = list(SELFTEST_CONTROL_NAMES)
+    if ran != expected:
+        missing = [name for name in expected if name not in ran]
+        extra = list(dict.fromkeys(name for name in ran if name not in expected or ran.count(name) > 1))
+        detail = f"faltando {missing}, sobrando {extra}" if (missing or extra) else "fora de ordem"
+        print(f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: {detail})", file=sys.stderr)
         sys.exit(1)
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
+    SELFTEST_COMPLETED = True
     print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
 
 
@@ -444,3 +568,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # The ctest entry must never pass green without the controls having run.
+    if sys.argv[1:] == ["--selftest"] and not SELFTEST_COMPLETED:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU (o selftest não rodou: despacho do main)", file=sys.stderr)
+        sys.exit(1)

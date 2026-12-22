@@ -21,8 +21,11 @@
 #   check_c_heap_confined.py <raiz-do-repo>
 #   check_c_heap_confined.py --selftest
 
+import contextlib
+import io
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ALLOWED = "src/core/heap_c.cpp"
@@ -127,6 +130,23 @@ def selftest():
     scanned, _ = scan_tree(Path("/nonexistent-c-heap-selftest-root"))
     if scanned != 0:
         failures.append("raiz inexistente nao deu varredura vazia")
+    # run_gate is the verdict the ctest reads by its exit code: probe it on real trees, its output
+    # captured so its own reproval lines never reach the FAIL_REGULAR_EXPRESSION of this selftest.
+    for label, files, expected in (
+        ("raiz sem src/ (piso)", {}, 1),
+        ("ofensor em src/a.cpp", {"src/a.cpp": "void *p = malloc(1);\n"}, 1),
+        ("malloc so na costura", {ALLOWED: "void *p = malloc(1);\n"}, 0),
+    ):
+        fixtures.append(label)
+        with tempfile.TemporaryDirectory() as root:
+            for rel, text in files.items():
+                path = Path(root) / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = run_gate(root)
+        if rc != expected:
+            failures.append(f"run_gate em {label} deu rc {rc}, esperado {expected}")
     for failure in failures:
         print(f"FALHOU: {failure}")
     print(f"fixturas={len(fixtures)}")

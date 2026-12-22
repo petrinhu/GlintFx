@@ -106,6 +106,7 @@
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
+import os
 import pathlib
 import re
 import subprocess

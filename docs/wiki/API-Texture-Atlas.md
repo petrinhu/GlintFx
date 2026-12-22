@@ -35,9 +35,9 @@ finished areas.
 - **Free quadrilateral**: a shape with four corners that you choose, with no
   rule that its sides be parallel. A rectangle that is turned, slanted or
   tapered becomes one.
-- **Filter**: the rule for choosing the colour of a screen dot when a picture
+- **Filter**: the rule for choosing the color of a screen dot when a picture
   is drawn at a size other than its own. `nearest` copies one texel. `linear`
-  blends the neighbouring texels.
+  blends the neighboring texels.
 - **Margin**: a ring of extra texels around each picture. The ring holds
   copies of the picture's own edge (see [Why the margin exists](#why-the-margin-exists)).
 - **Cell**: the place the allocator gives one picture. A cell is big enough
@@ -50,7 +50,7 @@ finished areas.
   2^1 is 2, 2^2 is 4 and 2^3 is 8.
 - **Descriptor**: a plain bundle of named values that you fill in and pass to
   a function. Here it holds the size and the options of the atlas.
-- **Tint**: a colour that multiplies the colours of a picture as it is drawn.
+- **Tint**: a color that multiplies the colors of a picture as it is drawn.
   White leaves the picture as it is.
 - **Mirror**: a flip of the picture, left to right or top to bottom, when it
   is drawn.
@@ -141,7 +141,7 @@ example's header describes the scene. The pixels it expects are listed in
 |---|---|---|
 | `width`, `height` | none; zero is refused | Size of the big texture, in texels. |
 | `margin_pixels` | `1` | Texels of copied edge around each picture. See [Why the margin exists](#why-the-margin-exists). |
-| `filter` | `linear` | How the texture is sampled. `nearest` keeps sharp edges, for pixel art. `linear` blends neighbouring texels. |
+| `filter` | `linear` | How the texture is sampled. `nearest` keeps sharp edges, for pixel art. `linear` blends neighboring texels. |
 | `mipmap_levels` | `0` | Exactly how many reduced levels the texture gets. Zero means none. |
 
 `open()` refuses a descriptor that breaks these rules:
@@ -186,7 +186,7 @@ pictures differently, so do not copy positions from one run into your code.
 To draw a whole picture from the atlas, pass the atlas and the slot to
 `draw_atlas_image()`. The call draws the picture and nothing around it, into
 the rectangle you give. The mirror is applied inside the picture, wherever
-its cell is in the texture. The tint multiplies the picture's colours. The
+its cell is in the texture. The tint multiplies the picture's colors. The
 tint you do not choose is opaque white, which leaves the picture as it is.
 
 Include the header before you call it:
@@ -249,13 +249,16 @@ for the other textured calls of [`renderer_2d.hpp`](https://github.com/petrinhu/
 such as `draw_texture_quad()`, `fill_textured_triangles()` and
 `fill_indexed_textured_triangles()`. For triangles whose texels are in one image
 of the atlas, use `fill_atlas_triangles()` or `fill_indexed_atlas_triangles()`,
-which take the slot of the image, not a region.
+which take the slot of the image, not a region. This wiki has no page for those
+calls yet.
 
 `draw_atlas_image()` and `draw_atlas_quad()` return nothing and never throw. A
-piece either call refuses is not drawn. The refusal is counted in the frame
-report, under a counter named for its reason, such as
-`pieces_refused_stale_region`. The reasons, in the order they are checked (a
-reason marked with the name of one call is checked by that call only):
+piece either call refuses inside a frame is not drawn, and the refusal is
+counted in the frame report, under a counter named for its reason, such as
+`pieces_refused_stale_region`. A piece submitted outside a frame is not part
+of any frame: it is dropped and counted in `pieces_dropped_outside_frame` of
+the next report. The reasons, in the order they are checked (a reason marked
+with the name of one call is checked by that call only):
 
 - `not_a_number`, then `infinite`: a value of the rectangle, of a corner or of
   the tint is not a finite number.
@@ -331,11 +334,11 @@ in [`atlas_allocator.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include
 
 When a picture is drawn larger or smaller than its texels, or with the
 `linear` filter, a screen pixel at the picture's edge can read texels just
-outside the picture. In an atlas, those texels belong to a neighbouring
-picture. Without a margin, the edge takes on the neighbour's colour.
+outside the picture. In an atlas, those texels belong to a neighboring
+picture. Without a margin, the edge takes on the neighbor's color.
 
 The margin fixes this. The texels outside the picture are copies of the
-nearest edge texel, so the edge keeps its own colour. The margin is made of
+nearest edge texel, so the edge keeps its own color. The margin is made of
 copies, not of blank space.
 
 With reduced levels, each smaller level averages more texels, so the margin

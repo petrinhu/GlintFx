@@ -59,7 +59,7 @@ from ci_systems import extract_job_block  # noqa: E402
 from check_ci_system_uniformity import extract_matrix_entries  # noqa: E402
 
 SCRIPT_NAME = "check_ci_systems_source.py"
-SELFTEST_EXPECTED_CONTROLS = 22
+SELFTEST_EXPECTED_CONTROLS = 31
 _MODOS_ESPERADOS = frozenset({"compartilhado", "estatico"})
 
 
@@ -95,6 +95,13 @@ def _matrix_slug_modo_errors(ci_yml_text, systems):
 
     linux_pares = extract_matrix_slug_modo_pairs(linux_block)
     windows_pares = extract_matrix_slug_modo_pairs(windows_block)
+
+    # A matrix leg without a slug names no system, so the gate cannot
+    # check it: it is a named verdict, never a silent pass.
+    for job_name, pairs in (("linux", linux_pares), ("windows", windows_pares)):
+        for slug, mode in pairs:
+            if slug is None:
+                errors.append(f"job {job_name!r}: entrada de matriz sem slug (modo {mode!r})")
 
     linux_slugs_matriz = {slug for slug, _ in linux_pares if slug}
     windows_slugs_matriz = {slug for slug, _ in windows_pares if slug}
@@ -624,8 +631,6 @@ def selftest_comment_line_in_run_does_not_reprove():
     return True
 
 
-# A bare `run:` (nothing after the colon) opens a block on the next,
-# deeper lines: a slug written there must be seen, not skipped.
 # The verdict texts are compared as complete literal strings: a fixture
 # that fires the three matrix rules once (arch -> manjaro) must return
 # exactly these three lines, in this order.
@@ -657,6 +662,8 @@ def selftest_slug_inside_longer_token_does_not_reprove():
     return True
 
 
+# A bare `run:` (nothing after the colon) opens a block on the next,
+# deeper lines: a slug written there must be seen, not skipped.
 def selftest_bare_run_key_scans_next_block():
     errors = _hardcoded_slug_assignment_errors(
         "steps:\n  - name: x\n    run:\n      echo fedora\n",
@@ -666,6 +673,158 @@ def selftest_bare_run_key_scans_next_block():
         print(f"selftest: RUN-VAZIO FALHOU (run: sem comando e fedora no bloco seguinte nao reprovou): {errors}", file=sys.stderr)
         return False
     print("selftest: RUN-VAZIO OK (run: sem comando abre bloco e o slug la dentro reprova)")
+    return True
+
+
+# Runs one check call and returns (exit code, stderr text). A SystemExit
+# is the named verdict of fail(); any other exception comes back as a
+# named string, so a traceback is a mismatch, never a silent pass.
+def _verdict_of(call):
+    import contextlib
+    import io
+
+    err = io.StringIO()
+    code = None
+    with contextlib.redirect_stderr(err):
+        try:
+            call()
+        except SystemExit as exc:
+            code = exc.code
+        except Exception as exc:
+            code = f"exception {type(exc).__name__}"
+    return code, err.getvalue()
+
+
+# A missing job is a named verdict with rc 1 and the exact fail() text,
+# for each of the three jobs the gate reads (linux, windows, parity).
+def selftest_missing_job_verdicts_are_named():
+    cases = (
+        (_FAKE_CI_YML_GOOD.replace("\n  linux:\n", "\n  nolinux:\n", 1),
+         "job 'linux' nao encontrado no ci.yml"),
+        (_FAKE_CI_YML_GOOD.replace("\n  windows:\n", "\n  nowindows:\n", 1),
+         "job 'windows' nao encontrado no ci.yml"),
+        (_FAKE_CI_YML_GOOD.replace("\n  parity:\n", "\n  noparity:\n", 1),
+         "job 'parity' nao encontrado no ci.yml"),
+    )
+    for ci_text, message in cases:
+        code, err = _verdict_of(lambda text=ci_text: run_check(text, _FAKE_SYSTEMS))
+        expected = (1, f"check_ci_systems_source.py: {message}\n")
+        if (code, err) != expected:
+            print(f"selftest: JOB-AUSENTE-TEXTO FALHOU (esperava {expected!r}, veio {(code, err)!r})", file=sys.stderr)
+            return False
+    print("selftest: JOB-AUSENTE-TEXTO OK (linux, windows e parity ausentes: rc 1 e texto nomeado, sem excecao)")
+    return True
+
+
+# A matrix leg without a slug is a named verdict, not a silent pass.
+def selftest_slugless_matrix_leg_reproves():
+    ci_text = _FAKE_CI_YML_GOOD.replace(
+        "          - slug: arch\n            modo: estatico\n",
+        "          - slug: arch\n            modo: estatico\n          - modo: compartilhado\n",
+        1,
+    )
+    try:
+        errors = run_check(ci_text, _FAKE_SYSTEMS)
+    except Exception as exc:  # a crash is a named mismatch here, not a traceback
+        errors = f"exception {type(exc).__name__}"
+    expected = ["job 'linux': entrada de matriz sem slug (modo 'compartilhado')"]
+    if errors != expected:
+        print(f"selftest: ENTRADA-SEM-SLUG FALHOU (esperava {expected}, veio {errors})", file=sys.stderr)
+        return False
+    print("selftest: ENTRADA-SEM-SLUG OK (perna de matriz sem slug reprova com texto nomeado)")
+    return True
+
+
+# A slug written only in the SECOND run: block of parity is seen.
+def selftest_slug_in_second_run_block_reproves():
+    errors = _hardcoded_slug_assignment_errors(
+        "steps:\n  - name: a\n    run: echo one\n  - name: b\n    run: echo fedora\n",
+        _FAKE_SYSTEMS,
+    )
+    expected = [
+        "job 'parity': linha cita o slug 'fedora' fora de ci_systems.py --tool - os argumentos por sistema "
+        "tem que vir do carregador em tempo de execucao: 'echo fedora'"
+    ]
+    if errors != expected:
+        print(f"selftest: SEGUNDO-RUN FALHOU (esperava {expected}, veio {errors})", file=sys.stderr)
+        return False
+    print("selftest: SEGUNDO-RUN OK (slug so no segundo bloco run: do parity reprova)")
+    return True
+
+
+# A linux-family slug absent from the linux job is still checked for its
+# two modes (the family loop walks the systems.txt family, not the matrix).
+def selftest_absent_linux_family_slug_checks_modes():
+    ci_text = _FAKE_CI_YML_GOOD.replace(
+        "          - slug: arch\n            modo: compartilhado\n          - slug: arch\n            modo: estatico\n",
+        "",
+        1,
+    )
+    errors = run_check(ci_text, _FAKE_SYSTEMS)
+    expected = [
+        "slug 'arch' existe em tools/ci/systems.txt mas nao aparece em nenhuma matriz do ci.yml",
+        "slug 'arch' (familia linux): job 'linux' tem os modos [], esperado exatamente ['compartilhado', 'estatico']",
+    ]
+    if errors != expected:
+        print(f"selftest: FAMILIA-AUSENTE FALHOU (esperava {expected}, veio {errors})", file=sys.stderr)
+        return False
+    print("selftest: FAMILIA-AUSENTE OK (slug da familia linux fora do job linux reprova nos dois modos)")
+    return True
+
+
+# A linux-family slug written in the windows job gets the cross-job verdict,
+# text checked as a complete string.
+def selftest_linux_slug_in_windows_job_literal():
+    ci_text = _FAKE_CI_YML_GOOD.replace(
+        "          - slug: windows\n            modo: estatico\n",
+        "          - slug: windows\n            modo: estatico\n          - slug: fedora\n            modo: compartilhado\n",
+        1,
+    )
+    errors = run_check(ci_text, _FAKE_SYSTEMS)
+    expected = ["slug 'fedora' (familia linux) aparece na matriz do job 'windows'"]
+    if errors != expected:
+        print(f"selftest: LINUX-NO-JOB-WINDOWS-TEXTO FALHOU (esperava {expected}, veio {errors})", file=sys.stderr)
+        return False
+    print("selftest: LINUX-NO-JOB-WINDOWS-TEXTO OK (texto do veredito cruzado batido literalmente)")
+    return True
+
+
+# A windows-family slug missing its estatico leg: the two-mode text is literal.
+def selftest_windows_family_missing_mode_literal():
+    ci_text = _FAKE_CI_YML_GOOD.replace("          - slug: windows\n            modo: estatico\n", "", 1)
+    errors = run_check(ci_text, _FAKE_SYSTEMS)
+    expected = [
+        "slug 'windows' (familia windows): job 'windows' tem os modos ['compartilhado'], "
+        "esperado exatamente ['compartilhado', 'estatico']"
+    ]
+    if errors != expected:
+        print(f"selftest: WINDOWS-MODO-FALTANDO-TEXTO FALHOU (esperava {expected}, veio {errors})", file=sys.stderr)
+        return False
+    print("selftest: WINDOWS-MODO-FALTANDO-TEXTO OK (modo faltando no windows batido literalmente)")
+    return True
+
+
+# Two consecutive one-line run: steps are both read, in order.
+def selftest_consecutive_run_lines_are_both_read():
+    blocks = extract_run_blocks("steps:\n    run: echo one\n    run: echo fedora\n")
+    expected = ["echo one", "echo fedora"]
+    if blocks != expected:
+        print(f"selftest: RUN-CONSECUTIVOS FALHOU (esperava {expected!r}, veio {blocks!r})", file=sys.stderr)
+        return False
+    print("selftest: RUN-CONSECUTIVOS OK (dois run: de uma linha seguidos sao lidos os dois)")
+    return True
+
+
+# A slug on the line right after a comment line inside run: is still seen.
+def selftest_slug_after_comment_line_reproves():
+    errors = _hardcoded_slug_assignment_errors(
+        "steps:\n  - name: x\n    run: |\n      # comentario\n      echo fedora\n",
+        _FAKE_SYSTEMS,
+    )
+    if not any("'fedora'" in e for e in errors):
+        print(f"selftest: SLUG-APOS-COMENTARIO FALHOU (slug logo apos comentario nao reprovou): {errors}", file=sys.stderr)
+        return False
+    print("selftest: SLUG-APOS-COMENTARIO OK (comentario nao encerra a varredura do run:)")
     return True
 
 
@@ -722,30 +881,86 @@ def selftest_real_main_exit_codes():
     return True
 
 
+# _run_control must name each exit and each crash, and pass a plain False
+# through as False. Checked on three local controls, output captured.
+def selftest_run_control_names_exits_and_crashes():
+    import contextlib
+    import io
+
+    def returns_false():
+        return False
+
+    def raises_value_error():
+        raise ValueError("boom")
+
+    def exits_three():
+        sys.exit(3)
+
+    results = []
+    buf = io.StringIO()
+    with contextlib.redirect_stderr(buf):
+        for control in (returns_false, raises_value_error, exits_three):
+            try:
+                results.append(_run_control(control))
+            except BaseException as exc:  # a leak is a mismatch, named below
+                results.append(f"escaped {type(exc).__name__}")
+    expected_text = (
+        "selftest: raises_value_error FALHOU (excecao ValueError: boom)\n"
+        "selftest: exits_three FALHOU (excecao SystemExit: 3)\n"
+    )
+    if results != [False, False, False] or buf.getvalue() != expected_text:
+        print(f"selftest: CONTROLE-DO-WRAPPER FALHOU (esperava [False, False, False] e o texto nomeado, "
+              f"veio {results!r} e {buf.getvalue()!r})", file=sys.stderr)
+        return False
+    print("selftest: CONTROLE-DO-WRAPPER OK (excecao e saida viram falha nomeada, sem vazar)")
+    return True
+
+
+# A control that exits or raises is a named FALHOU, not a crash of the
+# whole selftest: the verdict names the control and the exception.
+def _run_control(control):
+    try:
+        return control()
+    except SystemExit as exc:
+        print(f"selftest: {control.__name__} FALHOU (excecao SystemExit: {exc.code})", file=sys.stderr)
+    except Exception as exc:
+        print(f"selftest: {control.__name__} FALHOU (excecao {type(exc).__name__}: {exc})", file=sys.stderr)
+    return False
+
+
 def selftest_main():
     controls = [
-        selftest_positive_control(),
-        selftest_wrong_name_same_count_reproves(),
-        selftest_extra_matrix_slug_reproves(),
-        selftest_missing_matrix_slug_reproves(),
-        selftest_wrong_family_in_matrix_reproves(),
-        selftest_s1_missing_modo_pair_reproves(),
-        selftest_s2_wrong_slug_in_windows_leg_reproves(),
-        selftest_hardcoded_slug_in_parity_reproves(),
-        selftest_s3_for_loop_without_equals_reproves(),
-        selftest_s3d_mixed_line_reproves(),
-        selftest_ci_systems_tool_call_does_not_reprove(),
-        selftest_single_segment_slug_argument_reproves(),
-        selftest_needs_field_outside_run_does_not_reprove(),
-        selftest_job_not_found_reproves(),
-        selftest_windows_slug_in_linux_job_reproves(),
-        selftest_run_block_extraction(),
-        selftest_block_scalar_indicators_are_scanned(),
-        selftest_comment_line_in_run_does_not_reprove(),
-        selftest_matrix_verdict_texts_are_literal(),
-        selftest_slug_inside_longer_token_does_not_reprove(),
-        selftest_bare_run_key_scans_next_block(),
-        selftest_real_main_exit_codes(),
+        _run_control(selftest_positive_control),
+        _run_control(selftest_wrong_name_same_count_reproves),
+        _run_control(selftest_extra_matrix_slug_reproves),
+        _run_control(selftest_missing_matrix_slug_reproves),
+        _run_control(selftest_wrong_family_in_matrix_reproves),
+        _run_control(selftest_s1_missing_modo_pair_reproves),
+        _run_control(selftest_s2_wrong_slug_in_windows_leg_reproves),
+        _run_control(selftest_hardcoded_slug_in_parity_reproves),
+        _run_control(selftest_s3_for_loop_without_equals_reproves),
+        _run_control(selftest_s3d_mixed_line_reproves),
+        _run_control(selftest_ci_systems_tool_call_does_not_reprove),
+        _run_control(selftest_single_segment_slug_argument_reproves),
+        _run_control(selftest_needs_field_outside_run_does_not_reprove),
+        _run_control(selftest_job_not_found_reproves),
+        _run_control(selftest_windows_slug_in_linux_job_reproves),
+        _run_control(selftest_run_block_extraction),
+        _run_control(selftest_block_scalar_indicators_are_scanned),
+        _run_control(selftest_comment_line_in_run_does_not_reprove),
+        _run_control(selftest_matrix_verdict_texts_are_literal),
+        _run_control(selftest_slug_inside_longer_token_does_not_reprove),
+        _run_control(selftest_bare_run_key_scans_next_block),
+        _run_control(selftest_missing_job_verdicts_are_named),
+        _run_control(selftest_slugless_matrix_leg_reproves),
+        _run_control(selftest_slug_in_second_run_block_reproves),
+        _run_control(selftest_absent_linux_family_slug_checks_modes),
+        _run_control(selftest_linux_slug_in_windows_job_literal),
+        _run_control(selftest_windows_family_missing_mode_literal),
+        _run_control(selftest_consecutive_run_lines_are_both_read),
+        _run_control(selftest_slug_after_comment_line_reproves),
+        _run_control(selftest_run_control_names_exits_and_crashes),
+        _run_control(selftest_real_main_exit_codes),
     ]
     # A control removed from the list must not pass silently: the floor
     # names how many ran and how many are expected (same pattern as

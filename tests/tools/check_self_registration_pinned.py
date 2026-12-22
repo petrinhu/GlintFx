@@ -421,7 +421,7 @@ SELFTEST_CONTROL_NAMES = (
     "RC DO real_main",
     "DESPACHO DO main",
     "GUARDA DA ENTRADA",
-    "PISO POR NOME",
+    "FLOOR BY NAME",
 )
 # Set to True by selftest_main() only after every control passed; read by the
 # entry guard at the bottom, so a dispatch that skips the selftest fails.
@@ -720,7 +720,7 @@ def selftest_entry_guard(scratch, capture):
     return True
 
 
-def _piso_problems(ran):
+def _floor_problems(ran):
     expected = list(SELFTEST_CONTROL_NAMES)
     missing = [name for name in expected if name not in ran]
     extra = [name for name in ran if name not in expected]
@@ -737,7 +737,7 @@ def _piso_problems(ran):
     return problems
 
 
-def selftest_floor_by_name(scratch, capture):
+def selftest_floor_control(scratch, capture):
     # Known-bad records: each must be named; the complete record passes.
     del scratch, capture
     names = SELFTEST_CONTROL_NAMES
@@ -747,16 +747,16 @@ def selftest_floor_by_name(scratch, capture):
         ("duplicado", list(names) + ["AGULHAS"], ["repetido: ['AGULHAS']"]),
         ("acrescentado (contagem acima)", list(names) + ["EXTRA"], ["sobrando: ['EXTRA']"]),
         ("trocado por duplicata", list(names[:-1]) + ["POSITIVO"],
-         ["faltando: ['PISO POR NOME']", "repetido: ['POSITIVO']"]),
-        ("trocado por True (sem registro)", list(names[:-1]), ["faltando: ['PISO POR NOME']"]),
+         ["faltando: ['FLOOR BY NAME']", "repetido: ['POSITIVO']"]),
+        ("trocado por True (sem registro)", list(names[:-1]), ["faltando: ['FLOOR BY NAME']"]),
         ("fora de ordem", [names[1], names[0]] + list(names[2:]), ["fora de ordem"]),
         ("vazio", [], [f"faltando: {list(names)}"]),
     )
     for label, ran, expected in cases:
-        problems = _piso_problems(ran)
+        problems = _floor_problems(ran)
         if problems != expected:
-            return _selftest_failed("PISO POR NOME", f"{label}: {problems!r}")
-    print(f"selftest: controle PISO POR NOME OK ({len(cases)} casos)")
+            return _selftest_failed("FLOOR BY NAME", f"{label}: {problems!r}")
+    print(f"selftest: controle FLOOR BY NAME OK ({len(cases)} casos)")
     return True
 
 
@@ -786,9 +786,9 @@ def selftest_main():
             control("RC DO real_main", selftest_real_main_exit),
             control("DESPACHO DO main", selftest_main_dispatch),
             control("GUARDA DA ENTRADA", selftest_entry_guard),
-            control("PISO POR NOME", selftest_floor_by_name),
+            control("FLOOR BY NAME", selftest_floor_control),
         ]
-        problems = _piso_problems(ran)
+        problems = _floor_problems(ran)
         if problems:
             for problem in problems:
                 print(f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: {problem})", file=sys.stderr)
@@ -798,7 +798,7 @@ def selftest_main():
             sys.exit(1)
         # Tied to the floor as well: a floor disabled while a control is a
         # literal leaves the sentinel off, and the entry guard then fails the run.
-        _SELFTEST_RAN = not _piso_problems(ran) and all(controls)
+        _SELFTEST_RAN = not _floor_problems(ran) and all(controls)
         print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
     finally:
         shutil.rmtree(scratch, ignore_errors=True)

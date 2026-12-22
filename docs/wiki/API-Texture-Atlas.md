@@ -13,13 +13,14 @@ glintfx has two parts for this:
 - The **atlas** owns the big texture, writes each picture into the place the
   allocator chose, and tells you where that place is.
 
-**Status, as of 2026-11-20: in progress.** The atlas is part of the texture
-API, which is still under review before its public names are called stable.
-The names on this page are the ones in the public headers today. They can
-still change before that review ends. See also the
+**Status, as of 2026-12-22: in progress.** The atlas is part of the texture
+API. Every release of glintfx has included that API since `v0.7.0.0`, and it
+is not yet called stable. The names on this page are the ones in the public
+headers today. Before glintfx 1.0 they can still change, as any public name of
+glintfx can. See also the
 [README's Status section](https://github.com/petrinhu/GlintFx#status-pre-10-under-active-construction).
 The [Home](Home) page lists this page under "In progress", not with the
-finished areas.
+finished areas, until the texture API is called stable.
 
 ## Words used on this page
 
@@ -61,6 +62,9 @@ finished areas.
 - **Frame report**: the summary that `finish_frame()` returns when a frame
   ends. It counts the pieces that were refused, by reason, and how many times
   the bound texture changed.
+- **Nine-part frame** (also called a nine-patch): one picture cut into nine
+  parts and drawn to fill a rectangle of any size, such as the border of a
+  dialog box. It is not the frame that `renderer.begin_frame(...)` opens.
 - **Slot**: the receipt that `add_image()` gives you for the cell that holds a
   picture. A slot holds four values: the rectangle of the cell, a number for
   the cell, a generation that counts how many times that number was handed
@@ -102,7 +106,7 @@ a small helper. The view's fields are in
 [`image_view.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/core/image_view.hpp).
 The example draws the picture with `draw_texture()` and a region from
 `region_of()`, the path for the textured calls that take a region. Step 4
-shows two calls that take the slot directly.
+shows three calls that take the slot directly.
 
 ```cpp
 // 1. Open the atlas on a renderer that is already open.
@@ -175,8 +179,8 @@ the old contents, call `renderer.flush()` before `add_image()`.
 `region_of(slot)` returns the rectangle of the picture itself, not of its
 cell, in texels of `atlas.texture()`. You need it for the textured calls that
 take a region, such as `draw_texture()`, and for a part of a picture.
-`draw_atlas_image()` and `draw_atlas_quad()` take the slot itself, so they do
-not need `region_of()`.
+`draw_atlas_image()`, `draw_atlas_quad()` and `draw_atlas_nine_patch()` take
+the slot itself, so they do not need `region_of()`.
 
 Always ask `region_of()` for the place. A later version of glintfx may place
 pictures differently, so do not copy positions from one run into your code.
@@ -242,9 +246,50 @@ The example program does not call `draw_atlas_quad()` either. The corners are
 a `gltfx_quad_world`, declared in
 [`quad.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/core/quad.hpp).
 
-Use `draw_atlas_image()` to draw one whole picture into a rectangle, and
-`draw_atlas_quad()` to draw one whole picture into a free quadrilateral. Use
-`draw_texture()` with a region from `region_of()` for a part of a picture, and
+To draw a nine-part frame from a picture, pass the atlas, a paint and a
+rectangle to `draw_atlas_nine_patch()`. Four cuts, in texels, split the picture
+into four corners, four edges and a middle, and four widths split the rectangle
+the same way. The corners are drawn whole, at the size the widths give them,
+and the edges and the middle stretch or repeat to fill a rectangle of any size,
+the way dialog boxes and panels are drawn. The middle is drawn only when
+`fill_center` is set. The paint is a `gltfx_atlas_nine_patch_paint`, declared
+in `texture_atlas.hpp`: the slot, the mirror, the frame (`patch`) and the
+tint. The frame is a `gltfx_nine_patch`, the same value that
+`draw_nine_patch()` takes.
+
+The call draws the same pixels as `draw_nine_patch()` with `atlas.texture()`,
+the region that `region_of()` gives for the slot, and the same mirror, frame
+and tint. Where the frame reads past an edge of the picture, it reads the
+margin of the picture's cell, never another picture, not even at a reduced
+level. Against the same picture in a texture of its own, the pixels are not
+promised to be equal. The whole frame is one piece, so a refused frame draws
+nothing, not even the parts that would have been valid alone. It needs the
+same header, and you call it between `renderer.begin_frame(...)` and
+`renderer.finish_frame()` too:
+
+```cpp
+// The slot from add_image(), cut 4 texels in from each edge of the picture.
+// In the rectangle, each edge of the frame is 8 units thick, and the middle is drawn.
+renderer.draw_atlas_nine_patch(
+    atlas,
+    {.slot = slot.value(),
+     .patch = {.slices = {4.0, 4.0, 4.0, 4.0},
+               .border_widths = {8.0, 8.0, 8.0, 8.0},
+               .fill_center = true}},
+    {{356.0, 316.0}, {128.0, 64.0}});
+```
+
+The example program does not call `draw_atlas_nine_patch()` either. The fields
+of the frame, and how it is cut, sized, tiled, mirrored and sampled, are in
+[`nine_patch.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/nine_patch.hpp).
+To draw the same kind of frame from a region of any texture, use
+`draw_nine_patch()`, in
+[API Reference: Draw 2D](API-Draw-2D#other-calls-that-take-a-texture).
+
+Use `draw_atlas_image()` to draw one whole picture into a rectangle,
+`draw_atlas_quad()` to draw one whole picture into a free quadrilateral, and
+`draw_atlas_nine_patch()` to draw a nine-part frame cut from one whole picture.
+Use `draw_texture()` with a region from `region_of()` for a part of a picture, and
 for the other textured calls of [`renderer_2d.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/renderer_2d.hpp),
 such as `draw_texture_quad()`, `fill_textured_triangles()` and
 `fill_indexed_textured_triangles()`. For triangles whose texels are in one image
@@ -252,20 +297,24 @@ of the atlas, use `fill_atlas_triangles()` or `fill_indexed_atlas_triangles()`,
 which take the slot of the image, not a region. This wiki has no page for those
 calls yet.
 
-`draw_atlas_image()` and `draw_atlas_quad()` return nothing and never throw. A
-piece either call refuses inside a frame is not drawn, and the refusal is
-counted in the frame report, under a counter named for its reason, such as
-`pieces_refused_stale_region`. A piece submitted outside a frame is not part
-of any frame: it is dropped and counted in `pieces_dropped_outside_frame` of
-the next report. The reasons, in the order they are checked (a reason marked
-with the name of one call is checked by that call only):
+`draw_atlas_image()`, `draw_atlas_quad()` and `draw_atlas_nine_patch()` return
+nothing and never throw. A piece one of them refuses inside a frame is not
+drawn, and the refusal is counted in the frame report, under a counter named
+for its reason, such as `pieces_refused_stale_region`. A piece submitted
+outside a frame is not part of any frame: it is dropped and counted in
+`pieces_dropped_outside_frame` of the next report. The reasons, in the order
+they are checked (a reason marked with the names of some calls is checked by
+those calls only):
 
-- `not_a_number`, then `infinite`: a value of the rectangle, of a corner or of
-  the tint is not a finite number.
-- `negative_size`, `draw_atlas_image()` only: the rectangle has a negative
-  width or height. A quadrilateral has no width or height.
+- `not_a_number`, then `infinite`: a value of the rectangle, of a corner, of
+  the tint, or of a cut or a width of the nine-part frame is not a finite
+  number.
+- `negative_size`, `draw_atlas_image()` and `draw_atlas_nine_patch()` only:
+  the rectangle has a negative width or height, or a cut or a width of the
+  nine-part frame is negative. A quadrilateral has no width or height.
 - `unknown_option`: the mirror is not one of the values of
-  `gltfx_texture_mirror`.
+  `gltfx_texture_mirror`, or a repeat mode of the nine-part frame is not one of
+  the values of `gltfx_nine_patch_repeat`.
 - `texture_not_open`: the atlas was moved from.
 - `texture_other_renderer`: the atlas was opened on another renderer.
 - `region_other_atlas`: the owner of the slot is neither 0 nor this atlas's,
@@ -283,6 +332,9 @@ with the name of one call is checked by that call only):
   The exact rule is the one of `draw_texture_quad()`, in `renderer_2d.hpp`.
   That rule also refuses a quadrilateral whose diagonals cross extremely
   close to one corner.
+- `too_many_vertices`, `draw_atlas_nine_patch()` only: the nine-part frame
+  would need more than 65536 tiles. Each corner, each stretched part and each
+  repetition of a tiled part counts as one tile, as for `draw_nine_patch()`.
 - `pixel_position_out_of_range`: the batch transform takes a corner outside
   the range the drawing program can scale.
 
@@ -350,9 +402,9 @@ grows with `mipmap_levels`. With no reduced levels, a margin of 1 is enough.
 The refusals of `open()`, `add_image()`, `region_of()` and `release_slot()` are
 each a `gltfx_err` (see [API Reference: Core](API-Core)). The `rejected_value()`
 names the part that was wrong, as a short token. The drawing calls
-`draw_atlas_image()` and `draw_atlas_quad()` are different: they return
-nothing, and each refuses a piece and counts the refusal in the frame report
-(see [step 4](#4-draw-the-picture)).
+`draw_atlas_image()`, `draw_atlas_quad()` and `draw_atlas_nine_patch()` are
+different: they return nothing, and each refuses a piece and counts the
+refusal in the frame report (see [step 4](#4-draw-the-picture)).
 
 | Call | Code | Token | Meaning and what to do |
 |---|---|---|---|
@@ -391,8 +443,8 @@ generation, so an old slot is refused rather than reused.
   `add_image()`, `region_of()` and `release_slot()` are refused.
 - An atlas that receives another atlas by move assignment first gives its own
   cells and texture back. The slots it handed out before are then refused by
-  `draw_atlas_image()` and `draw_atlas_quad()`, as in
-  [step 4](#4-draw-the-picture). A slot follows its cell through a move, so
+  `draw_atlas_image()`, `draw_atlas_quad()` and `draw_atlas_nine_patch()`, as
+  in [step 4](#4-draw-the-picture). A slot follows its cell through a move, so
   the atlas moved into can still use it.
 - Use one atlas from one thread at a time. The renderer itself is used from
   one thread too (see [API Reference: Draw 2D](API-Draw-2D)).
@@ -420,16 +472,17 @@ and of
   That is a number to measure, not a promise.
 - That places stay the same in a later version of glintfx.
 - That the textured calls other than `draw_atlas_image()`, `draw_atlas_quad()`,
-  `draw_atlas_nine_patch()` (a frame cut from one picture, described in
-  `renderer_2d.hpp`) and the two atlas triangle calls take a slot. The others
-  take a texture, such as `atlas.texture()`, and a region or texel positions
-  that you work out from `region_of()`.
+  `draw_atlas_nine_patch()` (see [step 4](#4-draw-the-picture)) and the two
+  atlas triangle calls take a slot. The others take a texture, such as
+  `atlas.texture()`, and a region or texel positions that you work out from
+  `region_of()`.
 - Drawing from two threads at the same time.
 
 ## Related
 
-- [API Reference: Draw 2D](API-Draw-2D): the filled shapes and the frame
-  report.
+- [API Reference: Draw 2D](API-Draw-2D): the renderer, filled rectangles and
+  quadrilaterals, textures and the calls that draw them (`draw_nine_patch()`
+  among them), and the frame report.
 - [API Reference: Core](API-Core): the error pattern every refusal uses.
 - [Concepts](Concepts): the order in which the parts of a program are opened.
 
@@ -437,6 +490,8 @@ and of
 
 Last reviewed: 2026-11-20, against the public headers and the README as they
 stood that day. Updated 2026-12-21: `draw_atlas_quad()`, and how a slot is
-checked, against the public headers as they stood that day.
+checked, against the public headers as they stood that day. Updated
+2026-12-22: `draw_atlas_nine_patch()`, against the public headers, and the
+status, against the CHANGELOG and the release tags, as they stood that day.
 Owner: the glintfx maintainers. To report an inaccuracy, open an
 [issue](https://github.com/petrinhu/GlintFx/issues).

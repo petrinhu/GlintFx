@@ -48,6 +48,7 @@
 #   check_ci_systems_source.py --check <ci.yml> <systems.txt>
 #   check_ci_systems_source.py --selftest
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -58,6 +59,7 @@ from ci_systems import extract_job_block  # noqa: E402
 from check_ci_system_uniformity import extract_matrix_entries  # noqa: E402
 
 SCRIPT_NAME = "check_ci_systems_source.py"
+SELFTEST_EXPECTED_CONTROLS = 22
 _MODOS_ESPERADOS = frozenset({"compartilhado", "estatico"})
 
 
@@ -548,6 +550,178 @@ def selftest_job_not_found_reproves():
     return False
 
 
+# Windows-family slug ALSO in the linux job, windows job untouched: the
+# only rule that sees it is the cross-job one, so exactly one error.
+def selftest_windows_slug_in_linux_job_reproves():
+    ci_cross = _FAKE_CI_YML_GOOD.replace(
+        "          - slug: arch\n            modo: estatico\n",
+        "          - slug: arch\n            modo: estatico\n"
+        "          - slug: windows\n            modo: compartilhado\n"
+        "          - slug: windows\n            modo: estatico\n",
+        1,
+    )
+    errors = run_check(ci_cross, _FAKE_SYSTEMS)
+    expected = ["slug 'windows' (familia windows) aparece na matriz do job 'linux'"]
+    if errors != expected:
+        print(f"selftest: WINDOWS-NO-JOB-LINUX FALHOU (esperava {expected}, veio {errors})", file=sys.stderr)
+        return False
+    print("selftest: WINDOWS-NO-JOB-LINUX OK (slug windows tambem no job linux reprova sozinho)")
+    return True
+
+
+# The run: block parser, literal in and out: one-line form, multi-line
+# form with a blank line and a deeper line inside, a sibling key at the
+# run: indent that ends the block, and a second one-line step after it.
+def selftest_run_block_extraction():
+    job_text = (
+        "steps:\n"
+        "  - name: a\n"
+        "    run: echo one\n"
+        "  - name: b\n"
+        "    run: |\n"
+        "      first\n"
+        "\n"
+        "        nested\n"
+        "    shell: bash\n"
+        "  - name: c\n"
+        "    run: echo two\n"
+    )
+    blocks = extract_run_blocks(job_text)
+    expected = ["echo one", "      first\n\n        nested", "echo two"]
+    if blocks != expected:
+        print(f"selftest: RUN-BLOCOS FALHOU (esperava {expected!r}, veio {blocks!r})", file=sys.stderr)
+        return False
+    print("selftest: RUN-BLOCOS OK (uma linha, multilinha com linha em branco, fim no irmao do run:)")
+    return True
+
+
+# Every YAML block scalar indicator opens a multi-line run:, so a slug
+# written by hand under any of them is seen.
+def selftest_block_scalar_indicators_are_scanned():
+    for indicator in ("|", "|-", ">", ">-"):
+        errors = _hardcoded_slug_assignment_errors(
+            f"steps:\n  - name: x\n    run: {indicator}\n      echo fedora\n",
+            _FAKE_SYSTEMS,
+        )
+        if not any("'fedora'" in e for e in errors):
+            print(f"selftest: RUN-INDICADOR FALHOU (run: {indicator} com fedora escrito a mao nao reprovou)", file=sys.stderr)
+            return False
+    print("selftest: RUN-INDICADOR OK (|, |-, > e >- abrem bloco varrido)")
+    return True
+
+
+# A comment line inside run: that names a slug is prose, never a
+# hard-coded argument.
+def selftest_comment_line_in_run_does_not_reprove():
+    errors = _hardcoded_slug_assignment_errors(
+        "steps:\n  - name: x\n    run: |\n      # fedora sai do laco aqui\n      echo ok\n",
+        _FAKE_SYSTEMS,
+    )
+    if errors:
+        print(f"selftest: COMENTARIO-NO-RUN FALHOU (comentario nao deveria reprovar): {errors}", file=sys.stderr)
+        return False
+    print("selftest: COMENTARIO-NO-RUN OK (linha de comentario com slug dentro de run: nao reprova)")
+    return True
+
+
+# A bare `run:` (nothing after the colon) opens a block on the next,
+# deeper lines: a slug written there must be seen, not skipped.
+# The verdict texts are compared as complete literal strings: a fixture
+# that fires the three matrix rules once (arch -> manjaro) must return
+# exactly these three lines, in this order.
+def selftest_matrix_verdict_texts_are_literal():
+    expected = [
+        "slug 'manjaro' aparece na matriz do ci.yml mas nao existe em tools/ci/systems.txt",
+        "slug 'arch' existe em tools/ci/systems.txt mas nao aparece em nenhuma matriz do ci.yml",
+        "slug 'arch' (familia linux): job 'linux' tem os modos [], esperado exatamente ['compartilhado', 'estatico']",
+    ]
+    errors = run_check(_FAKE_CI_YML_GOOD.replace("slug: arch", "slug: manjaro"), _FAKE_SYSTEMS)
+    if errors != expected:
+        print(f"selftest: TEXTO-DO-VEREDITO FALHOU (esperava {expected}, veio {errors})", file=sys.stderr)
+        return False
+    print("selftest: TEXTO-DO-VEREDITO OK (os tres textos da matriz batem literalmente)")
+    return True
+
+
+# A slug inside a longer token (ubuntu-latest, pre-fedora) is not the
+# slug: the boundary is a word character or a hyphen, on both sides.
+def selftest_slug_inside_longer_token_does_not_reprove():
+    errors = _hardcoded_slug_assignment_errors(
+        "steps:\n  - name: x\n    run: echo ubuntu-latest pre-fedora\n",
+        _FAKE_SYSTEMS,
+    )
+    if errors:
+        print(f"selftest: TOKEN-COM-SLUG FALHOU (ubuntu-latest e pre-fedora nao sao o slug): {errors}", file=sys.stderr)
+        return False
+    print("selftest: TOKEN-COM-SLUG OK (slug dentro de token maior, com hifen, nunca reprova)")
+    return True
+
+
+def selftest_bare_run_key_scans_next_block():
+    errors = _hardcoded_slug_assignment_errors(
+        "steps:\n  - name: x\n    run:\n      echo fedora\n",
+        _FAKE_SYSTEMS,
+    )
+    if not any("'fedora'" in e for e in errors):
+        print(f"selftest: RUN-VAZIO FALHOU (run: sem comando e fedora no bloco seguinte nao reprovou): {errors}", file=sys.stderr)
+        return False
+    print("selftest: RUN-VAZIO OK (run: sem comando abre bloco e o slug la dentro reprova)")
+    return True
+
+
+# real_main is what ctest runs: its rc, not run_check's list, is the
+# verdict. Files live in a scratch folder under TMPDIR, removed at the end.
+def selftest_real_main_exit_codes():
+    import contextlib
+    import io
+    import shutil
+    import tempfile
+
+    scratch = tempfile.mkdtemp(prefix="glintfx-ci-systems-source-selftest-", dir=os.environ.get("TMPDIR"))
+    try:
+        paths = {}
+        for name, text in (
+            ("good.yml", _FAKE_CI_YML_GOOD),
+            ("bad.yml", _FAKE_CI_YML_GOOD.replace("slug: arch", "slug: manjaro")),
+            ("systems.txt", "fedora|linux\nubuntu|linux\narch|linux\nwindows|windows\n"),
+            ("bad_systems.txt", "linux|linux\n"),
+        ):
+            paths[name] = os.path.join(scratch, name)
+            with open(paths[name], "w", encoding="utf-8") as handle:
+                handle.write(text)
+        paths["missing.yml"] = os.path.join(scratch, "missing.yml")
+        # arch -> manjaro breaks three rules: manjaro only in the matrix,
+        # arch only in systems.txt, arch (family linux) without its two modes.
+        cases = (
+            ("um argumento so'", [paths["good.yml"]], 1, ("usage:",)),
+            ("matriz certa", [paths["good.yml"], paths["systems.txt"]], None,
+             ("OK - matriz do ci.yml bate", "4 sistema(s)")),
+            ("matriz errada", [paths["bad.yml"], paths["systems.txt"]], 1,
+             ("REPROVADO (3 problema(s))", "'manjaro'", "'arch'")),
+            ("ci inexistente", [paths["missing.yml"], paths["systems.txt"]], 1,
+             ("arquivo nao encontrado",)),
+            ("systems.txt invalido", [paths["good.yml"], paths["bad_systems.txt"]], 1,
+             ("slug 'linux' proibido",)),
+        )
+        for label, args, expected, needles in cases:
+            out = io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                try:
+                    real_main(args)
+                except SystemExit as exc:
+                    code = exc.code
+                except Exception as exc:  # a crash is a verdict too, named in the message
+                    code = f"exception {type(exc).__name__}"
+            if code != expected or not all(n in out.getvalue() for n in needles):
+                print(f"selftest: RC-DO-REAL-MAIN FALHOU ({label}: saida {code}, esperado {expected})", file=sys.stderr)
+                return False
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    print(f"selftest: RC-DO-REAL-MAIN OK ({len(cases)} casos: rc e mensagem de cada caminho do real_main)")
+    return True
+
+
 def selftest_main():
     controls = [
         selftest_positive_control(),
@@ -564,7 +738,25 @@ def selftest_main():
         selftest_single_segment_slug_argument_reproves(),
         selftest_needs_field_outside_run_does_not_reprove(),
         selftest_job_not_found_reproves(),
+        selftest_windows_slug_in_linux_job_reproves(),
+        selftest_run_block_extraction(),
+        selftest_block_scalar_indicators_are_scanned(),
+        selftest_comment_line_in_run_does_not_reprove(),
+        selftest_matrix_verdict_texts_are_literal(),
+        selftest_slug_inside_longer_token_does_not_reprove(),
+        selftest_bare_run_key_scans_next_block(),
+        selftest_real_main_exit_codes(),
     ]
+    # A control removed from the list must not pass silently: the floor
+    # names how many ran and how many are expected (same pattern as
+    # check_changelog_matches_tags.py, SELFTEST_EXPECTED_CONTROLS).
+    if len(controls) != SELFTEST_EXPECTED_CONTROLS:
+        print(
+            f"{SCRIPT_NAME} --selftest: FALHOU (piso do selftest: "
+            f"{len(controls)} executados, {SELFTEST_EXPECTED_CONTROLS} esperados)",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)

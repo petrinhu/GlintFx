@@ -147,6 +147,24 @@ selftest_containerfile_without_from_is_refused() {
     fi
 }
 
+# -- controls: the ceiling of the container that reads the image -------------------------------------------------------
+
+# The run that reads the image has the house ceiling of processes and memory (L-11 global, itens 4 e 5; the values of
+# tests/tools/check_host_alerts.py): a container without it can take the host's process table. docker is replaced by
+# a stub that prints its arguments, so the control reads what the real run would be started with, and starts nothing.
+selftest_docker_run_has_the_house_ceiling() {
+    # shellcheck disable=SC2329  # invoked by image_output_or_fail, which runs docker by name
+    docker() { printf '%s ' "$@"; }
+    out="$(image_output_or_fail "glintfx-probe:1" "leitura de teste" cat /etc/probe)" \
+        || { echo "a leitura de teste falhou com o docker substituto" >&2; return 1; }
+    case " $out " in *" --pids-limit 128 "*) ;; *)
+        echo "docker run sem --pids-limit 128: $out" >&2; return 1 ;; esac
+    case " $out " in *" --memory 2147483648 "*) ;; *)
+        echo "docker run sem --memory 2147483648: $out" >&2; return 1 ;; esac
+    case " $out " in *" --memory-swap 2147483648 "*) ;; *)
+        echo "docker run sem --memory-swap 2147483648: $out" >&2; return 1 ;; esac
+}
+
 selftest_main() {
     freshness_selftest_check selftest_stamp_of_this_build_passes
     freshness_selftest_check selftest_stamp_of_another_lock_is_refused
@@ -165,5 +183,6 @@ selftest_main() {
     freshness_selftest_check selftest_index_without_the_annotation_is_refused
     freshness_selftest_check selftest_base_reference_is_the_last_from
     freshness_selftest_check selftest_containerfile_without_from_is_refused
+    freshness_selftest_check selftest_docker_run_has_the_house_ceiling
     echo "selftest: $FRESHNESS_SELFTEST_CHECKS controles OK"
 }

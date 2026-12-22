@@ -217,23 +217,56 @@ class win32_input_driver final : public input_driver {
     }
 
   private:
-    // Reads the pointer back, then waits, by event, until the window under the pointer is the
-    // newest one (another window of the runner may stay over it). A pointer that is not at the
-    // requested point, or a window that never comes to the top, fails the case with the cause.
-    // The window check applies only to a point INSIDE the client area: a point outside it (a drag
-    // that leaves the window on purpose) is never under this window, so only the read-back holds.
+    // Reads the pointer back until it is where SetCursorPos asked, pumping the queue between the
+    // reads, up to the 5 s deadline. The first read right after SetCursorPos can still return the
+    // position of the previous placement (commit 4ec22015 in win32_mouse_sendinput_test.cpp saw the
+    // same stale read and waits it out the same way). The comparison stays exact. Then, for a point
+    // INSIDE the client area, it waits, by event, until the window under the pointer is the newest
+    // one (another window of the runner may stay over it). A drag that leaves the window on purpose
+    // is never under this window, so only the read-back holds for it.
     void check_pointer_at(LONG x, LONG y) {
         POINT wanted{x, y};
         POINT actual{};
         const bool mapped = ::ClientToScreen(m_window, &wanted) != FALSE;
-        const bool read = ::GetCursorPos(&actual) != FALSE;
-        const bool there = mapped && read && actual.x == wanted.x && actual.y == wanted.y;
+        const std::size_t moves_before = win::g_mouse_move_count;
+        const ULONGLONG started = ::GetTickCount64();
+        std::size_t reads = 0;
+        POINT first_read{};
+        bool have_first = false;
+        ULONGLONG first_tick = 0;
+        const bool there =
+            mapped && win::wait_until(
+                          [&] {
+                              const bool read = ::GetCursorPos(&actual) != FALSE;
+                              ++reads;
+                              if (read && !have_first) {
+                                  first_read = actual;
+                                  first_tick = ::GetTickCount64();
+                                  have_first = true;
+                              }
+                              return read && actual.x == wanted.x && actual.y == wanted.y;
+                          },
+                          "input_driver_win32: GetCursorPos did not return the point "
+                          "SetCursorPos asked for within 5 s");
         if (!there) {
+            RECT clip{};
+            const bool clipped = ::GetClipCursor(&clip) != FALSE;
             std::fprintf(stderr,
                          "input_driver_win32: the pointer is at (%ld,%ld) on the screen and was "
                          "asked for (%ld,%ld); the case fails\n",
                          static_cast<long>(actual.x), static_cast<long>(actual.y),
                          static_cast<long>(wanted.x), static_cast<long>(wanted.y));
+            std::fprintf(stderr,
+                         "input_driver_win32: trace: first read (%ld,%ld) at %llu ms, last read "
+                         "(%ld,%ld) at %llu ms, %zu reads, %zu WM_MOUSEMOVE taken from the queue "
+                         "in this check; ClipCursor %s (%ld,%ld)-(%ld,%ld)\n",
+                         static_cast<long>(first_read.x), static_cast<long>(first_read.y),
+                         static_cast<unsigned long long>(have_first ? first_tick - started : 0),
+                         static_cast<long>(actual.x), static_cast<long>(actual.y),
+                         static_cast<unsigned long long>(::GetTickCount64() - started), reads,
+                         win::g_mouse_move_count - moves_before, clipped ? "read" : "unavailable",
+                         static_cast<long>(clip.left), static_cast<long>(clip.top),
+                         static_cast<long>(clip.right), static_cast<long>(clip.bottom));
         }
         GLINTFX_CHECK(there);
         if (!there) {

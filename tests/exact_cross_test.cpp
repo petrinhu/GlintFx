@@ -14,11 +14,13 @@
 #include "harness/test_registry.hpp"
 
 // exact_cross_test.cpp - R2D-TEXTURE, fatias T4b-A-fix4 to T4b-A-fix6 (D-W8-551, D-W8-552,
-// D-W8-598, D-W8-707): the exact cross product of two differences of points
-// (draw2d/exact_cross.hpp). The expected values are whole numbers or powers of two, exact in
-// double, so the test needs no wide integers of its own; the one exception is the odd 62-bit
-// product of exact_cross_keeps_sixty_two_bits, which is not a double: its expected value is the
-// double nearest to it, written as a literal.
+// D-W8-598, D-W8-707), EXACT-CROSS-DIGITS-SWEEP: the exact cross product of two differences of
+// points (draw2d/exact_cross.hpp). Most expected values are whole numbers or powers of two, exact
+// in double. The odd 62-bit product of exact_cross_keeps_sixty_two_bits is not a double: its
+// expected value is the double nearest to it, written as a literal. The digits sweep compares the
+// result with a product a * b of two 31-bit integers, computed in std::uint64_t (below 2^62, so it
+// fits; no __int128, which MSVC lacks); the digits come back as a double and are converted to
+// std::int64_t, never the product itself.
 
 using glintfx::gltfx_vec2_world;
 using glintfx::draw2d::exact_cross;
@@ -37,6 +39,30 @@ struct point_draw {
         return static_cast<std::int64_t>(state >> 54U) - 512; // -512 to 511
     }
 };
+
+// A second generator, with its own seed: 31-bit operands in [2^30, 2^31), so their product is below
+// 2^62 and fits in std::uint64_t.
+struct operand_draw {
+    std::uint64_t state = 20261221U;
+    [[nodiscard]] std::uint64_t next() {
+        state = (state * 6364136223846793005ULL) + 1442695040888963407ULL;
+        return (state >> 33U) | 0x40000000ULL;
+    }
+};
+
+// True when the result is the positive value of product, to within product >> 52 (the rounding of
+// the leading digits to double is 2^-53 relative, half of that bound).
+[[nodiscard]] bool digits_match_product(const exact_cross_value &got, std::uint64_t product,
+                                        int scale) {
+    if (got.sign != 1) {
+        return false;
+    }
+    const auto near = static_cast<std::int64_t>(std::ldexp(got.m, got.e - (2 * scale)));
+    const auto want = static_cast<std::int64_t>(product);
+    const std::int64_t gap = near - want;
+    const auto distance = static_cast<std::uint64_t>(gap < 0 ? -gap : gap);
+    return distance <= (product >> 52U);
+}
 
 } // namespace
 
@@ -72,6 +98,34 @@ GLINTFX_TEST(exact_cross_whole_numbers_at_every_scale) {
     }
     std::println("exact_cross_test: inteiros quadrilateros={} errados={}", counted, wrong);
     GLINTFX_CHECK_EQ(counted, std::size_t{20000});
+    GLINTFX_CHECK_EQ(wrong, std::size_t{0});
+}
+
+// The digits of a product of two 31-bit integers, below 2^62, at every scale:
+// (a 2^k, 0) x (0, b 2^k) is a b 2^(2k), positive, and the leading digits must match a b to
+// within a b >> 52. The products are long enough (61 or 62 bits) that keeping only 50 leading
+// bits cannot pass this bound.
+GLINTFX_TEST(exact_cross_product_digits_at_every_scale) {
+    constexpr std::array<int, 5> scales{-1074, -500, 0, 500, 960};
+    const gltfx_vec2_world origin{0.0, 0.0};
+    operand_draw draw;
+    std::size_t counted = 0;
+    std::size_t wrong = 0;
+    for (std::size_t i = 0; i < 2000U; ++i) {
+        const std::uint64_t a = draw.next();
+        const std::uint64_t b = draw.next();
+        const std::uint64_t product = a * b;
+        for (const int scale : scales) {
+            const gltfx_vec2_world across{std::ldexp(static_cast<double>(a), scale), 0.0};
+            const gltfx_vec2_world up{0.0, std::ldexp(static_cast<double>(b), scale)};
+            const exact_cross_value got = exact_cross(origin, across, origin, up);
+            ++counted;
+            wrong += digits_match_product(got, product, scale) ? 0U : 1U;
+        }
+    }
+    std::println("exact_cross_test: digitos do produto quadrilateros={} errados={}", counted,
+                 wrong);
+    GLINTFX_CHECK_EQ(counted, std::size_t{10000});
     GLINTFX_CHECK_EQ(wrong, std::size_t{0});
 }
 

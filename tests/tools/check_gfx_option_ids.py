@@ -47,9 +47,11 @@
 # --selftest runs the THREE controls this fatia's own plan names
 # verbatim (docs/plano-w6b-placa-e-laco.md, fatia 2a's own row:
 # "autoteste com os tres controles" / "positivo, negativo: id repetido,
-# varredura vazia") against disposable fixtures under a scratch
-# directory, never against the real tracked tree - the same pattern
-# check_layers.py's own --selftest already established.
+# varredura vazia"), plus two more: one for the verdict branches those
+# three do not isolate, one for the retired ids of item 3. All run
+# against disposable fixtures under a scratch directory, never against
+# the real tracked tree - the same pattern check_layers.py's own
+# --selftest already established.
 
 import os
 import re
@@ -390,7 +392,7 @@ def selftest_empty_scan_control(scratch, capture):
         )
         print(outcome.text, file=sys.stderr)
         return False
-    if "varredura vazia" not in outcome.text:
+    if "varredura vazia (0 enumerador" not in outcome.text:
         print(
             "selftest: controle de VARREDURA VAZIA FALHOU (recusou, mas nao disse 'varredura "
             "vazia')",
@@ -398,8 +400,120 @@ def selftest_empty_scan_control(scratch, capture):
         )
         print(outcome.text, file=sys.stderr)
         return False
+    # The floor must stop the scan by itself; a refusal that only comes from the registry
+    # comparison further down would mean the floor never bit.
+    if "diverge do enum" in outcome.text:
+        print(
+            "selftest: controle de VARREDURA VAZIA FALHOU (o piso nao parou a varredura: a "
+            "recusa veio da comparacao com a tabela)",
+            file=sys.stderr,
+        )
+        print(outcome.text, file=sys.stderr)
+        return False
     print("selftest: controle de VARREDURA VAZIA OK (enum sem enumeradores recusado)")
     return True
+
+
+def write_raw_fixture(root, enum_text, registry_text):
+    """Writes the two files as given; None leaves that file out."""
+    for relative, text in ((ENUM_HEADER_RELATIVE_PATH, enum_text), (REGISTRY_HEADER_RELATIVE_PATH, registry_text)):
+        if text is None:
+            continue
+        path = os.path.join(root, relative)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+
+def _enum_text(body):
+    return _FIXTURE_ENUM_TEMPLATE.format(body=body)
+
+
+def _table_text(body):
+    return _FIXTURE_TABLE_TEMPLATE.format(body=body, count=body.count("{"))
+
+
+# The verdict branches the three controls above do not isolate. Each case changes one thing of
+# the clean fixture and must reprove with the reason that branch writes, and, where a later
+# check would also refuse, without that later reason (a branch rescued by the next one never bit).
+def selftest_verdict_branches_reprove(scratch, capture):
+    clean_enum = _enum_text(_CLEAN_ENUM_BODY)
+    clean_table = _table_text(_CLEAN_TABLE_BODY)
+    cases = (
+        ("ENUM-AUSENTE", None, clean_table, "gfx_option.hpp", None),
+        ("TABELA-AUSENTE", clean_enum, None, "gfx_option_registry.hpp", None),
+        ("BLOCO-DO-ENUM-AUSENTE", "enum class other_option : std::uint16_t { a = 0, };\n", clean_table,
+         "bloco 'enum class gltfx_gfx_option", None),
+        ("VALOR-IMPLICITO",
+         _enum_text("    vsync = 0,\n    frame_rate_cap,\n    gpu_preference = 2,"), clean_table,
+         "sem valor numerico explicito: frame_rate_cap", "diverge do enum"),
+        ("IDS-FORA-DE-ORDEM",
+         _enum_text("    vsync = 0,\n    frame_rate_cap = 2,\n    gpu_preference = 1,"), clean_table,
+         "ids nao crescentes na ordem de declaracao: frame_rate_cap=2 seguido de gpu_preference=1", None),
+        ("BLOCO-DA-TABELA-AUSENTE", clean_enum, "// fixture without the table\n",
+         "k_gfx_option_table{{ ... }}' nao encontrado", None),
+        ("TABELA-VAZIA", clean_enum, _table_text(""),
+         "varredura vazia (0 linha(s) de k_gfx_option_table", "diverge do enum"),
+        ("TABELA-EM-OUTRA-ORDEM", clean_enum,
+         _table_text('    {gltfx_gfx_option::frame_rate_cap, "frame_rate_cap"},\n'
+                     '    {gltfx_gfx_option::vsync, "vsync"},\n'
+                     '    {gltfx_gfx_option::gpu_preference, "gpu_preference"},'),
+         "a ordem/conjunto de ids em", None),
+        ("NOME-DE-DADO-REPETIDO", clean_enum,
+         _table_text('    {gltfx_gfx_option::vsync, "vsync"},\n'
+                     '    {gltfx_gfx_option::frame_rate_cap, "vsync"},\n'
+                     '    {gltfx_gfx_option::gpu_preference, "gpu_preference"},'),
+         "nome de dado 'vsync' repetido entre 'vsync' e 'frame_rate_cap'", None),
+    )
+    all_ok = True
+    for name, enum_text, registry_text, reason, forbidden in cases:
+        root = os.path.join(scratch, "branch_" + name.lower())
+        write_raw_fixture(root, enum_text, registry_text)
+        try:
+            outcome = capture(lambda: check_gfx_option_ids(root))
+        except Exception as exc:  # a branch that falls through crashes further down: name the case
+            print(f"selftest: {name} FALHOU (excecao {exc!r})", file=sys.stderr)
+            all_ok = False
+            continue
+        if outcome.result or reason not in outcome.text or (forbidden and forbidden in outcome.text):
+            print(
+                f"selftest: {name} FALHOU (result={outcome.result}, esperado reprovar citando "
+                f"{reason!r}{'' if not forbidden else ' sem ' + repr(forbidden)})",
+                file=sys.stderr,
+            )
+            print(outcome.text, file=sys.stderr)
+            all_ok = False
+        else:
+            print(f"selftest: {name} OK")
+    return all_ok
+
+
+# Item 3: a retired id or name must never come back. RETIRED_OPTION_IDS is empty in v1, so the
+# control sets its own retired pairs for the duration of the call and restores the tuple after.
+def selftest_retired_ids_reprove(scratch, capture):
+    global RETIRED_OPTION_IDS
+    root = os.path.join(scratch, "retired")
+    write_fixture(root, _CLEAN_ENUM_BODY, _CLEAN_TABLE_BODY)
+    cases = (
+        ("ID-APOSENTADO-REUSADO", ((1, "old_cap"),), "id 1 foi aposentado (era 'old_cap')"),
+        ("NOME-APOSENTADO-REUSADO", ((9, "vsync"),), "nome 'vsync' foi aposentado (id 9)"),
+    )
+    saved = RETIRED_OPTION_IDS
+    all_ok = True
+    try:
+        for name, retired, reason in cases:
+            RETIRED_OPTION_IDS = retired
+            outcome = capture(lambda: check_gfx_option_ids(root))
+            if outcome.result or reason not in outcome.text:
+                print(f"selftest: {name} FALHOU (result={outcome.result}, esperado reprovar citando {reason!r})",
+                      file=sys.stderr)
+                print(outcome.text, file=sys.stderr)
+                all_ok = False
+            else:
+                print(f"selftest: {name} OK")
+    finally:
+        RETIRED_OPTION_IDS = saved
+    return all_ok
 
 
 def selftest_main():
@@ -410,6 +524,8 @@ def selftest_main():
             selftest_positive_control(scratch, capture),
             selftest_negative_control_repeated_id(scratch, capture),
             selftest_empty_scan_control(scratch, capture),
+            selftest_verdict_branches_reprove(scratch, capture),
+            selftest_retired_ids_reprove(scratch, capture),
         ]
         if not all(controls):
             print("check_gfx_option_ids.py --selftest: FALHOU (ver acima)", file=sys.stderr)

@@ -422,6 +422,7 @@ SELFTEST_CONTROL_NAMES = (
     "DESPACHO DO main",
     "GUARDA DA ENTRADA",
     "FLOOR BY NAME",
+    "ENTRY BLOCK CALLS GUARD",
 )
 # Set to True by selftest_main() only after every control passed; read by the
 # entry guard at the bottom, so a dispatch that skips the selftest fails.
@@ -494,6 +495,7 @@ def selftest_needles(scratch, capture):
     # Not sites: a needle only in a comment, a call without `this`, no needle
     # at all, a needle in a header only, and a .cpp outside the two directories.
     _write(os.path.join(root, _WAYLAND, "e_comment.cpp"), "// wl_surface_add_listener(s, l, this);\n/* GWLP_USERDATA lpParam */\n")
+    _write(os.path.join(root, _WAYLAND, "e2_block.cpp"), "/*\n    wl_seat_add_listener(s, l, this);\n*/\n")
     _write(os.path.join(root, _WIN32, "f_helper.cpp"), _CPP.format("::CreateWindowExW(0, cls, L\"\", 0, nullptr);"))
     _write(os.path.join(root, _WAYLAND, "g_plain.cpp"), _CPP.format("int x = 0;"))
     _write(os.path.join(root, _WAYLAND, "h_header_only.hpp"), "class h_header_only {};\n// _add_listener(\nint lpParam;\n")
@@ -502,7 +504,13 @@ def selftest_needles(scratch, capture):
     problem = _selftest_expect("quatro agulhas", root, True, _SUMMARY.format(4, 4, 4, 0), "")
     if problem:
         return _selftest_failed("AGULHAS", problem)
-    print("selftest: controle AGULHAS OK (4 sítios e 6 arquivos que não são sítio)")
+    # Only win32 present: a missing subdirectory is skipped, the scan goes on.
+    win_only = os.path.join(scratch, "win_only")
+    _pinned(win_only, _WIN32, "k_win_only", "x_add_listener(a, b, this);")
+    problem = _selftest_expect("só win32 presente", win_only, True, _SUMMARY.format(1, 1, 1, 0), "")
+    if problem:
+        return _selftest_failed("AGULHAS", problem)
+    print("selftest: controle AGULHAS OK (4 sítios, 7 arquivos que não são sítio e raiz só com win32)")
     return True
 
 
@@ -732,8 +740,11 @@ def _floor_problems(ran):
         problems.append(f"sobrando: {extra}")
     if repeated:
         problems.append(f"repetido: {repeated}")
-    if not problems and list(ran) != expected:
-        problems.append("fora de ordem")
+    out_of_place = [
+        name for index, name in enumerate(ran) if index >= len(expected) or name != expected[index]
+    ]
+    if not problems and out_of_place:
+        problems.append(f"fora de ordem: {out_of_place}")
     return problems
 
 
@@ -747,9 +758,9 @@ def selftest_floor_control(scratch, capture):
         ("duplicado", list(names) + ["AGULHAS"], ["repetido: ['AGULHAS']"]),
         ("acrescentado (contagem acima)", list(names) + ["EXTRA"], ["sobrando: ['EXTRA']"]),
         ("trocado por duplicata", list(names[:-1]) + ["POSITIVO"],
-         ["faltando: ['FLOOR BY NAME']", "repetido: ['POSITIVO']"]),
-        ("trocado por True (sem registro)", list(names[:-1]), ["faltando: ['FLOOR BY NAME']"]),
-        ("fora de ordem", [names[1], names[0]] + list(names[2:]), ["fora de ordem"]),
+         ["faltando: ['ENTRY BLOCK CALLS GUARD']", "repetido: ['POSITIVO']"]),
+        ("trocado por True (sem registro)", list(names[:-1]), ["faltando: ['ENTRY BLOCK CALLS GUARD']"]),
+        ("fora de ordem", [names[1], names[0]] + list(names[2:]), ["fora de ordem: ['NEGATIVO', 'POSITIVO']"]),
         ("vazio", [], [f"faltando: {list(names)}"]),
     )
     for label, ran, expected in cases:
@@ -757,6 +768,29 @@ def selftest_floor_control(scratch, capture):
         if problems != expected:
             return _selftest_failed("FLOOR BY NAME", f"{label}: {problems!r}")
     print(f"selftest: controle FLOOR BY NAME OK ({len(cases)} casos)")
+    return True
+
+
+def _entry_block_lines(source_text):
+    lines = source_text.splitlines()
+    marker = 'if __name__ == "__main__":'
+    if marker not in lines:
+        return None
+    start = lines.index(marker)
+    return [line.strip() for line in lines[start + 1:] if line.strip()]
+
+
+# In-process proof, read from this file's own text, that the entry block
+# calls the guard right after main(). A sys.exit inside main() never reaches
+# the guard, which is intended: the process already exits with that code, so
+# the guard runs only when main() returns normally.
+def selftest_entry_block_control(scratch, capture):
+    del scratch, capture
+    with open(__file__, "r", encoding="utf-8") as handle:
+        block = _entry_block_lines(handle.read())
+    if block != ["main()", "_check_selftest_ran(sys.argv)"]:
+        return _selftest_failed("ENTRY BLOCK CALLS GUARD", f"bloco __main__: {block!r}")
+    print("selftest: controle ENTRY BLOCK CALLS GUARD OK (main() seguido da guarda)")
     return True
 
 
@@ -787,6 +821,7 @@ def selftest_main():
             control("DESPACHO DO main", selftest_main_dispatch),
             control("GUARDA DA ENTRADA", selftest_entry_guard),
             control("FLOOR BY NAME", selftest_floor_control),
+            control("ENTRY BLOCK CALLS GUARD", selftest_entry_block_control),
         ]
         problems = _floor_problems(ran)
         if problems:
@@ -796,8 +831,11 @@ def selftest_main():
         if not all(controls):
             print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
             sys.exit(1)
-        # Tied to the floor as well: a floor disabled while a control is a
-        # literal leaves the sentinel off, and the entry guard then fails the run.
+        # Evaluates the floor by itself, not through the `if` above: if that `if`
+        # is removed while a control is a literal, this line still leaves the
+        # sentinel off and the entry guard fails the run. When reached, the
+        # `and all(controls)` part is already True (checked above), so the floor
+        # is the only term that can turn it off.
         _SELFTEST_RAN = not _floor_problems(ran) and all(controls)
         print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
     finally:

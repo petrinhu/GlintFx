@@ -403,6 +403,19 @@ def selftest_main():
             handle.write("Test project /probe/b\n\nTotal Tests: 0\n")
         piso_zero = _case("PISO-ZERO-DECLARADOS (Total Tests: 0, JUnit sem caso)", 1, None, inventario_vazio,
                           ["declarados: 0", "piso de varredura vazia"], junit_text=sem_casos)
+    # A --lista path that cannot be read must reprove by itself: the JUnit and the inventory are the
+    # passing pair of the POSITIVO control, so skipping the list check in silence would be rc 0.
+    with tempfile.TemporaryDirectory() as pasta_lista:
+        lista_ausente = os.path.join(pasta_lista, "lista_que_nao_existe.txt")
+        rc_lista, saida_lista = _capture(lambda: run(pasta_lista, _fixture("inventory_allpass.txt"),
+                                                     _fixture("junit_allpass.xml"), None, None, "1",
+                                                     lista_path=lista_ausente))
+    lista_ilegivel = rc_lista == 1 and "--lista ilegivel" in saida_lista
+    if lista_ilegivel:
+        print("selftest: LISTA-ILEGIVEL (caminho de --lista que nao existe) OK")
+    else:
+        print(f"selftest: LISTA-ILEGIVEL FALHOU (rc={rc_lista}, esperado 1 com '--lista ilegivel'): {saida_lista!r}",
+              file=sys.stderr)
     controls = [
         _case("POSITIVO (3 passaram, JUnit real)", 0, "junit_allpass.xml", "inventory_allpass.txt",
               ["declarados: 3, executados: 3, passaram: 3, falharam: 0, pulados: 0, desligados: 0, nao_rodou: 0"]),
@@ -458,12 +471,19 @@ def selftest_main():
         _case("LISTA-NEGATIVO (JUnit com um nome trocado, mesma contagem)", 1, None, "inventory_allpass.txt",
               ["faltaram ['passa2']", "sobraram ['passa9']"],
               junit_text=re.sub(r'testcase name="passa2"', 'testcase name="passa9"', real), lista=("passa1", "passa2", "passa3")),
+        # The footer branch of --lista: passa3 renamed to passa2 keeps three cases (the footer says 3,
+        # so the count check passes) and the name sets equal (lista & inventario = reported = passa1,
+        # passa2). Only the comparison of the footer with the size of lista & inventario reproves.
+        _case("LISTA-RODAPE-DIVERGE (JUnit com um nome repetido, mesma contagem)", 1, None, "inventory_allpass.txt",
+              ["esperados 2; reportados 2", "Total Tests do filtrado (3) != tamanho de lista & inventario (2)"],
+              junit_text=re.sub(r'testcase name="passa3"', 'testcase name="passa2"', real), lista=("passa1", "passa2")),
         _case("JUNIT-ILEGIVEL", 1, None, "inventory_allpass.txt", ["ilegivel"], junit_text="<testsuite"),
         _case("RODAPE-AUSENTE", 1, "junit_allpass.xml", sem_rodape, ["Total Tests"]),
         _case("FALHA-SOZINHA-REPROVA (caso falho real no lugar de passa2)", 1, None, "inventory_allpass.txt",
               ["passaram: 2, falharam: 1, pulados: 0, desligados: 0, nao_rodou: 0", "1 teste(s) falharam"],
               junit_text=so_uma_falha),
         piso_zero,
+        lista_ilegivel,
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

@@ -135,7 +135,7 @@ def selftest():
     for label, files, expected in (
         ("raiz sem src/ (piso)", {}, 1),
         ("ofensor em src/a.cpp", {"src/a.cpp": "void *p = malloc(1);\n"}, 1),
-        ("malloc so na costura", {ALLOWED: "void *p = malloc(1);\n"}, 0),
+        ("malloc so na costura", {"src/core/heap_c.cpp": "void *p = malloc(1);\n"}, 0),
     ):
         fixtures.append(label)
         with tempfile.TemporaryDirectory() as root:

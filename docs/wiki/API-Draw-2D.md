@@ -148,8 +148,9 @@ which makes its textures with `create_texture()` and draws them with
 ### Making a texture
 
 `renderer.create_texture(image, desc)` reads the pixels of `image` during the
-call, converts them to the form a texture keeps (sRGB-encoded color, already
-multiplied by alpha) and keeps its own copy on the graphics card. Once the
+call, converts them to the form a texture keeps (color already multiplied by
+alpha in linear light, then sRGB-encoded) and keeps its own copy on the
+graphics card. Once the
 call returns, glintfx holds no pointer to your pixels: free or reuse them.
 It returns the texture, or a `gltfx_err` (see [Errors](#errors)).
 

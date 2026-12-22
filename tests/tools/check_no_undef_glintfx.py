@@ -370,7 +370,8 @@ def selftest_empty_scan_control():
         )
         return False
     try:
-        require_nonempty_scan(len(symbols), "teste")
+        with contextlib.redirect_stderr(io.StringIO()):
+            require_nonempty_scan(len(symbols), "teste")
     except SystemExit:
         print(
             "selftest: controle de VARREDURA VAZIA OK (require_nonempty_"
@@ -439,6 +440,7 @@ def selftest_real_main_exit_control():
         ("--shared saudavel", ["--shared", "fake.so"], healthy, None),
         ("--shared com intruso", ["--shared", "fake.so"], defective, 1),
         ("--static com simbolo glintfx::", ["--static", "fake.a"], defective, None),
+        ("tres argumentos", ["--shared", "fake.so", "extra"], healthy, 1),
     )
     for label, argv, symbols, expected in cases:
         _result, code, _out, _err = _run_with_fake_nm(symbols, lambda argv=argv: real_main(argv))
@@ -534,6 +536,76 @@ def selftest_archive_member_header_control():
     return True
 
 
+_NM_HEALTHY_STDOUT = "                 U memcpy@GLIBC_2.14\n                 U wl_display_connect\n"
+
+
+class _CompletedNm:
+    returncode = 0
+    stdout = _NM_HEALTHY_STDOUT
+    stderr = ""
+
+
+def selftest_nm_invocation_control():
+    # The recording seam: subprocess.run is replaced, so the argv nm
+    # really receives is what the control asserts, literal by literal.
+    recorded_calls = []
+    saved_run = subprocess.run
+    saved_which = shutil.which
+
+    def _recording_run(argv, *_args, **_kwargs):
+        recorded_calls.append(list(argv))
+        return _CompletedNm()
+
+    subprocess.run = _recording_run
+    shutil.which = lambda _name: "/usr/bin/nm"
+    symbols, verdict, exit_code = None, None, None
+    try:
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                symbols = run_nm_undefined_only(["-D"], "fake.so")
+                verdict = check_shared_library("fake.so")
+            except SystemExit as exc:
+                exit_code = exc.code
+            except Exception as exc:  # a crash is a red case, named in the message
+                exit_code = f"exception {type(exc).__name__}"
+    finally:
+        subprocess.run = saved_run
+        shutil.which = saved_which
+    expected_argv = ["nm", "-D", "--undefined-only", "fake.so"]
+    expected_symbols = ["memcpy@GLIBC_2.14", "wl_display_connect"]
+    if exit_code is not None or symbols != expected_symbols or verdict is not True:
+        print(
+            f"selftest: controle SAIDA DO nm FALHOU (simbolos {symbols}, veredito {verdict}, saida {exit_code}, "
+            f"esperado {expected_symbols}, True, sem saida de erro)",
+            file=sys.stderr,
+        )
+        return False
+    if recorded_calls != [expected_argv, expected_argv]:
+        print(
+            f"selftest: controle ARGUMENTOS DO nm FALHOU (chamadas {recorded_calls}, "
+            f"esperado duas vezes {expected_argv}: -D e --undefined-only)",
+            file=sys.stderr,
+        )
+        return False
+    print("selftest: controle ARGUMENTOS DO nm OK (nm recebe -D e --undefined-only; saida de sucesso devolvida)")
+    return True
+
+
+def selftest_empty_nm_verdict_control():
+    # An empty .so scan must turn the whole check red, not into "ok":
+    # the verdict path, not only require_nonempty_scan() on its own.
+    result, exit_code, out, err = _run_with_fake_nm((), lambda: check_shared_library("fake.so"))
+    if result is not None or exit_code != 1 or "varredura vazia" not in err or "ok:" in out:
+        print(
+            f"selftest: controle VARREDURA VAZIA DO .so FALHOU (resultado {result}, saida {exit_code}, "
+            "esperado saida 1 com 'varredura vazia' e sem 'ok:')",
+            file=sys.stderr,
+        )
+        return False
+    print("selftest: controle VARREDURA VAZIA DO .so OK (nm sem simbolo reprova, nunca vira ok)")
+    return True
+
+
 def selftest_main():
     controls = (
         selftest_positive_control,
@@ -545,6 +617,8 @@ def selftest_main():
         selftest_nm_presence_control,
         selftest_nm_exit_code_control,
         selftest_archive_member_header_control,
+        selftest_nm_invocation_control,
+        selftest_empty_nm_verdict_control,
     )
     overall_ok = True
     for control in controls:

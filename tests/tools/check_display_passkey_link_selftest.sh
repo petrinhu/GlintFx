@@ -18,8 +18,10 @@
 #       fake linker of this case still reports the passkey symbol, so the
 #       only thing that can reject the run is that guard)
 #
-# usage: check_display_passkey_link_selftest.sh [script_under_test]
+# usage: check_display_passkey_link_selftest.sh [--selftest | script_under_test]
 # Default script under test: check_display_passkey_link.sh next to this file.
+# --selftest is the form tests/tools/blob_selftests.py runs (`.sh --selftest`);
+# it selects the same default, so both forms prove the same five cases.
 # Mutants are run by passing a copy of the script as the argument.
 #
 # Scratch: a NEW directory per run under ${TMPDIR:-/tmp}, created by
@@ -28,6 +30,9 @@
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
+if [ "${1:-}" = "--selftest" ]; then
+    shift
+fi
 script="${1:-$here/check_display_passkey_link.sh}"
 probe="$here/display_passkey_negative_probe.cpp"
 

@@ -334,6 +334,11 @@ function(measured_leak_filter_run_selftest)
   set(indirect "${by_hand_variable}${head_other}    FAIL_REGULAR_EXPRESSION \"\${meu_filtro}\")\n")
   set(split_commented "# ${head_other}#     FAIL_REGULAR_EXPRESSION\n#     \"(MEASURED|SCANCOUNT)< >\")\n")
   set(both "${head_a}${use}${head_b}${use}")
+  # The open_bracket plant proves the bracket case (9) only when it carries the bracket itself: without it, case 9
+  # would still pass with the bracket handling gone, so the selftest refuses the plant before the cases that use it.
+  if(NOT open_bracket MATCHES "\\[")
+    message(FATAL_ERROR "measured_leak_filter --selftest: FALHOU - a planta open_bracket nao contem [")
+  endif()
   measured_leak_filter_registry_case("5 os dois donos pela variavel depois do include aprovam" "${top}${inc}${both}"
                                      "2/2/0/APROVA")
   measured_leak_filter_registry_case("6 o irmao de volta a forma escrita a mao reprova (MX-IRMAO-OLD)"

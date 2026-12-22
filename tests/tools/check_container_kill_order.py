@@ -62,6 +62,7 @@
 #
 # Cada funcao faz uma coisa (GODS_LAWS.md GL-17).
 
+import os
 import re
 import sys
 
@@ -331,17 +332,450 @@ def selftest_parsing_round_trip():
     return True
 
 
-def selftest_main():
-    controls = [
-        selftest_bad_order_reproves(),
-        selftest_good_order_passes(),
-        selftest_no_fixtures_reproves(),
-        selftest_killer_absent_is_vacuous(),
-        selftest_parsing_round_trip(),
-    ]
+# Verdict controls: the controls above call run_check() and the parsers and
+# only look for a word in the errors. The ones below pin, as literals written
+# by hand, the exact lines and the exit code of every path of real_main(), the
+# parsers on ordered fixtures, the dispatch of main(), the entry guard and the
+# floor. The floor compares the NAMES of the controls actually run (recorded by
+# control()) with the literal tuple below: a control removed, duplicated, added
+# or replaced by a literal fails naming the control at fault.
+# The gate's own message texts copied below ("nao encontrado", "nao esta",
+# "ultima", "ausencia") keep the gate's wording without accents on purpose:
+# this change is scoped to the selftest. Every message the selftest writes
+# itself is pt-br with accents.
+SELFTEST_CONTROL_NAMES = (
+    "VERMELHO#1",
+    "ORDEM CERTA",
+    "VERMELHO#2",
+    "AUSÊNCIA DA ASSASSINA",
+    "PARSING",
+    "LINHAS DO real_main",
+    "ORDEM DO ARQUIVO",
+    "RECORTE DO JOB",
+    "LEITURA DO ARQUIVO",
+    "DESPACHO DO main",
+    "GUARDA DA ENTRADA",
+    "FLOOR BY NAME",
+    "VERDICT EXIT",
+)
+# Set to True by selftest_main() only after every control passed; read by the
+# entry guard at the bottom, so a dispatch that skips the selftest fails.
+_SELFTEST_RAN = False
+
+_PREFIX = "check_container_kill_order.py: "
+_USAGE_COMPARE = _PREFIX + "usage: check_container_kill_order.py --compare <ci.yml>\n"
+_USAGE_MAIN = _PREFIX + "usage: check_container_kill_order.py --compare <ci.yml>  |  --selftest\n"
+_OK_LAST = _PREFIX + "OK - 'fatal_error_smoke' e' a ultima fixture do job, nenhuma depois dela\n"
+_OK_ABSENT = _PREFIX + "OK - 'fatal_error_smoke' nao esta no job, regra de ordem vacuamente satisfeita\n"
+_AFTER_TAIL = (
+    ": roda DEPOIS de 'fatal_error_smoke' no job 'wayland-container' - 'fatal_error_smoke' mata o "
+    "compositor deste container de proposito (tests/container/fatal_error_smoke.cpp) e "
+    "run_compositor.sh nunca o reinicia; qualquer fixture que precise do compositor vivo tem que "
+    "rodar ANTES de 'fatal_error_smoke', nunca depois (medido quebrando de verdade: run "
+    "34771360899, jobs 103761435188/103761435190)\n"
+)
+_EMPTY_SCAN = (
+    "  - varredura vazia: nenhuma linha 'echo \"<nome>\" >> parity_inventory.txt' encontrada no job "
+    "'wayland-container' de .github/workflows/ci.yml - GODS_LAWS.md GL-40, isto e sinal de coleta "
+    "quebrada, nunca de ausencia real de fixtures\n"
+)
+# Eight fixtures in reverse alphabetical order: a gate that sorts, dedups or
+# reorders what it reads changes the literal lines below.
+_REVERSE_EIGHT = ("zeta", "theta", "sigma", "omega", "kappa", "gamma", "delta", "alpha")
+
+
+def _steps(names):
+    return "".join(
+        f"      - run: |\n          docker exec glintfx-wltest-clean {name}\n"
+        f"          echo \"{name}\" >> parity_inventory.txt\n"
+        for name in names
+    )
+
+
+def _run_gate(action):
+    import contextlib
+    import io
+
+    out, err = io.StringIO(), io.StringIO()
+    result, exit_code = None, None
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            result = action()
+        except SystemExit as exc:
+            exit_code = exc.code
+        except Exception as exc:  # a crash is a verdict too, named in the message
+            exit_code = f"exception {type(exc).__name__}"
+    return result, exit_code, out.getvalue(), err.getvalue()
+
+
+_SELFTEST_FAILURES = 0
+
+
+def _selftest_failed(label, detail):
+    global _SELFTEST_FAILURES
+    _SELFTEST_FAILURES += 1
+    print(f"selftest: controle {label} FALHOU ({detail})", file=sys.stderr)
+    return False
+
+
+def _os_error_text(path):
+    # The OS's own wording, read without the gate: the literal the message must carry.
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            handle.read()
+    except OSError as exc:
+        return str(exc)
+    return ""
+
+
+def _write(scratch, name, text):
+    path = os.path.join(scratch, name)
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+    return path
+
+
+def selftest_real_main_lines(scratch):
+    good = _write(scratch, "good.yml", _FAKE_CI_YML_GOOD_ORDER)
+    bad = _write(scratch, "bad.yml", _FAKE_CI_YML_BAD_ORDER)
+    empty = _write(scratch, "empty.yml", _FAKE_CI_YML_NO_FIXTURES)
+    absent = _write(scratch, "absent.yml", "jobs:\n  wayland-container:\n    steps:\n" + _steps(("a", "b")))
+    no_job = _write(scratch, "no_job.yml", "jobs:\n  lint:\n    steps:\n" + _steps(("a",)))
+    two_after = _write(
+        scratch, "two_after.yml",
+        "jobs:\n  wayland-container:\n    steps:\n" + _steps(("a", "fatal_error_smoke", "y", "x")),
+    )
+    missing = os.path.join(scratch, "missing.yml")
+    order_line = _PREFIX + "{} fixture(s) no job 'wayland-container', na ordem: {}\n"
+    cases = (
+        ("ordem certa", [good], None, order_line.format(3, "a, b, fatal_error_smoke") + _OK_LAST, ""),
+        ("assassina ausente", [absent], None, order_line.format(2, "a, b") + _OK_ABSENT, ""),
+        ("uma depois da assassina", [bad], 1, order_line.format(3, "a, fatal_error_smoke, alloc_cycle_growth_smoke"),
+         _PREFIX + "REPROVADO (1 problema(s)):\n  - alloc_cycle_growth_smoke" + _AFTER_TAIL),
+        ("duas depois, na ordem do arquivo", [two_after], 1, order_line.format(4, "a, fatal_error_smoke, y, x"),
+         _PREFIX + "REPROVADO (2 problema(s)):\n  - y" + _AFTER_TAIL + "  - x" + _AFTER_TAIL),
+        ("varredura vazia", [empty], 1, order_line.format(0, ""), _PREFIX + "REPROVADO (1 problema(s)):\n" + _EMPTY_SCAN),
+        ("job ausente", [no_job], 1, "", _PREFIX + f"job 'wayland-container' nao encontrado em {no_job}\n"),
+        ("arquivo inexistente", [missing], 1, "",
+         _PREFIX + f"arquivo nao encontrado: {missing} ({_os_error_text(missing)})\n"),
+        ("sem argumento", [], 1, "", _USAGE_COMPARE),
+        ("dois argumentos", [good, good], 1, "", _USAGE_COMPARE),
+    )
+    for label, args, expected_code, expected_out, expected_err in cases:
+        _result, code, out, err = _run_gate(lambda args=args: real_main(args))
+        if code != expected_code or out != expected_out or err != expected_err:
+            return _selftest_failed("LINHAS DO real_main", f"{label}: saída={code!r}, out={out!r}, err={err!r}")
+    print(f"selftest: controle LINHAS DO real_main OK ({len(cases)} casos)")
+    return True
+
+
+def selftest_file_order(scratch):
+    del scratch
+    passing = "jobs:\n  wayland-container:\n    steps:\n" + _steps(_REVERSE_EIGHT + ("fatal_error_smoke",))
+    failing = "jobs:\n  wayland-container:\n    steps:\n" + _steps(("fatal_error_smoke",) + _REVERSE_EIGHT)
+    order = parse_fixture_order(extract_job_block(passing, WAYLAND_CONTAINER_JOB))
+    expected = ["zeta", "theta", "sigma", "omega", "kappa", "gamma", "delta", "alpha", "fatal_error_smoke"]
+    if order != expected or run_check(order) != []:
+        return _selftest_failed("ORDEM DO ARQUIVO", f"oito antes da assassina: ordem={order!r}")
+    errors = run_check(parse_fixture_order(extract_job_block(failing, WAYLAND_CONTAINER_JOB)))
+    named = [error.split(":", 1)[0] for error in errors]
+    if named != ["zeta", "theta", "sigma", "omega", "kappa", "gamma", "delta", "alpha"]:
+        return _selftest_failed("ORDEM DO ARQUIVO", f"oito depois da assassina: nomeados={named!r}")
+    # The killer listed twice: everything after the FIRST one is reproved.
+    twice = run_check(["a", "fatal_error_smoke", "b", "fatal_error_smoke"])
+    if [error.split(":", 1)[0] for error in twice] != ["b", "fatal_error_smoke"]:
+        return _selftest_failed("ORDEM DO ARQUIVO", f"assassina duas vezes: {twice!r}")
+    # Without the killer the verdict is an empty LIST, never another falsy value.
+    vacuous = run_check(_REVERSE_EIGHT)
+    if type(vacuous) is not list or vacuous != []:
+        return _selftest_failed("ORDEM DO ARQUIVO", f"sem a assassina: {vacuous!r}")
+    print("selftest: controle ORDEM DO ARQUIVO OK (4 casos, oito fixtures em ordem inversa)")
+    return True
+
+
+def selftest_job_block_scope(scratch):
+    del scratch
+    cases = (
+        ("job no fim do arquivo",
+         "jobs:\n  lint:\n    x: 1\n  wayland-container:\n    a: 1\n    b: 2",
+         "  wayland-container:\n    a: 1\n    b: 2"),
+        ("job seguido de outro job",
+         "jobs:\n  wayland-container:\n    a: 1\n  lint:\n    b: 2\n",
+         "  wayland-container:\n    a: 1"),
+        ("mesmo cabeçalho repetido não corta o bloco",
+         "jobs:\n  wayland-container:\n    a: 1\n  wayland-container:\n    b: 2\n  lint:\n    c: 3\n",
+         "  wayland-container:\n    a: 1\n  wayland-container:\n    b: 2"),
+        ("cabeçalho com espaço no fim",
+         "jobs:\n  wayland-container:   \n    a: 1\n  lint:  \n    b: 2\n",
+         "  wayland-container:   \n    a: 1"),
+        ("indentação de quatro espaços não é job", "jobs:\n    wayland-container:\n      a: 1\n", None),
+        ("nome com sufixo não é o job", "jobs:\n  wayland-container-x:\n    a: 1\n", None),
+        ("nome parecido não é o job", "jobs:\n  wayland_container:\n    a: 1\n", None),
+        ("arquivo vazio", "", None),
+    )
+    for label, text, expected in cases:
+        block = extract_job_block(text, WAYLAND_CONTAINER_JOB)
+        if block != expected:
+            return _selftest_failed("RECORTE DO JOB", f"{label}: bloco={block!r}")
+    lines = (
+        ('          echo "ok_1" >> parity_inventory.txt', ["ok_1"]),
+        ('echo  "spaced"   >>   parity_inventory.txt', ["spaced"]),
+        ('echo "dash-name" >> parity_inventory.txt', []),
+        ('echo "a" >> other_inventory.txt', []),
+        ('echo "a" > parity_inventory.txt', []),
+        ("echo a >> parity_inventory.txt", []),
+    )
+    for line, expected in lines:
+        if parse_fixture_order(line) != expected:
+            return _selftest_failed("RECORTE DO JOB", f"linha {line!r}: lida={parse_fixture_order(line)!r}")
+    print(f"selftest: controle RECORTE DO JOB OK ({len(cases) + len(lines)} casos)")
+    return True
+
+
+def selftest_read_errors(scratch):
+    invalid = os.path.join(scratch, "invalid_utf8.yml")
+    with open(invalid, "wb") as handle:
+        handle.write(b"jobs:\n  wayland-container:\n    \xff\xfe\n")
+    _result, code, out, err = _run_gate(lambda: real_main([invalid]))
+    # Bytes that are not UTF-8 raise a non-OSError: the gate must never pass them.
+    if code != "exception UnicodeDecodeError" or out != "" or err != "":
+        return _selftest_failed("LEITURA DO ARQUIVO", f"utf-8 inválido: saída={code!r}, err={err!r}")
+    # Environment fact (fato do ambiente, LINE_ENDING): the line ending built below is a synthetic
+    # fixture of a Windows checkout's line ending, not a comparison against this machine's state.
+    crlf = _write(scratch, "crlf.yml", _FAKE_CI_YML_GOOD_ORDER.replace("\n", "\r\n"))
+    with open(crlf, "rb") as handle:
+        has_crlf = b"\r\n" in handle.read()
+    _result, code, out, err = _run_gate(lambda: real_main([crlf]))
+    expected_out = _PREFIX + "3 fixture(s) no job 'wayland-container', na ordem: a, b, fatal_error_smoke\n" + _OK_LAST
+    if not has_crlf or code is not None or out != expected_out or err != "":
+        return _selftest_failed("LEITURA DO ARQUIVO", f"fim de linha CRLF: saída={code!r}, out={out!r}, err={err!r}")
+    print("selftest: controle LEITURA DO ARQUIVO OK (2 casos)")
+    return True
+
+
+def _selftest_dispatch_trap():
+    raise RuntimeError("main() dispatched to the selftest")
+
+
+def selftest_main_dispatch(scratch):
+    # main() sends --compare to real_main(), --selftest to the selftest (a
+    # trap here) and anything else to the usage line, exit 1.
+    good = _write(scratch, "dispatch_good.yml", _FAKE_CI_YML_GOOD_ORDER)
+    cases = (
+        ("sem argumento", [SCRIPT_NAME], 1, "", _USAGE_MAIN),
+        ("modo desconhecido", [SCRIPT_NAME, "--outro", good], 1, "", _USAGE_MAIN),
+        ("arquivo sem --compare", [SCRIPT_NAME, good], 1, "", _USAGE_MAIN),
+        ("--compare sem arquivo", [SCRIPT_NAME, "--compare"], 1, "", _USAGE_COMPARE),
+        ("--compare com arquivo", [SCRIPT_NAME, "--compare", good], None,
+         _PREFIX + "3 fixture(s) no job 'wayland-container', na ordem: a, b, fatal_error_smoke\n" + _OK_LAST, ""),
+        ("--selftest vai ao selftest", [SCRIPT_NAME, "--selftest"], "exception RuntimeError", "", ""),
+    )
+    saved_argv, saved_selftest = sys.argv, globals()["selftest_main"]
+    globals()["selftest_main"] = _selftest_dispatch_trap
+    try:
+        for label, argv, expected_code, expected_out, expected_err in cases:
+            sys.argv = argv
+            _result, code, out, err = _run_gate(main)
+            if code != expected_code or out != expected_out or err != expected_err:
+                return _selftest_failed("DESPACHO DO main", f"{label}: saída={code!r}, out={out!r}, err={err!r}")
+    finally:
+        sys.argv = saved_argv
+        globals()["selftest_main"] = saved_selftest
+    print(f"selftest: controle DESPACHO DO main OK ({len(cases)} casos)")
+    return True
+
+
+def selftest_entry_guard(scratch):
+    # The entry guard turns a --selftest that never ran into exit 1 with its
+    # literal message. The sentinel is set to False, then True, and restored.
+    del scratch
+    cases = (
+        ("não rodou", [SCRIPT_NAME, "--selftest"], False, 1,
+         _PREFIX + "FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+        ("rodou", [SCRIPT_NAME, "--selftest"], True, None, ""),
+        ("modo --compare", [SCRIPT_NAME, "--compare", "ci.yml"], False, None, ""),
+        ("sem argumento", [SCRIPT_NAME], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    if saved is not False:
+        # Only the end of selftest_main() may set it: here it must still be off.
+        return _selftest_failed("GUARDA DA ENTRADA", f"sentinela ligada antes do fim do selftest: {saved!r}")
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            globals()["_SELFTEST_RAN"] = ran
+            _result, code, out, err = _run_gate(lambda argv=argv: _check_selftest_ran(argv))
+            if code != expected_code or out != "" or err != expected_err:
+                return _selftest_failed("GUARDA DA ENTRADA", f"{label}: saída={code!r}, err={err!r}")
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    # The real entry: main() with a --selftest whose selftest does nothing must itself exit 1 with the line.
+    saved_selftest, saved_argv = globals()["selftest_main"], sys.argv
+    globals()["selftest_main"] = lambda: None
+    sys.argv = [SCRIPT_NAME, "--selftest"]
+    globals()["_SELFTEST_RAN"] = False
+    try:
+        _result, code, out, err = _run_gate(main)
+    finally:
+        globals()["selftest_main"] = saved_selftest
+        sys.argv = saved_argv
+        globals()["_SELFTEST_RAN"] = saved
+    expected_err = _PREFIX + "FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"
+    if code != 1 or out != "" or err != expected_err:
+        return _selftest_failed("GUARDA DA ENTRADA", f"main sem despacho: saída={code!r}, err={err!r}")
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases) + 1} casos)")
+    return True
+
+
+def _floor_problems(ran):
+    expected = list(SELFTEST_CONTROL_NAMES)
+    tuple_repeated = list(dict.fromkeys(name for name in expected if expected.count(name) > 1))
+    if tuple_repeated:
+        return [f"repetido na tupla SELFTEST_CONTROL_NAMES: {tuple_repeated}"]
+    missing = [name for name in expected if name not in ran]
+    extra = [name for name in ran if name not in expected]
+    repeated = list(dict.fromkeys(name for name in ran if ran.count(name) > 1))
+    problems = []
+    if missing:
+        problems.append(f"faltando: {missing}")
+    if extra:
+        problems.append(f"sobrando: {extra}")
+    if repeated:
+        problems.append(f"repetido: {repeated}")
+    if not problems and list(ran) != expected:
+        divergent = [name for index, name in enumerate(ran) if index >= len(expected) or expected[index] != name]
+        problems.append(f"fora de ordem: {divergent}")
+    return problems
+
+
+def selftest_floor_by_name(scratch):
+    # Known-bad records: each must be named; the complete record passes.
+    del scratch
+    names = SELFTEST_CONTROL_NAMES
+    cases = (
+        ("completo", list(names), []),
+        ("removido", list(names[1:]), ["faltando: ['VERMELHO#1']"]),
+        ("duplicado", list(names) + ["PARSING"], ["repetido: ['PARSING']"]),
+        ("acrescentado (contagem acima)", list(names) + ["EXTRA"], ["sobrando: ['EXTRA']"]),
+        ("trocado por duplicata", list(names[:-1]) + ["VERMELHO#1"],
+         [f"faltando: ['{names[-1]}']", "repetido: ['VERMELHO#1']"]),
+        ("trocado por True (sem registro)", list(names[:-1]), [f"faltando: ['{names[-1]}']"]),
+        ("fora de ordem", [names[1], names[0]] + list(names[2:]), ["fora de ordem: ['ORDEM CERTA', 'VERMELHO#1']"]),
+        ("vazio", [], [f"faltando: {list(names)}"]),
+    )
+    for label, ran, expected in cases:
+        problems = _floor_problems(ran)
+        if problems != expected:
+            return _selftest_failed("FLOOR BY NAME", f"{label}: {problems!r}")
+    saved_names = globals()["SELFTEST_CONTROL_NAMES"]
+    globals()["SELFTEST_CONTROL_NAMES"] = saved_names + ("PARSING",)
+    try:
+        tuple_problems = _floor_problems(list(names))
+    finally:
+        globals()["SELFTEST_CONTROL_NAMES"] = saved_names
+    if tuple_problems != ["repetido na tupla SELFTEST_CONTROL_NAMES: ['PARSING']"]:
+        return _selftest_failed("FLOOR BY NAME", f"tupla com duplicata: {tuple_problems!r}")
+    # The verdict: a failed control or a broken floor is exit 1 with its FALHOU line; a clean record is 0.
+    verdicts = (
+        ("controle falso", [True, False], list(names), 1, f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)\n"),
+        ("tudo verde", [True] * len(names), list(names), 0, ""),
+        ("piso quebrado", [True] * (len(names) - 1), list(names[:-1]), 1,
+         f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: faltando: ['{names[-1]}'])\n"),
+    )
+    for label, controls, ran, expected_code, expected_err in verdicts:
+        code, _exit, _out, err = _run_gate(lambda controls=controls, ran=ran: _final_verdict(controls, ran))
+        if code != expected_code or err != expected_err:
+            return _selftest_failed("FLOOR BY NAME", f"veredito {label}: rc={code!r}, err={err!r}")
+    # _selftest_failed returns False and writes its line to stderr only.
+    saved_failures = globals()["_SELFTEST_FAILURES"]
+    result, _code, out, err = _run_gate(lambda: _selftest_failed("FLOOR BY NAME", "amostra"))
+    counted = globals()["_SELFTEST_FAILURES"] - saved_failures
+    globals()["_SELFTEST_FAILURES"] = saved_failures
+    if result is not False or counted != 1 or out != "" or err != "selftest: controle FLOOR BY NAME FALHOU (amostra)\n":
+        return _selftest_failed("FLOOR BY NAME", f"_selftest_failed: {result!r}, out={out!r}, err={err!r}")
+    print(f"selftest: controle FLOOR BY NAME OK ({len(cases) + len(verdicts) + 2} casos)")
+    return True
+
+
+def _final_verdict(controls, ran):
+    """Exit code of the selftest: 0 only when the floor holds and every control passed."""
+    problems = [] if ran is None else _floor_problems(ran)
+    for problem in problems:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: {problem})", file=sys.stderr)
+    if problems:
+        return 1
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _finish(controls, ran):
+    """Exits 1 when the verdict or the failure counter says so; returns only on a clean record."""
+    rc = _final_verdict(controls, ran)
+    if rc or _SELFTEST_FAILURES:
         sys.exit(1)
+
+
+def selftest_verdict_exit(scratch):
+    # The exit path of selftest_main, run in-process on fake records: a failing
+    # control must exit 1 with its line, a clean record must return normally.
+    del scratch
+    names = list(SELFTEST_CONTROL_NAMES)
+    saved_failures = globals()["_SELFTEST_FAILURES"]
+    globals()["_SELFTEST_FAILURES"] = 0
+    try:
+        _result, code, out, err = _run_gate(lambda: selftest_main([lambda: False]))
+        _result, clean_code, clean_out, clean_err = _run_gate(lambda: selftest_main([lambda: True]))
+    finally:
+        globals()["_SELFTEST_FAILURES"] = saved_failures
+    if code != 1 or out != "" or err != f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)\n":
+        return _selftest_failed("VERDICT EXIT", f"controle falho: saída={code!r}, out={out!r}, err={err!r}")
+    if clean_code is not None or clean_out != "" or clean_err != "":
+        return _selftest_failed("VERDICT EXIT", f"registro limpo: saída={clean_code!r}, out={clean_out!r}, err={clean_err!r}")
+    print("selftest: controle VERDICT EXIT OK (2 casos)")
+    return True
+
+
+def selftest_main(injected=None):
+    global _SELFTEST_RAN
+    import shutil
+    import tempfile
+
+    ran = []
+
+    def control(name, check, *args):
+        # Records the name of every control that actually runs, so a control
+        # replaced by a literal disappears from the record and fails the floor.
+        ran.append(name)
+        return check(*args)
+
+    if injected is not None:
+        # Seam of selftest_verdict_exit: the same verdict and exit path, over injected checks only.
+        _finish([control("INJECTED", check) for check in injected], None)
+        return
+
+    scratch = tempfile.mkdtemp(prefix="glintfx-kill-order-selftest-")
+    try:
+        controls = [
+            control("VERMELHO#1", selftest_bad_order_reproves),
+            control("ORDEM CERTA", selftest_good_order_passes),
+            control("VERMELHO#2", selftest_no_fixtures_reproves),
+            control("AUSÊNCIA DA ASSASSINA", selftest_killer_absent_is_vacuous),
+            control("PARSING", selftest_parsing_round_trip),
+            control("LINHAS DO real_main", selftest_real_main_lines, scratch),
+            control("ORDEM DO ARQUIVO", selftest_file_order, scratch),
+            control("RECORTE DO JOB", selftest_job_block_scope, scratch),
+            control("LEITURA DO ARQUIVO", selftest_read_errors, scratch),
+            control("DESPACHO DO main", selftest_main_dispatch, scratch),
+            control("GUARDA DA ENTRADA", selftest_entry_guard, scratch),
+            control("FLOOR BY NAME", selftest_floor_by_name, scratch),
+            control("VERDICT EXIT", selftest_verdict_exit, scratch),
+        ]
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    _finish(controls, ran)
+    _SELFTEST_RAN = True
     print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
 
 
@@ -353,7 +787,22 @@ def main():
         real_main(args[1:])
     else:
         fail("usage: check_container_kill_order.py --compare <ci.yml>  |  --selftest")
+    _check_selftest_ran(sys.argv)
+
+
+def _check_selftest_ran(argv):
+    """Runs after main() returns: a --selftest that never reached the end of
+    selftest_main() (a dispatch removed, for example) must not exit 0."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print(f"{SCRIPT_NAME}: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as exc:
+        # A failure recorded during the run exits 1 whatever code the exit path raised.
+        if _SELFTEST_FAILURES and exc.code in (0, None):
+            sys.exit(1)
+        raise

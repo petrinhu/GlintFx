@@ -2354,9 +2354,10 @@ def _selftest_guard_is_wired():
         if not handlers:
             return "o try do __main__ não tem except SystemExit"
         handler = handlers[0]
-        if not any(is_guard_call(node) for node in ast.walk(handler)):
-            return "o except SystemExit não chama a guarda"
-        last = handler.body[-1]
+        expected = ast.parse("if exit_request.code in (None, 0):\n    _check_selftest_ran(sys.argv)").body[0]
+        if len(handler.body) != 2 or ast.dump(handler.body[0]) != ast.dump(expected):
+            return "o except SystemExit não chama a guarda como statement direto no if da saída limpa"
+        last = handler.body[1]
         if not (isinstance(last, ast.Raise) and last.exc is None):
             return "o except SystemExit não termina em raise nu"
         if not any(is_guard_call(stmt) for stmt in node.body[try_index + 1:]):

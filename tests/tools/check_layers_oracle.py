@@ -2896,10 +2896,10 @@ def _run_one_selftest_group(scratch, capture, group):
 
 
 def selftest_main():
-    _selftest_entry_guard_control()
     """GODS_LAWS.md GL-45: marca `_SELFTEST_MODE_ACTIVE` durante a rodada
     inteira, em cima da guarda do proprio executor real (defesa em
     profundidade, alem do controle O-0 que testa a guarda direto)."""
+    _selftest_entry_guard_control()
     global _SELFTEST_MODE_ACTIVE
     scratch = tempfile.mkdtemp(prefix="glintfx-layers-oracle-selftest-", dir=os.environ.get("TMPDIR"))
     capture = _make_capture()

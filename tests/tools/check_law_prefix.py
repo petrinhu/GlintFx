@@ -254,7 +254,7 @@ def _run_link_control(failure_name, root, expected_text):
         print("selftest: %s FALHOU (vinculo quebrado/ciclo derrubou o portao: %s)" % (failure_name, exc), file=sys.stderr)
         return False
     text = buf.getvalue()
-    # real.md, GODS_LAWS.md e o arquivo de congelados (.txt): 3 textos varridos.
+    # real.md, GODS_LAWS.md and the frozen-list file (.txt): 3 text files scanned.
     if rc != 0 or expected_text not in text or "3 arquivo(s) analisado(s)" not in text:
         print("selftest: %s FALHOU (rc=%d, contagem propria ausente ou arquivo real nao varrido):\n%s" % (failure_name, rc, text), file=sys.stderr)
         return False
@@ -302,20 +302,20 @@ def run_link_controls(os_name=os.name):
         selftest_broken_link_control,
         selftest_cycle_link_control,
     )
-    falhas = 0
-    pulados = 0
+    failures = 0
+    skipped = 0
     for ctrl in link_controls:
-        resultado = ctrl()
-        if resultado is None:
-            pulados += 1
+        result = ctrl()
+        if result is None:
+            skipped += 1
         else:
-            falhas += 0 if resultado else 1
-    if link_guard_rejects(pulados, len(link_controls), os_name):
+            failures += 0 if result else 1
+    if link_guard_rejects(skipped, len(link_controls), os_name):
         print("selftest: TODOS os controles de vinculo PULADOS num Linux (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
-        falhas += 1
-    elif pulados:
-        print("selftest: controles de vinculo PULADOS (sem privilegio): %d de %d, declarados" % (pulados, len(link_controls)))
-    return falhas
+        failures += 1
+    elif skipped:
+        print("selftest: controles de vinculo PULADOS (sem privilegio): %d de %d, declarados" % (skipped, len(link_controls)))
+    return failures
 
 
 def _fake_symlink(fail_on):
@@ -346,12 +346,12 @@ def selftest_guard_e2e():
         buf = io.StringIO()
         try:
             with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
-                obtido = run_link_controls(os_name="posix")
+                got = run_link_controls(os_name="posix")
         finally:
             os.symlink = real
-        ok = obtido == expected
+        ok = got == expected
         checks.append(ok)
-        print(("OK   " if ok else "FALHA ") + "guarda de vinculo: " + label + " (falhas=%d, esperado=%d)" % (obtido, expected))
+        print(("OK   " if ok else "FALHA ") + "guarda de vinculo: " + label + " (falhas=%d, esperado=%d)" % (got, expected))
     pure = (
         link_guard_rejects(4, 4, "posix") is True,
         link_guard_rejects(2, 4, "posix") is False,

@@ -116,6 +116,7 @@
 #   check_selftest_orphan.py --check <repo-root-directory>
 #   check_selftest_orphan.py --selftest
 
+import ast
 import contextlib
 import io
 import os
@@ -1062,6 +1063,8 @@ def _selftest_pulo_sem_git_declared():
 
 def _selftest_relatorio_pulo():
     # SELFTEST-PULO-ENGOLE-VERDE (GL-40): a regra do relatorio e' ela mesma um controle.
+    saved_failed = _SELFTEST_VERDICT_FAILED
+
     def exit_of(table):
         captured = io.StringIO()
         try:
@@ -1097,6 +1100,7 @@ def _selftest_relatorio_pulo():
         and "FALHOU" in truthy_text
         and "truthy" in truthy_text
     )
+    _set_verdict_failed(saved_failed)
     print(f"{SCRIPT_NAME} --selftest: RELATORIO-PULO {'OK' if ok else 'FALHOU'}: pulado nomeado, nao contado como OK; so-pulado sai 77")
     return ok
 
@@ -1114,6 +1118,7 @@ def _selftest_report_and_exit(named_results):
     reprovados = [name for name, ok in named_results if ok is not True and ok is not SELFTEST_SKIPPED]
     if failed or reprovados or not named_results:
         print(f"{SCRIPT_NAME} --selftest: FALHOU: {', '.join(reprovados) or 'lista de controles vazia'}", file=sys.stderr)
+        _set_verdict_failed(True)
         sys.exit(1)
     if not skipped:
         print(f"{SCRIPT_NAME} --selftest: os {ran} controles OK")
@@ -1132,11 +1137,14 @@ def _selftest_symlink_report_case(symlink_results, is_posix):
     # suite de base (base_controls=[]), para nao reentrar na suite inteira. Sem monkeypatch.
     captured = io.StringIO()
     code = None
+    saved_failed = _SELFTEST_VERDICT_FAILED
     try:
         with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
             selftest_main(symlink_results=symlink_results, is_posix=is_posix, base_controls=[])
     except SystemExit as exit_request:
         code = exit_request.code
+    finally:
+        _set_verdict_failed(saved_failed)
     return code, captured.getvalue()
 
 
@@ -1170,6 +1178,12 @@ def _selftest_symlink_no_skip_no_pulado():
 
 def selftest_main(symlink_results=None, is_posix=None, base_controls=None):
     # base_controls=None roda a suite de base; [] e' o seam dos controles de regra acima.
+    global _SELFTEST_RAN, _SELFTEST_GUARD_CHECKED
+    if not _SELFTEST_GUARD_CHECKED:
+        # First entry only: some controls call this selftest again in process.
+        _SELFTEST_GUARD_CHECKED = True
+        _selftest_entry_guard_control()
+    _SELFTEST_RAN = True
     if base_controls is None:
         base_controls = [
             ("positive_control_registered_tools_no_orphans", selftest_positive_control_registered_tools_no_orphans()),
@@ -1191,6 +1205,11 @@ def selftest_main(symlink_results=None, is_posix=None, base_controls=None):
             ("symlink_partial_skip_named", _selftest_symlink_partial_skip_named()),
             ("symlink_all_skipped_nonposix_declared", _selftest_symlink_all_skipped_nonposix_declared()),
             ("symlink_no_skip_no_pulado", _selftest_symlink_no_skip_no_pulado()),
+            ("main_block_calls_guard", _selftest_main_block_calls_guard_control()),
+            ("verdict_flag_exits_1", _selftest_verdict_flag_control()),
+            ("symlink_reprova_exits_1", _selftest_symlink_reprova_exits_1()),
+            ("entry_guard_control_ran", _SELFTEST_GUARD_CONTROL_RAN),
+            ("entry_guard_failure_exits_1", _selftest_entry_guard_failure_exits_1()),
         ]
     if symlink_results is None:
         symlink_results = [selftest_symlink_dir_control(), selftest_symlink_file_control(), selftest_real_run_dir_link()]
@@ -1199,6 +1218,7 @@ def selftest_main(symlink_results=None, is_posix=None, base_controls=None):
     named, reprova = _symlink_controls_to_report(symlink_results, is_posix)
     if reprova:
         print(f"{SCRIPT_NAME} --selftest: {reprova}", file=sys.stderr)
+        _set_verdict_failed(True)
         sys.exit(1)
     controls = list(base_controls) + named
     controls.append(("symlink_control_none_is_skipped_sentinel", _selftest_symlink_control_mapping()))
@@ -1215,5 +1235,251 @@ def main():
         fail("usage: check_selftest_orphan.py --check <repo-root-directory>  |  --selftest")
 
 
+# Set to True by the selftest entry (selftest_main()) right after the entry-guard
+# control below passes; read by _check_selftest_ran() once main() is done.
+_SELFTEST_RAN = False
+# The selftest re-enters itself; the guard control runs on the first entry only.
+_SELFTEST_GUARD_CHECKED = False
+# Set True only when the entry-guard control passes; the base list reports it.
+_SELFTEST_GUARD_CONTROL_RAN = False
+# Set True by every failure branch of the selftest just before it exits 1. The __main__
+# wrapper re-checks it, so a failure branch that exits 0 still ends the run with rc 1.
+_SELFTEST_VERDICT_FAILED = False
+
+
+def _set_verdict_failed(value):
+    global _SELFTEST_VERDICT_FAILED
+    _SELFTEST_VERDICT_FAILED = value
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest (a
+    dispatch removed, for example) must not exit 0."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_selftest_orphan.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        _set_verdict_failed(True)
+        sys.exit(1)
+    if _SELFTEST_VERDICT_FAILED:
+        print("check_selftest_orphan.py: FALHOU: o selftest registrou falha antes de sair (veredito reprovado)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _selftest_entry_guard_control(probe_cases=None):
+    """In-process control of the guard above: the sentinel is set to False,
+    then True, and restored in finally. Exits 1 naming the case on failure.
+    probe_cases replaces the built-in cases (used by the failure-exit control)."""
+    global _SELFTEST_GUARD_CONTROL_RAN
+    import contextlib
+    import io
+
+    cases = probe_cases if probe_cases is not None else (
+        ("rodou", ["check_selftest_orphan.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_selftest_orphan.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+        ("não rodou", ["check_selftest_orphan.py", "--selftest"], False, 1,
+         "check_selftest_orphan.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    saved_failed = _SELFTEST_VERDICT_FAILED
+    # Only the selftest entry may set it, and only after this control: here it must still be off.
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            _set_verdict_failed(False)
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+        _set_verdict_failed(saved_failed)
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        _set_verdict_failed(True)
+        sys.exit(1)
+    _SELFTEST_GUARD_CONTROL_RAN = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos)")
+
+
+def _selftest_entry_guard_failure_exits_1():
+    """The failure branch of the entry-guard control must exit 1, never 0.
+    A probe case that cannot pass forces the branch; the sentinel is restored."""
+    probe = (("forçado", ["check_selftest_orphan.py", "--selftest"], False, 0, ""),)
+    saved = globals()["_SELFTEST_RAN"]
+    saved_failed = _SELFTEST_VERDICT_FAILED
+    results = []
+    try:
+        # Scenario 1: a case that cannot pass. Scenario 2: sentinel already on before the entry.
+        for sentinel_before, expected_label in ((False, "forçado"), (True, "sentinela ligada")):
+            captured = io.StringIO()
+            code = None
+            globals()["_SELFTEST_RAN"] = sentinel_before
+            try:
+                with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+                    _selftest_entry_guard_control(probe_cases=probe)
+            except SystemExit as exit_request:
+                code = exit_request.code
+            results.append(code == 1 and expected_label in captured.getvalue())
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+        _set_verdict_failed(saved_failed)
+    return all(results) and len(results) == 2
+
+
+def _is_guard_call(node):
+    return (
+        isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Call)
+        and isinstance(node.value.func, ast.Name)
+        and node.value.func.id == "_check_selftest_ran"
+    )
+
+
+_MAIN_BLOCK_GOOD = (
+    'if __name__ == "__main__":\n'
+    '    try:\n'
+    '        main()\n'
+    '    except SystemExit as exit_request:\n'
+    '        if exit_request.code in (None, 0):\n'
+    '            _check_selftest_ran(sys.argv)\n'
+    '        raise\n'
+    '    _check_selftest_ran(sys.argv)\n'
+)
+
+
+def _is_exit_gate(test):
+    return (
+        isinstance(test, ast.Compare)
+        and len(test.ops) == 1
+        and isinstance(test.ops[0], ast.In)
+        and isinstance(test.comparators[0], ast.Tuple)
+        and any(isinstance(elt, ast.Constant) and elt.value is None for elt in test.comparators[0].elts)
+        and any(isinstance(elt, ast.Constant) and type(elt.value) is int and elt.value == 0 for elt in test.comparators[0].elts)
+    )
+
+
+def _main_block_calls_guard(source_text):
+    """Pure check of the __main__ block: one _check_selftest_ran call after the try
+    (top level); one inside the SystemExit handler, under the (None, 0) gate, and the
+    handler ends in a bare raise. True only for that shape."""
+    tree = ast.parse(source_text)
+    main_blocks = [
+        node for node in tree.body
+        if isinstance(node, ast.If)
+        and isinstance(node.test, ast.Compare)
+        and isinstance(node.test.left, ast.Name)
+        and node.test.left.id == "__name__"
+        and len(node.test.comparators) == 1
+        and isinstance(node.test.comparators[0], ast.Constant)
+        and node.test.comparators[0].value == "__main__"
+    ]
+    if len(main_blocks) != 1:
+        return False
+    block = main_blocks[0]
+    tries = [stmt for stmt in block.body if isinstance(stmt, ast.Try)]
+    if len(tries) != 1 or len(tries[0].handlers) != 1:
+        return False
+    top_guard_calls = [i for i, stmt in enumerate(block.body) if _is_guard_call(stmt)]
+    if len(top_guard_calls) != 1 or top_guard_calls[0] <= block.body.index(tries[0]):
+        return False
+    handler = tries[0].handlers[0]
+    if not (isinstance(handler.type, ast.Name) and handler.type.id == "SystemExit"):
+        return False
+    if not handler.body or not isinstance(handler.body[-1], ast.Raise):
+        return False
+    if sum(1 for node in ast.walk(handler) if _is_guard_call(node)) != 1:
+        return False
+    gated_calls = 0
+    for node in ast.walk(handler):
+        if isinstance(node, ast.If) and _is_exit_gate(node.test):
+            gated_calls += sum(1 for inner in ast.walk(node) if _is_guard_call(inner))
+    return gated_calls == 1
+
+
+def _selftest_main_block_calls_guard_control():
+    """In-process control (no subprocess): the real __main__ block has the guarded
+    shape, the synthetic good block has it, and each synthetic broken block lacks it."""
+    with open(os.path.abspath(__file__), encoding="utf-8") as handle:
+        real_ok = _main_block_calls_guard(handle.read())
+    good_ok = _main_block_calls_guard(_MAIN_BLOCK_GOOD)
+    negatives = (
+        _MAIN_BLOCK_GOOD.replace("            _check_selftest_ran(sys.argv)\n        raise", "            pass\n        raise"),
+        _MAIN_BLOCK_GOOD.replace("        raise\n", "        pass\n"),
+        _MAIN_BLOCK_GOOD.replace("\n    _check_selftest_ran(sys.argv)\n", "\n"),
+        _MAIN_BLOCK_GOOD.replace("in (None, 0)", "in (None,)"),
+        _MAIN_BLOCK_GOOD.replace("in (None, 0)", "not in (None, 0)"),
+    )
+    negatives_rejected = all(not _main_block_calls_guard(text) for text in negatives)
+    ok = real_ok and good_ok and negatives_rejected
+    if not ok:
+        print(
+            "selftest: controle BLOCO-MAIN-CHAMA-GUARDA FALHOU: o bloco __main__ tem de chamar "
+            "_check_selftest_ran uma vez depois do try e uma vez no handler SystemExit, "
+            "gated por (None, 0), seguido de raise; os blocos sintéticos quebrados tem de ser reprovados",
+            file=sys.stderr,
+        )
+    return ok
+
+
+def _selftest_verdict_flag_control():
+    """A failure already on the verdict makes the guard exit 1 with a message, and a clean verdict does not."""
+    saved_failed = _SELFTEST_VERDICT_FAILED
+    saved_ran = globals()["_SELFTEST_RAN"]
+    argv = ["check_selftest_orphan.py", "--selftest"]
+    code_failed = None
+    captured = io.StringIO()
+    clean_returned = False
+    try:
+        globals()["_SELFTEST_RAN"] = True
+        _set_verdict_failed(True)
+        with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+            try:
+                _check_selftest_ran(argv)
+            except SystemExit as exit_request:
+                code_failed = exit_request.code
+        _set_verdict_failed(False)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                _check_selftest_ran(argv)
+            clean_returned = True
+        except SystemExit:
+            clean_returned = False
+    finally:
+        globals()["_SELFTEST_RAN"] = saved_ran
+        _set_verdict_failed(saved_failed)
+    return code_failed == 1 and clean_returned and "FALHOU" in captured.getvalue()
+
+
+def _selftest_symlink_reprova_exits_1():
+    """The failure branch of selftest_main (every symlink control skipped on a
+    posix) must exit 1 and name the rule, never exit 0."""
+    captured = io.StringIO()
+    code = None
+    saved_failed = _SELFTEST_VERDICT_FAILED
+    try:
+        with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+            selftest_main(symlink_results=[None, None, None], is_posix=True, base_controls=[])
+    except SystemExit as exit_request:
+        code = exit_request.code
+    finally:
+        _set_verdict_failed(saved_failed)
+    return code == 1 and "REPROVA" in captured.getvalue()
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as exit_request:
+        # sys.exit(0) or sys.exit(None) inside main() must not skip the guard.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

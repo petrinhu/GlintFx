@@ -9469,7 +9469,7 @@ set_tests_properties(image_probe_selftest PROPERTIES LABELS selftest)
 add_test(
     NAME composed_photo_facts_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 38 controles OK"
+        "-DEXPECT_LINE=selftest: 40 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/composed_photo_facts.py" --selftest
@@ -9516,10 +9516,11 @@ set_tests_properties(capture_vs_readback_selftest PROPERTIES LABELS selftest)
 # system (the sh driver's selftest above is UNIX-only). The executor requires exit 0 and the exact line
 # with the control count: dropping a control is a visible change, never a silent one. The real run is registered with the fixture
 # (C2b-4); this is only the selftest.
+# glintfx-nested-build: heavy - o --selftest roda filhos aninhados (o pinado e o forjador, cada um re-executa o selftest inteiro) e mediu 49,7 s no Windows compartilhado (run 50574721810, 20/12/2026), acima da regua de 40 s do ctest_aggregate.py; trinco por medicao, como os demais pesados deste arquivo.
 add_test(
     NAME run_capture_known_color_win32_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 111 controles OK"
+        "-DEXPECT_LINE=selftest: 124 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_capture_known_color_win32.py" --selftest
@@ -9528,6 +9529,8 @@ add_test(
 # (anything but a letter, a digit or '_' after the word) live in tests/tools/measured_leak_filter.cmake (D-W8-200).
 set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES LABELS selftest
     FAIL_REGULAR_EXPRESSION "${GLINTFX_MEASURED_LEAK_FILTER}")
+# glintfx-nested-build trinco (CI-SELFTEST-DRIVER-TRINCO): chamada separada, a forma da linha LABELS acima e' guardada pelo measured_leak_filter.cmake.
+set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES RESOURCE_LOCK glintfx_nested_build)
 
 # QA-SCREEN-CAPTURE P3, revision of the adversarial review: the pure decisions of
 # the driver tests/container/run_capture_known_color.sh (stale output directory

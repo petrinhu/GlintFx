@@ -375,7 +375,7 @@ SELFTEST_CONTROL_NAMES = (
     "selftest_verdict_control",
     "selftest_decision_control",
     "selftest_entry_guard_control",
-    "selftest_piso_control",
+    "selftest_floor_control",
 )
 
 
@@ -622,7 +622,7 @@ def selftest_check_harness_control():
     return True
 
 
-def _piso_problems(names):
+def _floor_problems(names):
     """Compares the names of the controls that ran with the literal tuple
     SELFTEST_CONTROL_NAMES. Returns a list of problems, each naming the
     controls that are missing, extra or repeated."""
@@ -682,15 +682,15 @@ def selftest_decision_control():
 
     names = SELFTEST_CONTROL_NAMES
     all_ok = tuple(stub(name, True) for name in names)
-    one_fails = tuple(stub(name, name != "selftest_piso_control") for name in names)
+    one_fails = tuple(stub(name, name != "selftest_floor_control") for name in names)
     renamed = tuple(stub(name, True) for name in names[:-1]) + (stub("selftest_extra", True),)
     cases = (
         ("tudo passa", all_ok, None,
          "check_python_unbuffered.py --selftest: os 18 controles OK\n", ""),
         ("um falha", one_fails, 1, "",
-         "check_python_unbuffered.py --selftest: FALHOU (selftest_piso_control)\n"),
+         "check_python_unbuffered.py --selftest: FALHOU (selftest_floor_control)\n"),
         ("nomes errados", renamed, 1, "",
-         "check_python_unbuffered.py --selftest: FALHOU (piso do selftest: faltando: ['selftest_piso_control'])\n"
+         "check_python_unbuffered.py --selftest: FALHOU (piso do selftest: faltando: ['selftest_floor_control'])\n"
          "check_python_unbuffered.py --selftest: FALHOU (piso do selftest: sobrando: ['selftest_extra'])\n"),
     )
     for label, injected, expected_code, expected_out, expected_err in cases:
@@ -703,12 +703,12 @@ def selftest_decision_control():
                 code = exc.code
         if code != expected_code or out.getvalue() != expected_out or err.getvalue() != expected_err:
             print(
-                f"selftest: DECISAO DO selftest FALHOU ({label}: código {code!r}, out={out.getvalue()!r}, "
+                f"selftest: DECISÃO DO selftest FALHOU ({label}: código {code!r}, out={out.getvalue()!r}, "
                 f"err={err.getvalue()!r})",
                 file=sys.stderr,
             )
             return False
-    print(f"selftest: DECISAO DO selftest OK ({len(cases)} casos)")
+    print(f"selftest: DECISÃO DO selftest OK ({len(cases)} casos)")
     return True
 
 
@@ -721,7 +721,7 @@ def selftest_entry_guard_control():
 
     saved = globals()["_SELFTEST_RAN"]
     cases = (
-        ("nao rodou", ["script", "--selftest"], False, 1,
+        ("não rodou", ["script", "--selftest"], False, 1,
          "check_python_unbuffered.py: FALHOU: --selftest não rodou o selftest\n"),
         ("rodou", ["script", "--selftest"], True, None, ""),
         ("sem --selftest", ["script", "--compare", "x"], False, None, ""),
@@ -748,27 +748,27 @@ def selftest_entry_guard_control():
     return True
 
 
-def selftest_piso_control():
+def selftest_floor_control():
     """The floor compares control names with the literal tuple: a missing,
     an extra or a repeated name, or a non-control in place of one, is named."""
     names = SELFTEST_CONTROL_NAMES
     cases = (
         ("completo", names, []),
         ("repetido dois", names[:-2] + ("selftest_positive_control", "selftest_shell_wrapped_python_without_command_string_caught"),
-         ["faltando: ['selftest_entry_guard_control', 'selftest_piso_control']",
+         ["faltando: ['selftest_entry_guard_control', 'selftest_floor_control']",
           "repetido: ['selftest_positive_control', 'selftest_shell_wrapped_python_without_command_string_caught']"]),
         ("faltando um", names[1:], ["faltando: ['selftest_positive_control']"]),
         ("sobrando um", names + ("selftest_extra_control",), ["sobrando: ['selftest_extra_control']"]),
-        ("repetido tres vezes", names[:-2] + ("selftest_positive_control", "selftest_positive_control"),
-         ["faltando: ['selftest_entry_guard_control', 'selftest_piso_control']",
+        ("repetido três vezes", names[:-2] + ("selftest_positive_control", "selftest_positive_control"),
+         ["faltando: ['selftest_entry_guard_control', 'selftest_floor_control']",
           "repetido: ['selftest_positive_control']"]),
         ("repetido no lugar do piso", names[:-1] + ("selftest_positive_control",),
-         ["faltando: ['selftest_piso_control']", "repetido: ['selftest_positive_control']"]),
-        ("nao-controle no lugar do piso", names[:-1] + ("<sem nome>",),
-         ["faltando: ['selftest_piso_control']", "sobrando: ['<sem nome>']"]),
+         ["faltando: ['selftest_floor_control']", "repetido: ['selftest_positive_control']"]),
+        ("não-controle no lugar do piso", names[:-1] + ("<sem nome>",),
+         ["faltando: ['selftest_floor_control']", "sobrando: ['<sem nome>']"]),
     )
     for label, ran, expected in cases:
-        problems = _piso_problems(ran)
+        problems = _floor_problems(ran)
         if problems != expected:
             print(f"selftest: PISO POR NOME FALHOU ({label}: {problems!r})", file=sys.stderr)
             return False
@@ -888,10 +888,10 @@ def selftest_main(injected=None):
         selftest_verdict_control,
         selftest_decision_control,
         selftest_entry_guard_control,
-        selftest_piso_control,
+        selftest_floor_control,
     )
     results = [_run_control(control) for control in controls]
-    problems = _piso_problems([name for name, _ok, _captured in results])
+    problems = _floor_problems([name for name, _ok, _captured in results])
     _verdict_of_controls(results)
     failed = [name for name, ok, _captured in results if not ok]
     if problems:

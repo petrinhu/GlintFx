@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Baseline of the exit-code sabotage survivors (FAIL-EXIT-CODE-FAMILY, slice F1).
+# Read by tests/tools/check_exit_code_sabotage.py. The list may only shrink: a new survivor fails,
+# a listed gate that stops surviving fails, and the count must match. Regenerate only in a deliberate
+# cleanup PR, never in CI. EXCLUIDO lines name gates that run only in the container CI.
+CONTAGEM_SOBREVIVENTES 63
+SOBREVIVE tests/tools/check_auditorias_cap9_freshness.py
+SOBREVIVE tests/tools/check_c_heap_confined.py
+SOBREVIVE tests/tools/check_changelog_matches_tags.py
+SOBREVIVE tests/tools/check_ci_dnf_retry.py
+SOBREVIVE tests/tools/check_ci_lista_fora_banco.py
+SOBREVIVE tests/tools/check_ci_step_shape.py
+SOBREVIVE tests/tools/check_ci_system_uniformity.py
+SOBREVIVE tests/tools/check_ci_systems_source.py
+SOBREVIVE tests/tools/check_claude_md_state_numbers.py
+SOBREVIVE tests/tools/check_configure_ack_trace.py
+SOBREVIVE tests/tools/check_container_smokes_in_compile_db.py
+SOBREVIVE tests/tools/check_dash_pubdoc.py
+SOBREVIVE tests/tools/check_docs_count_vocab.py
+SOBREVIVE tests/tools/check_draw2d_include_direction.py
+SOBREVIVE tests/tools/check_drm_driver_table.py
+SOBREVIVE tests/tools/check_dup_laws.py
+SOBREVIVE tests/tools/check_format.py
+SOBREVIVE tests/tools/check_gfx_option_ids.py
+SOBREVIVE tests/tools/check_gl_codegen_host_leak.py
+SOBREVIVE tests/tools/check_hygiene_coverage.py
+SOBREVIVE tests/tools/check_ignored_fixtures.py
+SOBREVIVE tests/tools/check_law_prefix.py
+SOBREVIVE tests/tools/check_layer_direction.py
+SOBREVIVE tests/tools/check_layers.py
+SOBREVIVE tests/tools/check_layers_oracle.py
+SOBREVIVE tests/tools/check_loop_callback_truths.py
+SOBREVIVE tests/tools/check_macro_balance.py
+SOBREVIVE tests/tools/check_no_undef_glintfx.py
+SOBREVIVE tests/tools/check_no_x11.py
+SOBREVIVE tests/tools/check_nodiscard_rslt.py
+SOBREVIVE tests/tools/check_noexcept_alloc.py
+SOBREVIVE tests/tools/check_precommit_hook_chain.py
+SOBREVIVE tests/tools/check_readme_volatile_numbers.py
+SOBREVIVE tests/tools/check_readme_windows_build_anchors.py
+SOBREVIVE tests/tools/check_round_order.py
+SOBREVIVE tests/tools/check_rslt_precondition.py
+SOBREVIVE tests/tools/check_self_registration_pinned.py
+SOBREVIVE tests/tools/check_selftest_check_effect.py
+SOBREVIVE tests/tools/check_selftest_orphan.py
+SOBREVIVE tests/tools/check_selftest_tmp_leak.py
+SOBREVIVE tests/tools/check_single_test_registry.py
+SOBREVIVE tests/tools/check_spdx.py
+SOBREVIVE tests/tools/check_todo_dep_order.py
+SOBREVIVE tests/tools/check_todo_table_shape.py
+SOBREVIVE tests/tools/check_version_matches_tag.py
+SOBREVIVE tests/tools/check_wait_points.py
+SOBREVIVE tests/tools/check_wave_manifest.py
+SOBREVIVE tests/tools/check_win32_last_error_cleared.py
+SOBREVIVE tests/tools/check_windows_static_parallel.py
+SOBREVIVE tests/tools/ci_systems.py
+SOBREVIVE tests/tools/ci_verde_completo_selftest.py
+SOBREVIVE tests/tools/citation_grammar.py
+SOBREVIVE tests/tools/composed_photo_facts.py
+SOBREVIVE tests/tools/conferir_lista_selftest.py
+SOBREVIVE tests/tools/ctest_p1_compare.py
+SOBREVIVE tests/tools/extract_css_named_colors.py
+SOBREVIVE tests/tools/hostile_kit_check.py
+SOBREVIVE tests/tools/inventario_paridade_selftest.py
+SOBREVIVE tests/tools/nvidia_cdi_mounts.py
+SOBREVIVE tests/tools/preci_compare_times.py
+SOBREVIVE tests/tools/seletor_selftest.py
+SOBREVIVE tests/tools/source_snapshot.py
+SOBREVIVE tests/tools/test_name_inventory.py
+EXCLUIDO tests/tools/blob_selftests.py container-or-nested-build (CTO list, 22/12; runs in container CI only)
+EXCLUIDO tests/tools/check_blank_install_dir_rejected.py container-or-nested-build (CTO list, 22/12; runs in container CI only)
+EXCLUIDO tests/tools/check_cachyos_nao_republica.py container-or-nested-build (CTO list, 22/12; runs in container CI only)
+EXCLUIDO tests/tools/check_ci_step_independence.py container-or-nested-build (CTO list, 22/12; runs in container CI only)
+EXCLUIDO tests/tools/check_container_fixture_includes.py container-or-nested-build (CTO list, 22/12; runs in container CI only)
+EXCLUIDO tests/tools/check_container_fixture_inventory.py container-or-nested-build (CTO list, 22/12; runs in container CI only)
+EXCLUIDO tests/tools/check_container_fixture_link.py container-or-nested-build (CTO list, 22/12; runs in container CI only)
+EXCLUIDO tests/tools/check_container_kill_order.py container-or-nested-build (CTO list, 22/12; runs in container CI only)
+EXCLUIDO tests/tools/check_ctest_parallel_policy.py container-or-nested-build (CTO list, 22/12; runs in container CI only)
+EXCLUIDO tests/tools/check_dep_zero_trace.py container-or-nested-build (CTO list, 22/12; runs in container CI only)
+EXCLUIDO tests/tools/check_env_sweep.py container-or-nested-build (CTO list, 22/12; runs in container CI only)
+EXCLUIDO tests/tools/check_host_alerts_selftest.py container-or-nested-build (CTO list, 22/12; runs in container CI only)
+EXCLUIDO tests/tools/check_libdir_includedir_mix_rejected.py container-or-nested-build (CTO list, 22/12; runs in container CI only)
+EXCLUIDO tests/tools/check_pkgconfig_validate.py container-or-nested-build (CTO list, 22/12; runs in container CI only)
+EXCLUIDO tests/tools/check_win32_test_link.py container-or-nested-build (CTO list, 22/12; runs in container CI only)
+EXCLUIDO tests/tools/ctest_aggregate.py container-or-nested-build (CTO list, 22/12; runs in container CI only)

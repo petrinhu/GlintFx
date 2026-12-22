@@ -322,7 +322,7 @@ The four counters add up to the pieces submitted.
 | Field | Meaning |
 |---|---|
 | `pieces_submitted` | Pieces submitted while the frame was open. |
-| `pieces_drawn` | Pieces that reached the graphics card. A piece with zero area is drawn: it covers no pixel. |
+| `pieces_drawn` | Pieces that reached the graphics card. A piece with zero area is drawn: it covers no pixel. The exception is a quadrilateral of `draw_texture_quad()` or `draw_atlas_quad()`: with no area, it is refused as `degenerate_quad`. |
 | `pieces_refused`, `first_refusal` | Pieces refused, for example for a value that is not a finite number or a rectangle with a negative width or height, and the token of the first reason. Each reason also has a counter of its own, such as `pieces_refused_region_out_of_range`, and those counters add up to `pieces_refused`. Not an error of the frame. |
 | `pieces_dropped_out_of_memory` | Pieces dropped because the renderer could not get memory of its own. The frame then ends with an error. |
 | `pieces_dropped_graphics_failure` | Pieces accepted that never reached the screen because the context could not be made current, or the card refused the frame's data. The frame then ends with an error. |

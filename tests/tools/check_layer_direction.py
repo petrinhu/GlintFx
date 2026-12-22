@@ -326,11 +326,43 @@ def _judge_control(name, probe, expectation, problems, failures):
         failures.append(f"{name}: expected a problem containing {expectation!r} on {probe}, got {problems}")
 
 
+def _verdict_controls(scratch, failures):
+    """check_tree is the verdict main() hands to the CI: drive it on a whole tree, its printed lines
+    captured so a refusal line never reaches the selftest output. Plus a rule directory that is a
+    regular file. Returns the number of controls run."""
+    import contextlib
+    import io
+
+    cases = (
+        ("verdict: clean tree passes check_tree", {}, True),
+        ("verdict: one R-A include fails check_tree",
+         {"src/platform/probe.cpp": "#include <glintfx/draw2d/texture_2d.hpp>\n"}, False),
+    )
+    for index, (name, extra_files, expected) in enumerate(cases):
+        root = os.path.join(scratch, f"verdict{index:03d}")
+        os.makedirs(root)
+        _write_tree(root, {**_BASE_TREE, **extra_files})
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            got = check_tree(root)
+        if got is not expected:
+            failures.append(f"{name}: check_tree returned {got}, expected {expected}")
+    root = os.path.join(scratch, "verdict-file-as-dir")
+    os.makedirs(root)
+    _write_tree(root, _BASE_TREE, omit=("src/core/",))
+    with open(os.path.join(root, "src", "core"), "w", encoding="utf-8") as handle:
+        handle.write("not a directory\n")
+    problems, _counts = evaluate(root, _rule_by_label("R-C1"))
+    if not any(p[1] == "src/core" and "is not a directory" in p[3] for p in problems):
+        failures.append(f"floor: R-C1 src/core as a regular file: expected 'is not a directory', got {problems}")
+    return len(cases) + 1
+
+
 def run_selftest():
     """Every control runs on a fresh tree, every expected refusal must name its rule and reason,
     and the floors must go red for an absent or empty directory."""
     scratch = tempfile.mkdtemp(prefix="glintfx-layer-direction-selftest-", dir=os.environ.get("TMPDIR"))
     failures = []
+    verdict_count = 0
     try:
         index = 0
         for name, label, probe, content, expectation in _CONTROLS:
@@ -342,6 +374,7 @@ def run_selftest():
             problems = _run_control(scratch, index, label, "src/core/unused_probe.cpp", "", extra)
             if not any(expectation in p[3] for p in problems):
                 failures.append(f"{name}: expected {expectation!r}, got {problems}")
+        verdict_count = _verdict_controls(scratch, failures)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
     if failures:
@@ -349,7 +382,7 @@ def run_selftest():
             print(f"{SCRIPT_NAME} --selftest: FAILED {line}", file=sys.stderr)
         print(f"{SCRIPT_NAME} --selftest: FALHOU ({len(failures)} controls red)", file=sys.stderr)
         return False
-    print(f"{SCRIPT_NAME} --selftest: {len(_CONTROLS) + len(_FLOOR_CONTROLS)} controls OK")
+    print(f"{SCRIPT_NAME} --selftest: {len(_CONTROLS) + len(_FLOOR_CONTROLS) + verdict_count} controls OK")
     return True
 
 

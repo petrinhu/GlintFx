@@ -1258,16 +1258,15 @@ def _set_verdict_failed(value):
 
 
 def _finish_selftest(argv, exit_code):
-    """Single end of the run. The verdict, not the code of the last exit, decides the rc:
-    _fail_selftest records the verdict before it exits, so a sys.exit(0) that replaces
-    that exit still ends the run with rc 1."""
+    """Single end of the run. One expression decides the rc: a failed verdict is 1 whatever
+    exit_code says. _selftest_finish_exits_1_on_verdict() reads this body and stops the run
+    with an uncaught exception (rc 1, bypassing this exit) if the expression is weakened."""
     try:
         _check_selftest_ran(argv)
     except SystemExit:
         pass
-    if _SELFTEST_VERDICT_FAILED:
-        sys.exit(1)
-    sys.exit(exit_code)
+    rc = 1 if _SELFTEST_VERDICT_FAILED else exit_code
+    sys.exit(rc)
 
 
 def _guard_control_ran():
@@ -1369,6 +1368,48 @@ def _is_guard_call(node):
     )
 
 
+def _finish_shape_ok(source_text):
+    """Pure check of _finish_selftest(): 'rc' is assigned once as `1 if
+    _SELFTEST_VERDICT_FAILED else exit_code`, and the only sys.exit call in the
+    function is sys.exit(rc). Any other shape returns False."""
+    tree = ast.parse(source_text)
+    funcs = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "_finish_selftest"]
+    if len(funcs) != 1:
+        return False
+    rc_assigns = [
+        node for node in ast.walk(funcs[0])
+        if isinstance(node, ast.Assign)
+        and len(node.targets) == 1
+        and isinstance(node.targets[0], ast.Name)
+        and node.targets[0].id == "rc"
+    ]
+    if len(rc_assigns) != 1:
+        return False
+    value = rc_assigns[0].value
+    verdict_ok = (
+        isinstance(value, ast.IfExp)
+        and isinstance(value.test, ast.Name) and value.test.id == "_SELFTEST_VERDICT_FAILED"
+        and isinstance(value.body, ast.Constant) and value.body.value == 1
+        and isinstance(value.orelse, ast.Name) and value.orelse.id == "exit_code"
+    )
+    exits = [
+        node for node in ast.walk(funcs[0])
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute) and node.func.attr == "exit"
+        and isinstance(node.func.value, ast.Name) and node.func.value.id == "sys"
+    ]
+    exit_ok = (
+        len(exits) == 1
+        and len(exits[0].args) == 1
+        and isinstance(exits[0].args[0], ast.Name) and exits[0].args[0].id == "rc"
+    )
+    checks_dispatch = any(
+        isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_check_selftest_ran"
+        for node in ast.walk(funcs[0])
+    )
+    return verdict_ok and exit_ok and checks_dispatch
+
+
 _MAIN_BLOCK_GOOD = (
     'if __name__ == "__main__":\n'
     '    try:\n'
@@ -1462,6 +1503,13 @@ def _selftest_main_block_calls_guard_control():
         _MAIN_BLOCK_GOOD.replace("except SystemExit as", "except Exception as"),
     )
     negatives_rejected = all(not _main_block_calls_guard(text) for text in negatives)
+    if not real_ok:
+        # Uncaught on purpose: a __main__ block without the guard can end with rc 0 through
+        # its own handler, so the run stops here with the interpreter's rc 1 instead.
+        raise RuntimeError(
+            "selftest: controle BLOCO-MAIN-CHAMA-GUARDA FALHOU: o bloco __main__ do arquivo real "
+            "perdeu a chamada da guarda"
+        )
     ok = real_ok and good_ok and negatives_rejected
     if not ok:
         print(
@@ -1562,6 +1610,18 @@ def _selftest_finish_exits_1_on_verdict():
     finally:
         globals()["_SELFTEST_RAN"] = saved_ran
         _set_verdict_failed(saved_failed)
+    # The rc of the end of the run is checked by its source shape too. A weakened
+    # expression would make every failure exit with the weakened rc (the failure
+    # exit goes through it), so this check raises, uncaught: the interpreter exits
+    # 1 without passing through _finish_selftest. The negative case proves the
+    # shape check is not vacuous.
+    with open(os.path.abspath(__file__), encoding="utf-8") as handle:
+        finish_source = handle.read()
+    if not _finish_shape_ok(finish_source) or _finish_shape_ok(finish_source.replace("    sys.exit(rc)\n", "    sys.exit(0)\n")):
+        raise RuntimeError(
+            "check_selftest_orphan.py --selftest: FALHOU (controle VEREDITO-DONO-DO-RC): "
+            "o fim de _finish_selftest deixou de derivar o rc do veredito"
+        )
     return code == 1
 
 

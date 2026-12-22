@@ -646,6 +646,41 @@ def selftest_negative_control_needle_removed_orphans_manifest_row(scratch, captu
     return True
 
 
+# Negative control 4 (CHECK-WAIT-POINTS-AMBIGUA-SEM-SELFTEST): one site
+# matched by two manifest rows that name different classes. The gate must
+# refuse it as "classes conflitantes", citing the file:line of the site.
+# Without this control the `len(classes_here) > 1` branch never runs in
+# the selftest, and a mutation that lets it through would stay green.
+def selftest_negative_control_ambiguous_classes(scratch, capture):
+    root = _fixture_root(scratch, "negative_ambiguous")
+    write_file(
+        os.path.join(root, _FIXTURE_TARGET),
+        "void f() {\n    poll(&pfd, 1, 100);\n}\n",
+    )
+    _write_fixture_manifest(
+        root,
+        f"{_FIXTURE_TARGET}|f()|poll(&pfd, 1, 100)|teto-nosso\n"
+        f"{_FIXTURE_TARGET}|f()|poll(&pfd|sem-teto-declarado\n",
+    )
+    outcome = _run_fixture(root, capture)
+    if outcome.result:
+        print(
+            "selftest: controle AMBIGUO (classes conflitantes) FALHOU (sitio com duas classes passou)",
+            file=sys.stderr,
+        )
+        return False
+    if "classes conflitantes" not in outcome.text or f"{_FIXTURE_TARGET}:2" not in outcome.text:
+        print(
+            "selftest: controle AMBIGUO (classes conflitantes) FALHOU "
+            f"(reprovou, mas nao disse 'classes conflitantes' citando {_FIXTURE_TARGET}:2)",
+            file=sys.stderr,
+        )
+        print(outcome.text, file=sys.stderr)
+        return False
+    print("selftest: controle AMBIGUO (classes conflitantes) OK (sitio com duas classes recusado e citado)")
+    return True
+
+
 def selftest_main():
     scratch = make_scratch_workdir()
     capture = _make_capture()
@@ -657,6 +692,7 @@ def selftest_main():
             selftest_empty_scan_control(scratch, capture),
             selftest_comment_is_not_a_site_control(scratch, capture),
             selftest_negative_control_needle_removed_orphans_manifest_row(scratch, capture),
+            selftest_negative_control_ambiguous_classes(scratch, capture),
         ]
         if not all(controls):
             print("check_wait_points.py --selftest: FALHOU (ver acima)", file=sys.stderr)

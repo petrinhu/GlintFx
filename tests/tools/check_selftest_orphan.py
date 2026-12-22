@@ -124,6 +124,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from itertools import zip_longest
 
 import cmake_lexer
 
@@ -1117,9 +1118,7 @@ def _selftest_report_and_exit(named_results):
     # valor que nao seja True nem PULADO reprova e nomeia o controle.
     reprovados = [name for name, ok in named_results if ok is not True and ok is not SELFTEST_SKIPPED]
     if failed or reprovados or not named_results:
-        print(f"{SCRIPT_NAME} --selftest: FALHOU: {', '.join(reprovados) or 'lista de controles vazia'}", file=sys.stderr)
-        _set_verdict_failed(True)
-        sys.exit(1)
+        _fail_selftest(f"{SCRIPT_NAME} --selftest: FALHOU: {', '.join(reprovados) or 'lista de controles vazia'}")
     if not skipped:
         print(f"{SCRIPT_NAME} --selftest: os {ran} controles OK")
         return
@@ -1207,21 +1206,27 @@ def selftest_main(symlink_results=None, is_posix=None, base_controls=None):
             ("symlink_no_skip_no_pulado", _selftest_symlink_no_skip_no_pulado()),
             ("main_block_calls_guard", _selftest_main_block_calls_guard_control()),
             ("verdict_flag_exits_1", _selftest_verdict_flag_control()),
+            ("finish_exits_1_on_verdict", _selftest_finish_exits_1_on_verdict()),
             ("symlink_reprova_exits_1", _selftest_symlink_reprova_exits_1()),
-            ("entry_guard_control_ran", _SELFTEST_GUARD_CONTROL_RAN),
+            ("entry_guard_control_ran", _guard_control_ran()),
             ("entry_guard_failure_exits_1", _selftest_entry_guard_failure_exits_1()),
+            ("control_floor_source", _selftest_control_floor_source_control()),
         ]
+        floor_problems = _control_floor_problems([(name, True) for name, _value in base_controls])
+        if floor_problems:
+            _fail_selftest(f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles): " + "; ".join(floor_problems))
     if symlink_results is None:
         symlink_results = [selftest_symlink_dir_control(), selftest_symlink_file_control(), selftest_real_run_dir_link()]
     if is_posix is None:
         is_posix = os.name == "posix"
     named, reprova = _symlink_controls_to_report(symlink_results, is_posix)
     if reprova:
-        print(f"{SCRIPT_NAME} --selftest: {reprova}", file=sys.stderr)
-        _set_verdict_failed(True)
-        sys.exit(1)
+        _fail_selftest(f"{SCRIPT_NAME} --selftest: {reprova}")
     controls = list(base_controls) + named
     controls.append(("symlink_control_none_is_skipped_sentinel", _selftest_symlink_control_mapping()))
+    failing_controls = [name for name, ok in controls if ok is not True and ok is not SELFTEST_SKIPPED]
+    if failing_controls:
+        _fail_selftest(f"{SCRIPT_NAME} --selftest: FALHOU: {', '.join(failing_controls)}")
     _selftest_report_and_exit(controls)
 
 
@@ -1252,16 +1257,39 @@ def _set_verdict_failed(value):
     _SELFTEST_VERDICT_FAILED = value
 
 
+def _finish_selftest(argv, exit_code):
+    """Single end of the run. The verdict, not the code of the last exit, decides the rc:
+    _fail_selftest records the verdict before it exits, so a sys.exit(0) that replaces
+    that exit still ends the run with rc 1."""
+    try:
+        _check_selftest_ran(argv)
+    except SystemExit:
+        pass
+    if _SELFTEST_VERDICT_FAILED:
+        sys.exit(1)
+    sys.exit(exit_code)
+
+
+def _guard_control_ran():
+    return _SELFTEST_GUARD_CONTROL_RAN
+
+
+def _fail_selftest(message):
+    """The one failure exit of the selftest: prints the message, records the verdict
+    and exits 1. The __main__ wrapper re-checks the verdict, so a sys.exit(0) that
+    replaces the exit here still ends the run with rc 1."""
+    print(message, file=sys.stderr)
+    _set_verdict_failed(True)
+    sys.exit(1)
+
+
 def _check_selftest_ran(argv):
     """Runs after main(): a --selftest that never reached the selftest (a
     dispatch removed, for example) must not exit 0."""
     if "--selftest" in argv[1:] and not _SELFTEST_RAN:
-        print("check_selftest_orphan.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
-        _set_verdict_failed(True)
-        sys.exit(1)
+        _fail_selftest("check_selftest_orphan.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)")
     if _SELFTEST_VERDICT_FAILED:
-        print("check_selftest_orphan.py: FALHOU: o selftest registrou falha antes de sair (veredito reprovado)", file=sys.stderr)
-        sys.exit(1)
+        _fail_selftest("check_selftest_orphan.py: FALHOU: o selftest registrou falha antes de sair (veredito reprovado)")
 
 
 def _selftest_entry_guard_control(probe_cases=None):
@@ -1302,9 +1330,7 @@ def _selftest_entry_guard_control(probe_cases=None):
         globals()["_SELFTEST_RAN"] = saved
         _set_verdict_failed(saved_failed)
     if failure:
-        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
-        _set_verdict_failed(True)
-        sys.exit(1)
+        _fail_selftest(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})")
     _SELFTEST_GUARD_CONTROL_RAN = True
     print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos)")
 
@@ -1339,7 +1365,7 @@ def _is_guard_call(node):
         isinstance(node, ast.Expr)
         and isinstance(node.value, ast.Call)
         and isinstance(node.value.func, ast.Name)
-        and node.value.func.id == "_check_selftest_ran"
+        and node.value.func.id == "_finish_selftest"
     )
 
 
@@ -1355,21 +1381,39 @@ _MAIN_BLOCK_GOOD = (
 )
 
 
-def _is_exit_gate(test):
-    return (
-        isinstance(test, ast.Compare)
-        and len(test.ops) == 1
-        and isinstance(test.ops[0], ast.In)
-        and isinstance(test.comparators[0], ast.Tuple)
-        and any(isinstance(elt, ast.Constant) and elt.value is None for elt in test.comparators[0].elts)
-        and any(isinstance(elt, ast.Constant) and type(elt.value) is int and elt.value == 0 for elt in test.comparators[0].elts)
-    )
+_BASE_CONTROL_NAMES = (
+    "positive_control_registered_tools_no_orphans",
+    "orphan_reproves_by_name",
+    "path_without_flag_still_orphan",
+    "same_basename_different_dir_not_confused",
+    "comment_only_mention_never_flagged",
+    "empty_file_map_yields_zero_declared",
+    "non_candidate_extension_ignored",
+    "nested_parens_in_add_test_handled",
+    "registration_inside_bracket_comment_still_orphan",
+    "measured_false_positive_count_on_real_tree",
+    "exception_applied_removes_from_remaining",
+    "stale_exception_reproves",
+    "malformed_exception_line_reproves",
+    "pulo_sem_git_declared",
+    "relatorio_pulo",
+    "symlink_all_skipped_posix_reproves",
+    "symlink_partial_skip_named",
+    "symlink_all_skipped_nonposix_declared",
+    "symlink_no_skip_no_pulado",
+    "main_block_calls_guard",
+    "verdict_flag_exits_1",
+    "finish_exits_1_on_verdict",
+    "symlink_reprova_exits_1",
+    "entry_guard_control_ran",
+    "entry_guard_failure_exits_1",
+    "control_floor_source",
+)
 
 
 def _main_block_calls_guard(source_text):
     """Pure check of the __main__ block: one _check_selftest_ran call after the try
-    (top level); one inside the SystemExit handler, under the (None, 0) gate, and the
-    handler ends in a bare raise. True only for that shape."""
+    (top level) and one in the SystemExit handler, which ends in a bare raise."""
     tree = ast.parse(source_text)
     main_blocks = [
         node for node in tree.body
@@ -1393,15 +1437,17 @@ def _main_block_calls_guard(source_text):
     handler = tries[0].handlers[0]
     if not (isinstance(handler.type, ast.Name) and handler.type.id == "SystemExit"):
         return False
-    if not handler.body or not isinstance(handler.body[-1], ast.Raise):
-        return False
-    if sum(1 for node in ast.walk(handler) if _is_guard_call(node)) != 1:
-        return False
-    gated_calls = 0
-    for node in ast.walk(handler):
-        if isinstance(node, ast.If) and _is_exit_gate(node.test):
-            gated_calls += sum(1 for inner in ast.walk(node) if _is_guard_call(inner))
-    return gated_calls == 1
+    return sum(1 for node in ast.walk(handler) if _is_guard_call(node)) == 1
+
+
+_MAIN_BLOCK_GOOD = (
+    'if __name__ == "__main__":\n'
+    '    try:\n'
+    '        main()\n'
+    '    except SystemExit as exit_request:\n'
+    '        _finish_selftest(sys.argv, exit_request.code)\n'
+    '    _finish_selftest(sys.argv, 0)\n'
+)
 
 
 def _selftest_main_block_calls_guard_control():
@@ -1411,22 +1457,112 @@ def _selftest_main_block_calls_guard_control():
         real_ok = _main_block_calls_guard(handle.read())
     good_ok = _main_block_calls_guard(_MAIN_BLOCK_GOOD)
     negatives = (
-        _MAIN_BLOCK_GOOD.replace("            _check_selftest_ran(sys.argv)\n        raise", "            pass\n        raise"),
-        _MAIN_BLOCK_GOOD.replace("        raise\n", "        pass\n"),
-        _MAIN_BLOCK_GOOD.replace("\n    _check_selftest_ran(sys.argv)\n", "\n"),
-        _MAIN_BLOCK_GOOD.replace("in (None, 0)", "in (None,)"),
-        _MAIN_BLOCK_GOOD.replace("in (None, 0)", "not in (None, 0)"),
+        _MAIN_BLOCK_GOOD.replace("        _finish_selftest(sys.argv, exit_request.code)\n", "        pass\n"),
+        _MAIN_BLOCK_GOOD.replace("\n    _finish_selftest(sys.argv, 0)\n", "\n"),
+        _MAIN_BLOCK_GOOD.replace("except SystemExit as", "except Exception as"),
     )
     negatives_rejected = all(not _main_block_calls_guard(text) for text in negatives)
     ok = real_ok and good_ok and negatives_rejected
     if not ok:
         print(
             "selftest: controle BLOCO-MAIN-CHAMA-GUARDA FALHOU: o bloco __main__ tem de chamar "
-            "_check_selftest_ran uma vez depois do try e uma vez no handler SystemExit, "
-            "gated por (None, 0), seguido de raise; os blocos sintéticos quebrados tem de ser reprovados",
+            "_check_selftest_ran uma vez depois do try e uma vez no handler SystemExit, seguido de raise; "
+            "os blocos sintéticos quebrados têm de ser reprovados",
             file=sys.stderr,
         )
     return ok
+
+
+def _control_floor_problems(entries, floor=_BASE_CONTROL_NAMES):
+    """entries: (name, is_call) pairs in run order. One pt-br sentence per divergence,
+    each naming the control; an empty list means the names match the floor in order."""
+    names = [name for name, _is_call in entries]
+    problems = []
+    for name in floor:
+        count = names.count(name)
+        if count == 0:
+            problems.append(f"controle removido: '{name}'")
+        elif count > 1:
+            problems.append(f"controle duplicado: '{name}'")
+    for name in names:
+        if name not in floor:
+            problems.append(f"controle sem piso (nome fora da tupla): '{name}'")
+    for name, is_call in entries:
+        if not is_call:
+            problems.append(f"controle trocado por valor fixo, sem chamada: '{name}'")
+    if not problems:
+        for position, (expected, got) in enumerate(zip_longest(floor, names)):
+            if expected != got:
+                problems.append(f"controle fora de ordem na posição {position}: veio '{got}', o piso espera '{expected}'")
+                break
+    return problems
+
+
+def _base_entries_from_source(source_text):
+    """(name, is_call) for each entry of the base_controls literal in selftest_main."""
+    tree = ast.parse(source_text)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef) and node.name == "selftest_main":
+            for stmt in ast.walk(node):
+                if (
+                    isinstance(stmt, ast.Assign)
+                    and any(isinstance(t, ast.Name) and t.id == "base_controls" for t in stmt.targets)
+                    and isinstance(stmt.value, ast.List)
+                ):
+                    entries = []
+                    for elt in stmt.value.elts:
+                        if isinstance(elt, ast.Tuple) and len(elt.elts) == 2 and isinstance(elt.elts[0], ast.Constant):
+                            entries.append((elt.elts[0].value, isinstance(elt.elts[1], ast.Call)))
+                        else:
+                            entries.append(("?", False))
+                    return entries
+    return []
+
+
+def _selftest_control_floor_source_control():
+    """In-process control (no subprocess): the base_controls literal of this file matches
+    the floor by name and order and every value is a call; synthetic broken lists are
+    each rejected naming the control that diverges."""
+    with open(os.path.abspath(__file__), encoding="utf-8") as handle:
+        entries = _base_entries_from_source(handle.read())
+    divergences = _control_floor_problems(entries) if len(entries) >= 2 else ["lista base_controls sem entradas"]
+    if divergences:
+        print("selftest: controle PISO-DOS-CONTROLES FALHOU: a lista base_controls do arquivo diverge do piso: " + "; ".join(divergences), file=sys.stderr)
+        return False
+    first, second = entries[0], entries[1]
+    cases = (
+        (entries[1:], "removido", first[0]),
+        (entries + [entries[0]], "duplicado", first[0]),
+        (entries + [("ghost_control", True)], "sem piso", "ghost_control"),
+        ([(first[0], False)] + entries[1:], "valor fixo", first[0]),
+        ([second, first] + entries[2:], "fora de ordem", second[0]),
+    )
+    named = all(
+        any(kind in problem and name in problem for problem in _control_floor_problems(case))
+        for case, kind, name in cases
+    )
+    if not named:
+        print("selftest: controle PISO-DOS-CONTROLES FALHOU: um divergente sintético não foi nomeado", file=sys.stderr)
+    return named
+
+
+def _selftest_finish_exits_1_on_verdict():
+    """The end of the run exits 1 when the verdict is failed, whatever the code it was given."""
+    saved_failed = _SELFTEST_VERDICT_FAILED
+    saved_ran = globals()["_SELFTEST_RAN"]
+    code = None
+    try:
+        globals()["_SELFTEST_RAN"] = True
+        _set_verdict_failed(True)
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                _finish_selftest(["check_selftest_orphan.py", "--selftest"], 0)
+            except SystemExit as exit_request:
+                code = exit_request.code
+    finally:
+        globals()["_SELFTEST_RAN"] = saved_ran
+        _set_verdict_failed(saved_failed)
+    return code == 1
 
 
 def _selftest_verdict_flag_control():
@@ -1478,8 +1614,5 @@ if __name__ == "__main__":
     try:
         main()
     except SystemExit as exit_request:
-        # sys.exit(0) or sys.exit(None) inside main() must not skip the guard.
-        if exit_request.code in (None, 0):
-            _check_selftest_ran(sys.argv)
-        raise
-    _check_selftest_ran(sys.argv)
+        _finish_selftest(sys.argv, exit_request.code)
+    _finish_selftest(sys.argv, 0)

@@ -83,3 +83,23 @@ Arquivo só de acréscimo. Uma correção, ratificação ou revogação é uma n
 - **Por quê:** (b) e (c) mexem em código novo depois de duas rodadas, e uma terceira rodada é do líder; (a) devolve um estado já medido e só carrega um defeito cosmético (docstring que vira expressão solta).
 - **Porta:** de duas mãos. **Custo de reverter:** um commit.
 - **Decidiu:** main (classe R, autopilot). **Fontes:** relatório do revisor da rodada 2 (a24e1bb246bf1d8ae), relatório da rodada 1 (a5a7acd4cebb32b55), GL-12.
+
+### 22/12/2026 18:49 -0300 | Visão simétrica e passo que aceita a célula de destino (acréscimos baratos do mapa) | a ratificar
+- **Pergunta:** a consulta de campo de visão do mapa deve ser simétrica (quem é visto também vê) e o passo resolvido deve aceitar a célula de destino além da direção? Surgiu das duas perguntas do GusWorld de 22/12 (inbox/glintfx, arquivada no bus às 18:39).
+- **Opções:** (a) simétrica e destino aceito; (b) forma clássica e só a direção; (c) deixar para quando houver medição.
+- **Escolha:** (a), só como RECOMENDAÇÃO do CTO para a especificação, sem escrever código nem mudar TODO.md agora; ambos são acréscimos que não mudam formato já publicado.
+- **Por quê:** o CTO (Caetano, 22/12 18:44) as classificou como aditivas e baratas; nenhum código de mapa existe ainda (W11a pendente), então nada se perde se o líder decidir o contrário.
+- **Porta:** de duas mãos. **Custo de reverter:** uma linha de especificação.
+- **Decidiu:** main com o CTO (classe R). **Fontes:** relatório do CTO (a1744c6aa037d1635) e .trabalho/cto-gus-fov-2212-tmp/analise.md.
+
+### 22/12/2026 18:51 -0300 | Visão em leque, retorno da lista e bloqueio entre personagens: decididas PELO LÍDER | decidida pelo líder (não é classe R)
+- **Pergunta:** as três decisões de API do mapa pedidas pelo GusWorld (mensagem de 22/12 18:27), levadas ao líder por AskUserQuestion às 18:51, com a recomendação do CTO.
+- **Escolha do líder (verbatim das opções):** "Framework devolve tudo, jogo recorta (Recomendado)"; "Jogo reserva o espaço, framework preenche (Recomendado)"; "Sim, o jogo informa quem bloqueia em cada consulta (Recomendado)".
+- **Efeito:** acrescentar o pass_mask à MAP-FOV, dar à MAP-STEP-RESOLVE o pré-requisito MAP-COLLIDE-OBJ e a lista de bloqueadores por consulta à MAP-STEP-RESOLVE e à MAP-SWEEP, no TODO.md (W11a, ainda pendente). GusWorld e mapeditor avisados pelo bus (GL-33). Simétrica e destino aceito: classe R acima (18:5x).
+- **Fontes:** .trabalho/cto-gus-fov-2212-tmp/analise.md; relatório do CTO a1744c6aa037d1635.
+
+### 22/12/2026 19:2x -0300 | Sombra de sprite pelo recibo do atlas: decidida PELO LÍDER | decidida pelo líder (não é classe R)
+- **Pergunta:** a sombra projetada de sprite ganha uma chamada pelo recibo do atlas (como `draw_atlas_image`, `draw_atlas_quad` e `draw_atlas_nine_patch`), que recusa recibo vencido? Surgiu da pergunta do GusWorld de 22/12 19:04 (`R2D-SPRITE-SHADE`); o uso dele, com folha fixa, não precisa.
+- **Escolha do líder (verbatim da opção):** "Chamada pelo recibo, fora da onda agora (Recomendado)".
+- **Efeito:** entra no `TODO.md` como linha nova, sem data e sem onda definida agora; a linha é acrescentada por agente em PR próprio (não no #280). Pesquisa: Godot, Unity, LÖVE e libGDX deixam o recorte solto; só o Skia checa geração por célula (código-fonte); nenhuma fonte achada para sombra.
+- **Fontes:** `.trabalho/cto-gus-sombra-2212-tmp/analise.md` (seção E) e `.trabalho/pesquisa-atlas-sombra-2212-tmp/pesquisa.md`.

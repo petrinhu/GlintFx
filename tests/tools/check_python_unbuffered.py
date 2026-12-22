@@ -40,12 +40,15 @@
 # vai passar, nunca o processo em execucao).
 
 import json
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 SCRIPT_NAME = "check_python_unbuffered.py"
 REQUIRED_ENV_VALUE = "PYTHONUNBUFFERED=1"
+# Captured once, at import, before any control can replace it.
+REAL_SUBPROCESS_RUN = subprocess.run
 
 
 def fail(message):
@@ -347,6 +350,280 @@ def selftest_real_main_reproves_on_empty_test_list():
         shutil.rmtree(scratch, ignore_errors=True)
 
 
+# Verdict controls: the real_main() controls above only ever expect exit 1
+# and need a working ctest. The ones below answer subprocess.run with a
+# canned result, so every branch of _run_ctest_show_only() and real_main()
+# runs on every platform, and they pin the exact lines and rc of each
+# path, the passing one included. Removing one of them trips the floor.
+SELFTEST_EXPECTED_CONTROLS = 14
+
+
+def _run_gate(action):
+    import contextlib
+    import io
+
+    out, err = io.StringIO(), io.StringIO()
+    exit_code = None
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            action()
+        except SystemExit as exc:
+            exit_code = exc.code
+        except Exception as exc:  # a crash is a verdict too, named in the message
+            exit_code = f"exception {type(exc).__name__}"
+    return exit_code, out.getvalue(), err.getvalue()
+
+
+def _run_with_fake_ctest(outcome, action):
+    """Runs action() with subprocess.run answering `outcome`: an exception
+    instance is raised, a (returncode, stdout, stderr) tuple is returned.
+    Also returns every argv the gate handed to subprocess.run."""
+    import subprocess
+
+    calls = []
+
+    def fake_run(args, **_kwargs):
+        calls.append(list(args))
+        if isinstance(outcome, BaseException):
+            raise outcome
+        returncode, stdout, stderr = outcome
+        return subprocess.CompletedProcess(args, returncode, stdout=stdout, stderr=stderr)
+
+    original = subprocess.run
+    subprocess.run = fake_run
+    try:
+        return _run_gate(action) + (calls,)
+    finally:
+        subprocess.run = original
+
+
+def _make_verdict_build_dir():
+    return Path(tempfile.mkdtemp(prefix="glintfx-python-unbuffered-verdict-"))
+
+
+def _selftest_check_cases(label, build_dir, cases, reaches_ctest=True):
+    expected_calls = [["ctest", "--show-only=json-v1", "--test-dir", str(build_dir)]] if reaches_ctest else []
+    for case, args, outcome, expected_code, expected_out, expected_err in cases:
+        code, out, err, calls = _run_with_fake_ctest(outcome, lambda args=args: real_main(args))
+        err_ok = err.startswith(expected_err[:-1]) if expected_err.endswith("*") else err == expected_err
+        if code != expected_code or out != expected_out or not err_ok or calls != expected_calls:
+            print(
+                f"selftest: {label} FALHOU ({case}: código {code}, esperado {expected_code}, out={out!r}, "
+                f"err={err!r}, ctest={calls!r})",
+                file=sys.stderr,
+            )
+            return False
+    print(f"selftest: {label} OK ({len(cases)} casos)")
+    return True
+
+
+def selftest_real_main_verdict_control():
+    import shutil
+
+    build_dir = _make_verdict_build_dir()
+    command = f"'ctest --show-only=json-v1 --test-dir {build_dir}'"
+    covered = json.dumps(_fake_show_only_json([
+        _test_entry("a_test", environment=["PYTHONUNBUFFERED=1"]),
+        _test_entry("b_test", environment=["OTHER=1", "PYTHONUNBUFFERED=1"]),
+    ]))
+    # Eight missing names in reverse alphabetical order: the JSON order and
+    # the sorted order differ, so dropping sorted() changes the message.
+    uncovered = json.dumps(_fake_show_only_json([
+        _test_entry("hotel_test", environment=["OTHER=1"]),
+        _test_entry("golf_test", environment=["OTHER=1"]),
+        _test_entry("foxtrot_test", environment=["OTHER=1"]),
+        _test_entry("echo_test", environment=["OTHER=1"]),
+        _test_entry("delta_test", environment=["OTHER=1"]),
+        _test_entry("charlie_test", environment=["OTHER=1"]),
+        _test_entry("bravo_test", environment=["OTHER=1"]),
+        _test_entry("b_test", environment=["PYTHONUNBUFFERED=1"]),
+        {"name": "alpha_test", "properties": [{"name": "ENVIRONMENT", "value": None}]},
+    ]))
+    empty = json.dumps(_fake_show_only_json([]))
+    args = ["--compare", str(build_dir)]
+    cases = (
+        ("todos cobertos", args, (0, covered, ""), None,
+         f"check_python_unbuffered.py: 2 teste(s) lido(s) de {command}\n"
+         "check_python_unbuffered.py: os 2 teste(s) carregam 'PYTHONUNBUFFERED=1'\n", ""),
+        ("oito sem a variável", args, (0, uncovered, ""), 1,
+         f"check_python_unbuffered.py: 9 teste(s) lido(s) de {command}\n",
+         "check_python_unbuffered.py: 8 de 9 teste(s) sem 'PYTHONUNBUFFERED=1' no ENVIRONMENT: "
+         "['alpha_test', 'bravo_test', 'charlie_test', 'delta_test', 'echo_test', "
+         "'foxtrot_test', 'golf_test', 'hotel_test']\n"),
+        ("lista vazia", args, (0, empty, ""), 1,
+         f"check_python_unbuffered.py: 0 teste(s) lido(s) de {command}\n",
+         "check_python_unbuffered.py: 0 teste(s) lido(s) - varredura vazia (GODS_LAWS.md GL-40)\n"),
+        ("json sem chave tests", args, (0, "{}", ""), 1,
+         f"check_python_unbuffered.py: 0 teste(s) lido(s) de {command}\n",
+         "check_python_unbuffered.py: 0 teste(s) lido(s) - varredura vazia (GODS_LAWS.md GL-40)\n"),
+        ("teste sem nome", args, (0, json.dumps({"tests": [{"properties": []}]}), ""), 1,
+         f"check_python_unbuffered.py: 1 teste(s) lido(s) de {command}\n",
+         "check_python_unbuffered.py: 1 de 1 teste(s) sem 'PYTHONUNBUFFERED=1' no ENVIRONMENT: ['<sem nome>']\n"),
+        ("teste sem properties", args, (0, json.dumps({"tests": [{"name": "gamma_test"}]}), ""), 1,
+         f"check_python_unbuffered.py: 1 teste(s) lido(s) de {command}\n",
+         "check_python_unbuffered.py: 1 de 1 teste(s) sem 'PYTHONUNBUFFERED=1' no ENVIRONMENT: ['gamma_test']\n"),
+    )
+    try:
+        return _selftest_check_cases("VEREDITO DO real_main", build_dir, cases)
+    finally:
+        shutil.rmtree(build_dir, ignore_errors=True)
+
+
+def selftest_ctest_failure_paths_control():
+    import shutil
+
+    build_dir = _make_verdict_build_dir()
+    command = f"'ctest --show-only=json-v1 --test-dir {build_dir}'"
+    args = ["--compare", str(build_dir)]
+    cases = (
+        ("ctest não executa", args, FileNotFoundError("ctest ausente"), 1, "",
+         f"check_python_unbuffered.py: nao consegui executar {command}: ctest ausente\n"),
+        ("ctest sem permissão", args, PermissionError("negado"), 1, "",
+         f"check_python_unbuffered.py: nao consegui executar {command}: negado\n"),
+        ("ctest sai com erro", args, (8, "", "  sintaxe ruim \n"), 1, "",
+         f"check_python_unbuffered.py: {command} saiu com codigo 8: sintaxe ruim\n"),
+        ("saída não é JSON", args, (0, "isto nao e JSON", ""), 1, "",
+         "check_python_unbuffered.py: saida de 'ctest --show-only=json-v1' nao e' JSON valido: *"),
+        ("ctest morto por sinal", args, (-9, "", "boom\n"), 1, "",
+         f"check_python_unbuffered.py: {command} saiu com codigo -9: boom\n"),
+    )
+    try:
+        return _selftest_check_cases("FALHAS DO ctest", build_dir, cases)
+    finally:
+        shutil.rmtree(build_dir, ignore_errors=True)
+
+
+def selftest_real_main_usage_control():
+    import shutil
+
+    build_dir = _make_verdict_build_dir()
+    missing_dir = build_dir / "missing"
+    regular_file = build_dir / "arquivo"
+    regular_file.write_text("x", encoding="utf-8")
+    covered = (0, json.dumps(_fake_show_only_json([_test_entry("a_test", environment=["PYTHONUNBUFFERED=1"])])), "")
+    usage = "check_python_unbuffered.py: usage: check_python_unbuffered.py --compare <build-dir>  |  --selftest\n"
+    cases = (
+        ("argv vazio", [], covered, 1, "", usage),
+        ("sem --compare", ["--outro", str(build_dir)], covered, 1, "", usage),
+        ("só --compare", ["--compare"], covered, 1, "", usage),
+        ("argumento a mais", ["--compare", str(build_dir), "extra"], covered, 1, "", usage),
+        ("pasta inexistente", ["--compare", str(missing_dir)], covered, 1, "",
+         f"check_python_unbuffered.py: diretorio de build nao encontrado: {missing_dir}\n"),
+        ("arquivo em vez de pasta", ["--compare", str(regular_file)], covered, 1, "",
+         f"check_python_unbuffered.py: diretorio de build nao encontrado: {regular_file}\n"),
+    )
+    try:
+        return _selftest_check_cases("USO DO real_main", build_dir, cases, reaches_ctest=False)
+    finally:
+        shutil.rmtree(build_dir, ignore_errors=True)
+
+
+def _selftest_dispatch_trap():
+    raise RuntimeError("main() dispatched to the selftest")
+
+
+def selftest_main_dispatch_control():
+    """main() must send --compare to real_main(), never to the selftest;
+    the trap turns a wrong dispatch into a named failure."""
+    import shutil
+
+    build_dir = _make_verdict_build_dir()
+    covered = (0, json.dumps(_fake_show_only_json([_test_entry("a_test", environment=["PYTHONUNBUFFERED=1"])])), "")
+    command = f"'ctest --show-only=json-v1 --test-dir {build_dir}'"
+    cases = (
+        ("sem argumento", [SCRIPT_NAME], 1, "",
+         "check_python_unbuffered.py: usage: check_python_unbuffered.py --compare <build-dir>  |  --selftest\n"),
+        ("--compare válido", [SCRIPT_NAME, "--compare", str(build_dir)], None,
+         f"check_python_unbuffered.py: 1 teste(s) lido(s) de {command}\n"
+         "check_python_unbuffered.py: os 1 teste(s) carregam 'PYTHONUNBUFFERED=1'\n", ""),
+    )
+    saved_argv, saved_selftest = sys.argv, globals()["selftest_main"]
+    globals()["selftest_main"] = _selftest_dispatch_trap
+    try:
+        for label, argv, expected_code, expected_out, expected_err in cases:
+            sys.argv = argv
+            code, out, err, _calls = _run_with_fake_ctest(covered, main)
+            if code != expected_code or out != expected_out or err != expected_err:
+                print(
+                    f"selftest: DESPACHO DO main FALHOU ({label}: código {code}, out={out!r}, err={err!r})",
+                    file=sys.stderr,
+                )
+                return False
+    finally:
+        sys.argv = saved_argv
+        globals()["selftest_main"] = saved_selftest
+        shutil.rmtree(build_dir, ignore_errors=True)
+    if subprocess.run is not REAL_SUBPROCESS_RUN or sys.argv is not saved_argv or globals()["selftest_main"] is not saved_selftest:
+        print(
+            "selftest: DESPACHO DO main FALHOU (o seam não restaurou subprocess.run, sys.argv e selftest_main)",
+            file=sys.stderr,
+        )
+        return False
+    print(f"selftest: DESPACHO DO main OK ({len(cases)} casos)")
+    return True
+
+
+def selftest_check_harness_control():
+    """The case checker must accept the right outcome and reject each wrong
+    part (code, stdout, stderr, ctest argv); a checker that accepts
+    everything would pass every gate mutant."""
+    import contextlib
+    import io
+    import shutil
+
+    build_dir = _make_verdict_build_dir()
+    try:
+        args = ["--compare", str(build_dir)]
+        covered = (0, json.dumps(_fake_show_only_json([_test_entry("a_test", environment=["PYTHONUNBUFFERED=1"])])), "")
+        good_out = (
+            f"check_python_unbuffered.py: 1 teste(s) lido(s) de 'ctest --show-only=json-v1 --test-dir {build_dir}'\n"
+            "check_python_unbuffered.py: os 1 teste(s) carregam 'PYTHONUNBUFFERED=1'\n"
+        )
+        good = ("certo", args, covered, None, good_out, "")
+        wrong_cases = (
+            (("errado", args, covered, 1, good_out, ""), True),
+            (("errado", args, covered, None, good_out + "x", ""), True),
+            (("errado", args, covered, None, good_out, "algo\n"), True),
+            (("errado", args, covered, None, good_out, ""), False),
+        )
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            accepted = _selftest_check_cases("HARNESS certo", build_dir, (good,))
+            rejected = [
+                _selftest_check_cases("HARNESS errado", build_dir, (case,), reaches_ctest=reaches)
+                for case, reaches in wrong_cases
+            ]
+    finally:
+        shutil.rmtree(build_dir, ignore_errors=True)
+    if accepted is not True or any(result is not False for result in rejected):
+        print("selftest: HARNESS DOS CONTROLES FALHOU (aceita o certo e recusa cada errado)", file=sys.stderr)
+        return False
+    print(f"selftest: HARNESS DOS CONTROLES OK ({len(wrong_cases)} erros recusados)")
+    return True
+
+
+def selftest_floor_control():
+    """Floor of the selftest, with the literal 14 (never read from the
+    constant): 13 or 15 controls must fail with the floor message, 14 must
+    pass, and 14 with one False must fail with the 'ver acima' message."""
+    cases = (
+        ("treze", [True] * 13, 1, "",
+         "check_python_unbuffered.py --selftest: FALHOU (piso do selftest: 13 executados, 14 esperados)\n"),
+        ("quinze", [True] * 15, 1, "",
+         "check_python_unbuffered.py --selftest: FALHOU (piso do selftest: 15 executados, 14 esperados)\n"),
+        ("catorze", [True] * 14, None,
+         "check_python_unbuffered.py --selftest: os 14 controles OK\n", ""),
+        ("catorze com um falso", [True] * 13 + [False], 1, "",
+         "check_python_unbuffered.py --selftest: FALHOU (ver acima)\n"),
+    )
+    for label, values, expected_code, expected_out, expected_err in cases:
+        code, out, err = _run_gate(lambda values=values: _verdict_of_controls(values))
+        if code != expected_code or out != expected_out or err != expected_err:
+            print(f"selftest: PISO DO selftest FALHOU ({label}: código {code}, err={err!r})", file=sys.stderr)
+            return False
+    print(f"selftest: PISO DO selftest OK ({len(cases)} casos)")
+    return True
+
+
 def selftest_main():
     controls = [
         selftest_positive_control(),
@@ -357,7 +634,24 @@ def selftest_main():
         selftest_real_main_reproves_malformed_ctestfile(),
         selftest_real_main_reproves_on_missing(),
         selftest_real_main_reproves_on_empty_test_list(),
+        selftest_real_main_verdict_control(),
+        selftest_ctest_failure_paths_control(),
+        selftest_real_main_usage_control(),
+        selftest_main_dispatch_control(),
+        selftest_check_harness_control(),
+        selftest_floor_control(),
     ]
+    _verdict_of_controls(controls)
+
+
+def _verdict_of_controls(controls):
+    if len(controls) != SELFTEST_EXPECTED_CONTROLS:
+        print(
+            f"{SCRIPT_NAME} --selftest: FALHOU (piso do selftest: {len(controls)} executados, "
+            f"{SELFTEST_EXPECTED_CONTROLS} esperados)",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)

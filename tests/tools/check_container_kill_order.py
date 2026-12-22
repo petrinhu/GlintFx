@@ -356,6 +356,7 @@ SELFTEST_CONTROL_NAMES = (
     "DESPACHO DO main",
     "GUARDA DA ENTRADA",
     "FLOOR BY NAME",
+    "VERDICT EXIT",
 )
 # Set to True by selftest_main() only after every control passed; read by the
 # entry guard at the bottom, so a dispatch that skips the selftest fails.
@@ -640,7 +641,8 @@ def _floor_problems(ran):
     if repeated:
         problems.append(f"repetido: {repeated}")
     if not problems and list(ran) != expected:
-        problems.append("fora de ordem")
+        divergent = [name for index, name in enumerate(ran) if index >= len(expected) or expected[index] != name]
+        problems.append(f"fora de ordem: {divergent}")
     return problems
 
 
@@ -654,9 +656,9 @@ def selftest_floor_by_name(scratch):
         ("duplicado", list(names) + ["PARSING"], ["repetido: ['PARSING']"]),
         ("acrescentado (contagem acima)", list(names) + ["EXTRA"], ["sobrando: ['EXTRA']"]),
         ("trocado por duplicata", list(names[:-1]) + ["VERMELHO#1"],
-         ["faltando: ['FLOOR BY NAME']", "repetido: ['VERMELHO#1']"]),
-        ("trocado por True (sem registro)", list(names[:-1]), ["faltando: ['FLOOR BY NAME']"]),
-        ("fora de ordem", [names[1], names[0]] + list(names[2:]), ["fora de ordem"]),
+         [f"faltando: ['{names[-1]}']", "repetido: ['VERMELHO#1']"]),
+        ("trocado por True (sem registro)", list(names[:-1]), [f"faltando: ['{names[-1]}']"]),
+        ("fora de ordem", [names[1], names[0]] + list(names[2:]), ["fora de ordem: ['ORDEM CERTA', 'VERMELHO#1']"]),
         ("vazio", [], [f"faltando: {list(names)}"]),
     )
     for label, ran, expected in cases:
@@ -676,7 +678,7 @@ def selftest_floor_by_name(scratch):
         ("controle falso", [True, False], list(names), 1, f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)\n"),
         ("tudo verde", [True] * len(names), list(names), 0, ""),
         ("piso quebrado", [True] * (len(names) - 1), list(names[:-1]), 1,
-         f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: faltando: ['FLOOR BY NAME'])\n"),
+         f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: faltando: ['{names[-1]}'])\n"),
     )
     for label, controls, ran, expected_code, expected_err in verdicts:
         code, _exit, _out, err = _run_gate(lambda controls=controls, ran=ran: _final_verdict(controls, ran))
@@ -695,7 +697,7 @@ def selftest_floor_by_name(scratch):
 
 def _final_verdict(controls, ran):
     """Exit code of the selftest: 0 only when the floor holds and every control passed."""
-    problems = _floor_problems(ran)
+    problems = [] if ran is None else _floor_problems(ran)
     for problem in problems:
         print(f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: {problem})", file=sys.stderr)
     if problems:
@@ -706,7 +708,34 @@ def _final_verdict(controls, ran):
     return 0
 
 
-def selftest_main():
+def _finish(controls, ran):
+    """Exits 1 when the verdict or the failure counter says so; returns only on a clean record."""
+    rc = _final_verdict(controls, ran)
+    if rc or _SELFTEST_FAILURES:
+        sys.exit(1)
+
+
+def selftest_verdict_exit(scratch):
+    # The exit path of selftest_main, run in-process on fake records: a failing
+    # control must exit 1 with its line, a clean record must return normally.
+    del scratch
+    names = list(SELFTEST_CONTROL_NAMES)
+    saved_failures = globals()["_SELFTEST_FAILURES"]
+    globals()["_SELFTEST_FAILURES"] = 0
+    try:
+        _result, code, out, err = _run_gate(lambda: selftest_main([lambda: False]))
+        _result, clean_code, clean_out, clean_err = _run_gate(lambda: selftest_main([lambda: True]))
+    finally:
+        globals()["_SELFTEST_FAILURES"] = saved_failures
+    if code != 1 or out != "" or err != f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)\n":
+        return _selftest_failed("VERDICT EXIT", f"controle falho: saída={code!r}, out={out!r}, err={err!r}")
+    if clean_code is not None or clean_out != "" or clean_err != "":
+        return _selftest_failed("VERDICT EXIT", f"registro limpo: saída={clean_code!r}, out={clean_out!r}, err={clean_err!r}")
+    print("selftest: controle VERDICT EXIT OK (2 casos)")
+    return True
+
+
+def selftest_main(injected=None):
     global _SELFTEST_RAN
     import shutil
     import tempfile
@@ -718,6 +747,11 @@ def selftest_main():
         # replaced by a literal disappears from the record and fails the floor.
         ran.append(name)
         return check(*args)
+
+    if injected is not None:
+        # Seam of selftest_verdict_exit: the same verdict and exit path, over injected checks only.
+        _finish([control("INJECTED", check) for check in injected], None)
+        return
 
     scratch = tempfile.mkdtemp(prefix="glintfx-kill-order-selftest-")
     try:
@@ -734,12 +768,11 @@ def selftest_main():
             control("DESPACHO DO main", selftest_main_dispatch, scratch),
             control("GUARDA DA ENTRADA", selftest_entry_guard, scratch),
             control("FLOOR BY NAME", selftest_floor_by_name, scratch),
+            control("VERDICT EXIT", selftest_verdict_exit, scratch),
         ]
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
-    rc = _final_verdict(controls, ran)
-    if rc or _SELFTEST_FAILURES:
-        sys.exit(1)
+    _finish(controls, ran)
     _SELFTEST_RAN = True
     print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
 
@@ -764,4 +797,10 @@ def _check_selftest_ran(argv):
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as exc:
+        # A failure recorded during the run exits 1 whatever code the exit path raised.
+        if _SELFTEST_FAILURES and exc.code in (0, None):
+            sys.exit(1)
+        raise

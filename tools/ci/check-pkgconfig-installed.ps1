@@ -233,6 +233,11 @@ function Invoke-SelfTest() {
         # outros arquivos, tem que passar.
         $goodPkgconfig = Join-Path $selfTestRoot "good\lib\pkgconfig"
         New-Item -ItemType Directory -Force -Path $goodPkgconfig | Out-Null
+        # Environment fact, declared (GODS_LAWS.md GL-04, fato do ambiente): every `n written into
+        # fixture content in this file (this .pc, and the .pc and header in New-VersionFixture further
+        # down) is the LF separator written ON PURPOSE for a parser that accepts LF. The content is
+        # never compared against the machine's own line ending, so this is not an environment-dependent
+        # comparison.
         Set-Content -Path (Join-Path $goodPkgconfig "glintfx.pc") -Value "prefix=C:/fake`nName: glintfx`nVersion: 0.1.0.0`n"
         $goodInclude = Join-Path $selfTestRoot "good\include\glintfx"
         New-Item -ItemType Directory -Force -Path $goodInclude | Out-Null

@@ -138,7 +138,7 @@ _ENV_FACT_SIGNALS = {
         "own collapse_null_outside_strings(), commit d4c97c9)",
     ),
     "LINE_ENDING": (
-        re.compile(r"\\r\\n|\bCRLF\b|\bautocrlf\b|_read_lines_latin1\b"),
+        re.compile(r'\\r\\n|\bCRLF\b|\bautocrlf\b|_read_lines_latin1\b|`[rn](?=[`"])'),
         "fim de linha do checkout do Windows (TODO.md GATE-ENV-SWEEP, incidentes 5 e 6; "
         "check_dep_zero.py's own _read_lines_latin1(), commit 605fbd6)",
     ),
@@ -768,6 +768,75 @@ def selftest_output_encoding_non_python_exempt_control(scratch):
     return True
 
 
+# LINE_ENDING controls for PowerShell backtick escapes (ENV-SWEEP-LINE-ENDING-PS).
+# Inside double quotes a PowerShell backtick is the escape for a control
+# character: backtick-r is CR and backtick-n is LF. The LINE_ENDING pattern
+# used to see only the literal two characters backslash-r backslash-n, so a
+# PowerShell comparison against a CR or LF went unswept. A backtick is an
+# escape only when a double quote follows it (about_Special_Characters), so
+# the pattern requires that lookahead: a backtick before a letter, such as a
+# command word in a comment, is not a signal. GODS_LAWS.md GL-04: environment
+# fact (fato do ambiente) - the CR and LF in these fixtures are the measured
+# machine facts the gate must see.
+def _check_capturing(root):
+    import contextlib
+    import io
+
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(buffer):
+        result = check_env_sweep(root)
+    return result, buffer.getvalue()
+
+
+def selftest_line_ending_backtick_r_control(scratch):
+    root = _make_fixture_root(scratch, "line_ending_backtick_r")
+    _write(
+        os.path.join(root, "tests", "tools", "check_newline.ps1"),
+        "$limpo = $saida.Replace(\"`r\", '')\n",
+    )
+    result, text = _check_capturing(root)
+    if result:
+        print("selftest: controle CR de PS FALHOU (esperava reprovar \"`r\" sem declaracao, passou)", file=sys.stderr)
+        return False
+    if "LINE_ENDING" not in text:
+        print(f"selftest: controle CR de PS FALHOU (reprovou, mas nao citou LINE_ENDING): {text}", file=sys.stderr)
+        return False
+    print("selftest: controle CR de PS OK (\"`r\" sem declaracao reprovado, citando LINE_ENDING)")
+    return True
+
+
+def selftest_line_ending_backtick_n_control(scratch):
+    root = _make_fixture_root(scratch, "line_ending_backtick_n")
+    _write(
+        os.path.join(root, "tests", "tools", "check_newline_lf.ps1"),
+        "$quebrado = \"a`n\"\n",
+    )
+    result, text = _check_capturing(root)
+    if result:
+        print("selftest: controle LF de PS FALHOU (esperava reprovar \"a`n\" sem declaracao, passou)", file=sys.stderr)
+        return False
+    if "LINE_ENDING" not in text:
+        print(f"selftest: controle LF de PS FALHOU (reprovou, mas nao citou LINE_ENDING): {text}", file=sys.stderr)
+        return False
+    print("selftest: controle LF de PS OK (\"a`n\" sem declaracao reprovado, citando LINE_ENDING)")
+    return True
+
+
+def selftest_line_ending_backtick_word_control(scratch):
+    root = _make_fixture_root(scratch, "line_ending_backtick_word")
+    _write(
+        os.path.join(root, "tests", "tools", "check_comment_run.ps1"),
+        "# o texto `run: fica so em comentario, sem crase de escape\n",
+    )
+    _files, hits = sweep_all(root)
+    line_ending_hits = [h for h in hits if h["category"] == "LINE_ENDING"]
+    if line_ending_hits:
+        print(f"selftest: controle de CRASE-PALAVRA FALHOU (esperava 0 sinais LINE_ENDING, achou {line_ending_hits})", file=sys.stderr)
+        return False
+    print("selftest: controle de CRASE-PALAVRA OK (crase antes de letra, como `run:`, nao e' escape de fim de linha)")
+    return True
+
+
 def selftest_calibration_control(project_root):
     """Runs calibrate_against_known_incidents() against the REAL
     project tree (the one --selftest was invoked from, resolved the
@@ -807,6 +876,9 @@ def _run_all_controls(scratch):
         selftest_output_encoding_positive_control(scratch),
         selftest_output_encoding_negative_control(scratch),
         selftest_output_encoding_non_python_exempt_control(scratch),
+        selftest_line_ending_backtick_r_control(scratch),
+        selftest_line_ending_backtick_n_control(scratch),
+        selftest_line_ending_backtick_word_control(scratch),
         selftest_calibration_control(_project_root_from_this_file()),
     ]
 

@@ -4076,7 +4076,8 @@ GLINTFX_TEST(renderer_2d_impl_a_shadow_dropped_for_lack_of_memory_is_counted_and
 // S5C-SHAPE-OOM-COUNT: a line dropped for lack of memory is counted in
 // pieces_dropped_out_of_memory and is the error of the frame, as a shadow is. The line keeps its
 // triangles through keep_shape_triangles(), the counting the rectangle outlines and the ellipses
-// share; its area is fixed storage, so only the piece list asks for memory here.
+// share. The line's area is fixed storage, but the triangle stores (vertices, indices, runs) and
+// the piece list both grow on add: the denial hits whichever grows first.
 GLINTFX_TEST(renderer_2d_impl_a_line_dropped_for_lack_of_memory_is_counted_and_is_the_error) {
     reset();
     deny_growth = false;
@@ -4088,9 +4089,9 @@ GLINTFX_TEST(renderer_2d_impl_a_line_dropped_for_lack_of_memory_is_counted_and_i
     GLINTFX_CHECK(created.has_value());
     renderer_2d_impl *renderer = created.value();
     renderer->begin_frame(gltfx_frame_2d_desc{});
-    // The triangle store starts empty (no default reserve, unlike the rectangles): the first line
-    // grows it, and it is drawn. From here the storage cannot grow: what fits is drawn, the rest
-    // is counted.
+    // Measured: with no warm-up, no line fits, because the triangle stores and the piece list
+    // start without room (no default reserve, unlike the rectangles). The first line grows them
+    // and is drawn. From here the storage cannot grow: what fits is drawn, the rest is counted.
     renderer->stroke_line(glintfx::gltfx_segment_world{{0.0, 10.0}, {40.0, 10.0}},
                           line_style(4.0, glintfx::gltfx_line_cap::flat), k_red, k_layer_0);
     deny_growth = true;

@@ -24,12 +24,13 @@
 #   check_law_prefix.py --selftest
 #
 # Vinculo simbolico: so o que aponta para DIRETORIO sai da varredura (e e
-# contado e declarado). Vinculo para arquivo e lido pelo proprio caminho do
-# vinculo, como antes; vinculo quebrado segue o comportamento antigo.
+# contado e declarado). Vinculo QUEBRADO ou em CICLO (islink e nao exists)
+# tambem sai, com contagem propria e mensagem distinta, sem nunca ser lido.
+# Vinculo para arquivo e lido pelo proprio caminho do vinculo, como antes.
 #
-# --selftest roda seis controles em memoria (positivo, negativo, congelado,
-# varredura vazia, vinculo para diretorio, vinculo para arquivo); nunca toca
-# a arvore rastreada.
+# --selftest roda oito controles em memoria (positivo, negativo, congelado,
+# varredura vazia, vinculo para diretorio, vinculo para arquivo, vinculo
+# quebrado, ciclo de vinculos); nunca toca a arvore rastreada.
 
 import contextlib
 import io
@@ -88,6 +89,7 @@ def tracked_texts(root):
         raise SystemExit("check_law_prefix.py: git ls-files falhou em " + root)
     texts = []
     links = 0
+    broken = 0
     for p in out.stdout.decode("utf-8", "replace").split("\0"):
         if not p or not is_text(p):
             continue
@@ -95,8 +97,11 @@ def tracked_texts(root):
         if os.path.islink(full) and os.path.isdir(full):
             links += 1
             continue
+        if os.path.islink(full) and not os.path.exists(full):
+            broken += 1
+            continue
         texts.append(p)
-    return texts, links
+    return texts, links, broken
 
 
 def read_text(root, rel):
@@ -107,9 +112,11 @@ def read_text(root, rel):
 def main(root):
     laws = law_numbers(read_text(root, "GODS_LAWS.md"))
     frozen = load_frozen(read_text(root, FROZEN_FILE))
-    texts, links = tracked_texts(root)
+    texts, links, broken = tracked_texts(root)
     if links:
         print("check_law_prefix.py: %d vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" % links)
+    if broken:
+        print("check_law_prefix.py: %d vinculo(s) simbolico(s) quebrado(s) ou em ciclo fora da varredura (nao lido)" % broken)
     files = {p: read_text(root, p) for p in texts}
     scanned, hits = scan(files, laws, frozen)
     print("check_law_prefix.py: %d arquivo(s) analisado(s), %d leis do projeto, %d citacao(oes) L-NN nova(s)"
@@ -205,6 +212,79 @@ def selftest_symlink_file_control():
     return True
 
 
+def _raw_symlink_or_skip(rel_target, link):
+    """CHECK-LAW-PREFIX-LINK-QUEBRADO: cria link -> rel_target SEM exigir que o
+    alvo exista (vinculo quebrado e ciclo precisam disso). Sem privilegio para
+    vinculo simbolico, devolve False e o controle se declara pulado."""
+    try:
+        os.symlink(rel_target, link)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
+def _broken_link_repo(root, links):
+    """Monta uma arvore com um arquivo real e os vinculos dados em `links`
+    ({caminho_relativo_do_vinculo: alvo_relativo}); todos ficam rastreados."""
+    os.makedirs(os.path.join(root, "docs"))
+    os.makedirs(os.path.join(root, "tests", "tools"))
+    with open(os.path.join(root, "GODS_LAWS.md"), "w", encoding="utf-8") as fh:
+        fh.write("## GL-17\n")
+    with open(os.path.join(root, FROZEN_FILE), "w", encoding="utf-8") as fh:
+        fh.write("")
+    with open(os.path.join(root, "docs", "real.md"), "w", encoding="utf-8") as fh:
+        fh.write("GL-17 ok\n")
+    for link, target in links.items():
+        if not _raw_symlink_or_skip(target, os.path.join(root, link)):
+            return False
+    subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+    subprocess.run(["git", "-C", root, "add", "--", "docs", "GODS_LAWS.md", "tests"], check=True)
+    return True
+
+
+def _run_link_control(nome_falha, root, texto_esperado, n_links):
+    """Roda main() sobre a arvore e exige: rc 0 (o vinculo quebrado nao derruba
+    o portao), contagem propria declarada e a varredura do arquivo real."""
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            rc = main(root)
+    except Exception as exc:
+        print("selftest: %s FALHOU (vinculo quebrado/ciclo derrubou o portao: %s)" % (nome_falha, exc), file=sys.stderr)
+        return False
+    text = buf.getvalue()
+    # real.md, GODS_LAWS.md e o arquivo de congelados (.txt): 3 textos varridos.
+    if rc != 0 or texto_esperado not in text or "3 arquivo(s) analisado(s)" not in text:
+        print("selftest: %s FALHOU (rc=%d, contagem propria ausente ou arquivo real nao varrido):\n%s" % (nome_falha, rc, text), file=sys.stderr)
+        return False
+    print("selftest: %s OK (vinculo quebrado ou em ciclo sai da varredura, contado e declarado, nunca lido)" % nome_falha)
+    return True
+
+
+def selftest_broken_link_control():
+    """CHECK-LAW-PREFIX-LINK-QUEBRADO: vinculo simbolico QUEBRADO (alvo que nao
+    existe) sai da varredura com contagem propria e mensagem distinta, sem ser
+    lido. Antes do conserto, ler o alvo dava FileNotFoundError e rc 1."""
+    with tempfile.TemporaryDirectory() as root:
+        if not _broken_link_repo(root, {os.path.join("docs", "quebrado.md"): os.path.join("..", "nao_existe.md")}):
+            return None
+        return _run_link_control("BROKEN-LINK-LAW-PREFIX", root,
+                                 "1 vinculo(s) simbolico(s) quebrado(s) ou em ciclo", 1)
+
+
+def selftest_cycle_link_control():
+    """CHECK-LAW-PREFIX-LINK-QUEBRADO: dois vinculos em CICLO (a.md -> b.md ->
+    a.md) nunca existem como arquivo; tratados como os quebrados, saem da
+    varredura contados. Antes do conserto, ler o ciclo dava ELOOP e rc 1."""
+    with tempfile.TemporaryDirectory() as root:
+        links = {os.path.join("docs", "a.md"): "b.md", os.path.join("docs", "b.md"): "a.md"}
+        if not _broken_link_repo(root, links):
+            return None
+        return _run_link_control("CYCLE-LINK-LAW-PREFIX", root,
+                                 "2 vinculo(s) simbolico(s) quebrado(s) ou em ciclo", 2)
+
+
 def selftest():
     prefix = "L" + "-"  # o literal L-NN nao aparece no fonte deste portao
     controls = [
@@ -225,18 +305,24 @@ def selftest():
         ok = obtido == esperado
         falhas += 0 if ok else 1
         print(("OK   " if ok else "FALHA ") + nome + " (analisados=%d, citacoes=%d)" % (scanned, len(hits)))
+    controles_vinculo = (
+        selftest_symlink_dir_control,
+        selftest_symlink_file_control,
+        selftest_broken_link_control,
+        selftest_cycle_link_control,
+    )
     pulados = 0
-    for ctrl in (selftest_symlink_dir_control, selftest_symlink_file_control):
+    for ctrl in controles_vinculo:
         resultado = ctrl()
         if resultado is None:
             pulados += 1
         else:
             falhas += 0 if resultado else 1
-    if pulados == 2 and os.name == "posix":
+    if pulados == len(controles_vinculo) and os.name == "posix":
         print("selftest: TODOS os controles de vinculo PULADOS num Linux (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
         falhas += 1
     elif pulados:
-        print("selftest: controles de vinculo PULADOS (sem privilegio): %d de 2, declarados" % pulados)
+        print("selftest: controles de vinculo PULADOS (sem privilegio): %d de %d, declarados" % (pulados, len(controles_vinculo)))
     return 0 if falhas == 0 else 1
 
 

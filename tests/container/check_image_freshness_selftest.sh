@@ -149,7 +149,7 @@ selftest_containerfile_without_from_is_refused() {
 
 # -- controls: the ceiling of the container that reads the image -------------------------------------------------------
 
-# The run that reads the image has the house ceiling of processes and memory (GL-11 global, item 4; the values of
+# The run that reads the image has the house ceiling of processes and memory (L-11 global, itens 4 e 5; the values of
 # tests/tools/check_host_alerts.py): a container without it can take the host's process table. docker is replaced by
 # a stub that prints its arguments, so the control reads what the real run would be started with, and starts nothing.
 selftest_docker_run_has_the_house_ceiling() {

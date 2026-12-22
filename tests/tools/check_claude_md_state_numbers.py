@@ -268,8 +268,8 @@ SELFTEST_CONTROL_NAMES = (
     "MISSING-SECTION",
     "REAL-TREE",
     "LINHAS DO VEREDITO",
-    "ISENCOES LITERAIS",
-    "ESCOPO DA SECAO",
+    "ISENÇÕES LITERAIS",
+    "ESCOPO DA SEÇÃO",
     "ERRO DE LEITURA",
     "RC DO real_main",
     "DESPACHO DO main",
@@ -395,8 +395,8 @@ def selftest_exemption_literals(scratch):
     for label, path, expected_result, expected_out, expected_err in cases:
         result, code, out, err = _run_gate(lambda path=path: check_claude_md_state_numbers(path))
         if result is not expected_result or code is not None or out != expected_out or err != expected_err:
-            return _selftest_failed("ISENCOES LITERAIS", f"{label}: resultado={result}, saída={code}, out={out!r}, err={err!r}")
-    print(f"selftest: controle ISENCOES LITERAIS OK ({len(cases)} casos)")
+            return _selftest_failed("ISENÇÕES LITERAIS", f"{label}: resultado={result}, saída={code}, out={out!r}, err={err!r}")
+    print(f"selftest: controle ISENÇÕES LITERAIS OK ({len(cases)} casos)")
     return True
 
 
@@ -419,8 +419,8 @@ def selftest_section_scope(scratch):
     for label, path, expected_result, expected_out, expected_err in cases:
         result, code, out, err = _run_gate(lambda path=path: check_claude_md_state_numbers(path))
         if result is not expected_result or code is not None or out != expected_out or err != expected_err:
-            return _selftest_failed("ESCOPO DA SECAO", f"{label}: resultado={result}, saída={code}, out={out!r}, err={err!r}")
-    print(f"selftest: controle ESCOPO DA SECAO OK ({len(cases)} casos)")
+            return _selftest_failed("ESCOPO DA SEÇÃO", f"{label}: resultado={result}, saída={code}, out={out!r}, err={err!r}")
+    print(f"selftest: controle ESCOPO DA SEÇÃO OK ({len(cases)} casos)")
     return True
 
 
@@ -528,8 +528,8 @@ def selftest_main():
             control("MISSING-SECTION", selftest_missing_section_fails, tmp_path),
             control("REAL-TREE", selftest_real_tree_passes, real_claude_md),
             control("LINHAS DO VEREDITO", selftest_check_verdict_lines, scratch),
-            control("ISENCOES LITERAIS", selftest_exemption_literals, scratch),
-            control("ESCOPO DA SECAO", selftest_section_scope, scratch),
+            control("ISENÇÕES LITERAIS", selftest_exemption_literals, scratch),
+            control("ESCOPO DA SEÇÃO", selftest_section_scope, scratch),
             control("ERRO DE LEITURA", selftest_read_error_control, scratch),
             control("RC DO real_main", selftest_real_main_exit_control, scratch),
             control("DESPACHO DO main", selftest_main_dispatch_control, scratch),

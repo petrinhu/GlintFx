@@ -9087,6 +9087,18 @@ add_test(
 )
 set_tests_properties(check_selftest_check_effect_selftest PROPERTIES LABELS selftest)
 
+# check_exit_code_sabotage_selftest - the selftest of the exit-code metagate (FAIL-EXIT-CODE-FAMILY F1,
+# tests/tools/check_exit_code_sabotage.py). Only the selftest is registered here: the real mode sweeps every
+# gate (about 3 min) and waits for its own class of time and CI, which is slice F2.
+add_test(
+    NAME check_exit_code_sabotage_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_exit_code_sabotage.py" --selftest
+)
+set_tests_properties(check_exit_code_sabotage_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
+
 # check_format_selftest - o autoteste do gate de formato que entrou em
 # be66fa6 (item LOOP-FMT-CLASS, cadeia de ganchos do commit) - registro
 # que faltava e que check_selftest_orphan_test (logo acima) reprovou

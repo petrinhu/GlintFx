@@ -129,6 +129,55 @@ GATE_SOURCES = {
         "if __name__ == '__main__':\n"
         "    selftest() if '--selftest' in sys.argv else sys.exit(decide(False))\n"
     ),
+    # Killed by S2 only: the real exit code comes from a call, so there is no constant site for S1.
+    "gate_s2only": (
+        "import subprocess\n"
+        "import sys\n\n"
+        "def _code():\n"
+        "    return 3\n\n"
+        "def real_main():\n"
+        "    sys.exit(_code())\n\n"
+        "def selftest():\n"
+        "    run = subprocess.run([sys.executable, __file__], capture_output=True)\n"
+        "    if run.returncode == 0:\n"
+        "        print('FALHOU: codigo de saida zero')\n"
+        "        sys.exit(1)\n"
+        "    print('selftest: 1 controle OK')\n"
+        "    sys.exit(0)\n\n"
+        "if __name__ == '__main__':\n"
+        "    selftest() if '--selftest' in sys.argv else real_main()\n"
+    ),
+    # Red only by FAIL_REGULAR_EXPRESSION: rc 0 in the sabotaged run, but the selftest prints FALHOU.
+    "gate_regex": (
+        "import subprocess\n"
+        "import sys\n\n"
+        "def real_main():\n"
+        "    sys.exit(3)\n\n"
+        "def selftest():\n"
+        "    run = subprocess.run([sys.executable, __file__], capture_output=True)\n"
+        "    if run.returncode != 3:\n"
+        "        print('FALHOU: codigo de saida errado')\n"
+        "    print('selftest: 1 controle OK')\n"
+        "    sys.exit(0)\n\n"
+        "if __name__ == '__main__':\n"
+        "    selftest() if '--selftest' in sys.argv else real_main()\n"
+    ),
+    # Survives unless the prologue reaches the --selftest run: the child runs in selftest mode and must keep 4.
+    "gate_prologo": (
+        "import subprocess\n"
+        "import sys\n\n"
+        "def selftest():\n"
+        "    if '--filho' in sys.argv:\n"
+        "        sys.exit(4)\n"
+        "    run = subprocess.run([sys.executable, __file__, '--selftest', '--filho'], capture_output=True)\n"
+        "    if run.returncode != 4:\n"
+        "        print('FALHOU: prologo entrou no --selftest')\n"
+        "        sys.exit(1)\n"
+        "    print('selftest: 1 controle OK')\n"
+        "    sys.exit(0)\n\n"
+        "if __name__ == '__main__':\n"
+        "    selftest() if '--selftest' in sys.argv else sys.exit(0)\n"
+    ),
     # Red at base: its own selftest fails, so it is not proven.
     "gate_red": (
         "import sys\n"
@@ -464,6 +513,18 @@ CASES = [
      [SURVIVES],
      "SOBREVIVE tests/tools/gate_survives.py\n",
      1, "baseline sem linha CONTAGEM_SOBREVIVENTES"),
+    ("portao que morre so por S2 conta como morto_s2 (sem sitio constante)",
+     ["gate_s2only"],
+     "CONTAGEM_SOBREVIVENTES 0\n",
+     0, "sobreviventes 0, morto_s2 1, morto_s1 0"),
+    ("portao vermelho so por FAIL_REGULAR_EXPRESSION (rc 0) conta como morto_s2",
+     ["gate_regex"],
+     "CONTAGEM_SOBREVIVENTES 0\n",
+     0, "sobreviventes 0, morto_s2 1, morto_s1 0"),
+    ("o prologo nao entra no --selftest: portao com filho em selftest sobrevive",
+     ["gate_prologo"],
+     "CONTAGEM_SOBREVIVENTES 1\nSOBREVIVE tests/tools/gate_prologo.py\n",
+     0, "sobreviventes 1, morto_s2 0, morto_s1 0"),
 ]
 
 
@@ -480,8 +541,25 @@ def selftest_main():
                 print(f"FALHOU caso {index} ({label}): rc {rc}, esperado {expected_rc}, "
                       f"texto '{expected_text}'\n{output}")
                 return 1
-    print(f"selftest: {len(CASES)} controles OK")
+    if not selftest_cli_child():
+        return 1
+    print(f"selftest: {len(CASES) + 1} controles OK")
     return 0
+
+
+def selftest_cli_child():
+    # The real command line runs in a child process, so a sabotaged copy of this file
+    # (exit forced to 0 outside --selftest) is seen through its exit code.
+    with tempfile.TemporaryDirectory(prefix="exitsab-cli-") as tmp:
+        root = os.path.join(tmp, "vazio")
+        make_fake_repo(root, [], "CONTAGEM_SOBREVIVENTES 0\n")
+        run = subprocess.run([sys.executable, os.path.abspath(__file__), "--check", root],
+                             capture_output=True, text=True, check=False)
+    if run.returncode != 1 or "universo vazio" not in run.stdout:
+        print(f"FALHOU caso CLI (--check em processo filho): rc {run.returncode}, esperado 1 "
+              f"com 'universo vazio'\n{run.stdout}{run.stderr}")
+        return False
+    return True
 
 
 def main(argv):

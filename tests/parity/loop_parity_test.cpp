@@ -71,8 +71,10 @@
 //     assertion runs. Each refusal is asserted by name, and the order
 //     display-before-window is asserted too. NO run has measured these
 //     cells yet, on either system: their verdict is pending until the
-//     CI runs this commit. Only "context" carries a live measurement
-//     (Windows, from an earlier commit).
+//     CI runs this commit. "context" is the only one with a live
+//     measurement: the Linux wayland-container step of ci.yml runs this
+//     file (its comment says the refusal is proven live there), and the
+//     Windows side measured it in an earlier commit (gh run 34975391524).
 //   - A moved-from gltfx_loop handed to set_callbacks()/step(): that
 //     is an assert() in Debug and undefined behaviour in Release,
 //     provable only from a subprocess fixture. Item LOOP-MOVED-FROM-
@@ -136,7 +138,10 @@ void draw_clear_frame() {
 // GFX-PRESET, P4 (D-A68): 20 -> 22, the two cells of the 30 fps cap that comes from
 // `preset = power_saving` instead of a hand-set frame_rate_cap: preset_cap30_opcao_lida and
 // preset_cap30_wall_ms.
-constexpr int k_planned_assertions = 22;
+// LOOP-OPEN-VALIDATION-GAP (21/12/2026): 22 -> 25, the three P10 cells
+// recusa_open_janela_fechada, recusa_open_display_fechado and
+// recusa_open_display_antes_de_janela.
+constexpr int k_planned_assertions = 25;
 
 int g_assertions_evaluated = 0;
 int g_assertions_failed = 0;

@@ -339,7 +339,7 @@ function(measured_leak_filter_run_selftest)
   if(NOT open_bracket MATCHES "\\[")
     message(FATAL_ERROR "measured_leak_filter --selftest: FALHOU - a planta open_bracket nao contem [")
   endif()
-  measured_leak_filter_registry_case("5os dois donos pela variavel depois do include aprovam" "${top}${inc}${both}"
+  measured_leak_filter_registry_case("5 os dois donos pela variavel depois do include aprovam" "${top}${inc}${both}"
                                      "2/2/0/APROVA")
   measured_leak_filter_registry_case("6 o irmao de volta a forma escrita a mao reprova (MX-IRMAO-OLD)"
                                      "${top}${inc}${head_a}${use}${head_b}${old}" "1/1/1/REPROVA")

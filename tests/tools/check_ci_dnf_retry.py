@@ -21,6 +21,10 @@
 #      sleep binaries. A zchunk error is retried (3 attempts, `dnf clean
 #      metadata` between them) and the last output stays visible. A
 #      missing-package error is NOT retried.
+#   4. --selftest also feeds check_structure three copies of the ci.yml it
+#      was given: the real text (must pass), the text with MARKER removed
+#      (must fail) and the text with its dnf steps neutralised (must fail
+#      on MIN_STEPS). So the --check verdict itself is seen rejecting.
 #
 # Usage:
 #   check_ci_dnf_retry.py --check <ci.yml>
@@ -245,6 +249,40 @@ def check_behaviour(ci_path):
     return 1 if failures else 0
 
 
+def structure_cases(ci_path):
+    """Return (label, ci text, expected rc) derived from the real ci.yml."""
+    with open(ci_path, encoding="utf-8") as handle:
+        text = handle.read()
+    no_marker = text.replace(MARKER, "CI-DNF-OFF")
+    no_steps = re.sub(r"(^|\s)dnf(?=\s)", r"\1dnx", text)
+    no_steps = no_steps.replace("aplicar_fedora_lock.sh", "aplicar_fedora_lok.sh")
+    no_steps = no_steps.replace("bash _bootstrap/tools/ci/env/", "bash _bootstrap/tools/ci/envx/")
+    return (("real", text, 0), ("sem-marcador", no_marker, 1), ("poucos-passos", no_steps, 1))
+
+
+def check_structure_selftest(ci_path):
+    """Feed the structure cases to check_structure; return the failure count."""
+    cases = structure_cases(ci_path)
+    failures = 0
+    with tempfile.TemporaryDirectory() as root:
+        for label, body, expected in cases:
+            path = os.path.join(root, label + ".yml")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(body)
+            rc = check_structure(path)
+            if rc != expected:
+                failures += 1
+                print(f"REPROVADO estrutura {label}: rc={rc} (esperado {expected})")
+    print(f"check_ci_dnf_retry selftest estrutura: {len(cases)} cenario(s) analisado(s), {failures} reprovado(s)")
+    return failures
+
+
+def selftest(ci_path):
+    structure = check_structure_selftest(ci_path)
+    behaviour = check_behaviour(ci_path)
+    return 1 if (structure or behaviour) else 0
+
+
 # Default ci.yml for --selftest without a path: the blob runner (blob_selftests.py)
 # calls `python <script> --selftest` with no argument, from an extracted copy
 # of the index whose layout is the same as the repository.
@@ -255,7 +293,7 @@ DEFAULT_CI = os.path.normpath(os.path.join(
 def main(argv):
     usage = "uso: check_ci_dnf_retry.py --check <ci.yml> | --selftest [<ci.yml>]"
     if len(argv) >= 2 and argv[1] == "--selftest" and len(argv) in (2, 3):
-        return check_behaviour(argv[2] if len(argv) == 3 else DEFAULT_CI)
+        return selftest(argv[2] if len(argv) == 3 else DEFAULT_CI)
     if len(argv) == 3 and argv[1] == "--check":
         return check_structure(argv[2])
     print(usage, file=sys.stderr)

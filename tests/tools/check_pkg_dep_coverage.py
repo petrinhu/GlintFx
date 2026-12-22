@@ -664,7 +664,13 @@ def selftest_missing_env_script_control(scratch, capture):
         print("selftest: V3-SCRIPT-AUSENTE FALHOU (script fedora.sh ausente foi aprovado)", file=sys.stderr)
         print(report, file=sys.stderr)
         return False
-    if "fedora" not in report or "nao encontrado" not in report:
+    # As duas verificacoes reprovam por conta propria: (A) pelo slug sem script, (B) pelo alvo sem
+    # script. Cada uma tem a sua frase, para que uma nao esconda a ausencia da outra.
+    if (
+        "fedora" not in report
+        or "nao encontrado (slug de familia linux" not in report
+        or "nao encontrado para este alvo" not in report
+    ):
         print("selftest: V3-SCRIPT-AUSENTE FALHOU (reprovou, mas nao citou o slug/motivo certo)", file=sys.stderr)
         print(report, file=sys.stderr)
         return False
@@ -754,6 +760,36 @@ def selftest_unmapped_module_control(scratch, capture):
         return False
     print("selftest: controle de MODULO SEM DECLARACAO OK (modulo desconhecido reprovado, nunca assumido coberto)")
     return True
+
+
+# Os ramos do veredito de check_coverage() que nenhum outro controle isola: sem slug de familia
+# linux, nenhum alvo que configure a arvore, e um alvo cuja imagem nao resolve slug. Cada caso
+# parte da fixture positiva e muda uma coisa so; o relatorio tem de citar o motivo daquele ramo.
+def selftest_verdict_branches_reprove(scratch, capture):
+    fixture_dir = os.path.join(scratch, "ramos-do-veredito")
+    os.makedirs(fixture_dir, exist_ok=True)
+    ci_yml_path, env_dir = _write_fixture(fixture_dir, "libglvnd-devel")
+    cmake_dir = os.path.join(fixture_dir, "cmake")
+    with open(ci_yml_path, "r", encoding="utf-8") as handle:
+        ci_text = handle.read()
+    cases = (
+        ("SEM-SLUG-LINUX", ci_text, {"windows": "windows"}, "nenhum slug de familia linux"),
+        ("SEM-ALVO-QUE-CONFIGURA", ci_text.replace("cmake -S . -B build", "cmake --version"), _FAKE_SYSTEMS,
+         "nenhum job/entrada de matriz configura"),
+        ("IMAGEM-SEM-SLUG-NO-VEREDITO",
+         ci_text.replace("  lint:\n    container: fedora:latest\n", "  lint:\n    container: rockylinux:9\n"),
+         _FAKE_SYSTEMS, "imagem do container nao corresponde"),
+    )
+    all_ok = True
+    for name, text, systems, reason in cases:
+        ok, report = capture(lambda: check_coverage(cmake_dir, text, env_dir, systems)).result
+        if ok or reason not in report:
+            print(f"selftest: {name} FALHOU (ok={ok}, esperado reprovar citando {reason!r})", file=sys.stderr)
+            print(report, file=sys.stderr)
+            all_ok = False
+        else:
+            print(f"selftest: {name} OK")
+    return all_ok
 
 
 # resolucao de slug via imagem, controle positivo: build_image_to_slug()
@@ -1214,6 +1250,7 @@ def selftest_main():
             selftest_empty_scan_control(scratch, capture),
             selftest_unmapped_module_control(scratch, capture),
             selftest_unknown_image_reproves(),
+            selftest_verdict_branches_reprove(scratch, capture),
             selftest_comment_only_line_does_not_count(scratch, capture),
             selftest_trailing_comment_does_not_count(scratch, capture),
             selftest_real_package_next_to_comment_still_counts(scratch, capture),

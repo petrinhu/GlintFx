@@ -1411,15 +1411,15 @@ BLIND_SPOTS_TEXT = (
 )
 
 
-# NOEXCEPT-AMBIGUO-DECLARADO (decisao do lider, 22/12/2026, por AskUserQuestion: "Declarar e contar"):
-# o substr() de um receptor cujo nome aparece declarado como std::string_view E como std::string
-# (resolve_string_view_substr() le' nome, nao tipo) pode alocar ou nao; antes desta fatia o caso
-# saia do relatorio sem contagem. Agora cada caso dentro de noexcept e sem try eficaz e' contado e
-# listado em toda execucao, e o numero por (arquivo, funcao, receptor) e' EXATO: um caso a mais
-# reprova (o lider ve no diff desta tabela antes de aceitar), um caso a menos reprova tambem (a
-# tabela velha nao pode virar folga para outro caso voltar calado). Contagem por chave, nunca
-# conjunto: match_an_ident tem DOIS substr sobre o mesmo receptor, e um terceiro tem de reprovar.
-# Medido em 22/12/2026 sobre origin/main 44375cc0: 5 casos em 4 chaves.
+# NOEXCEPT-AMBIGUO-DECLARADO (leader decision, 2026-12-22, via AskUserQuestion: "Declarar e contar"):
+# a substr() call on a receiver whose name is declared both as std::string_view AND as std::string
+# (resolve_string_view_substr() reads the name, not the type) may or may not allocate. Before this
+# slice the case dropped out of the report without a count. Now every case inside noexcept without
+# an effective try is counted and listed on every run, and the count per (file, function, receiver)
+# is EXACT: one extra case fails the gate (the leader reviews changes to this table before accepting
+# them), and one fewer also fails (a stale table must not leave slack for another case to return
+# silently). Counting is per key, never a set: match_an_ident has TWO substr calls on the same
+# receiver, and a third one must fail. Measured on 2026-12-22 against origin/main 44375cc0: 5 cases in 4 keys.
 FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED = (
     (("src/app/app_failure_report.cpp", "append_detail", "detail"), 1),
     (("src/gfss/anb_parse.cpp", "ascii_case_insensitive_starts_with", "text"), 1),
@@ -1429,8 +1429,8 @@ FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED = (
 
 
 def ambiguous_substr_sites(hits):
-    """Os casos B-ambiguo que contam: dentro de funcao noexcept, sem try eficaz, dentro de funcao
-    (o mesmo filtro de allocs_B em analyze_tree()). Devolve a lista em ordem de arquivo e linha."""
+    """The B-ambiguo cases that count: inside a noexcept function, without an effective try, and
+    inside a named function (same filter as allocs_B in analyze_tree()). Returns the list sorted by file and line."""
     sites = [h for h in hits
              if h["family"] == "B-ambiguo" and h["func_noexcept"] and not h["protected"]
              and h["func"] != "<fora de funcao>"]
@@ -1438,8 +1438,8 @@ def ambiguous_substr_sites(hits):
 
 
 def compare_ambiguous_substr(sites, declared):
-    """(acima, abaixo): as chaves cujo numero de casos passou do declarado, e as que ficaram abaixo
-    dele (inclusive as declaradas que sumiram). Cada item e' (chave, visto, declarado)."""
+    """(above, below): the keys whose case count exceeds the declared count, and the keys that fell
+    below it (including declared keys that disappeared). Each item is (key, seen, declared)."""
     seen = {}
     for h in sites:
         key = (h["file"], h["func"], h.get("recv") or "")
@@ -1751,8 +1751,8 @@ def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
     familia_B_achados = sum(1 for x in b_findings if not x["covered"])
     familia_B_excecoes = sum(1 for x in b_findings if x["covered"])
 
-    # ---- FAMILIA B, substr ambiguo: declarado e contado (NOEXCEPT-AMBIGUO-DECLARADO) ----
-    # O padrao de ambiguous_substr_declared e' vazio: arvore sintetica com um caso ambiguo reprova.
+    # ---- FAMILY B, ambiguous substr: declared and counted (NOEXCEPT-AMBIGUO-DECLARADO) ----
+    # The default ambiguous_substr_declared is empty: a synthetic tree with one ambiguous case fails.
     ambiguous_sites = ambiguous_substr_sites(tree["hits"])
     ambiguous_above, ambiguous_below = compare_ambiguous_substr(ambiguous_sites, ambiguous_substr_declared)
     for (a_file, a_func, a_recv), seen, declared in ambiguous_above:
@@ -2750,7 +2750,7 @@ def selftest_substr_on_std_string_in_noexcept_reproves():
     return True
 
 
-# O nome `amb` aparece declarado como std::string_view E como std::string: o substr fica B-ambiguo.
+# The name `amb` is declared both as std::string_view AND as std::string: the substr stays B-ambiguo.
 _AMBIGUOUS_SUBSTR_DECLS = (
     "void take_view(std::string_view amb) noexcept;\n"
     "void take_owned(std::string amb);\n"
@@ -2761,7 +2761,7 @@ _AMBIGUOUS_SUBSTR_TWO = (
     "    return amb.substr(0, 1).size() == 1 && amb.substr(1).size() > 0;\n"
     "}\n"
 )
-# A funcao noexcept vazia ao lado existe so' para o piso funcoes_noexcept=0 nao reprovar por outro motivo.
+# The empty noexcept function next to it exists only so the funcoes_noexcept=0 floor does not fail for another reason.
 _AMBIGUOUS_SUBSTR_NOT_NOEXCEPT = (
     "bool head_is_a(std::string_view amb) { return amb.substr(0, 1).size() == 1; }\n"
     "int nothing_here() noexcept { return 0; }\n"
@@ -2770,11 +2770,11 @@ _AMBIGUOUS_KEY = ("src/probe.cpp", "head_is_a", "amb")
 
 
 def selftest_ambiguous_substr_declared_and_counted():
-    """Controle de NOEXCEPT-AMBIGUO-DECLARADO, em memoria, pelo run_gate() inteiro. Cinco casos:
-    sem declaracao, um caso ambiguo reprova; declarado 1, o mesmo caso aprova e aparece contado e
-    listado no relatorio; declarado 2 com 1 visto reprova (a tabela velha nao vira folga); dois
-    substr na mesma funcao com 1 declarado reprovam (conta por chave, nunca conjunto); fora de
-    noexcept o caso nao conta."""
+    """Control for NOEXCEPT-AMBIGUO-DECLARADO, in memory, through the whole run_gate(). Five cases:
+    with no declaration, one ambiguous case fails; declared 1, the same case passes and shows up
+    counted and listed in the report; declared 2 with 1 seen fails (a stale table gives no slack);
+    two substr calls in the same function with 1 declared fail (counted per key, never as a set);
+    outside noexcept the case is not counted."""
     def gate(body, declared):
         src = _AMBIGUOUS_SUBSTR_DECLS + body
         return run_gate(

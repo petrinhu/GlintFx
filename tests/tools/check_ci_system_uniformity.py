@@ -42,9 +42,9 @@ from check_pkg_dep_coverage import install_text_from_script, install_tokens  # n
 
 SCRIPT_NAME = "check_ci_system_uniformity.py"
 
-# Jobs "por sistema" no modelo astrometrica (um job por alvo). O fail-fast
-# de CADA job com matriz nao vem desta lista: e' verificado pelo item (7),
-# que enumera os jobs do ci.yml (FAIL-FAST-PORTAO). O job `windows` nao tem script de preparo proprio (FATO,
+# Jobs "por sistema" no modelo astrometrica (um job por alvo). The fail-fast
+# of EVERY matrix job does not come from this list: item (7) checks it
+# by enumerating the jobs of ci.yml (FAIL-FAST-PORTAO). O job `windows` nao tem script de preparo proprio (FATO,
 # D-A12 do CTO: "o preparo dele e' pwsh dentro do ci.yml") - os itens
 # (3) e (4) desta fatia ficam restritos a familia LINUX por isso; os
 # itens (1) e (2) continuam valendo para os dois jobs.
@@ -362,13 +362,20 @@ def _is_matrix_job_block(block_lines):
 
 
 def _fail_fast_scan(ci_yml_text):
-    """Returns (scanned, exempt, errors): blocks with strategy+matrix, exempt ones, and the problems."""
+    """Returns (scanned, exempt, no_matrix, errors): matrix blocks, exempt ones, strategy blocks without matrix
+    (declared, out of reach of the check), and the problems."""
     errors = []
     scanned = 0
     exempt = 0
+    no_matrix = 0
     for job_name in _job_names(ci_yml_text):
         block = extract_job_block(ci_yml_text, job_name)
-        if block is None or not _is_matrix_job_block(block.splitlines()):
+        if block is None:
+            continue
+        block_lines = block.splitlines()
+        if not _is_matrix_job_block(block_lines):
+            if any(_STRATEGY_RE.match(line) for line in block_lines):
+                no_matrix += 1
             continue
         scanned += 1
         values = [m.group(1) for m in map(_FAIL_FAST_KEY_RE.match, block.splitlines()) if m]
@@ -383,7 +390,7 @@ def _fail_fast_scan(ci_yml_text):
         value = values[0]
         if job_name in _FAIL_FAST_EXEMPT:
             exempt += 1
-            exempt_value, _motivo = _FAIL_FAST_EXEMPT[job_name]
+            exempt_value, _reason = _FAIL_FAST_EXEMPT[job_name]
             if value != exempt_value:
                 errors.append(f"job {job_name!r}: fail-fast = {value!r}, isencao exige {exempt_value!r}")
             continue
@@ -392,11 +399,18 @@ def _fail_fast_scan(ci_yml_text):
                 f"job {job_name!r}: fail-fast = {value!r}, esperada a expressao exata "
                 f"(pull_request sem o rotulo ci-completo)"
             )
-    return scanned, exempt, errors
+    return scanned, exempt, no_matrix, errors
+
+
+def _fail_fast_report(scanned, exempt, no_matrix):
+    return (
+        f"fail-fast varreu {scanned} bloco(s) de matriz, {exempt} isento(s), "
+        f"{no_matrix} strategy sem matrix, fora do alcance"
+    )
 
 
 def _fail_fast_errors(ci_yml_text):
-    scanned, _exempt, errors = _fail_fast_scan(ci_yml_text)
+    scanned, _exempt, _no_matrix, errors = _fail_fast_scan(ci_yml_text)
     if scanned == 0:
         errors.append("fail-fast: varredura vazia - 0 blocos strategy/matrix no ci.yml (GL-40: contou zero, reprova)")
     return errors
@@ -448,8 +462,8 @@ def real_main(args):
     if dir_links:
         print(f"{SCRIPT_NAME}: {dir_links} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
 
-    scanned, exempt, _ff_errors = _fail_fast_scan(ci_yml_text)
-    print(f"{SCRIPT_NAME}: fail-fast varreu {scanned} bloco(s) de matriz, {exempt} isento(s)")
+    scanned, exempt, no_matrix, _ff_errors = _fail_fast_scan(ci_yml_text)
+    print(f"{SCRIPT_NAME}: {_fail_fast_report(scanned, exempt, no_matrix)}")
     errors = run_check(ci_yml_text, systems, env_dir)
     if errors:
         print(f"{SCRIPT_NAME}: REPROVADO ({len(errors)} problema(s)):", file=sys.stderr)
@@ -535,7 +549,7 @@ _FAIL_FAST_LINE = "      fail-fast: " + _FAIL_FAST_EXPECTED
 
 def selftest_fail_fast_positive_control():
     # Both blocks of the good fixture carry the exact expression: two blocks scanned, zero errors.
-    scanned, _exempt, errors = _fail_fast_scan(_FAKE_CI_YML_GOOD)
+    scanned, _exempt, _no_matrix, errors = _fail_fast_scan(_FAKE_CI_YML_GOOD)
     if scanned != 2 or errors:
         print(f"selftest: FAIL-FAST-POSITIVO FALHOU (esperava 2 blocos e zero erros, veio {scanned} e {errors})",
               file=sys.stderr)
@@ -563,6 +577,54 @@ def selftest_fail_fast_empty_scan_reproves():
         print(f"selftest: FAIL-FAST-VAZIO FALHOU (deveria reprovar varredura vazia: {errors})", file=sys.stderr)
         return False
     print(f"selftest: FAIL-FAST-VAZIO OK (zero blocos reprova: {errors})")
+    return True
+
+
+def selftest_fail_fast_superset_value_reproves():
+    # The exact expression plus extra text CONTAINS the expression: an exact comparison must still reprove it.
+    ci_superset = _FAKE_CI_YML_GOOD.replace(_FAIL_FAST_LINE, _FAIL_FAST_LINE + " || false", 1)
+    errors = _fail_fast_errors(ci_superset)
+    if not any("'linux'" in error and "fail-fast" in error for error in errors):
+        print(f"selftest: FAIL-FAST-SUBCONJUNTO FALHOU (expressao com sufixo deveria reprovar 'linux': {errors})",
+              file=sys.stderr)
+        return False
+    print(f"selftest: FAIL-FAST-SUBCONJUNTO OK (expressao que contem a exata reprova: {errors})")
+    return True
+
+
+def selftest_fail_fast_missing_key_through_run_check_reproves():
+    # End to end through run_check (the path real_main takes): a matrix job without the key must be named.
+    ci_sem_chave = _FAKE_CI_YML_GOOD.replace(_FAIL_FAST_LINE + "\n", "", 1)
+    env_dir = _fake_env_dir("sem-chave", ["fedora", "ubuntu"])
+    errors = run_check(ci_sem_chave, _FAKE_SYSTEMS, env_dir)
+    if not any("'linux'" in error and "ausente" in error for error in errors):
+        print(f"selftest: FAIL-FAST-CHAVE-AUSENTE FALHOU (run_check deveria nomear 'linux' sem a chave: {errors})",
+              file=sys.stderr)
+        return False
+    print(f"selftest: FAIL-FAST-CHAVE-AUSENTE OK (run_check reprova o job sem a chave: {errors})")
+    return True
+
+
+def selftest_fail_fast_no_matrix_count_is_printed():
+    # A strategy block without matrix is outside the reach of the check: the real --check must DECLARE the count.
+    ci_com_strategy_sem_matrix = _FAKE_CI_YML_GOOD + (
+        "  sem-matriz:\n    strategy:\n      fail-fast: false\n    steps: []\n"
+    )
+    env_dir = _fake_env_dir("sem-matriz", ["fedora", "ubuntu"])
+    scratch = tempfile.mkdtemp(prefix="glintfx-uniformity-selftest-semmatriz-")
+    ci_path = os.path.join(scratch, "ci.yml")
+    systems_path = os.path.join(scratch, "systems.txt")
+    Path(ci_path).write_text(ci_com_strategy_sem_matrix, encoding="utf-8")
+    Path(systems_path).write_text("fedora|linux\nubuntu|linux\nwindows|windows\n", encoding="utf-8")
+    proc = subprocess.run(
+        [sys.executable, os.path.abspath(__file__), "--check", ci_path, systems_path, env_dir],
+        capture_output=True, text=True,
+    )
+    if "1 strategy sem matrix, fora do alcance" not in proc.stdout:
+        print(f"selftest: FAIL-FAST-SEM-MATRIX FALHOU (--check deveria declarar 1 strategy sem matrix: "
+              f"stdout={proc.stdout!r})", file=sys.stderr)
+        return False
+    print("selftest: FAIL-FAST-SEM-MATRIX OK (--check declara o strategy sem matrix fora do alcance)")
     return True
 
 
@@ -1078,6 +1140,9 @@ def _run_selftest_controls():
         selftest_fail_fast_positive_control(),
         selftest_fail_fast_wrong_value_reproves(),
         selftest_fail_fast_empty_scan_reproves(),
+        selftest_fail_fast_superset_value_reproves(),
+        selftest_fail_fast_missing_key_through_run_check_reproves(),
+        selftest_fail_fast_no_matrix_count_is_printed(),
         selftest_extra_field_in_one_entry_reproves(),
         selftest_if_citing_system_outside_preparo_reproves(),
         selftest_if_in_preparo_itself_does_not_reprove(),

@@ -49,6 +49,8 @@ SCRIPT_NAME = "check_python_unbuffered.py"
 REQUIRED_ENV_VALUE = "PYTHONUNBUFFERED=1"
 # Captured once, at import, before any control can replace it.
 REAL_SUBPROCESS_RUN = subprocess.run
+# Set to True by selftest_main() on entry; the entry guard reads it.
+_SELFTEST_RAN = False
 
 
 def fail(message):
@@ -372,6 +374,7 @@ SELFTEST_CONTROL_NAMES = (
     "selftest_main_entry_control",
     "selftest_verdict_control",
     "selftest_decision_control",
+    "selftest_entry_guard_control",
     "selftest_piso_control",
 )
 
@@ -683,7 +686,7 @@ def selftest_decision_control():
     renamed = tuple(stub(name, True) for name in names[:-1]) + (stub("selftest_extra", True),)
     cases = (
         ("tudo passa", all_ok, None,
-         "check_python_unbuffered.py --selftest: os 17 controles OK\n", ""),
+         "check_python_unbuffered.py --selftest: os 18 controles OK\n", ""),
         ("um falha", one_fails, 1, "",
          "check_python_unbuffered.py --selftest: FALHOU (selftest_piso_control)\n"),
         ("nomes errados", renamed, 1, "",
@@ -709,6 +712,42 @@ def selftest_decision_control():
     return True
 
 
+def selftest_entry_guard_control():
+    """The entry guard turns a --selftest that never ran into exit 1 with its
+    literal message. The module sentinel is set to False, then True, and
+    restored in finally."""
+    import contextlib
+    import io
+
+    saved = globals()["_SELFTEST_RAN"]
+    cases = (
+        ("nao rodou", ["script", "--selftest"], False, 1,
+         "check_python_unbuffered.py: FALHOU: --selftest não rodou o selftest\n"),
+        ("rodou", ["script", "--selftest"], True, None, ""),
+        ("sem --selftest", ["script", "--compare", "x"], False, None, ""),
+    )
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or err.getvalue() != expected_err or out.getvalue():
+                print(
+                    f"selftest: GUARDA DA ENTRADA FALHOU ({label}: código {code!r}, err={err.getvalue()!r})",
+                    file=sys.stderr,
+                )
+                return False
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    print(f"selftest: GUARDA DA ENTRADA OK ({len(cases)} casos)")
+    return True
+
+
 def selftest_piso_control():
     """The floor compares control names with the literal tuple: a missing,
     an extra or a repeated name, or a non-control in place of one, is named."""
@@ -716,12 +755,12 @@ def selftest_piso_control():
     cases = (
         ("completo", names, []),
         ("repetido dois", names[:-2] + ("selftest_positive_control", "selftest_shell_wrapped_python_without_command_string_caught"),
-         ["faltando: ['selftest_decision_control', 'selftest_piso_control']",
+         ["faltando: ['selftest_entry_guard_control', 'selftest_piso_control']",
           "repetido: ['selftest_positive_control', 'selftest_shell_wrapped_python_without_command_string_caught']"]),
         ("faltando um", names[1:], ["faltando: ['selftest_positive_control']"]),
         ("sobrando um", names + ("selftest_extra_control",), ["sobrando: ['selftest_extra_control']"]),
         ("repetido tres vezes", names[:-2] + ("selftest_positive_control", "selftest_positive_control"),
-         ["faltando: ['selftest_decision_control', 'selftest_piso_control']",
+         ["faltando: ['selftest_entry_guard_control', 'selftest_piso_control']",
           "repetido: ['selftest_positive_control']"]),
         ("repetido no lugar do piso", names[:-1] + ("selftest_positive_control",),
          ["faltando: ['selftest_piso_control']", "repetido: ['selftest_positive_control']"]),
@@ -829,6 +868,8 @@ def selftest_main_entry_control():
 
 
 def selftest_main(injected=None):
+    global _SELFTEST_RAN
+    _SELFTEST_RAN = True
     controls = injected if injected is not None else (
         selftest_positive_control,
         selftest_shell_wrapped_python_without_command_string_caught,
@@ -846,6 +887,7 @@ def selftest_main(injected=None):
         selftest_main_entry_control,
         selftest_verdict_control,
         selftest_decision_control,
+        selftest_entry_guard_control,
         selftest_piso_control,
     )
     results = [_run_control(control) for control in controls]
@@ -869,5 +911,14 @@ def main():
         real_main(args)
 
 
+def _check_selftest_ran(argv):
+    """Runs after main() returns: --selftest that never reached selftest_main()
+    (for example, a dispatch that was removed) must not exit 0."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print(f"{SCRIPT_NAME}: FALHOU: --selftest não rodou o selftest", file=sys.stderr)
+        sys.exit(1)
+
+
 if __name__ == "__main__":
     main()
+    _check_selftest_ran(sys.argv)

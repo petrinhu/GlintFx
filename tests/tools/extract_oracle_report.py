@@ -41,6 +41,7 @@
 # check_layers_oracle.py, via o --selftest dele); ele so' prova que as
 # linhas publicadas vieram do bloco certo do ctest.
 
+import os
 import re
 import sys
 import tempfile

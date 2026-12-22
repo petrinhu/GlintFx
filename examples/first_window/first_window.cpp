@@ -6,7 +6,7 @@
 //
 // THE SCENE, in pixels of the buffer (origin at the top-left corner; a rectangle is its corner and
 // its size; a lower layer is painted first, whatever the order of sending):
-//   background  the whole window     (0.2, 0.2, 0.2, 1)  cleared by the CPU
+//   background  the whole window     (0.2, 0.2, 0.2, 1)  cleared by the library (glClear)
 //   A, red      (40, 40, 200, 150)   (1, 0, 0, 1)        layer 0, sent 2nd
 //   B, blue     (160, 120, 200, 150) (0, 0, 1, 1)        layer 1, sent 1st: on top of A
 //   C, white    (300, 200, 200, 150) (1, 1, 1, 0.5)      layer 2, sent 3rd: over background and B

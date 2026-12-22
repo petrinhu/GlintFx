@@ -13,18 +13,18 @@
 #       is not a site: its argument is a call, and it is the channel of the selftest itself.
 # RED is the verdict of ctest: return code != 0, or FAIL_REGULAR_EXPRESSION matching the output.
 #
-# OUTCOMES: morto_s2 (S2 red); morto_s1 (every S1 site red); sobrevivente (green at base and not
-# killed: a site that survives is a code path the selftest does not guard); nao_provado (red or
+# OUTCOMES: killed_s2 (S2 red); killed_s1 (every S1 site red); survivor (green at base and not
+# killed: a site that survives is a code path the selftest does not guard); unproven (red or
 # timeout at base, or a CMake variable without value; reported, never counted as survivor);
-# excluido (declared in the baseline; runs only in the container CI).
+# excluded (declared in the baseline; runs only in the container CI).
 #
 # RATCHET: tests/tools/exit_code_sabotage_baseline.txt lists the survivors and may only shrink:
 #   - a survivor missing from the list fails (a new gate without an exit-code control);
 #   - a listed gate that no longer survives fails ("baseline obsoleto": remove the line);
-#   - the list must match CONTAGEM_SOBREVIVENTES, declared in the same file. Limit: a PR that
+#   - the list must match SURVIVOR_COUNT, declared in the same file. Limit: a PR that
 #     edits both lines together passes this check; only review sees that growth. Regenerating the
 #     list is a deliberate cleanup PR, never a CI step.
-# Each EXCLUIDO line must name a registered gate, or it is obsolete.
+# Each EXCLUDED line must name a registered gate, or it is obsolete.
 #
 # The file of a gate is restored after its sabotage, and the restore is checked by sha256.
 # The arena is a copy with its own git index, because some gates call git ls-files on their root.
@@ -58,7 +58,7 @@ CMAKE_REL = "tests/CMakeLists.txt"
 BASELINE_REL = "tests/tools/exit_code_sabotage_baseline.txt"
 RUN_TIMEOUT_S = 60
 EXIT_NAMES = frozenset(("exit", "_exit", "SystemExit"))
-PROVEN_STATES = frozenset(("morto_s2", "morto_s1", "sobrevivente"))
+PROVEN_STATES = frozenset(("killed_s2", "killed_s1", "survivor"))
 
 PROLOGUE = (
     b"import atexit as _meta_atexit, os as _meta_os, sys as _meta_sys\n"
@@ -319,10 +319,10 @@ def sweep_gate(arena, rel, registration):
     original = read_bytes(path)
     original_hash = sha256(original)
     if any("${" in token for token in registration.command):
-        return Outcome(rel, "nao_provado", "variavel do CMake sem valor", True)
+        return Outcome(rel, "unproven", "variavel do CMake sem valor", True)
     base = run_once(registration.command, registration.pattern, arena)
     if base != GREEN:
-        return Outcome(rel, "nao_provado", f"base {base}", True)
+        return Outcome(rel, "unproven", f"base {base}", True)
     sites = exit_sites(original)
     s2, s1 = None, []
     try:
@@ -335,14 +335,14 @@ def sweep_gate(arena, rel, registration):
         write_bytes(path, original)
     restored = sha256(read_bytes(path)) == original_hash
     if s2 == TIMEOUT or TIMEOUT in s1:
-        return Outcome(rel, "nao_provado", "timeout na sabotagem", restored)
+        return Outcome(rel, "unproven", "timeout na sabotagem", restored)
     alive = [str(site.line) for site, verdict in zip(sites, s1) if verdict != RED]
     detail = f"S2={s2} S1_sitios={len(sites)} S1_vivos_nas_linhas={','.join(alive) or '-'}"
     if s2 == RED:
-        return Outcome(rel, "morto_s2", detail, restored)
+        return Outcome(rel, "killed_s2", detail, restored)
     if sites and all(verdict == RED for verdict in s1):
-        return Outcome(rel, "morto_s1", detail, restored)
-    return Outcome(rel, "sobrevivente", detail, restored)
+        return Outcome(rel, "killed_s1", detail, restored)
+    return Outcome(rel, "survivor", detail, restored)
 
 
 # --- baseline and judgement ------------------------------------------------
@@ -357,11 +357,11 @@ def load_baseline(path):
         if not line or line.startswith("#"):
             continue
         parts = line.split(None, 2)
-        if parts[0] == "CONTAGEM_SOBREVIVENTES" and len(parts) == 2 and parts[1].isdigit():
+        if parts[0] == "SURVIVOR_COUNT" and len(parts) == 2 and parts[1].isdigit():
             declared = int(parts[1])
-        elif parts[0] == "SOBREVIVE" and len(parts) == 2:
+        elif parts[0] == "SURVIVOR" and len(parts) == 2:
             survivors.append(parts[1])
-        elif parts[0] == "EXCLUIDO" and len(parts) == 3:
+        elif parts[0] == "EXCLUDED" and len(parts) == 3:
             excluded[parts[1]] = parts[2]
         else:
             problems.append(f"{BASELINE_REL}:{number}: linha invalida: {line}")
@@ -377,20 +377,20 @@ def judge(outcomes, baseline):
     for o in outcomes.values():
         if not o.restored:
             problems.append(f"arquivo nao restaurado apos a sabotagem: {o.rel}")
-    for rel in sorted(o.rel for o in outcomes.values() if o.state == "sobrevivente"):
+    for rel in sorted(o.rel for o in outcomes.values() if o.state == "survivor"):
         if rel not in baseline.survivors:
             problems.append(f"sobrevive a sabotagem do codigo de saida e nao esta no baseline: {rel}")
     for rel in baseline.survivors:
         o = outcomes.get(rel)
         if o is None:
             problems.append(f"baseline obsoleto: {rel} nao e mais portao registrado; tire a linha")
-        elif o.state != "sobrevivente":
+        elif o.state != "survivor":
             problems.append(f"baseline obsoleto: {rel} ja nao sobrevive (estado {o.state}); tire a linha")
     for rel in baseline.excluded:
         if rel not in outcomes:
             problems.append(f"exclusao obsoleta: {rel} nao e mais portao registrado; tire a linha")
     if baseline.declared is None:
-        problems.append("baseline sem linha CONTAGEM_SOBREVIVENTES")
+        problems.append("baseline sem linha SURVIVOR_COUNT")
     elif len(baseline.survivors) > baseline.declared:
         problems.append(f"baseline cresceu: {len(baseline.survivors)} entradas acima da contagem "
                         f"declarada {baseline.declared}")
@@ -430,16 +430,16 @@ def run_check(root):
         outcomes = {}
         for rel in sorted(universe):
             if rel in baseline.excluded:
-                outcomes[rel] = Outcome(rel, "excluido", baseline.excluded[rel], True)
+                outcomes[rel] = Outcome(rel, "excluded", baseline.excluded[rel], True)
             else:
                 outcomes[rel] = sweep_gate(arena, rel, universe[rel])
     counts = Counter(o.state for o in outcomes.values())
-    print(f"{SCRIPT_NAME}: universo {len(outcomes)}; sobreviventes {counts['sobrevivente']}, "
-          f"morto_s2 {counts['morto_s2']}, morto_s1 {counts['morto_s1']}, "
-          f"nao_provado {counts['nao_provado']}, excluido {counts['excluido']}; "
+    print(f"{SCRIPT_NAME}: universo {len(outcomes)}; sobreviventes {counts['survivor']}, "
+          f"mortos por S2 {counts['killed_s2']}, mortos por S1 {counts['killed_s1']}, "
+          f"não provados {counts['unproven']}, excluídos {counts['excluded']}; "
           f"sem registro de --selftest: {len(unregistered)}")
     for o in sorted(outcomes.values(), key=lambda item: item.rel):
-        if o.state in ("sobrevivente", "nao_provado", "excluido"):
+        if o.state in ("survivor", "unproven", "excluded"):
             print(f"{o.state.upper()} {o.rel} ({o.detail})")
     problems = judge(outcomes, baseline)
     for problem in problems:
@@ -477,54 +477,86 @@ CASES = [
     # (label, gates, baseline, expected rc, text that must appear in the output)
     ("boa: sobrevivente no baseline, vermelho e nao provado contados",
      ["gate_kills", SURVIVES, "gate_s1", "gate_red"],
-     "CONTAGEM_SOBREVIVENTES 1\nSOBREVIVE tests/tools/gate_survives.py\n",
-     0, "nao_provado 1"),
+     "# cabecalho\n\n  # comentario indentado\nSURVIVOR_COUNT 1\nSURVIVOR tests/tools/gate_survives.py\n",
+     0, "não provados 1"),
     ("sobrevivente novo fora do baseline reprova",
      ["gate_kills", SURVIVES, "gate_s1", "gate_red"],
-     "CONTAGEM_SOBREVIVENTES 0\n",
+     "SURVIVOR_COUNT 0\n",
      1, "sobrevive a sabotagem do codigo de saida e nao esta no baseline: tests/tools/gate_survives.py"),
     ("baseline obsoleto: portao listado que ja morre reprova",
      ["gate_kills", SURVIVES, "gate_s1", "gate_red"],
-     "CONTAGEM_SOBREVIVENTES 2\nSOBREVIVE tests/tools/gate_survives.py\nSOBREVIVE tests/tools/gate_kills.py\n",
+     "SURVIVOR_COUNT 2\nSURVIVOR tests/tools/gate_survives.py\nSURVIVOR tests/tools/gate_kills.py\n",
      1, "baseline obsoleto: tests/tools/gate_kills.py"),
     ("baseline cresceu sem a contagem declarada acompanhar reprova",
      [SURVIVES],
-     "CONTAGEM_SOBREVIVENTES 0\nSOBREVIVE tests/tools/gate_survives.py\n",
+     "SURVIVOR_COUNT 0\nSURVIVOR tests/tools/gate_survives.py\n",
      1, "baseline cresceu: 1 entradas acima da contagem declarada 0"),
     ("universo vazio reprova",
      [],
-     "CONTAGEM_SOBREVIVENTES 0\n",
+     "SURVIVOR_COUNT 0\n",
      1, "universo vazio"),
     ("nenhum portao provado (so base vermelha) reprova",
      ["gate_red"],
-     "CONTAGEM_SOBREVIVENTES 0\n",
+     "SURVIVOR_COUNT 0\n",
      1, "nenhum portao provado"),
     ("exclusao obsoleta (nome que nao e portao) reprova",
      [SURVIVES],
-     "CONTAGEM_SOBREVIVENTES 1\nSOBREVIVE tests/tools/gate_survives.py\n"
-     "EXCLUIDO tests/tools/gate_sumiu.py conteiner\n",
+     "SURVIVOR_COUNT 1\nSURVIVOR tests/tools/gate_survives.py\n"
+     "EXCLUDED tests/tools/gate_sumiu.py conteiner\n",
      1, "exclusao obsoleta: tests/tools/gate_sumiu.py"),
     ("portao excluido nao roda e passa",
      [SURVIVES, "gate_kills"],
-     "CONTAGEM_SOBREVIVENTES 1\nSOBREVIVE tests/tools/gate_survives.py\n"
-     "EXCLUIDO tests/tools/gate_kills.py conteiner\n",
-     0, "excluido 1"),
+     "SURVIVOR_COUNT 1\nSURVIVOR tests/tools/gate_survives.py\n"
+     "EXCLUDED tests/tools/gate_kills.py conteiner\n",
+     0, "excluídos 1"),
     ("baseline sem linha de contagem reprova",
      [SURVIVES],
-     "SOBREVIVE tests/tools/gate_survives.py\n",
-     1, "baseline sem linha CONTAGEM_SOBREVIVENTES"),
-    ("portao que morre so por S2 conta como morto_s2 (sem sitio constante)",
+     "SURVIVOR tests/tools/gate_survives.py\n",
+     1, "baseline sem linha SURVIVOR_COUNT"),
+    ("portao que morre so por S2 conta como morto por S2 (sem sitio constante)",
      ["gate_s2only"],
-     "CONTAGEM_SOBREVIVENTES 0\n",
-     0, "sobreviventes 0, morto_s2 1, morto_s1 0"),
-    ("portao vermelho so por FAIL_REGULAR_EXPRESSION (rc 0) conta como morto_s2",
+     "SURVIVOR_COUNT 0\n",
+     0, "sobreviventes 0, mortos por S2 1, mortos por S1 0"),
+    ("portao vermelho so por FAIL_REGULAR_EXPRESSION (rc 0) conta como morto por S2",
      ["gate_regex"],
-     "CONTAGEM_SOBREVIVENTES 0\n",
-     0, "sobreviventes 0, morto_s2 1, morto_s1 0"),
+     "SURVIVOR_COUNT 0\n",
+     0, "sobreviventes 0, mortos por S2 1, mortos por S1 0"),
     ("o prologo nao entra no --selftest: portao com filho em selftest sobrevive",
      ["gate_prologo"],
-     "CONTAGEM_SOBREVIVENTES 1\nSOBREVIVE tests/tools/gate_prologo.py\n",
-     0, "sobreviventes 1, morto_s2 0, morto_s1 0"),
+     "SURVIVOR_COUNT 1\nSURVIVOR tests/tools/gate_prologo.py\n",
+     0, "sobreviventes 1, mortos por S2 0, mortos por S1 0"),
+    ("contagem declarada maior que as entradas reprova (ramo de contagem menor)",
+     [SURVIVES, "gate_prologo"],
+     "SURVIVOR_COUNT 3\nSURVIVOR tests/tools/gate_survives.py\nSURVIVOR tests/tools/gate_prologo.py\n",
+     1, "contagem declarada 3 diverge de 2 entradas"),
+    ("contagem declarada menor que as entradas reprova pelo ramo de crescimento",
+     [SURVIVES, "gate_prologo"],
+     "SURVIVOR_COUNT 1\nSURVIVOR tests/tools/gate_survives.py\nSURVIVOR tests/tools/gate_prologo.py\n",
+     1, "baseline cresceu: 2 entradas acima da contagem declarada 1"),
+    ("baseline lista portao que nao existe mais reprova como obsoleto",
+     [SURVIVES],
+     "SURVIVOR_COUNT 2\nSURVIVOR tests/tools/gate_survives.py\nSURVIVOR tests/tools/gate_sumiu.py\n",
+     1, "baseline obsoleto: tests/tools/gate_sumiu.py nao e mais portao registrado"),
+    ("contagem malformada reprova como linha invalida",
+     [SURVIVES],
+     "SURVIVOR_COUNT abc\nSURVIVOR tests/tools/gate_survives.py\n",
+     1, "linha invalida: SURVIVOR_COUNT abc"),
+    ("linha SURVIVOR com token sobrando reprova como linha invalida",
+     [SURVIVES],
+     "SURVIVOR_COUNT 1\nSURVIVOR tests/tools/gate_survives.py extra\n",
+     1, "linha invalida: SURVIVOR tests/tools/gate_survives.py extra"),
+    ("linha EXCLUDED sem motivo reprova como linha invalida",
+     [SURVIVES],
+     "SURVIVOR_COUNT 1\nSURVIVOR tests/tools/gate_survives.py\nEXCLUDED tests/tools/gate_kills.py\n",
+     1, "linha invalida: EXCLUDED tests/tools/gate_kills.py"),
+    ("portao excluido aparece no relatorio com o motivo",
+     [SURVIVES, "gate_kills"],
+     "SURVIVOR_COUNT 1\nSURVIVOR tests/tools/gate_survives.py\nEXCLUDED tests/tools/gate_kills.py conteiner\n",
+     0, "EXCLUDED tests/tools/gate_kills.py (conteiner)"),
+    ("so sobreviventes, sem morto, passa como portao provado",
+     [SURVIVES],
+     "SURVIVOR_COUNT 1\nSURVIVOR tests/tools/gate_survives.py\n",
+     0, "sobreviventes 1, mortos por S2 0, mortos por S1 0"),
 ]
 
 
@@ -552,7 +584,7 @@ def selftest_cli_child():
     # (exit forced to 0 outside --selftest) is seen through its exit code.
     with tempfile.TemporaryDirectory(prefix="exitsab-cli-") as tmp:
         root = os.path.join(tmp, "vazio")
-        make_fake_repo(root, [], "CONTAGEM_SOBREVIVENTES 0\n")
+        make_fake_repo(root, [], "SURVIVOR_COUNT 0\n")
         run = subprocess.run([sys.executable, os.path.abspath(__file__), "--check", root],
                              capture_output=True, text=True, check=False)
     if run.returncode != 1 or "universo vazio" not in run.stdout:

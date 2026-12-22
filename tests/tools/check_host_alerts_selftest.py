@@ -613,8 +613,8 @@ def host_alert_json_cells():
     core_pattern ilegivel presume o pipe do systemd-coredump, e a medicao segue exigida."""
     def unreadable_pattern_facts():
         # core_pattern como diretorio: read_text() sai com IsADirectoryError (um OSError), sem
-        # depender de permissao de arquivo; o hospedeiro de mentira tem o resto presente.
-        root = fake_root("1", PIPE)
+        # depender de permissao de arquivo. Sem SELinux: o medir vem so do pipe presumido, nao do AVC.
+        root = fake_root(None, PIPE)
         try:
             pattern = root / "proc/sys/kernel/core_pattern"
             pattern.unlink()

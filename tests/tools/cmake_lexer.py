@@ -405,35 +405,31 @@ def main():
 _SELFTEST_RAN = False
 
 
-def _check_selftest_ran(argv):
+def _check_selftest_ran(argv, code=None):
     """A --selftest that never reached selftest_main() (a dispatch removed, for
-    example) must not exit 0: it fails with rc 1 and says why."""
+    example) must not exit 0: it fails with rc 1 and says why. A failed exit from
+    main() (code not None and not 0) keeps its own rc and is not checked here."""
+    if code not in (None, 0):
+        return
     if "--selftest" in argv[1:] and not _SELFTEST_RAN:
         print("cmake_lexer.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
         sys.exit(1)
 
 
-def _count_guard_calls(statements):
-    """Counts the live calls _check_selftest_ran(sys.argv) among statements. A
-    branch under a constant False test is dead code and does not count."""
+def _direct_guard_calls(statements):
+    """Counts the statements that are a direct call _check_selftest_ran(sys.argv).
+    A call under any if, try or with is not counted: only the bare statement is."""
     import ast
 
-    count = 0
-    for node in statements:
-        if isinstance(node, ast.If):
-            if isinstance(node.test, ast.Constant) and not node.test.value:
-                count += _count_guard_calls(node.orelse)
-            else:
-                count += _count_guard_calls(node.body) + _count_guard_calls(node.orelse)
-        elif (
-            isinstance(node, ast.Expr)
-            and isinstance(node.value, ast.Call)
-            and isinstance(node.value.func, ast.Name)
-            and node.value.func.id == "_check_selftest_ran"
-            and [ast.unparse(arg) for arg in node.value.args] == ["sys.argv"]
-        ):
-            count += 1
-    return count
+    return sum(
+        1
+        for node in statements
+        if isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Call)
+        and isinstance(node.value.func, ast.Name)
+        and node.value.func.id == "_check_selftest_ran"
+        and [ast.unparse(arg) for arg in node.value.args] in (["sys.argv"], ["sys.argv", "exit_request.code"])
+    )
 
 
 def _selftest_entry_guard_control():
@@ -472,9 +468,9 @@ def _selftest_entry_guard_control():
         problem = "o bloco __main__ não tem o try/except SystemExit"
     elif not any(isinstance(stmt, ast.Raise) and stmt.exc is None for stmt in handler.body):
         problem = "o except SystemExit não termina em raise"
-    elif _count_guard_calls(handler.body) != 1:
+    elif _direct_guard_calls(handler.body) != 1:
         problem = "o except SystemExit não chama a guarda"
-    elif _count_guard_calls(main_block[main_block.index(try_node) + 1:]) != 1:
+    elif _direct_guard_calls(main_block[main_block.index(try_node) + 1:]) != 1:
         problem = "o ramo normal do __main__ não chama a guarda"
     if problem:
         print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({problem})", file=sys.stderr)
@@ -517,8 +513,7 @@ if __name__ == "__main__":
     try:
         main()
     except SystemExit as exit_request:
-        # A clean exit from main() must not skip the guard; a failed one keeps its own rc.
-        if exit_request.code in (None, 0):
-            _check_selftest_ran(sys.argv)
+        # Every exit of main() passes through the guard; a failed exit keeps its own rc.
+        _check_selftest_ran(sys.argv, exit_request.code)
         raise
     _check_selftest_ran(sys.argv)

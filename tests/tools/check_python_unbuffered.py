@@ -355,7 +355,25 @@ def selftest_real_main_reproves_on_empty_test_list():
 # canned result, so every branch of _run_ctest_show_only() and real_main()
 # runs on every platform, and they pin the exact lines and rc of each
 # path, the passing one included. Removing one of them trips the floor.
-SELFTEST_EXPECTED_CONTROLS = 14
+SELFTEST_CONTROL_NAMES = (
+    "selftest_positive_control",
+    "selftest_shell_wrapped_python_without_command_string_caught",
+    "selftest_missing_environment_property_counted",
+    "selftest_empty_tests_list_reproves",
+    "selftest_real_main_reproves_missing_build_dir",
+    "selftest_real_main_reproves_malformed_ctestfile",
+    "selftest_real_main_reproves_on_missing",
+    "selftest_real_main_reproves_on_empty_test_list",
+    "selftest_real_main_verdict_control",
+    "selftest_ctest_failure_paths_control",
+    "selftest_real_main_usage_control",
+    "selftest_main_dispatch_control",
+    "selftest_check_harness_control",
+    "selftest_main_entry_control",
+    "selftest_verdict_control",
+    "selftest_decision_control",
+    "selftest_piso_control",
+)
 
 
 def _run_gate(action):
@@ -405,8 +423,7 @@ def _selftest_check_cases(label, build_dir, cases, reaches_ctest=True):
     expected_calls = [["ctest", "--show-only=json-v1", "--test-dir", str(build_dir)]] if reaches_ctest else []
     for case, args, outcome, expected_code, expected_out, expected_err in cases:
         code, out, err, calls = _run_with_fake_ctest(outcome, lambda args=args: real_main(args))
-        err_ok = err.startswith(expected_err[:-1]) if expected_err.endswith("*") else err == expected_err
-        if code != expected_code or out != expected_out or not err_ok or calls != expected_calls:
+        if code != expected_code or out != expected_out or err != expected_err or calls != expected_calls:
             print(
                 f"selftest: {label} FALHOU ({case}: código {code}, esperado {expected_code}, out={out!r}, "
                 f"err={err!r}, ctest={calls!r})",
@@ -483,7 +500,8 @@ def selftest_ctest_failure_paths_control():
         ("ctest sai com erro", args, (8, "", "  sintaxe ruim \n"), 1, "",
          f"check_python_unbuffered.py: {command} saiu com codigo 8: sintaxe ruim\n"),
         ("saída não é JSON", args, (0, "isto nao e JSON", ""), 1, "",
-         "check_python_unbuffered.py: saida de 'ctest --show-only=json-v1' nao e' JSON valido: *"),
+         "check_python_unbuffered.py: saida de 'ctest --show-only=json-v1' nao e' JSON valido: "
+         "Expecting value: line 1 column 1 (char 0)\n"),
         ("ctest morto por sinal", args, (-9, "", "boom\n"), 1, "",
          f"check_python_unbuffered.py: {command} saiu com codigo -9: boom\n"),
     )
@@ -601,61 +619,246 @@ def selftest_check_harness_control():
     return True
 
 
-def selftest_floor_control():
-    """Floor of the selftest, with the literal 14 (never read from the
-    constant): 13 or 15 controls must fail with the floor message, 14 must
-    pass, and 14 with one False must fail with the 'ver acima' message."""
+def _piso_problems(names):
+    """Compares the names of the controls that ran with the literal tuple
+    SELFTEST_CONTROL_NAMES. Returns a list of problems, each naming the
+    controls that are missing, extra or repeated."""
+    problems = []
+    missing = [name for name in SELFTEST_CONTROL_NAMES if name not in names]
+    extra = [name for name in names if name not in SELFTEST_CONTROL_NAMES]
+    repeated = [name for index, name in enumerate(names) if names.count(name) > 1 and name not in names[:index]]
+    if missing:
+        problems.append(f"faltando: {missing!r}")
+    if extra:
+        problems.append(f"sobrando: {extra!r}")
+    if repeated:
+        problems.append(f"repetido: {repeated!r}")
+    return problems
+
+
+def _run_control(control):
+    """Runs one control with its output captured. Returns (name, ok,
+    captured_stderr). A control that raises, or that does not return True,
+    fails under its own name."""
+    import contextlib
+    import io
+
+    name = getattr(control, "__name__", "<sem nome>")
+    out, err = io.StringIO(), io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            ok = control()
+    except Exception as exc:
+        return name, False, err.getvalue() + f"{SCRIPT_NAME}: {name} lançou {type(exc).__name__}\n"
+    return name, ok is True, err.getvalue()
+
+
+def _verdict_of_controls(results):
+    """Writes the captured stderr and the name of each failing control.
+    Returns True only when every control passed."""
+    for name, ok, captured in results:
+        if not ok:
+            sys.stderr.write(captured)
+            print(f"{SCRIPT_NAME} --selftest: FALHOU ({name})", file=sys.stderr)
+    return all(ok for _name, ok, _captured in results)
+
+
+def selftest_decision_control():
+    """selftest_main decides the exit by itself: one failing control, a wrong
+    name list, or a clean run each produce a literal exit code and output.
+    The controls are injected stubs, so no real control runs twice."""
+    import contextlib
+    import io
+
+    def stub(name, ok):
+        def control():
+            return ok
+
+        control.__name__ = name
+        return control
+
+    names = SELFTEST_CONTROL_NAMES
+    all_ok = tuple(stub(name, True) for name in names)
+    one_fails = tuple(stub(name, name != "selftest_piso_control") for name in names)
+    renamed = tuple(stub(name, True) for name in names[:-1]) + (stub("selftest_extra", True),)
     cases = (
-        ("treze", [True] * 13, 1, "",
-         "check_python_unbuffered.py --selftest: FALHOU (piso do selftest: 13 executados, 14 esperados)\n"),
-        ("quinze", [True] * 15, 1, "",
-         "check_python_unbuffered.py --selftest: FALHOU (piso do selftest: 15 executados, 14 esperados)\n"),
-        ("catorze", [True] * 14, None,
-         "check_python_unbuffered.py --selftest: os 14 controles OK\n", ""),
-        ("catorze com um falso", [True] * 13 + [False], 1, "",
-         "check_python_unbuffered.py --selftest: FALHOU (ver acima)\n"),
+        ("tudo passa", all_ok, None,
+         "check_python_unbuffered.py --selftest: os 17 controles OK\n", ""),
+        ("um falha", one_fails, 1, "",
+         "check_python_unbuffered.py --selftest: FALHOU (selftest_piso_control)\n"),
+        ("nomes errados", renamed, 1, "",
+         "check_python_unbuffered.py --selftest: FALHOU (piso do selftest: faltando: ['selftest_piso_control'])\n"
+         "check_python_unbuffered.py --selftest: FALHOU (piso do selftest: sobrando: ['selftest_extra'])\n"),
     )
-    for label, values, expected_code, expected_out, expected_err in cases:
-        code, out, err = _run_gate(lambda values=values: _verdict_of_controls(values))
-        if code != expected_code or out != expected_out or err != expected_err:
-            print(f"selftest: PISO DO selftest FALHOU ({label}: código {code}, err={err!r})", file=sys.stderr)
+    for label, injected, expected_code, expected_out, expected_err in cases:
+        out, err = io.StringIO(), io.StringIO()
+        code = None
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                selftest_main(injected)
+            except SystemExit as exc:
+                code = exc.code
+        if code != expected_code or out.getvalue() != expected_out or err.getvalue() != expected_err:
+            print(
+                f"selftest: DECISAO DO selftest FALHOU ({label}: código {code!r}, out={out.getvalue()!r}, "
+                f"err={err.getvalue()!r})",
+                file=sys.stderr,
+            )
             return False
-    print(f"selftest: PISO DO selftest OK ({len(cases)} casos)")
+    print(f"selftest: DECISAO DO selftest OK ({len(cases)} casos)")
     return True
 
 
-def selftest_main():
-    controls = [
-        selftest_positive_control(),
-        selftest_shell_wrapped_python_without_command_string_caught(),
-        selftest_missing_environment_property_counted(),
-        selftest_empty_tests_list_reproves(),
-        selftest_real_main_reproves_missing_build_dir(),
-        selftest_real_main_reproves_malformed_ctestfile(),
-        selftest_real_main_reproves_on_missing(),
-        selftest_real_main_reproves_on_empty_test_list(),
-        selftest_real_main_verdict_control(),
-        selftest_ctest_failure_paths_control(),
-        selftest_real_main_usage_control(),
-        selftest_main_dispatch_control(),
-        selftest_check_harness_control(),
-        selftest_floor_control(),
-    ]
-    _verdict_of_controls(controls)
+def selftest_piso_control():
+    """The floor compares control names with the literal tuple: a missing,
+    an extra or a repeated name, or a non-control in place of one, is named."""
+    names = SELFTEST_CONTROL_NAMES
+    cases = (
+        ("completo", names, []),
+        ("repetido dois", names[:-2] + ("selftest_positive_control", "selftest_shell_wrapped_python_without_command_string_caught"),
+         ["faltando: ['selftest_decision_control', 'selftest_piso_control']",
+          "repetido: ['selftest_positive_control', 'selftest_shell_wrapped_python_without_command_string_caught']"]),
+        ("faltando um", names[1:], ["faltando: ['selftest_positive_control']"]),
+        ("sobrando um", names + ("selftest_extra_control",), ["sobrando: ['selftest_extra_control']"]),
+        ("repetido tres vezes", names[:-2] + ("selftest_positive_control", "selftest_positive_control"),
+         ["faltando: ['selftest_decision_control', 'selftest_piso_control']",
+          "repetido: ['selftest_positive_control']"]),
+        ("repetido no lugar do piso", names[:-1] + ("selftest_positive_control",),
+         ["faltando: ['selftest_piso_control']", "repetido: ['selftest_positive_control']"]),
+        ("nao-controle no lugar do piso", names[:-1] + ("<sem nome>",),
+         ["faltando: ['selftest_piso_control']", "sobrando: ['<sem nome>']"]),
+    )
+    for label, ran, expected in cases:
+        problems = _piso_problems(ran)
+        if problems != expected:
+            print(f"selftest: PISO POR NOME FALHOU ({label}: {problems!r})", file=sys.stderr)
+            return False
+    print(f"selftest: PISO POR NOME OK ({len(cases)} casos)")
+    return True
 
 
-def _verdict_of_controls(controls):
-    if len(controls) != SELFTEST_EXPECTED_CONTROLS:
+def selftest_verdict_control():
+    """The verdict names each failing control and returns False; when every
+    control passes it returns True and writes nothing."""
+    import contextlib
+    import io
+
+    def run(results):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            verdict = _verdict_of_controls(results)
+        return verdict, out.getvalue(), err.getvalue()
+
+    cases = (
+        ("todos passam", (("um_a", True, ""), ("um_b", True, "")), (True, "", "")),
+        ("um falha", (("um_a", True, ""), ("um_b", False, "dentro do controle\n")),
+         (False, "", "dentro do controle\ncheck_python_unbuffered.py --selftest: FALHOU (um_b)\n")),
+    )
+    for label, results, expected in cases:
+        if run(results) != expected:
+            print(f"selftest: VEREDITO DOS CONTROLES FALHOU ({label}: {run(results)!r})", file=sys.stderr)
+            return False
+
+    def noisy():
+        print("ruido", file=sys.stderr)
+        return True
+
+    def noisy_failing():
+        print("pista", file=sys.stderr)
+        return False
+
+    def truthy():
+        return 1
+
+    def boom():
+        raise KeyError("x")
+
+    leak = io.StringIO()
+    with contextlib.redirect_stderr(leak):
+        ran = (
+            _run_control(noisy),
+            _run_control(noisy_failing),
+            _run_control(truthy),
+            _run_control(boom),
+            _run_control(True),
+        )
+    expected_ran = (
+        ("noisy", True, "ruido\n"),
+        ("noisy_failing", False, "pista\n"),
+        ("truthy", False, ""),
+        ("boom", False, "check_python_unbuffered.py: boom lançou KeyError\n"),
+        ("<sem nome>", False, "check_python_unbuffered.py: <sem nome> lançou TypeError\n"),
+    )
+    if ran != expected_ran or leak.getvalue() != "":
+        print(f"selftest: VEREDITO DOS CONTROLES FALHOU (captura: {ran!r}, vazou={leak.getvalue()!r})", file=sys.stderr)
+        return False
+    print(f"selftest: VEREDITO DOS CONTROLES OK ({len(cases) + len(expected_ran)} casos)")
+    return True
+
+
+def selftest_main_entry_control():
+    """main() with --selftest must call selftest_main() exactly once. A
+    sentinel takes the place of the real selftest, so nothing else runs."""
+    import contextlib
+    import io
+
+    calls = []
+    saved_argv, saved_selftest = sys.argv, globals()["selftest_main"]
+    globals()["selftest_main"] = lambda: calls.append("chamado")
+    sys.argv = [SCRIPT_NAME, "--selftest"]
+    out, err = io.StringIO(), io.StringIO()
+    code = None
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                main()
+            except SystemExit as exc:
+                code = exc.code
+    finally:
+        sys.argv = saved_argv
+        globals()["selftest_main"] = saved_selftest
+    if calls != ["chamado"] or code is not None or out.getvalue() or err.getvalue():
         print(
-            f"{SCRIPT_NAME} --selftest: FALHOU (piso do selftest: {len(controls)} executados, "
-            f"{SELFTEST_EXPECTED_CONTROLS} esperados)",
+            f"selftest: ENTRADA DO selftest FALHOU (chamadas {calls!r}, código {code!r}, "
+            f"out={out.getvalue()!r}, err={err.getvalue()!r})",
             file=sys.stderr,
         )
+        return False
+    print("selftest: ENTRADA DO selftest OK (main chama selftest_main uma vez)")
+    return True
+
+
+def selftest_main(injected=None):
+    controls = injected if injected is not None else (
+        selftest_positive_control,
+        selftest_shell_wrapped_python_without_command_string_caught,
+        selftest_missing_environment_property_counted,
+        selftest_empty_tests_list_reproves,
+        selftest_real_main_reproves_missing_build_dir,
+        selftest_real_main_reproves_malformed_ctestfile,
+        selftest_real_main_reproves_on_missing,
+        selftest_real_main_reproves_on_empty_test_list,
+        selftest_real_main_verdict_control,
+        selftest_ctest_failure_paths_control,
+        selftest_real_main_usage_control,
+        selftest_main_dispatch_control,
+        selftest_check_harness_control,
+        selftest_main_entry_control,
+        selftest_verdict_control,
+        selftest_decision_control,
+        selftest_piso_control,
+    )
+    results = [_run_control(control) for control in controls]
+    problems = _piso_problems([name for name, _ok, _captured in results])
+    _verdict_of_controls(results)
+    failed = [name for name, ok, _captured in results if not ok]
+    if problems:
+        for problem in problems:
+            print(f"{SCRIPT_NAME} --selftest: FALHOU (piso do selftest: {problem})", file=sys.stderr)
         sys.exit(1)
-    if not all(controls):
-        print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
+    if failed:
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    print(f"{SCRIPT_NAME} --selftest: os {len(results)} controles OK")
 
 
 def main():

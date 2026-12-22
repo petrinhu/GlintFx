@@ -66,7 +66,12 @@ image_output_or_fail() {
     label="$2"
     entrypoint="$3"
     shift 3
-    output="$(docker run --rm --pull never --network none --cap-drop=ALL --entrypoint "$entrypoint" "$image" "$@" 2>&1)" \
+    # The house ceiling of processes and memory, fixed here and never read from the environment (GL-11 global, item 4).
+    # The values are HOUSE_PIDS_LIMIT and HOUSE_MEMORY_BYTES of tests/tools/check_host_alerts.py:282-283; swap equal to
+    # memory asks for no swap on top. A container without it can exhaust the host's process table.
+    output="$(docker run --rm --pull never --network none --cap-drop=ALL \
+        --pids-limit 128 --memory 2147483648 --memory-swap 2147483648 \
+        --entrypoint "$entrypoint" "$image" "$@" 2>&1)" \
         || fail "$label falhou na imagem '$image': $output"
     printf '%s' "$output"
 }

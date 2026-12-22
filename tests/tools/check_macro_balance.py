@@ -185,6 +185,7 @@ def scan_defines_and_undefs(text):
         m = _DEFINE_RE.match(line)
         if m:
             defines.append((lineno, m.group(1)))
+            # Equivalent continue: _DEFINE_RE and _UNDEF_RE never match one line.
             continue
         m = _UNDEF_RE.match(line)
         if m:
@@ -220,6 +221,7 @@ def classify_header(path):
 
     leaks = []
     for name, count in define_counts.items():
+        # Equivalent while the allowlist is empty; a live branch from its first entry.
         if name in _LEGITIMATE_SURVIVING_MACROS:
             continue
         if undef_counts.get(name, 0) < count:
@@ -406,12 +408,104 @@ def selftest_header_without_macros_control(scratch):
     return True
 
 
+# Verdict controls: the four controls above prove classify_header() on
+# one file and the empty-scan floor, never check_macro_balance() over a
+# real tree (enumeration, header filter, aggregation, the bool it
+# returns) nor the rc real_main() hands to ctest.
+def _run_gate(action):
+    import contextlib
+    import io
+
+    out, err = io.StringIO(), io.StringIO()
+    result, exit_code = None, None
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            result = action()
+        except SystemExit as exc:
+            exit_code = exc.code
+        except Exception as exc:  # a crash is a verdict too, named in the message
+            exit_code = f"exception {type(exc).__name__}"
+    return result, exit_code, out.getvalue(), err.getvalue()
+
+
+# One header per accepted extension, two of them in a subfolder, two
+# with the directive indented around the "#"; in the leaky tree none of
+# the four retires its macro.
+_TREE_HEADERS = (
+    (("pkg", "a.hpp"), "PKG_A", "#"),
+    (("pkg", "sub", "b.h"), "PKG_B", "#"),
+    (("pkg", "sub", "c.hh"), "PKG_C", "  #  "),
+    (("pkg", "d.hxx"), "PKG_D", "#\t"),
+)
+
+
+# Lowercase name, no #undef: only the leaky tree carries it. The gate
+# must accept a lowercase macro name as a #define, or it passes it silently.
+_LOWERCASE_LEAK = (("pkg", "lower.hpp"), "pkg_lower", "#")
+
+
+def _make_tree_fixture(scratch, label, leaky):
+    include_dir = os.path.join(scratch, label, "include")
+    os.makedirs(os.path.join(include_dir, "pkg", "sub"), exist_ok=True)
+    headers = _TREE_HEADERS + ((_LOWERCASE_LEAK,) if leaky else ())
+    for parts, name, lead in headers:
+        undef = "" if leaky else f"{lead}undef {name}\n"
+        _write(os.path.join(include_dir, *parts), f"#pragma once\n{lead}define {name} 1\n{undef}")
+    # Not a header: the gate must never read it, whatever it defines.
+    _write(os.path.join(include_dir, "pkg", "notes.txt"), "#define PKG_NOT_A_HEADER 1\n")
+    return include_dir
+
+
+def selftest_tree_verdict_control(scratch):
+    balanced_dir = _make_tree_fixture(scratch, "tree_balanced", leaky=False)
+    result, _code, out, _err = _run_gate(lambda: check_macro_balance(balanced_dir))
+    expected_line = (
+        f"check_macro_balance.py: 4 #define(s) verificado(s) em 4 header(s) publico(s) sob {balanced_dir}, "
+        "0 vazamento real"
+    )
+    if result is not True or expected_line not in out:
+        print(f"selftest: controle ARVORE BALANCEADA FALHOU (result={result}, saida={out!r})", file=sys.stderr)
+        return False
+    leaky_dir = _make_tree_fixture(scratch, "tree_leaky", leaky=True)
+    result, _code, _out, err = _run_gate(lambda: check_macro_balance(leaky_dir))
+    missing = [
+        name
+        for parts, name, _lead in _TREE_HEADERS + (_LOWERCASE_LEAK,)
+        if f"  {os.path.join(leaky_dir, *parts)}:2:{name}" not in err
+    ]
+    if result is not False or missing or "PKG_NOT_A_HEADER" in err:
+        print(f"selftest: controle ARVORE COM VAZAMENTO FALHOU (result={result}, sem citacao={missing})", file=sys.stderr)
+        return False
+    print("selftest: controle ARVORE OK (4 extensoes de header em subpastas lidas, .txt ignorado, vazamento citado)")
+    return True
+
+
+def selftest_real_main_exit_control(scratch):
+    balanced_dir = _make_tree_fixture(scratch, "main_balanced", leaky=False)
+    leaky_dir = _make_tree_fixture(scratch, "main_leaky", leaky=True)
+    cases = (
+        ("argv vazio", [], 1),
+        ("pasta inexistente", [os.path.join(scratch, "main_missing", "include")], 1),
+        ("arvore balanceada", [balanced_dir], None),
+        ("arvore com vazamento", [leaky_dir], 1),
+    )
+    for label, args, expected in cases:
+        _result, code, _out, _err = _run_gate(lambda args=args: real_main(args))
+        if code != expected:
+            print(f"selftest: controle RC DO real_main FALHOU ({label}: saida {code}, esperado {expected})", file=sys.stderr)
+            return False
+    print(f"selftest: controle RC DO real_main OK ({len(cases)} casos)")
+    return True
+
+
 def _run_all_controls(scratch):
     return [
         selftest_positive_control(scratch),
         selftest_negative_control(scratch),
         selftest_empty_scan_control(scratch),
         selftest_header_without_macros_control(scratch),
+        selftest_tree_verdict_control(scratch),
+        selftest_real_main_exit_control(scratch),
     ]
 
 

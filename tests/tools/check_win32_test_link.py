@@ -2705,6 +2705,66 @@ def _check_selftest_ran(argv):
         sys.exit(1)
 
 
+def _main_block_guard_failure():
+    """None when the __main__ block calls _check_selftest_ran on the fall-through
+    exit and inside the SystemExit handler, and that handler ends in raise; else
+    a message naming the gap. Reads this file's own source with ast (no child
+    process), so a removed or disabled call is seen even when the dispatch is intact."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as handle:
+        tree = ast.parse(handle.read(), filename=__file__)
+    blocks = [
+        node
+        for node in tree.body
+        if isinstance(node, ast.If)
+        and isinstance(node.test, ast.Compare)
+        and isinstance(node.test.left, ast.Name)
+        and node.test.left.id == "__name__"
+    ]
+    if len(blocks) != 1:
+        return f"bloco __main__ ausente ou duplicado ({len(blocks)})"
+
+    def is_guard_call(stmt):
+        return (
+            isinstance(stmt, ast.Expr)
+            and isinstance(stmt.value, ast.Call)
+            and isinstance(stmt.value.func, ast.Name)
+            and stmt.value.func.id == "_check_selftest_ran"
+        )
+
+    def guard_call_reached(stmts):
+        # A raise or return ends the path: a call placed after it does not count.
+        for stmt in stmts:
+            if is_guard_call(stmt):
+                return True
+            if isinstance(stmt, (ast.Raise, ast.Return)):
+                return False
+            if isinstance(stmt, ast.If) and not isinstance(stmt.test, ast.Constant):
+                if guard_call_reached(stmt.body):
+                    return True
+        return False
+
+    body = blocks[0].body
+    if not guard_call_reached(body):
+        return "ramo de saída normal (fim do bloco) sem _check_selftest_ran"
+    handlers = [
+        handler
+        for node in body
+        if isinstance(node, ast.Try)
+        for handler in node.handlers
+        if isinstance(handler.type, ast.Name) and handler.type.id == "SystemExit"
+    ]
+    if not handlers:
+        return "except SystemExit ausente no bloco __main__"
+    for handler in handlers:
+        if not handler.body or not isinstance(handler.body[-1], ast.Raise):
+            return "except SystemExit não termina em raise"
+        if not guard_call_reached(handler.body):
+            return "except SystemExit sem _check_selftest_ran alcançável"
+    return None
+
+
 def _selftest_entry_guard_control():
     """In-process control of the guard above: the sentinel is set to False,
     then True, and restored in finally. Exits 1 naming the case on failure."""
@@ -2737,10 +2797,14 @@ def _selftest_entry_guard_control():
                 failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
     finally:
         globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        block_failure = _main_block_guard_failure()
+        if block_failure:
+            failure = f"BLOCO-MAIN: {block_failure}"
     if failure:
         print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
         sys.exit(1)
-    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos)")
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e bloco __main__)")
 
 
 if __name__ == "__main__":

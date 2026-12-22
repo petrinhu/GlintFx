@@ -84,6 +84,7 @@ def run_gate(root):
 
 
 def selftest():
+    _selftest_entry_guard_control()
     failures = []
     fixtures = []
 
@@ -168,5 +169,90 @@ def main(argv):
     return run_gate(argv[1])
 
 
+# Set to True by the entry-guard control (_selftest_entry_guard_control) as its
+# last action, once every case passes; read by _check_selftest_ran() once main()
+# is done. A --selftest that never reached the selftest (a dispatch removed, for
+# example) exits 1 instead of 0.
+_SELFTEST_RAN = False
+
+_MAIN_BLOCK_EXPECTED = '''\
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    try:
+        sys.exit(main(sys.argv))
+    except SystemExit as exit_request:
+        # sys.exit(0) or sys.exit(None) inside main() must not skip the guard.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest must not exit 0."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_c_heap_confined.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _selftest_entry_guard_control():
+    """Entry-guard control (GUARDA DA ENTRADA), in process only: no child process.
+    Checks that the guard fires where it must and stays silent elsewhere, and that
+    the __main__ block of this file is exactly the expected one (read with ast).
+    On success it sets the sentinel as its last action; it restores it in finally."""
+    import ast
+    import contextlib
+    import io
+    import os
+
+    cases = (
+        ("não rodou", ["check_c_heap_confined.py", "--selftest"], False, 1,
+         "check_c_heap_confined.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+        ("rodou", ["check_c_heap_confined.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_c_heap_confined.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        with open(os.path.abspath(__file__), encoding="utf-8") as source:
+            tree = ast.parse(source.read())
+        main_test = ast.dump(ast.parse('__name__ == "__main__"', mode="eval").body)
+        mains = [node for node in tree.body if isinstance(node, ast.If) and ast.dump(node.test) == main_test]
+        expected = ast.dump(ast.parse(_MAIN_BLOCK_EXPECTED).body[0])
+        if len(mains) != 1:
+            failure = f"blocos __main__ no fonte: {len(mains)}, esperado 1"
+        elif ast.dump(mains[0]) != expected:
+            failure = "bloco __main__ do fonte difere do esperado (a guarda pode não estar chamada)"
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e bloco __main__ exato)")
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv))
+    except SystemExit as exit_request:
+        # sys.exit(0) or sys.exit(None) inside main() must not skip the guard.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

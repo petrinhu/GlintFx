@@ -43,6 +43,7 @@ tests/tools/check_env_sweep.py tests/tools/*
 tests/tools/check_env_sweep.py tools/ci/*
 tests/tools/check_examples_consume.py examples/*/CMakeLists.txt
 tests/tools/check_examples_pass.py tests/examples_pass/plantas/*
+tests/tools/check_exit_code_sabotage.py *
 tests/tools/check_facade_export_boundary.py include/*
 tests/tools/check_facade_export_boundary.py src/*
 tests/tools/check_format.py *

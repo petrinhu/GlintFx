@@ -50,6 +50,7 @@ import os
 import json
 import re
 import sys
+import tempfile
 import xml.etree.ElementTree as ElementTree
 
 SCRIPT_NAME = "ctest_aggregate.py"
@@ -388,6 +389,20 @@ def selftest_main():
         sys.exit(1)
     um_a_menos = re.sub(r'\t<testcase name="passa2".*?</testcase>\n', "", real, flags=re.DOTALL)
     sem_rodape = os.path.join(FIXTURES, "junit_allpass.xml")  # arquivo sem "Total Tests:"
+    # Uma falha sozinha: o caso falho REAL do junit_mixed.xml no lugar de passa2, sem desligado nem
+    # notrun que reprovem por outra causa. Sem o caso real, sobra o JUnit de dois casos e o controle
+    # reprova pela contagem, nunca passa calado.
+    falha_real = re.search(r'\t<testcase name="falha".*?</testcase>\n', read_text(_fixture("junit_mixed.xml")) or "", flags=re.DOTALL)
+    so_uma_falha = re.sub(r'\t<testcase name="passa2".*?</testcase>\n', lambda _m: falha_real.group(0) if falha_real else "", real, flags=re.DOTALL)
+    # Piso de zero declarados: rodape "Total Tests: 0" (o que o ctest -N imprime sem teste nenhum) e o
+    # JUnit real sem caso nenhum, para que so o piso reprove.
+    sem_casos = re.sub(r'\t<testcase .*?</testcase>\n', "", real, flags=re.DOTALL)
+    with tempfile.TemporaryDirectory() as pasta_vazia:
+        inventario_vazio = os.path.join(pasta_vazia, "inventory_empty.txt")
+        with open(inventario_vazio, "w", encoding="utf-8") as handle:
+            handle.write("Test project /probe/b\n\nTotal Tests: 0\n")
+        piso_zero = _case("PISO-ZERO-DECLARADOS (Total Tests: 0, JUnit sem caso)", 1, None, inventario_vazio,
+                          ["declarados: 0", "piso de varredura vazia"], junit_text=sem_casos)
     controls = [
         _case("POSITIVO (3 passaram, JUnit real)", 0, "junit_allpass.xml", "inventory_allpass.txt",
               ["declarados: 3, executados: 3, passaram: 3, falharam: 0, pulados: 0, desligados: 0, nao_rodou: 0"]),
@@ -445,6 +460,10 @@ def selftest_main():
               junit_text=re.sub(r'testcase name="passa2"', 'testcase name="passa9"', real), lista=("passa1", "passa2", "passa3")),
         _case("JUNIT-ILEGIVEL", 1, None, "inventory_allpass.txt", ["ilegivel"], junit_text="<testsuite"),
         _case("RODAPE-AUSENTE", 1, "junit_allpass.xml", sem_rodape, ["Total Tests"]),
+        _case("FALHA-SOZINHA-REPROVA (caso falho real no lugar de passa2)", 1, None, "inventory_allpass.txt",
+              ["passaram: 2, falharam: 1, pulados: 0, desligados: 0, nao_rodou: 0", "1 teste(s) falharam"],
+              junit_text=so_uma_falha),
+        piso_zero,
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)

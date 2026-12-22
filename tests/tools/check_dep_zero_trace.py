@@ -2560,13 +2560,20 @@ def selftest_r3_witness_names_and_include(scratch):
     include(GlintfxConfig) from our tree give none (allowlisted, case-folded); include(FindFoo-Bar) from
     our tree gives one R3-witness named Foo-Bar; include(GNUInstallDirs) from our tree gives none; and
     include(FindPackageHandleStandardArgs) written in a file outside our tree (CMake's own modules
-    including each other) gives none. Expected violation lines are literal: [3, 9]."""
+    including each other) gives none. Expected violation lines are literal: [3, 9, 10, 11, 15, 16, 19]. Qt5Config.cmake and
+    Qux-BarConfig.cmake (digit and hyphen names) are accused; Find.cmake and Config.cmake (empty names)
+    are not; line 17 is folded by the case-insensitive dedupe; an include with no args is skipped, and a
+    crash in the evaluation is reported as a named FAILED."""
     shapes = ["FindOpenSSL", "FindOpenSSL.cmake", "/abs/OpenSSLConfig.cmake",
               "OpenSSLConfigVersion.cmake", "OpenSSL-config.cmake", "OpenSSL-config-version.cmake"]
     plain = ["CTest", "GNUInstallDirs", "CMakePackageConfigHelpers", "GenerateExportHeader",
              "GlintfxInstall", "GlintfxPkgConfigValidate"]
-    shape_names = [_find_module_witness_name(arg) for arg in shapes]
-    plain_names = [_find_module_witness_name(arg) for arg in plain]
+    name = "R3 witness: Find<X>/<X>Config shapes name the module, our include(FindX) reproves"
+    try:
+        shape_names = [_find_module_witness_name(arg) for arg in shapes]
+        plain_names = [_find_module_witness_name(arg) for arg in plain]
+    except Exception as exc:  # a crash here is reported as a named FAILED
+        return selftest_report(name, False, detail=f"witness crashed: {exc!r}")
     root = os.path.join(scratch, "r3_witness")
     os.makedirs(root, exist_ok=True)
     ours = os.path.join(root, "CMakeLists.txt")
@@ -2575,6 +2582,9 @@ def selftest_r3_witness_names_and_include(scratch):
     def event(caller, module, line):
         return {"args": [module], "cmd": "include", "file": caller, "line": line}
 
+    direct_args = ["FindConfig", "Config.cmake", "Find.cmake", "FindQ", "ZConfig",
+                   "Qt5Config.cmake", "Qux-BarConfig.cmake", "OpenSSLCfg.cmake",
+                   "OpenSSLConfigExtra.cmake"]
     events = [
         event(ours, "FindZzOutsideAllowlist", 3),
         event(ours, "GNUInstallDirs", 4),
@@ -2583,15 +2593,32 @@ def selftest_r3_witness_names_and_include(scratch):
         event(ours, "findpkgconfig", 7),
         event(ours, "GlintfxConfig", 8),
         event(ours, "FindFoo-Bar", 9),
+        event(ours, "Qt5Config.cmake", 10),
+        event(ours, "Qux-BarConfig.cmake", 11),
+        event(ours, "Find.cmake", 12),
+        event(ours, "Config.cmake", 13),
+        event(ours, "OpenSSLConfigExtra.cmake", 14),
+        event(ours, "ZConfig.cmake", 15),
+        event(ours, "FindQ.cmake", 16),
+        event(ours, "findzzoutsideallowlist", 17),
+        {"args": [], "cmd": "include", "file": ours, "line": 18},
+        event(ours, "FindConfig.cmake", 19),
+        event(ours, "OpenSSLCfg.cmake", 20),
     ]
-    violations = evaluate_r3_find_package(events, root)
+    try:
+        direct_names = [_find_module_witness_name(arg) for arg in direct_args]
+        violations = evaluate_r3_find_package(events, root)
+    except Exception as exc:  # a crash here is reported as a named FAILED
+        return selftest_report(name, False, detail=f"evaluation crashed: {exc!r}")
     rules = sorted(v.rule for v in violations)
     lines = sorted(v.line for v in violations)
     return selftest_report(
-        "R3 witness: Find<X>/<X>Config shapes name the module, our include(FindX) reproves",
+        name,
         shape_names == ["OpenSSL"] * len(shapes) and plain_names == [None] * len(plain)
-        and rules == ["R3-witness", "R3-witness"] and lines == [3, 9],
-        detail=f"shapes={shape_names} plain={plain_names} rules={rules} lines={lines}",
+        and direct_names == ["Config", None, None, "Q", "Z", "Qt5", "Qux-Bar", None, None]
+        and rules == ["R3-witness"] * 7 and lines == [3, 9, 10, 11, 15, 16, 19],
+        detail=f"shapes={shape_names} plain={plain_names} direct={direct_names}"
+        f" rules={rules} lines={lines}",
     )
 
 

@@ -48,10 +48,9 @@
 #   check_dup_laws.py <repo-root-directory>
 #   check_dup_laws.py --selftest
 #
-# --selftest roda os quatro controles originais (positivo, negativo,
-# varredura vazia, e conjunto de IDs divergente) e os treze de veredito
-# (SELFTEST_EXPECTED_CONTROLS), contra fixtures descartaveis sob
-# tempfile.mkdtemp, nunca contra a arvore rastreada real.
+# --selftest runs the four original controls and the seventeen verdict
+# controls listed in SELFTEST_EXPECTED_CONTROLS, against throwaway fixtures
+# under tempfile.mkdtemp, never against the tracked tree.
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
@@ -344,9 +343,38 @@ def selftest_id_set_mismatch_control(scratch, capture):
 # Verdict controls: the four controls above check the bool plus one word
 # of the message. The ones below pin the exact lines each reprove path
 # prints, the anchor-pairing edge cases block_text() decides, the rc
-# real_main() hands to ctest, and the order, count and byte edges. Removing
-# one of them trips the floor.
-SELFTEST_EXPECTED_CONTROLS = 17
+# real_main() hands to ctest, the dispatch of --selftest, and the order,
+# count, id and byte edges.
+# The floor is this list of function names. selftest_main() records the
+# name of every control it actually calls, so a control that is removed,
+# replaced by a duplicate or added without an update is named in the failure.
+SELFTEST_EXPECTED_CONTROLS = (
+    "selftest_positive_control",
+    "selftest_negative_control",
+    "selftest_empty_scan_control",
+    "selftest_id_set_mismatch_control",
+    "selftest_pass_summary_control",
+    "selftest_id_set_report_control",
+    "selftest_one_side_empty_control",
+    "selftest_block_diff_report_control",
+    "selftest_missing_end_anchor_control",
+    "selftest_anchor_lines_and_preamble_control",
+    "selftest_repeated_start_anchor_control",
+    "selftest_real_main_exit_control",
+    "selftest_main_dispatch_control",
+    "selftest_selftest_flag_control",
+    "selftest_block_order_control",
+    "selftest_repeated_id_count_control",
+    "selftest_hyphen_id_control",
+    "selftest_non_utf8_control",
+    "selftest_empty_id_control",
+    "selftest_empty_block_vs_missing_control",
+    "selftest_control_floor_control",
+)
+
+
+# Filled by selftest_main(); read by the entry-point guard at the bottom.
+SELFTEST_RAN = []
 
 
 def _run_gate(action):
@@ -426,8 +454,8 @@ def selftest_id_set_report_control(scratch):
         "    - SIGMA\n"
     )
     if result is not False or code is not None or out != "" or err != expected:
-        return _selftest_failed("RELATORIO DE IDs", f"result={result}, code={code}, err={err!r}")
-    print("selftest: controle RELATORIO DE IDs OK")
+        return _selftest_failed("RELATÓRIO DE IDs", f"result={result}, code={code}, err={err!r}")
+    print("selftest: controle RELATÓRIO DE IDs OK")
     return True
 
 
@@ -452,7 +480,7 @@ def selftest_one_side_empty_control(scratch):
     expected = "check_dup_laws.py: varredura vazia (0 blocos DUP-BLOCK em qualquer um dos dois arquivos)\n"
     if result is not False or code is not None or out != "" or err != expected:
         return _selftest_failed("UM LADO VAZIO", f"empty_both: result={result}, code={code}, out={out!r}, err={err!r}")
-    print("selftest: controle UM LADO VAZIO OK (so um arquivo sem bloco e' conjunto divergente, nao varredura vazia)")
+    print("selftest: controle UM LADO VAZIO OK (só um arquivo sem bloco é conjunto divergente, não varredura vazia)")
     return True
 
 
@@ -465,7 +493,7 @@ def selftest_block_diff_report_control(scratch):
     # The diff carries the block's text, never its anchor lines (block_text
     # excludes them, and the header says so).
     if "DUP-BLOCK" in err:
-        missing.append("ancora DUP-BLOCK no diff")
+        missing.append("âncora DUP-BLOCK no diff")
     if result is not False or code is not None or out != "" or not err.startswith(header) or missing:
         return _selftest_failed("DIFF DO BLOCO", f"result={result}, code={code}, sem={missing}, err={err!r}")
     print("selftest: controle DIFF DO BLOCO OK")
@@ -483,8 +511,8 @@ def selftest_missing_end_anchor_control(scratch):
         a, b = _write_pair(scratch, label, text_a, text_b)
         result, code, out, err = _run_gate(lambda a=a, b=b: check_dup_laws(a, b))
         if result is not False or code is not None or out != "" or not err.startswith(header) or diff_line not in err:
-            return _selftest_failed("ANCORA END AUSENTE", f"{label}: result={result}, code={code}, err={err!r}")
-    print("selftest: controle ANCORA END AUSENTE OK (bloco sem END de qualquer lado reprova)")
+            return _selftest_failed("ÂNCORA END AUSENTE", f"{label}: result={result}, code={code}, err={err!r}")
+    print("selftest: controle ÂNCORA END AUSENTE OK (bloco sem END de qualquer lado reprova)")
     return True
 
 
@@ -501,8 +529,8 @@ def selftest_anchor_lines_and_preamble_control(scratch):
     result, code, out, err = _run_gate(lambda: check_dup_laws(a, b))
     expected = "check_dup_laws.py: 1 bloco(s) duplicado(s) comparados, 0 divergencias\n"
     if result is not True or code is not None or out != expected or err != "":
-        return _selftest_failed("ANCORAS E PREFACIO", f"result={result}, code={code}, out={out!r}, err={err!r}")
-    print("selftest: controle ANCORAS E PREFACIO OK")
+        return _selftest_failed("ÂNCORAS E PREFÁCIO", f"result={result}, code={code}, out={out!r}, err={err!r}")
+    print("selftest: controle ÂNCORAS E PREFÁCIO OK")
     return True
 
 
@@ -513,7 +541,7 @@ def selftest_repeated_start_anchor_control(scratch):
     header = "check_dup_laws.py: bloco 'ETA' DIVERGE entre os dois arquivos:\n"
     if result is not False or code is not None or not err.startswith(header) or "\n-antigo" not in err:
         return _selftest_failed("START REPETIDO", f"result={result}, code={code}, err={err!r}")
-    print("selftest: controle START REPETIDO OK (o bloco comeca na primeira ancora START)")
+    print("selftest: controle START REPETIDO OK (o bloco começa na primeira âncora START)")
     return True
 
 
@@ -617,8 +645,8 @@ def selftest_hyphen_id_control(scratch):
     result, code, out, err = _run_gate(lambda: check_dup_laws(a, b))
     expected = "check_dup_laws.py: 1 bloco(s) duplicado(s) comparados, 0 divergencias\n"
     if result is not True or code is not None or out != expected or err != "":
-        return _selftest_failed("ID COM HIFEN", f"result={result}, code={code}, out={out!r}, err={err!r}")
-    print("selftest: controle ID COM HIFEN OK")
+        return _selftest_failed("ID COM HÍFEN", f"result={result}, code={code}, out={out!r}, err={err!r}")
+    print("selftest: controle ID COM HÍFEN OK")
     return True
 
 
@@ -640,35 +668,136 @@ def selftest_non_utf8_control(scratch):
     return True
 
 
+def selftest_empty_id_control(scratch):
+    # An empty ID is not an anchor: the pair holds no block at all, so the
+    # gate must reject it as an empty scan, with this exact message.
+    text = "<!-- DUP-BLOCK::START -->\ncorpo\n<!-- DUP-BLOCK::END -->\n"
+    a, b = _write_pair(scratch, "emptyid", text, text)
+    result, code, out, err = _run_gate(lambda: check_dup_laws(a, b))
+    expected = "check_dup_laws.py: varredura vazia (0 blocos DUP-BLOCK em qualquer um dos dois arquivos)\n"
+    if result is not False or code is not None or out != "" or err != expected:
+        return _selftest_failed("ID VAZIO NÃO É BLOCO", f"result={result}, code={code}, out={out!r}, err={err!r}")
+    print("selftest: controle ID VAZIO NÃO É BLOCO OK")
+    return True
+
+
+def selftest_empty_block_vs_missing_control(scratch):
+    # An empty block on side A (START then END, no body) against side B with
+    # only the START anchor: the END is missing there, so the block diverges.
+    # The empty body must not compare equal to a missing block.
+    a, b = _write_pair(
+        scratch, "emptyblock",
+        "<!-- DUP-BLOCK:TAU:START -->\n<!-- DUP-BLOCK:TAU:END -->\n",
+        "<!-- DUP-BLOCK:TAU:START -->\n",
+    )
+    result, code, out, err = _run_gate(lambda: check_dup_laws(a, b))
+    header = "check_dup_laws.py: bloco 'TAU' DIVERGE entre os dois arquivos:\n"
+    if result is not False or code is not None or out != "" or not err.startswith(header):
+        return _selftest_failed("BLOCO VAZIO CONTRA AUSENTE", f"result={result}, code={code}, err={err!r}")
+    print("selftest: controle BLOCO VAZIO CONTRA AUSENTE OK")
+    return True
+
+
+def selftest_selftest_flag_control(scratch):
+    # main() with --selftest must call selftest_main() and nothing else. The
+    # recorder stands in for the real run, so a dispatch that skips the
+    # selftest leaves calls empty and fails by name.
+    calls = []
+    saved_argv, saved_selftest = sys.argv, globals()["selftest_main"]
+    globals()["selftest_main"] = lambda: calls.append("selftest_main")
+    try:
+        sys.argv = [SCRIPT_NAME, "--selftest"]
+        _result, code, out, err = _run_gate(main)
+    finally:
+        sys.argv = saved_argv
+        globals()["selftest_main"] = saved_selftest
+    if calls != ["selftest_main"] or code is not None or out != "" or err != "":
+        return _selftest_failed("DESPACHO DO --selftest", f"calls={calls}, code={code}, out={out!r}, err={err!r}")
+    print("selftest: controle DESPACHO DO --selftest OK")
+    return True
+
+
+def selftest_control_floor_control(scratch):
+    # The floor compares function names: a missing name, an unknown name and
+    # a repeated name must each be reported by name, and the full list passes.
+    del scratch  # no fixture: the floor is checked on literal name lists
+    full = list(SELFTEST_EXPECTED_CONTROLS)
+    cases = (
+        (full, True, ""),
+        (
+            [name for name in full if name != "selftest_non_utf8_control"],
+            False,
+            "check_dup_laws.py --selftest: FALHOU (piso do selftest: faltando selftest_non_utf8_control; sobrando nenhum; repetidos nenhum)\n",
+        ),
+        (
+            full + ["selftest_fake_control"],
+            False,
+            "check_dup_laws.py --selftest: FALHOU (piso do selftest: faltando nenhum; sobrando selftest_fake_control; repetidos nenhum)\n",
+        ),
+        (
+            full + ["selftest_hyphen_id_control"],
+            False,
+            "check_dup_laws.py --selftest: FALHOU (piso do selftest: faltando nenhum; sobrando nenhum; repetidos selftest_hyphen_id_control)\n",
+        ),
+    )
+    for executed, want, expected_err in cases:
+        result, code, out, err = _run_gate(lambda executed=executed: _control_floor_ok(executed))
+        if result is not want or code is not None or out != "" or err != expected_err:
+            return _selftest_failed("PISO DOS CONTROLES", f"executed={len(executed)} names: result={result}, code={code}, out={out!r}, err={err!r}")
+    print("selftest: controle PISO DOS CONTROLES OK")
+    return True
+
+
+def _control_floor_ok(executed):
+    missing = [name for name in SELFTEST_EXPECTED_CONTROLS if name not in executed]
+    extra = sorted({name for name in executed if name not in SELFTEST_EXPECTED_CONTROLS})
+    repeated = sorted({name for name in executed if executed.count(name) > 1})
+    if not (missing or extra or repeated):
+        return True
+    print(
+        "check_dup_laws.py --selftest: FALHOU (piso do selftest: faltando "
+        f"{', '.join(missing) or 'nenhum'}; sobrando {', '.join(extra) or 'nenhum'}; "
+        f"repetidos {', '.join(repeated) or 'nenhum'})",
+        file=sys.stderr,
+    )
+    return False
+
+
 def selftest_main():
+    SELFTEST_RAN.append("selftest_main")
     scratch = make_scratch_workdir()
     capture = _make_capture()
+    executed = []
+
+    def run(control, *args):
+        executed.append(control.__name__)
+        return control(*args)
+
     try:
         controls = [
-            selftest_positive_control(scratch, capture),
-            selftest_negative_control(scratch, capture),
-            selftest_empty_scan_control(scratch, capture),
-            selftest_id_set_mismatch_control(scratch, capture),
-            selftest_pass_summary_control(scratch),
-            selftest_id_set_report_control(scratch),
-            selftest_one_side_empty_control(scratch),
-            selftest_block_diff_report_control(scratch),
-            selftest_missing_end_anchor_control(scratch),
-            selftest_anchor_lines_and_preamble_control(scratch),
-            selftest_repeated_start_anchor_control(scratch),
-            selftest_real_main_exit_control(scratch),
-            selftest_main_dispatch_control(scratch),
-            selftest_block_order_control(scratch),
-            selftest_repeated_id_count_control(scratch),
-            selftest_hyphen_id_control(scratch),
-            selftest_non_utf8_control(scratch),
+            run(selftest_positive_control, scratch, capture),
+            run(selftest_negative_control, scratch, capture),
+            run(selftest_empty_scan_control, scratch, capture),
+            run(selftest_id_set_mismatch_control, scratch, capture),
+            run(selftest_pass_summary_control, scratch),
+            run(selftest_id_set_report_control, scratch),
+            run(selftest_one_side_empty_control, scratch),
+            run(selftest_block_diff_report_control, scratch),
+            run(selftest_missing_end_anchor_control, scratch),
+            run(selftest_anchor_lines_and_preamble_control, scratch),
+            run(selftest_repeated_start_anchor_control, scratch),
+            run(selftest_real_main_exit_control, scratch),
+            run(selftest_main_dispatch_control, scratch),
+            run(selftest_selftest_flag_control, scratch),
+            run(selftest_block_order_control, scratch),
+            run(selftest_repeated_id_count_control, scratch),
+            run(selftest_hyphen_id_control, scratch),
+            run(selftest_non_utf8_control, scratch),
+            run(selftest_empty_id_control, scratch),
+            run(selftest_empty_block_vs_missing_control, scratch),
+            run(selftest_control_floor_control, scratch),
         ]
-        if len(controls) != SELFTEST_EXPECTED_CONTROLS:
-            print(
-                f"check_dup_laws.py --selftest: FALHOU (piso do selftest: {len(controls)} "
-                f"executados, {SELFTEST_EXPECTED_CONTROLS} esperados)",
-                file=sys.stderr,
-            )
+        if not _control_floor_ok(executed):
             sys.exit(1)
         if not all(controls):
             print("check_dup_laws.py --selftest: FALHOU (ver acima)", file=sys.stderr)
@@ -688,3 +817,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # Entry-point guard: a run with --selftest that never reached
+    # selftest_main() (a dispatch that silently does nothing) exits 1.
+    if sys.argv[1:2] == ["--selftest"] and not SELFTEST_RAN:
+        print("check_dup_laws.py --selftest: FALHOU (o selftest não rodou)", file=sys.stderr)
+        sys.exit(1)

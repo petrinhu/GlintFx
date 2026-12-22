@@ -405,6 +405,12 @@ def _controls():
     controls.append(("legado com motivo vazio reprova",
                      _table([("A", "W1", "B"), ("B", "W3", "\u2014")]),
                      "A|B|legado", 1, "motivo com menos de 5 palavras reais", None))
+    controls.append(("legado sem os tres campos reprova",
+                     _table([("A", "W1", "B"), ("B", "W3", "\u2014")]),
+                     "A|B\n", 1, "formato e ITEM|PREREQUISITO|motivo", None))
+    controls.append(("legado com par repetido reprova",
+                     _table([("A", "W1", "B"), ("B", "W3", "\u2014")]),
+                     _legacy(("A", "B"), ("A", "B")), 1, "par A<-B repetido", None))
     return controls
 
 

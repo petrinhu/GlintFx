@@ -355,7 +355,7 @@ SELFTEST_CONTROL_NAMES = (
     "LEITURA DO ARQUIVO",
     "DESPACHO DO main",
     "GUARDA DA ENTRADA",
-    "PISO POR NOME",
+    "FLOOR BY NAME",
 )
 # Set to True by selftest_main() only after every control passed; read by the
 # entry guard at the bottom, so a dispatch that skips the selftest fails.
@@ -624,7 +624,7 @@ def selftest_entry_guard(scratch):
     return True
 
 
-def _piso_problems(ran):
+def _floor_problems(ran):
     expected = list(SELFTEST_CONTROL_NAMES)
     tuple_repeated = list(dict.fromkeys(name for name in expected if expected.count(name) > 1))
     if tuple_repeated:
@@ -654,48 +654,48 @@ def selftest_floor_by_name(scratch):
         ("duplicado", list(names) + ["PARSING"], ["repetido: ['PARSING']"]),
         ("acrescentado (contagem acima)", list(names) + ["EXTRA"], ["sobrando: ['EXTRA']"]),
         ("trocado por duplicata", list(names[:-1]) + ["VERMELHO#1"],
-         ["faltando: ['PISO POR NOME']", "repetido: ['VERMELHO#1']"]),
-        ("trocado por True (sem registro)", list(names[:-1]), ["faltando: ['PISO POR NOME']"]),
+         ["faltando: ['FLOOR BY NAME']", "repetido: ['VERMELHO#1']"]),
+        ("trocado por True (sem registro)", list(names[:-1]), ["faltando: ['FLOOR BY NAME']"]),
         ("fora de ordem", [names[1], names[0]] + list(names[2:]), ["fora de ordem"]),
         ("vazio", [], [f"faltando: {list(names)}"]),
     )
     for label, ran, expected in cases:
-        problems = _piso_problems(ran)
+        problems = _floor_problems(ran)
         if problems != expected:
-            return _selftest_failed("PISO POR NOME", f"{label}: {problems!r}")
+            return _selftest_failed("FLOOR BY NAME", f"{label}: {problems!r}")
     saved_names = globals()["SELFTEST_CONTROL_NAMES"]
     globals()["SELFTEST_CONTROL_NAMES"] = saved_names + ("PARSING",)
     try:
-        tuple_problems = _piso_problems(list(names))
+        tuple_problems = _floor_problems(list(names))
     finally:
         globals()["SELFTEST_CONTROL_NAMES"] = saved_names
     if tuple_problems != ["repetido na tupla SELFTEST_CONTROL_NAMES: ['PARSING']"]:
-        return _selftest_failed("PISO POR NOME", f"tupla com duplicata: {tuple_problems!r}")
+        return _selftest_failed("FLOOR BY NAME", f"tupla com duplicata: {tuple_problems!r}")
     # The verdict: a failed control or a broken floor is exit 1 with its FALHOU line; a clean record is 0.
     verdicts = (
         ("controle falso", [True, False], list(names), 1, f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)\n"),
         ("tudo verde", [True] * len(names), list(names), 0, ""),
         ("piso quebrado", [True] * (len(names) - 1), list(names[:-1]), 1,
-         f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: faltando: ['PISO POR NOME'])\n"),
+         f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: faltando: ['FLOOR BY NAME'])\n"),
     )
     for label, controls, ran, expected_code, expected_err in verdicts:
         code, _exit, _out, err = _run_gate(lambda controls=controls, ran=ran: _final_verdict(controls, ran))
         if code != expected_code or err != expected_err:
-            return _selftest_failed("PISO POR NOME", f"veredito {label}: rc={code!r}, err={err!r}")
+            return _selftest_failed("FLOOR BY NAME", f"veredito {label}: rc={code!r}, err={err!r}")
     # _selftest_failed returns False and writes its line to stderr only.
     saved_failures = globals()["_SELFTEST_FAILURES"]
-    result, _code, out, err = _run_gate(lambda: _selftest_failed("PISO POR NOME", "amostra"))
+    result, _code, out, err = _run_gate(lambda: _selftest_failed("FLOOR BY NAME", "amostra"))
     counted = globals()["_SELFTEST_FAILURES"] - saved_failures
     globals()["_SELFTEST_FAILURES"] = saved_failures
-    if result is not False or counted != 1 or out != "" or err != "selftest: controle PISO POR NOME FALHOU (amostra)\n":
-        return _selftest_failed("PISO POR NOME", f"_selftest_failed: {result!r}, out={out!r}, err={err!r}")
-    print(f"selftest: controle PISO POR NOME OK ({len(cases) + len(verdicts) + 2} casos)")
+    if result is not False or counted != 1 or out != "" or err != "selftest: controle FLOOR BY NAME FALHOU (amostra)\n":
+        return _selftest_failed("FLOOR BY NAME", f"_selftest_failed: {result!r}, out={out!r}, err={err!r}")
+    print(f"selftest: controle FLOOR BY NAME OK ({len(cases) + len(verdicts) + 2} casos)")
     return True
 
 
 def _final_verdict(controls, ran):
     """Exit code of the selftest: 0 only when the floor holds and every control passed."""
-    problems = _piso_problems(ran)
+    problems = _floor_problems(ran)
     for problem in problems:
         print(f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: {problem})", file=sys.stderr)
     if problems:
@@ -733,7 +733,7 @@ def selftest_main():
             control("LEITURA DO ARQUIVO", selftest_read_errors, scratch),
             control("DESPACHO DO main", selftest_main_dispatch, scratch),
             control("GUARDA DA ENTRADA", selftest_entry_guard, scratch),
-            control("PISO POR NOME", selftest_floor_by_name, scratch),
+            control("FLOOR BY NAME", selftest_floor_by_name, scratch),
         ]
     finally:
         shutil.rmtree(scratch, ignore_errors=True)

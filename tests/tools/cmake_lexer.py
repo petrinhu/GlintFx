@@ -376,6 +376,7 @@ def _selftest_empty_text_reproves():
 
 
 def selftest_main():
+    _selftest_entry_guard_control()
     controls = [
         _selftest_line_comment_stripped(),
         _selftest_bracket_comment_hides_fake_add_test(),
@@ -399,5 +400,120 @@ def main():
         fail("usage: cmake_lexer.py --selftest")
 
 
+# Set to True by the entry-guard control below once every case it runs has passed;
+# read by _check_selftest_ran() on the exit paths of the __main__ block.
+_SELFTEST_RAN = False
+
+
+def _check_selftest_ran(argv, code=None):
+    """A --selftest that never reached selftest_main() (a dispatch removed, for
+    example) must not exit 0: it fails with rc 1 and says why. A failed exit from
+    main() (code not None and not 0) keeps its own rc and is not checked here."""
+    if code not in (None, 0):
+        return
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("cmake_lexer.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _direct_guard_calls(statements):
+    """Counts the statements that are a direct call _check_selftest_ran(sys.argv).
+    A call under any if, try or with is not counted: only the bare statement is."""
+    import ast
+
+    return sum(
+        1
+        for node in statements
+        if isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Call)
+        and isinstance(node.value.func, ast.Name)
+        and node.value.func.id == "_check_selftest_ran"
+        and [ast.unparse(arg) for arg in node.value.args] in (["sys.argv"], ["sys.argv", "exit_request.code"])
+    )
+
+
+def _selftest_entry_guard_control():
+    """In-process control of the guard: parses this file's own source with ast and
+    proves that the __main__ block calls _check_selftest_ran(sys.argv) after its
+    try/except SystemExit and in the SystemExit handler, which ends in a bare
+    raise. Then runs the guard's cases with the sentinel set to False and True,
+    restored in finally. Exits 1 naming the control on failure."""
+    import ast
+    import contextlib
+    import io
+
+    with open(__file__, encoding="utf-8") as handle:
+        tree = ast.parse(handle.read(), __file__)
+    main_block = next(
+        (
+            node.body
+            for node in tree.body
+            if isinstance(node, ast.If)
+            and isinstance(node.test, ast.Compare)
+            and ast.unparse(node.test) == "__name__ == '__main__'"
+        ),
+        None,
+    )
+    try_node = next((node for node in main_block or [] if isinstance(node, ast.Try)), None)
+    handler = next(
+        (
+            item
+            for item in (try_node.handlers if try_node else [])
+            if isinstance(item.type, ast.Name) and item.type.id == "SystemExit"
+        ),
+        None,
+    )
+    problem = None
+    if main_block is None or try_node is None or handler is None:
+        problem = "o bloco __main__ não tem o try/except SystemExit"
+    elif not any(isinstance(stmt, ast.Raise) and stmt.exc is None for stmt in handler.body):
+        problem = "o except SystemExit não termina em raise"
+    elif _direct_guard_calls(handler.body) != 1:
+        problem = "o except SystemExit não chama a guarda"
+    elif _direct_guard_calls(main_block[main_block.index(try_node) + 1:]) != 1:
+        problem = "o ramo normal do __main__ não chama a guarda"
+    if problem:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({problem})", file=sys.stderr)
+        sys.exit(1)
+
+    cases = (
+        ("não rodou", ["cmake_lexer.py", "--selftest"], False, 1,
+         "cmake_lexer.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+        ("rodou", ["cmake_lexer.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["cmake_lexer.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    # Only the selftest entry may set it, and only after this control: here it must still be off.
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos, bloco __main__ confere)")
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as exit_request:
+        # Every exit of main() passes through the guard; a failed exit keeps its own rc.
+        _check_selftest_ran(sys.argv, exit_request.code)
+        raise
+    _check_selftest_ran(sys.argv)

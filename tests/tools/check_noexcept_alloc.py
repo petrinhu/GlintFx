@@ -1405,9 +1405,9 @@ BLIND_SPOTS_TEXT = (
     "  (tests/noexcept_alloc_err_copy_baseline.txt) foi ESVAZIADA nesta fatia -\n"
     "  qualquer sitio de familia C que reaparecer reprova na hora, sem tolerancia\n"
     "substr() sobre nome declarado como std::string_view E como std::string em\n"
-    "  algum ponto da arvore (B-ambiguo) nao e' decidido pelo texto: o portao conta\n"
-    "  e lista cada caso e so' aprova o numero declarado em\n"
-    "  FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED, por (arquivo, funcao, receptor)"
+    "  algum ponto da árvore (B-ambiguo) não é decidido pelo texto: o portão conta\n"
+    "  e lista cada caso, e só aprova o número declarado em\n"
+    "  FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED, por (arquivo, função, receptor)"
 )
 
 
@@ -2767,14 +2767,35 @@ _AMBIGUOUS_SUBSTR_NOT_NOEXCEPT = (
     "int nothing_here() noexcept { return 0; }\n"
 )
 _AMBIGUOUS_KEY = ("src/probe.cpp", "head_is_a", "amb")
+# Same ambiguous name, but the substr sits inside an effective try: it must NOT be counted.
+_AMBIGUOUS_SUBSTR_PROTECTED = (
+    "bool head_is_a(std::string_view amb) noexcept {\n"
+    "    try { return amb.substr(0, 1).size() == 1; } catch (...) { return false; }\n"
+    "}\n"
+)
+# Same ambiguous name at namespace scope, outside any function: it must NOT be counted.
+_AMBIGUOUS_SUBSTR_OUTSIDE_FUNCTION = (
+    "static const auto head_outside = amb.substr(0, 1);\n"
+    "int nothing_here() noexcept { return 0; }\n"  # keeps the noexcept-function floor from failing for another reason
+)
 
 
 def selftest_ambiguous_substr_declared_and_counted():
-    """Control for NOEXCEPT-AMBIGUO-DECLARADO, in memory, through the whole run_gate(). Five cases:
+    """Wrapper: an exception inside the control is reported as a named failure, never a bare traceback."""
+    try:
+        return _ambiguous_substr_control_body()
+    except Exception as exc:
+        print(f"selftest: SUBSTR-AMBIGUO-DECLARADO FALHOU (excecao {type(exc).__name__}: {exc})", file=sys.stderr)
+        return False
+
+
+def _ambiguous_substr_control_body():
+    """Control for NOEXCEPT-AMBIGUO-DECLARADO, in memory, through the whole run_gate(). Seven cases:
     with no declaration, one ambiguous case fails; declared 1, the same case passes and shows up
     counted and listed in the report; declared 2 with 1 seen fails (a stale table gives no slack);
     two substr calls in the same function with 1 declared fail (counted per key, never as a set);
-    outside noexcept the case is not counted."""
+    outside noexcept the case is not counted; inside an effective try the case is not counted;
+    outside any function the case is not counted."""
     def gate(body, declared):
         src = _AMBIGUOUS_SUBSTR_DECLS + body
         return run_gate(
@@ -2803,6 +2824,12 @@ def selftest_ambiguous_substr_declared_and_counted():
     _lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_NOT_NOEXCEPT, ())
     if not ok or findings["ambiguous_sites"]:
         problems.append(f"fora de noexcept: esperava APROVADO sem caso contado, casos={findings['ambiguous_sites']}")
+    _lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_PROTECTED, ())
+    if not ok or findings["ambiguous_sites"]:
+        problems.append(f"dentro de try eficaz: esperava APROVADO sem caso contado, casos={findings['ambiguous_sites']}")
+    _lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_OUTSIDE_FUNCTION, ())
+    if not ok or findings["ambiguous_sites"]:
+        problems.append(f"fora de funcao: esperava APROVADO sem caso contado, casos={findings['ambiguous_sites']}")
     if problems:
         for problem in problems:
             print(f"selftest: SUBSTR-AMBIGUO-DECLARADO FALHOU ({problem})", file=sys.stderr)
@@ -2839,6 +2866,15 @@ def selftest_main():
         selftest_substr_on_std_string_in_noexcept_reproves(),
         selftest_ambiguous_substr_declared_and_counted(),
     ]
+    # Literal pin: the selftest must run exactly this many controls. A control removed from the list (or
+    # added without moving this number) is a named failure, never a silent pass. Limit: it counts; it does not
+    # name which control left the list.
+    expected_controls = 24
+    if len(controls) != expected_controls:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU (selftest_main tem {len(controls)} controles na lista, "
+              f"esperado {expected_controls}: um controle saiu ou entrou sem atualizar esta contagem)",
+              file=sys.stderr)
+        sys.exit(1)
     pulados = sum(1 for c in controls if c is None)
     if pulados == 2 and os.name == "posix":
         print(f"{SCRIPT_NAME} --selftest: TODOS os controles de vinculo PULADOS num Linux (reprova)", file=sys.stderr)

@@ -165,10 +165,11 @@ REFNAME_PREFIX = "refs/tags/"
 def tag_name_from_refname(refname):
     """`refs/tags/v0.4.0.0` -> `v0.4.0.0`, cutting EXACTLY the prefix.
     The full refname is asked for (`%(refname)`), never the short form:
-    a branch named like a tag turns the short form into `tags/v...`,
-    and WELL_FORMED_TAG_RE (`^v`) would then reject `tags/v...` and the
-    tag would be dropped without a word. A ref of any other
-    shape raises ValueError - it reproves, it is never discarded."""
+    a branch named like a tag turns the short form into `tags/v...`.
+    On the old code that made a tag on HEAD reprove as malformed (a
+    false reprove), and a reachable tag left out of the count without
+    a word. A ref of any other shape raises ValueError - it reproves,
+    it is never discarded."""
     if not refname.startswith(REFNAME_PREFIX):
         raise ValueError(f"ref de etiqueta de forma inesperada: {refname!r}")
     return refname[len(REFNAME_PREFIX):]
@@ -882,6 +883,14 @@ def selftest_refname_prefix_is_exact(scratch, capture):
     if tag_name_from_refname("refs/tags/v0.4.0.0") != "v0.4.0.0":
         print("selftest: controle REFNAME-PREFIX-EXACT FALHOU (refs/tags/v0.4.0.0 deveria virar v0.4.0.0)", file=sys.stderr)
         return False
+    # Names whose first character is also a character of the prefix
+    # (r, e, f, s, /, t, a, g). A cut by characters (lstrip) eats them;
+    # the exact prefix cut keeps them whole.
+    for keep in ("refs/tags/gv0.4.0.0", "refs/tags/t1"):
+        expected = keep[len("refs/tags/"):]
+        if tag_name_from_refname(keep) != expected:
+            print(f"selftest: controle REFNAME-PREFIX-EXACT FALHOU (corte por caracteres comeu o inicio de {keep!r}: obteve {tag_name_from_refname(keep)!r})", file=sys.stderr)
+            return False
     for bad in ("refs/heads/v0.4.0.0", "v0.4.0.0", "tags/v0.4.0.0"):
         try:
             value = tag_name_from_refname(bad)

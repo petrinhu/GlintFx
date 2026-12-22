@@ -166,7 +166,8 @@ def tag_name_from_refname(refname):
     """`refs/tags/v0.4.0.0` -> `v0.4.0.0`, cutting EXACTLY the prefix.
     The full refname is asked for (`%(refname)`), never the short form:
     a branch named like a tag turns the short form into `tags/v...`,
-    and the tag would then be dropped without a word. A ref of any other
+    and WELL_FORMED_TAG_RE (`^v`) would then reject `tags/v...` and the
+    tag would be dropped without a word. A ref of any other
     shape raises ValueError - it reproves, it is never discarded."""
     if not refname.startswith(REFNAME_PREFIX):
         raise ValueError(f"ref de etiqueta de forma inesperada: {refname!r}")
@@ -847,8 +848,8 @@ def selftest_annotated_tag_survives_stdin_newline_translation(scratch, capture):
 
 def selftest_shadowed_tag_at_head_passes(scratch, capture):
     """VERSION-TAG-SHADOWED (a): a branch named like the tag on HEAD.
-    `%(refname:short)` prints `tags/v0.4.0.0` for the tag, the `^v`
-    filter drops it, and the gate reproves a well-formed tag that
+    `%(refname:short)` prints `tags/v0.4.0.0` for the tag, the
+    WELL_FORMED_TAG_RE (`^v`) match rejects it, and the gate reproves a well-formed tag that
     matches the declared version. Must PASS, with no malformed report."""
     root = os.path.join(scratch, "shadowed-at-head")
     init_fixture_repo(root)
@@ -864,7 +865,71 @@ def selftest_shadowed_tag_at_head_passes(scratch, capture):
     if "malformad" in output.text:
         print("selftest: controle SHADOWED-TAG-AT-HEAD FALHOU (passou, mas reportou a etiqueta sombreada como malformada)", file=sys.stderr)
         return False
+    # The tag object is annotated: only the `*objectname` peel lands it on
+    # HEAD's commit. Without the peel the gate says `head_tag=(nenhuma)`
+    # and still passes, so the pass alone cannot tell the two apart.
+    if "head_tag=v0.4.0.0" not in output.text:
+        print(f"selftest: controle SHADOWED-TAG-AT-HEAD FALHOU (etiqueta anotada nao foi resolvida ao commit de HEAD por *objectname: {output.text!r})", file=sys.stderr)
+        return False
     print("selftest: controle SHADOWED-TAG-AT-HEAD OK (ramo homonimo nao esconde a etiqueta em HEAD)")
+    return True
+
+
+def selftest_refname_prefix_is_exact(scratch, capture):
+    """Direct control on the cut: only `refs/tags/` is accepted, the
+    rest of the name is kept whole, and any other shape raises. A
+    silent drop (returning None or skipping the ref) fails here."""
+    if tag_name_from_refname("refs/tags/v0.4.0.0") != "v0.4.0.0":
+        print("selftest: controle REFNAME-PREFIX-EXACT FALHOU (refs/tags/v0.4.0.0 deveria virar v0.4.0.0)", file=sys.stderr)
+        return False
+    for bad in ("refs/heads/v0.4.0.0", "v0.4.0.0", "tags/v0.4.0.0"):
+        try:
+            value = tag_name_from_refname(bad)
+        except ValueError:
+            continue
+        print(f"selftest: controle REFNAME-PREFIX-EXACT FALHOU (ref {bad!r} de forma inesperada foi aceita como {value!r}, em vez de levantar ValueError)", file=sys.stderr)
+        return False
+    print("selftest: controle REFNAME-PREFIX-EXACT OK (so refs/tags/ corta; qualquer outra forma levanta)")
+    return True
+
+
+def _refs_as_branch_refs(real_run_git):
+    """Stand-in for run_git: every ref that for-each-ref prints comes back
+    as `refs/heads/...`, so the tag reads as a ref of unexpected shape."""
+
+    def run(root, args, check=True):
+        result = real_run_git(root, args, check=check)
+        if "for-each-ref" in args:
+            result.stdout = result.stdout.replace("refs/tags/", "refs/heads/")
+        return result
+
+    return run
+
+
+def selftest_unexpected_ref_reproves(scratch, capture):
+    """An unexpected ref shape reaching check_version must REPROVE with
+    the message, never be dropped: a tag on HEAD that matches the
+    declared version would otherwise hit the zero-tag floor silently."""
+    global run_git
+    root = os.path.join(scratch, "unexpected-ref-shape")
+    init_fixture_repo(root)
+    write_cmakelists(root, "0.4.0.0")
+    c1 = commit_all(root, "0.4.0.0")
+    create_annotated_tag(root, "v0.4.0.0", c1)
+
+    real = run_git
+    run_git = _refs_as_branch_refs(real)
+    try:
+        output = capture(lambda: check_version(root))
+    finally:
+        run_git = real
+    if output.result:
+        print("selftest: controle UNEXPECTED-REF-SHAPE FALHOU (ref de forma inesperada deveria reprovar, passou)", file=sys.stderr)
+        return False
+    if "forma inesperada" not in output.text:
+        print(f"selftest: controle UNEXPECTED-REF-SHAPE FALHOU (reprovou sem a mensagem de forma inesperada: {output.text!r})", file=sys.stderr)
+        return False
+    print("selftest: controle UNEXPECTED-REF-SHAPE OK (ref fora de refs/tags/ reprova com mensagem, nunca some)")
     return True
 
 
@@ -872,8 +937,8 @@ def selftest_shadowed_tag_below_head_reproves(scratch, capture):
     """VERSION-TAG-SHADOWED (b): v0.5.0.0 sits on an ancestor of HEAD,
     shadowed by a branch of the same name. It is higher than the other
     reachable tag (v0.3.0.0) and above the declared 0.4.0.0, so the
-    gate must REPROVE. Today the shadowed tag is dropped and it passes
-    silently."""
+    gate must REPROVE. Before the fix the shadowed tag was dropped by
+    the WELL_FORMED_TAG_RE match and the gate passed silently."""
     root = os.path.join(scratch, "shadowed-below-head")
     init_fixture_repo(root)
     write_cmakelists(root, "0.3.0.0")
@@ -918,8 +983,10 @@ def selftest_main():
             selftest_annotated_tag_survives_stdin_newline_translation(scratch, capture),
             selftest_shadowed_tag_at_head_passes(scratch, capture),
             selftest_shadowed_tag_below_head_reproves(scratch, capture),
+            selftest_refname_prefix_is_exact(scratch, capture),
+            selftest_unexpected_ref_reproves(scratch, capture),
         ]
-        expected = 14
+        expected = 16
         if len(controls) != expected:
             print(f"check_version_matches_tag.py --selftest: FALHOU (piso do selftest: {len(controls)} executados, {expected} esperados)", file=sys.stderr)
             sys.exit(1)

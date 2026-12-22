@@ -1,0 +1,85 @@
+# Registro de decisões do autopilot (GlintFx)
+
+Arquivo só de acréscimo. Uma correção, ratificação ou revogação é uma nova entrada que cita o título da original. Formato e regras: `protocolo.md` do plugin bigtech, seção 6.
+
+### 2026-12-22 13:01 -0300 | Onde mora o registro de decisões do autopilot | ratificada pelo líder
+- Pergunta: o protocolo manda registrar no arquivo do campo `decisoes` da bandeira (`docs/decisoes_autopilot.md`, dentro do repositório); a regra do projeto diz que o orquestrador não escreve no repositório e que registro de decisão vai por ramo, nunca direto ao `main`. Qual vale?
+- Opções: (1) seguir o protocolo e anotar neste arquivo; (2) manter o registro só no scratchpad, fora do repositório.
+- Escolha: (1), com a ressalva de que este arquivo fica só na árvore de trabalho da sessão principal até um agente especialista levá-lo a um ramo de PR; nada é empurrado direto ao `main`.
+- Por quê: o líder ordenou "faça o que o plugin pediu" (22/12/2026, ~13:00) depois de eu expor o conflito; a ordem expressa dele vence a minha leitura da regra do projeto.
+- Porta: mão dupla
+- Custo de reverter: apagar o arquivo não commitado, ou descartar o ramo que o levar.
+- Decidiu: o líder (ordem expressa); anotado pelo orquestrador.
+- Fontes: protocolo.md (seção 6); ordem do líder no chat.
+
+### 2026-12-22 13:11 -0300 | PR #265: declarar a varredura do portão novo no seletor do CI | a ratificar
+- Pergunta: o CI do #265 falhou no passo "Decidir o modo do envio (E3)" porque tests/tools/check_exit_code_sabotage.py percorre a árvore sem linha em tools/ci/varreduras-de-arvore.txt. Consertar com um commit mínimo ou levar à fila do líder?
+- Opções: (1) commit novo só com a linha declarada, empurrado ao ramo do PR; (2) esperar o líder; (3) rerun (descartada: o log prova defeito de código, não de ambiente, GL-47).
+- Escolha: (1), por um implementador, com prova local do seletor antes e depois; o líder é avisado no resumo.
+- Por quê: é falta de declaração exigida pelo próprio seletor, uma linha, reversível; não é rodada de revisão nem muda critério.
+- Porta: mão dupla
+- Custo de reverter: reverter o commit no ramo do PR.
+- Decidiu: orquestrador (classe R, escopo já ordenado pelo líder: manter os PRs aprovados mesclando com CI verde).
+- Fontes: log do run 51075965617 (job 157722342492); cabeçalho de tools/ci/varreduras-de-arvore.txt.
+
+### 2026-12-22 15:20 -0300 | Guarda G3 (lote 13): variante `if 0 > 1:` vira limite declarado | a ratificar
+- Pergunta: o revisor da rodada 2 do G3 aprovou L1, L2, L4, L5 e L6 e L3 na forma literal (`if False:`), mas reprovou a variante `if 0 > 1: _check_selftest_ran(...)` (guarda desligada por expressão não constante e sempre falsa) nos 3 portões. Terceira rodada ou limite declarado?
+- Opções: (1) limite declarado no PR e no TODO; (2) terceira rodada mínima (GL-12 exige o líder); (3) reprovar e não empurrar.
+- Escolha: (1), pela regra do líder de 22/12 ~10:25 ("Lista fechada na rodada 2"): o que o revisor acha fora da lista escrita antes vira limite declarado, não reprovação. A variante não estava na lista (L3 dizia `if False:` ou comentar).
+- Por quê: a regra já foi decidida pelo líder; o conserto é barato (comparar o `test` do If com `ast.dump` esperado), então fica registrado como item de follow-up.
+- Porta: mão dupla
+- Custo de reverter: um commit novo por portão no ramo w9c-lote13-guard-g3-2212 antes do push.
+- Decidiu: orquestrador (classe R, aplicação de regra já ordenada pelo líder).
+- Fontes: relatório do revisor a08908241d86dd35e (rodada 2, head 521d5859); ordem do líder de 22/12 ~10:25 (AskUserQuestion "Lista fechada na rodada 2").
+
+### 2026-12-22 15:50 -0300 | Guarda G1b (lote 13): X13 e contagem de mutantes viram limite declarado | a ratificar
+- Pergunta: o revisor da rodada 1 do G1b reprovou os 8 portões pelo critério C5: o mutante X13 (a chamada da guarda removida do bloco `__main__` E da cópia esperada dentro do mesmo arquivo) passa rc 0 em 7 portões, X13b idem no configure; e a contagem "16 de 17" dos commits não confere (o revisor mediu 16 de 18, e 12 de 15 no configure). Mandar rodada 2 ou declarar?
+- Opções: (1) declarar X13/X13b como o corte duplo coordenado já aceito pelo líder em 22/12 12:44 e declarar a contagem no corpo do PR; (2) rodada 2 para ancorar o bloco esperado fora do arquivo (não resiste a reescrita coordenada de qualquer forma); (3) reescrever as mensagens de commit (exige commit novo, sem amend).
+- Escolha: (1). X13 é a mesma classe do "corte duplo coordenado" (a guarda e a prova dela removidas juntas), que o líder aceitou como limite; a contagem errada é fato medido e fica declarada no PR.
+- Por quê: o líder fechou a regra "lista fechada na rodada 2" e aceitou o desvio; ancorar fora do arquivo não elimina a reescrita coordenada e contraria a decisão de manter o molde.
+- Porta: mão dupla
+- Custo de reverter: abrir fatia de ancoragem externa depois, por portão.
+- Decidiu: orquestrador (classe R, aplicação de decisão já tomada pelo líder).
+- Fontes: relatório do revisor a331eab07e3fe3572 (G1b, rodada 1, head 80fdd430); AskUserQuestion de 22/12 ~12:44 ("Aceitar o desvio, 4 PRs por tipo de pino").
+
+### 2026-12-22 16:25 -0300 | Guarda G2c (lote 13): corte duplo "despacho + corpo da guarda" vira limite declarado | a ratificar
+- Pergunta: o revisor da rodada 1 do G2c reprovou os 5 scripts só pelo achado A1: neutralizar o despacho do `--selftest` E o corpo da guarda (`if False:` dentro dela) deixa o selftest mudo com rc 0, o que a lista de limites não nomeava (ela falava de remover a chamada). Rodada 2 ou declarar?
+- Opções: (1) declarar como o corte duplo coordenado já aceito pelo líder e registrar A2 a A5 como menores no PR; (2) rodada 2 para ancorar o corpo da guarda; (3) reprovar.
+- Escolha: (1). É a mesma classe do corte duplo (a guarda e a prova dela cortadas juntas) que o líder aceitou em 22/12 12:44; o revisor mediu 40 de 40 mutantes simples mortos com rc 1 e 36 deles com veredito nomeado. Menores declarados: A2 (4 de 5 scripts mostram "FALHOU (ver acima)" sem nomear o controle no mutante que reprova um controle, texto já existente na base), A3 (despacho `if False:` sai rc 1 com "usage"), A4 (o limite "sys.exit(0) antes da entrada sobrevive" está superdeclarado: a guarda o pega), A5 (as contagens "30/30" e "15 de 15" das mensagens de commit contam execuções do selftest, não controles impressos).
+- Por quê: regra do líder "lista fechada na rodada 2" e aceite do desvio; mesma decisão já tomada para o G1b.
+- Porta: mão dupla
+- Custo de reverter: um commit novo por script no ramo w9c-lote13-guard-g2c-2212 antes do push.
+- Decidiu: orquestrador (classe R, aplicação de decisão já tomada pelo líder).
+- Fontes: relatório do revisor a0b53b9ea43f2d7dd (G2c, rodada 1, head fcacd202); AskUserQuestion de 22/12 ~12:44 ("Aceitar o desvio, 4 PRs por tipo de pino"); entrada do G1b de 15:50 neste arquivo.
+
+### 22/12/2026 17:11 -0300 | Guarda G1a (lote 13): corte duplo "controle de fiação desligado + guarda removida" vira limite declarado | a ratificar
+- **Pergunta:** o revisor de rodada 1 do G1a mediu que desligar a chamada do controle de fiação (ou do controle de entrada) junto com a remoção da guarda do bloco `__main__` deixa o selftest mudo com rc 0 (4 de 4 em dois portões), e pediu aceite explícito. Reprovar ou declarar?
+- **Opções:** (a) declarar como limite, mesma classe do corte duplo que o líder já aceitou em 12:44; (b) reprovar e pedir vigia da presença dos controles em 8 portões (outra rodada, sem proteção contra o corte duplo mesmo assim).
+- **Escolha:** (a). O corte exige duas edições coordenadas no mesmo arquivo, o mesmo custo do limite aceito; cada corte isolado é pego ou deixa a guarda disparando.
+- **Por quê:** consistência com a decisão do líder de 12:44 ("Aceitar o desvio") e com a regra de 10:25 (o que fica fora da lista fechada vira limite declarado, não reprovação).
+- **Porta:** de duas vias (a guarda pode ganhar um vigia da presença dos controles depois). **Custo de reverter:** uma fatia pequena por portão.
+- **Decidiu:** main (classe R, autopilot). **Fontes:** relatório do revisor do G1a (22/12 17:11), contagens 70 de 80 mortos, 24 de 80 vivos (3 por portão).
+
+### 2026-12-22 17:54 -0300 | Guarda G1g (lote 13): ramo de falha do controle não exercitado vira limite declarado | a ratificar
+- **Pergunta:** o revisor de rodada 1 do G1g reprovou (A1, "bloqueante, tautologia"): desligar sozinha a comparação da fiação (M6) ou silenciar sozinho o ramo de falha do controle (M12) deixa rc 0, e nenhum teste exercita o ramo de falha do controle; M12 mais a remoção da guarda do fim (X1) imprime FALHOU com rc 0. Reprovar e abrir rodada 2, ou declarar?
+- **Opções:** (a) declarar como limite, mesma classe do corte duplo e do "controle desligado" já aceitos (G1a, G1e, G1f); (b) rodada 2 pedindo ao controle que execute o próprio ramo de falha com um caso forçado, nos 5 scripts.
+- **Escolha:** (a). M6 e M12 isolados não injetam falha nenhuma (a fiação real continua correta), então rc 0 é o resultado certo, e os revisores do G1e e do G1f os trataram como mutante equivalente; X1 é corte duplo (duas edições coordenadas). Reprovar só o G1g seria critério diferente do aplicado aos outros portões do lote.
+- **Por quê:** regra do líder de 10:25 (o que fica fora da lista fechada vira limite declarado) e decisão de 12:44 ("Aceitar o desvio"). O desenho mais forte (controle que testa o próprio ramo de falha) fica registrado como fatia futura para o lote inteiro.
+- **Porta:** de duas vias. **Custo de reverter:** uma fatia pequena por portão, sobre todo o lote 13 e não só o G1g.
+- **Decidiu:** main (classe R, autopilot). **Fontes:** relatório do revisor do G1g (22/12 17:53): 10 mortos de 14 por script, 3 execuções por script (não 30), menores A2 a A5; achado A1 acima.
+
+### 2026-12-22 18:04 -0300 | Guarda G1c (lote 13): f1 e handler que engole SystemExit no layer_direction viram limite declarado | a ratificar
+- **Pergunta:** o revisor de rodada 1 do G1c aprovou sem bloqueante, mas pediu decisão do líder sobre A3 (nenhum controle reprova `failure = None`, mutante f1, vivo nos 6 portões) e declarou A4 (no `check_layer_direction`, que não tem ramo de fim, um handler `except SystemExit: pass` deixa rc 0 com "controle GUARDA DA ENTRADA FALHOU" impresso, com um corte só). Corrigir antes de abrir o PR ou declarar?
+- **Opções:** (a) declarar os dois como limite no corpo do PR; (b) rodada 2 com o desenho do G1f (`os._exit(1)` no controle) nos 6 portões.
+- **Escolha:** (a). f1 é o mutante equivalente já aceito nos outros lotes (a fiação real continua correta, nada a reprovar); A4 é a classe "guarda que sai 0 engole o rc 1", declarada e aceita pelo líder em 12:44. O desenho `os._exit` fica como fatia futura para o lote inteiro (mesma lacuna que o G1g).
+- **Por quê:** consistência com a regra de 10:25 e com G1e/G1f/G1g; reprovar só o G1c seria critério diferente.
+- **Porta:** de duas vias. **Custo de reverter:** uma fatia pequena por portão sobre todo o lote 13.
+- **Decidiu:** main (classe R, autopilot). **Fontes:** relatório do revisor do G1c (22/12 18:02): 13/14 mortos nos 5 portões com ramo de fim e 9/11 no layer_direction, GL-45 conferido com PATH falso (0 chamadas de compilador), contagens "17 de 18" e "30/30" dos commits não conferem.
+
+### 22/12/2026 18:17 -0300 | G45 rodada 2: desfazer a docstring antes do controle e declarar o limite | a ratificar
+- **Pergunta:** o revisor da rodada 2 do lote G45 reprovou o commit 24a88bb9 (docstring de `selftest_main` movida para antes do controle em check_layers_oracle.py): o `_wiring_mismatch` lê `body[0]` e passa a rejeitar a forma, então o `--selftest` do portão sairia rc 1 no CI. A causa foi a ordem do main (item A2 da lista fechada, achado cosmético da rodada 1), não o implementador.
+- **Opções:** (a) reverter o commit do A2 e declarar a docstring solta como limite; (b) pôr o controle primeiro e converter a docstring em comentário; (c) fazer o `_wiring_mismatch` pular a docstring.
+- **Escolha:** (a). O arquivo volta byte a byte ao estado de 0b516ac1, que o revisor da rodada 1 mediu com "controle GUARDA DA ENTRADA OK". Resta da rodada 2 só o `import os` em extract_oracle_report.py e check_nodiscard_rslt.py, confirmado pelo revisor da rodada 2 (caminho de falha sem NameError; sem o import, NameError).
+- **Por quê:** (b) e (c) mexem em código novo depois de duas rodadas, e uma terceira rodada é do líder; (a) devolve um estado já medido e só carrega um defeito cosmético (docstring que vira expressão solta).
+- **Porta:** de duas mãos. **Custo de reverter:** um commit.
+- **Decidiu:** main (classe R, autopilot). **Fontes:** relatório do revisor da rodada 2 (a24e1bb246bf1d8ae), relatório da rodada 1 (a5a7acd4cebb32b55), GL-12.

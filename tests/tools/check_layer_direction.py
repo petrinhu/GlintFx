@@ -36,6 +36,8 @@
 #        check_layer_direction.py --selftest
 
 import collections
+import contextlib
+import io
 import os
 import re
 import shutil
@@ -330,9 +332,6 @@ def _verdict_controls(scratch, failures):
     """check_tree is the verdict main() hands to the CI: drive it on a whole tree, its printed lines
     captured so a refusal line never reaches the selftest output. Plus a rule directory that is a
     regular file. Returns the number of controls run."""
-    import contextlib
-    import io
-
     cases = (
         ("verdict: clean tree passes check_tree", {}, True),
         ("verdict: one R-A include fails check_tree",

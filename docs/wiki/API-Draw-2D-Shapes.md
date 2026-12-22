@@ -6,8 +6,11 @@ ellipses. For each call it says what appears on the screen, what you pass
 in, and which values are refused. It builds on [Draw 2D](API-Draw-2D), which
 explains the frame, the renderer and the frame report.
 
-Only the shapes that are finished are on this page. Drawing pictures onto
-shapes is still under review and is not covered here.
+This page describes the shape calls that paint a flat color. To paint a
+picture onto triangles, use `fill_textured_triangles()` and
+`fill_indexed_textured_triangles()`, described in [Draw 2D](API-Draw-2D), or
+`fill_atlas_triangles()` and `fill_indexed_atlas_triangles()`, described in
+[Texture Atlas](API-Texture-Atlas).
 
 ## Words used on this page
 
@@ -62,7 +65,7 @@ shapes is still under review and is not covered here.
 
 This page says what each call does for you. The exact signatures and every
 refusal live in the headers. The continuous integration runs the example
-below and reads some of the pixels it draws. It compares them with the colours
+below and reads some of the pixels it draws. It compares them with the colors
 listed in `tests/fixtures/shapes_probes.txt`. It does this on Windows and in a
 Fedora container on Linux. Ubuntu, Arch and CachyOS do not have this check yet.
 
@@ -384,7 +387,8 @@ becomes a rule of glintfx.
   clipped by the surface.
 - Drawing from more than one thread at a time.
 - Surviving the loss of the graphics context by the driver.
-- Pictures drawn onto shapes. That is not on this page yet.
+- Pictures drawn onto shapes. Those calls are described on [Draw 2D](API-Draw-2D)
+  and [Texture Atlas](API-Texture-Atlas), not on this page.
 
 ## Related
 

@@ -37,7 +37,7 @@ Two kinds of proof sit behind every row, and they are different claims:
 
 ## What this document does not cover
 
-Textures, text, shapes beyond the rectangle and the quadrilateral, additive blending and sorting by position belong to later units and are not described here: this matrix describes only the surface `include/glintfx/draw2d/` freezes today, and grows exactly when it does.
+Text, additive blending and sorting by position are not in the surface `include/glintfx/draw2d/` freezes today, so this matrix does not describe them. The surface does include textures (`draw_texture()`), triangles, lines, ellipses, polygons and shadows, beyond the rectangle and the quadrilateral. This table has no row that tests them on either system, so no system is claimed for them here. A row appears when a named test proves the effect on each system.
 
 ## How this document stays honest
 

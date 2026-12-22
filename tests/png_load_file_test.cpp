@@ -36,6 +36,7 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 #include <glintfx/image/png_decode.hpp>
+#include <glintfx/platform/asset/file.hpp>
 #include <glintfx/platform/asset/png_file.hpp>
 
 #include "harness/check.hpp"
@@ -246,6 +247,29 @@ GLINTFX_TEST(load_file_read_allocation_failure_carries_path) {
     glintfx::test::png_alloc::start_failing_scalar_size(
         glintfx::test::png_files::k_good_png.size());
     const auto failed = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
+    glintfx::test::png_alloc::stop();
+    remove_scratch(dir);
+
+    GLINTFX_CHECK(failed.has_error());
+    GLINTFX_CHECK(failed.err().code() == glintfx::gltfx_err_code::out_of_memory);
+    GLINTFX_CHECK(failed.err().path() == path);
+}
+
+// The byte reader of the file, called on its own (no png_file wrapper, which attaches the path to
+// any refusal by itself): a refusal of the file's bytes, back as out_of_memory, carries the path.
+GLINTFX_TEST(load_file_bytes_allocation_failure_carries_path) {
+    if (asan_declared_not_applicable()) {
+        std::println("load_file_bytes_allocation_failure_carries_path: not applicable under "
+                     "AddressSanitizer (declared)");
+        return;
+    }
+    const fs::path dir = scratch_folder("bytes-failure");
+    const std::string path = write_file(
+        dir, "good.png", std::span<const std::byte>(glintfx::test::png_files::k_good_png));
+
+    glintfx::test::png_alloc::start_failing_scalar_size(
+        glintfx::test::png_files::k_good_png.size());
+    const auto failed = glintfx::asset::gltfx_load_file_bytes(path);
     glintfx::test::png_alloc::stop();
     remove_scratch(dir);
 

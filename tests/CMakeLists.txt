@@ -7039,7 +7039,7 @@ if(UNIX AND BUILD_SHARED_LIBS)
     # compiler; it needs no .so, but it sits in the same block so it is registered with its control).
     add_test(
         NAME display_passkey_link_selftest
-        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_link_selftest.sh"
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_link_selftest.sh" --selftest
     )
     set_tests_properties(display_passkey_link_selftest PROPERTIES LABELS "selftest")
 endif()
@@ -7557,6 +7557,28 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_version_matches_tag.py" --selftest
 )
 set_tests_properties(version_matches_tag_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
+
+# Changelog-vs-tag gate (TODO.md item CHANGELOG-TAG-GATE, WM13; GODS_LAWS.md
+# do projeto GL-40 piso de varredura). O defeito medido: o CHANGELOG.md
+# ficou atras das marcas publicadas duas vezes (sete versoes depois de
+# 0.3.0.0, e 0.4.1.0 a 0.5.2.0). check_changelog_matches_tags.py exige uma
+# secao `## [X]` para cada etiqueta `vX` alcancavel de HEAD, os links de
+# comparacao do rodape conferidos, e piso nao vazio. Clone raso sem
+# etiqueta e pulo declarado, igual ao portao de versao acima.
+add_test(
+    NAME changelog_matches_tags_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_changelog_matches_tags.py"
+        --check "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(changelog_matches_tags_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME changelog_matches_tags_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_changelog_matches_tags.py" --selftest
+)
+set_tests_properties(changelog_matches_tags_selftest PROPERTIES LABELS selftest)
 
 # Rounding-order gate (TODO.md GATE-LLROUND-ORDER, GODS_LAWS.md GL-20/
 # L-36/GL-40): closed static check that every llround/lround/round/
@@ -9592,7 +9614,7 @@ if(UNIX)
     add_test(
         NAME check_image_freshness_selftest
         COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-            "-DEXPECT_LINE=selftest: 17 controles OK"
+            "-DEXPECT_LINE=selftest: 18 controles OK"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/check_image_freshness.sh" --selftest
     )
@@ -10912,6 +10934,25 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_dep_order.py" --selftest
 )
 set_tests_properties(todo_dep_order_selftest PROPERTIES LABELS selftest)
+
+# TODO-TABLE-SHAPE (TODO.md item TABELA-DE-PENDENCIAS-NAO-TEM-PORTAO-DE-FORMA,
+# wave WM13): every row of the "TABELA UNIFICADA" has exactly 10 cells when
+# split on UNESCAPED pipes ("\|" does not separate); one table only; no
+# blank line inside it; EOF right after its last row; floor of 500 data
+# rows. Pure python, no system guard: same on every platform.
+add_test(
+    NAME todo_table_shape_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_table_shape.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(todo_table_shape_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME todo_table_shape_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_table_shape.py" --selftest
+)
+set_tests_properties(todo_table_shape_selftest PROPERTIES LABELS selftest)
 
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio

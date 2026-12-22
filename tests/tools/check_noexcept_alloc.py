@@ -2516,7 +2516,7 @@ def selftest_err_copy_universe_floor_reproves_when_enabled():
 
 def selftest_err_copy_universe_floor_off_by_default():
     """O outro sentido do piso: DESLIGADO (o default de todo chamador
-    que nao e' real_main() - inclusive os outros 12 controles deste
+    que nao e' real_main() - inclusive os demais controles deste
     --selftest, cujas fixtures nunca contem '::err('), universo zero
     NAO reprova."""
     files = {"src/probe.cpp": "void f() noexcept {}\n"}
@@ -2654,6 +2654,32 @@ def selftest_err_copy_type_calibration_wired_into_real_gate():
     return True
 
 
+_TAIL_SUBSTR_PROBE_SRC = (
+    "std::size_t tail_size(const std::string &text) noexcept { return text.substr(1).size(); }\n"
+)
+
+
+def selftest_substr_on_std_string_in_noexcept_reproves():
+    """Controle em memoria do ramo B do substr sobre std::string
+    (NOEXCEPT-SUBSTR-B-SEM-CONTROLE). Antes dele, nenhuma fixtura usava
+    substr sobre std::string: o mutante que troca a familia "B" por "-"
+    no ramo de substr de analyze_tree() passava nos controles de
+    fixtura, suja e limpa, sem que nenhum deles reprovasse. Aqui o
+    achado e' exigido: substr de std::string dentro de noexcept deve
+    acusar."""
+    tree = analyze_tree([("probe.cpp", _TAIL_SUBSTR_PROBE_SRC)])
+    found = _tree_has_any_finding(tree)
+    if not found:
+        print(
+            "selftest: SUBSTR-STRING-NOEXCEPT FALHOU (substr sobre std::string dentro de "
+            "noexcept deveria acusar, e nao acusou)",
+            file=sys.stderr,
+        )
+        return False
+    print(f"selftest: SUBSTR-STRING-NOEXCEPT OK (substr sobre std::string em noexcept acusado, linha(s) {sorted(found)})")
+    return True
+
+
 def selftest_main():
     controls = [
         selftest_dirty_fixtures_are_accused(),
@@ -2678,6 +2704,7 @@ def selftest_main():
         selftest_err_copy_ctor_noexcept_parser(),
         selftest_err_copy_type_flag_flips_verdict(),
         selftest_err_copy_type_calibration_wired_into_real_gate(),
+        selftest_substr_on_std_string_in_noexcept_reproves(),
     ]
     pulados = sum(1 for c in controls if c is None)
     if pulados == 2 and os.name == "posix":

@@ -159,17 +159,35 @@ def read_declared_version(root):
     return tuple(int(g) for g in match.groups())
 
 
+REFNAME_PREFIX = "refs/tags/"
+
+
+def tag_name_from_refname(refname):
+    """`refs/tags/v0.4.0.0` -> `v0.4.0.0`, cutting EXACTLY the prefix.
+    The full refname is asked for (`%(refname)`), never the short form:
+    a branch named like a tag turns the short form into `tags/v...`.
+    On the old code that made a tag on HEAD reprove as malformed (a
+    false reprove), and a reachable tag left out of the count without
+    a word. A ref of any other shape raises ValueError - it reproves,
+    it is never discarded."""
+    if not refname.startswith(REFNAME_PREFIX):
+        raise ValueError(f"ref de etiqueta de forma inesperada: {refname!r}")
+    return refname[len(REFNAME_PREFIX):]
+
+
 def all_scope_tags(root):
     """Every `refs/tags/v[0-9]*` ref: (name, commit_oid, well_formed,
     version_tuple_or_None). Dereferences annotated tags to their
     tagged commit via the `*objectname` atom - lightweight tags have
     an empty `*objectname`, so `objectname` itself is the commit.
+    Raises ValueError on a ref of unexpected shape (see
+    tag_name_from_refname).
     """
     result = run_git(
         root,
         [
             "for-each-ref",
-            "--format=%(refname:short)\t%(objectname)\t%(*objectname)",
+            "--format=%(refname)\t%(objectname)\t%(*objectname)",
             "refs/tags/v[0-9]*",
         ],
         check=False,
@@ -180,7 +198,8 @@ def all_scope_tags(root):
     for line in result.stdout.splitlines():
         if not line:
             continue
-        name, oid, peeled = line.split("\t")
+        refname, oid, peeled = line.split("\t")
+        name = tag_name_from_refname(refname)
         commit_oid = peeled if peeled else oid
         match = WELL_FORMED_TAG_RE.match(name)
         version = tuple(int(g) for g in match.groups()) if match else None
@@ -190,16 +209,18 @@ def all_scope_tags(root):
 
 def reachable_tag_names(root):
     """Names of `refs/tags/v[0-9]*` refs that are ancestors of (or
-    equal to) HEAD - `git for-each-ref --merged HEAD`.
+    equal to) HEAD - `git for-each-ref --merged HEAD`. Reads the full
+    refname and cuts the exact `refs/tags/` prefix (ValueError on any
+    other shape, see tag_name_from_refname).
     """
     result = run_git(
         root,
-        ["for-each-ref", "--merged", "HEAD", "--format=%(refname:short)", "refs/tags/v[0-9]*"],
+        ["for-each-ref", "--merged", "HEAD", "--format=%(refname)", "refs/tags/v[0-9]*"],
         check=False,
     )
     if result.returncode != 0:
         return None
-    return {line for line in result.stdout.splitlines() if line}
+    return {tag_name_from_refname(line) for line in result.stdout.splitlines() if line}
 
 
 def head_commit(root):
@@ -251,10 +272,14 @@ def check_version(root):
             "nao de deriva de etiqueta"
         )
 
-    all_tags = all_scope_tags(root)
+    try:
+        all_tags = all_scope_tags(root)
+        reachable_names = reachable_tag_names(root)
+    except ValueError as error:
+        print(f"{SCRIPT_NAME}: REPROVADO - {error}", file=sys.stderr)
+        return False
     if all_tags is None:
         fail(f"'git for-each-ref' falhou em '{root}'")
-    reachable_names = reachable_tag_names(root)
     if reachable_names is None:
         fail(f"'git for-each-ref --merged HEAD' falhou em '{root}'")
     head = head_commit(root)
@@ -822,6 +847,130 @@ def selftest_annotated_tag_survives_stdin_newline_translation(scratch, capture):
     return True
 
 
+def selftest_shadowed_tag_at_head_passes(scratch, capture):
+    """VERSION-TAG-SHADOWED (a): a branch named like the tag on HEAD.
+    `%(refname:short)` prints `tags/v0.4.0.0` for the tag, the
+    WELL_FORMED_TAG_RE (`^v`) match rejects it, and the gate reproves a well-formed tag that
+    matches the declared version. Must PASS, with no malformed report."""
+    root = os.path.join(scratch, "shadowed-at-head")
+    init_fixture_repo(root)
+    write_cmakelists(root, "0.4.0.0")
+    c1 = commit_all(root, "0.4.0.0")
+    create_annotated_tag(root, "v0.4.0.0", c1)
+    _run_quiet(["git", "-C", root, "update-ref", "refs/heads/v0.4.0.0", c1])
+
+    output = capture(lambda: check_version(root))
+    if not output.result:
+        print(f"selftest: controle SHADOWED-TAG-AT-HEAD FALHOU (etiqueta vA.B.C.D em HEAD que bate com a declarada deveria passar, com ramo homonimo): {output.text!r}", file=sys.stderr)
+        return False
+    if "malformad" in output.text:
+        print("selftest: controle SHADOWED-TAG-AT-HEAD FALHOU (passou, mas reportou a etiqueta sombreada como malformada)", file=sys.stderr)
+        return False
+    # The tag object is annotated: only the `*objectname` peel lands it on
+    # HEAD's commit. Without the peel the gate says `head_tag=(nenhuma)`
+    # and still passes, so the pass alone cannot tell the two apart.
+    if "head_tag=v0.4.0.0" not in output.text:
+        print(f"selftest: controle SHADOWED-TAG-AT-HEAD FALHOU (etiqueta anotada nao foi resolvida ao commit de HEAD por *objectname: {output.text!r})", file=sys.stderr)
+        return False
+    print("selftest: controle SHADOWED-TAG-AT-HEAD OK (ramo homonimo nao esconde a etiqueta em HEAD)")
+    return True
+
+
+def selftest_refname_prefix_is_exact(scratch, capture):
+    """Direct control on the cut: only `refs/tags/` is accepted, the
+    rest of the name is kept whole, and any other shape raises. A
+    silent drop (returning None or skipping the ref) fails here."""
+    if tag_name_from_refname("refs/tags/v0.4.0.0") != "v0.4.0.0":
+        print("selftest: controle REFNAME-PREFIX-EXACT FALHOU (refs/tags/v0.4.0.0 deveria virar v0.4.0.0)", file=sys.stderr)
+        return False
+    # Names whose first character is also a character of the prefix
+    # (r, e, f, s, /, t, a, g). A cut by characters (lstrip) eats them;
+    # the exact prefix cut keeps them whole.
+    for keep in ("refs/tags/gv0.4.0.0", "refs/tags/t1"):
+        expected = keep[len("refs/tags/"):]
+        if tag_name_from_refname(keep) != expected:
+            print(f"selftest: controle REFNAME-PREFIX-EXACT FALHOU (corte por caracteres comeu o inicio de {keep!r}: obteve {tag_name_from_refname(keep)!r})", file=sys.stderr)
+            return False
+    for bad in ("refs/heads/v0.4.0.0", "v0.4.0.0", "tags/v0.4.0.0"):
+        try:
+            value = tag_name_from_refname(bad)
+        except ValueError:
+            continue
+        print(f"selftest: controle REFNAME-PREFIX-EXACT FALHOU (ref {bad!r} de forma inesperada foi aceita como {value!r}, em vez de levantar ValueError)", file=sys.stderr)
+        return False
+    print("selftest: controle REFNAME-PREFIX-EXACT OK (so refs/tags/ corta; qualquer outra forma levanta)")
+    return True
+
+
+def _refs_as_branch_refs(real_run_git):
+    """Stand-in for run_git: every ref that for-each-ref prints comes back
+    as `refs/heads/...`, so the tag reads as a ref of unexpected shape."""
+
+    def run(root, args, check=True):
+        result = real_run_git(root, args, check=check)
+        if "for-each-ref" in args:
+            result.stdout = result.stdout.replace("refs/tags/", "refs/heads/")
+        return result
+
+    return run
+
+
+def selftest_unexpected_ref_reproves(scratch, capture):
+    """An unexpected ref shape reaching check_version must REPROVE with
+    the message, never be dropped: a tag on HEAD that matches the
+    declared version would otherwise hit the zero-tag floor silently."""
+    global run_git
+    root = os.path.join(scratch, "unexpected-ref-shape")
+    init_fixture_repo(root)
+    write_cmakelists(root, "0.4.0.0")
+    c1 = commit_all(root, "0.4.0.0")
+    create_annotated_tag(root, "v0.4.0.0", c1)
+
+    real = run_git
+    run_git = _refs_as_branch_refs(real)
+    try:
+        output = capture(lambda: check_version(root))
+    finally:
+        run_git = real
+    if output.result:
+        print("selftest: controle UNEXPECTED-REF-SHAPE FALHOU (ref de forma inesperada deveria reprovar, passou)", file=sys.stderr)
+        return False
+    if "forma inesperada" not in output.text:
+        print(f"selftest: controle UNEXPECTED-REF-SHAPE FALHOU (reprovou sem a mensagem de forma inesperada: {output.text!r})", file=sys.stderr)
+        return False
+    print("selftest: controle UNEXPECTED-REF-SHAPE OK (ref fora de refs/tags/ reprova com mensagem, nunca some)")
+    return True
+
+
+def selftest_shadowed_tag_below_head_reproves(scratch, capture):
+    """VERSION-TAG-SHADOWED (b): v0.5.0.0 sits on an ancestor of HEAD,
+    shadowed by a branch of the same name. It is higher than the other
+    reachable tag (v0.3.0.0) and above the declared 0.4.0.0, so the
+    gate must REPROVE. Before the fix the shadowed tag was dropped by
+    the WELL_FORMED_TAG_RE match and the gate passed silently."""
+    root = os.path.join(scratch, "shadowed-below-head")
+    init_fixture_repo(root)
+    write_cmakelists(root, "0.3.0.0")
+    c0 = commit_all(root, "0.3.0.0")
+    create_lightweight_tag(root, "v0.3.0.0", c0)
+    write_cmakelists(root, "0.5.0.0", extra_comment="# ancestral com etiqueta sombreada\n")
+    c1 = commit_all(root, "0.5.0.0, ancestral")
+    create_lightweight_tag(root, "v0.5.0.0", c1)
+    _run_quiet(["git", "-C", root, "update-ref", "refs/heads/v0.5.0.0", c1])
+    write_cmakelists(root, "0.4.0.0", extra_comment="# HEAD declara abaixo da sombreada\n")
+    commit_all(root, "0.4.0.0, abaixo de v0.5.0.0")
+
+    output = capture(lambda: check_version(root))
+    if output.result:
+        print("selftest: controle SHADOWED-TAG-BELOW-HEAD FALHOU (declarada 0.4.0.0 abaixo de v0.5.0.0 sombreada deveria reprovar, passou calada)", file=sys.stderr)
+        return False
+    if "v0.5.0.0" not in output.text:
+        print(f"selftest: controle SHADOWED-TAG-BELOW-HEAD FALHOU (reprovou, mas nao citou a etiqueta sombreada v0.5.0.0): {output.text!r}", file=sys.stderr)
+        return False
+    print("selftest: controle SHADOWED-TAG-BELOW-HEAD OK (etiqueta sombreada mais alta e reprovada, nunca descartada)")
+    return True
+
+
 def selftest_main():
     # Nothing that can fail runs between creating the scratch folder
     # and the try whose finally removes it.
@@ -841,8 +990,12 @@ def selftest_main():
             selftest_numeric_not_string_compare(scratch, capture),
             selftest_not_a_repo(scratch, capture),
             selftest_annotated_tag_survives_stdin_newline_translation(scratch, capture),
+            selftest_shadowed_tag_at_head_passes(scratch, capture),
+            selftest_shadowed_tag_below_head_reproves(scratch, capture),
+            selftest_refname_prefix_is_exact(scratch, capture),
+            selftest_unexpected_ref_reproves(scratch, capture),
         ]
-        expected = 12
+        expected = 16
         if len(controls) != expected:
             print(f"check_version_matches_tag.py --selftest: FALHOU (piso do selftest: {len(controls)} executados, {expected} esperados)", file=sys.stderr)
             sys.exit(1)

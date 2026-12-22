@@ -458,7 +458,8 @@ gltfx_load_file_bytes(std::string_view path) noexcept {
         // not UTF-8 is refused by check_path_encoding() BEFORE the
         // conversion, so the standard library's conversion never throws
         // here: bad_alloc is still the only exception this block expects.
-        return gltfx_rslt<std::vector<std::byte>>::err(gltfx_err(gltfx_err_code::out_of_memory));
+        return gltfx_rslt<std::vector<std::byte>>::err(
+            gltfx_err(gltfx_err_code::out_of_memory).with_path(path));
     }
 }
 

@@ -439,10 +439,16 @@ _TREE_HEADERS = (
 )
 
 
+# Lowercase name, no #undef: only the leaky tree carries it. The gate
+# must accept a lowercase macro name as a #define, or it passes it silently.
+_LOWERCASE_LEAK = (("pkg", "lower.hpp"), "pkg_lower", "#")
+
+
 def _make_tree_fixture(scratch, label, leaky):
     include_dir = os.path.join(scratch, label, "include")
     os.makedirs(os.path.join(include_dir, "pkg", "sub"), exist_ok=True)
-    for parts, name, lead in _TREE_HEADERS:
+    headers = _TREE_HEADERS + ((_LOWERCASE_LEAK,) if leaky else ())
+    for parts, name, lead in headers:
         undef = "" if leaky else f"{lead}undef {name}\n"
         _write(os.path.join(include_dir, *parts), f"#pragma once\n{lead}define {name} 1\n{undef}")
     # Not a header: the gate must never read it, whatever it defines.
@@ -462,7 +468,11 @@ def selftest_tree_verdict_control(scratch):
         return False
     leaky_dir = _make_tree_fixture(scratch, "tree_leaky", leaky=True)
     result, _code, _out, err = _run_gate(lambda: check_macro_balance(leaky_dir))
-    missing = [name for parts, name, _lead in _TREE_HEADERS if f"  {os.path.join(leaky_dir, *parts)}:2:{name}" not in err]
+    missing = [
+        name
+        for parts, name, _lead in _TREE_HEADERS + (_LOWERCASE_LEAK,)
+        if f"  {os.path.join(leaky_dir, *parts)}:2:{name}" not in err
+    ]
     if result is not False or missing or "PKG_NOT_A_HEADER" in err:
         print(f"selftest: controle ARVORE COM VAZAMENTO FALHOU (result={result}, sem citacao={missing})", file=sys.stderr)
         return False

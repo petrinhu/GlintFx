@@ -233,7 +233,7 @@ tint. It needs the same header, and you call it between
 ```cpp
 // The slot from add_image(), a whole picture, and four corners on the screen,
 // in the order top left, top right, bottom right, bottom left. Here they make
-// a trapezoid, narrower at the bottom.
+// a trapezoid whose bottom edge is shorter than its top edge.
 renderer.draw_atlas_quad(atlas, {slot.value()},
                          {{356.0, 316.0}, {420.0, 316.0}, {404.0, 380.0}, {372.0, 380.0}});
 ```

@@ -525,9 +525,12 @@ SELFTEST_CONTROL_NAMES = (
     "RC DO real_main",
     "DESPACHO DO main",
     "GUARDA DA ENTRADA",
+    "CHAMADA DA GUARDA",
+    "RAMO DE FALHA",
+    "VEREDITO DO SELFTEST",
     "FLOOR BY NAME",
 )
-# Set to True by selftest_main() only after every control passed; read by the
+# Set to True by _finish_selftest() only after every control passed; read by the
 # entry guard at the bottom, so a dispatch that skips the selftest fails.
 _SELFTEST_RAN = False
 
@@ -900,7 +903,8 @@ def _floor_problems(ran):
     if repeated:
         problems.append(f"repetido: {repeated}")
     if not problems and list(ran) != expected:
-        problems.append("fora de ordem")
+        diverging = [name for pos, name in enumerate(ran) if pos >= len(expected) or name != expected[pos]]
+        problems.append(f"fora de ordem: {diverging}")
     return problems
 
 
@@ -916,7 +920,7 @@ def selftest_floor_by_name(scratch, capture):
         ("trocado por duplicata", list(names[:-1]) + ["POSITIVO"],
          ["faltando: ['FLOOR BY NAME']", "repetido: ['POSITIVO']"]),
         ("trocado por True (sem registro)", list(names[:-1]), ["faltando: ['FLOOR BY NAME']"]),
-        ("fora de ordem", [names[1], names[0]] + list(names[2:]), ["fora de ordem"]),
+        ("fora de ordem", [names[1], names[0]] + list(names[2:]), [f"fora de ordem: {[names[1], names[0]]}"]),
         ("vazio", [], [f"faltando: {list(names)}"]),
     )
     for label, ran, expected in cases:
@@ -927,8 +931,102 @@ def selftest_floor_by_name(scratch, capture):
     return True
 
 
-def selftest_main():
+_SELFTEST_PREFIX = "check_win32_last_error_cleared.py --selftest: "
+
+
+def _finish_selftest(controls, ran):
+    # The verdict of the selftest: the name floor first, then every control,
+    # then the sentinel the entry guard reads. Returns only when it passes.
     global _SELFTEST_RAN
+    problems = _floor_problems(ran)
+    if problems:
+        for problem in problems:
+            print(_SELFTEST_PREFIX + f"FALHOU (piso de controles: {problem})", file=sys.stderr)
+        sys.exit(1)
+    if not all(controls):
+        print(_SELFTEST_PREFIX + "FALHOU (ver acima)", file=sys.stderr)
+        sys.exit(1)
+    _SELFTEST_RAN = True
+    print(_SELFTEST_PREFIX + f"os {len(controls)} controles OK")
+
+
+def selftest_verdict(scratch, capture):
+    # The verdict itself, with its seam restored in finally: a failing control
+    # must give rc 1 with the message, a clean record rc None and the sentinel on.
+    del scratch, capture
+    names = list(SELFTEST_CONTROL_NAMES)
+    failing = [True] * len(names)
+    failing[3] = False
+    short = names[1:]
+    cases = (
+        ("sem falha", [True] * len(names), names, None,
+         _SELFTEST_PREFIX + f"os {len(names)} controles OK\n", ""),
+        ("controle falho", failing, names, 1, "",
+         _SELFTEST_PREFIX + "FALHOU (ver acima)\n"),
+        ("piso sem o primeiro", [True] * len(short), short, 1, "",
+         _SELFTEST_PREFIX + "FALHOU (piso de controles: faltando: ['POSITIVO'])\n"),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    try:
+        for label, controls, ran, expected_code, expected_out, expected_err in cases:
+            globals()["_SELFTEST_RAN"] = False
+            _result, code, out, err = _run_gate(lambda c=controls, r=ran: _finish_selftest(c, r))
+            if code != expected_code or out != expected_out or err != expected_err:
+                return _selftest_failed("VEREDITO DO SELFTEST", f"{label}: saída={code!r}, out={out!r}, err={err!r}")
+            if (expected_code is None) != globals()["_SELFTEST_RAN"]:
+                return _selftest_failed("VEREDITO DO SELFTEST", f"{label}: sentinela={globals()['_SELFTEST_RAN']!r}")
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    print(f"selftest: controle VEREDITO DO SELFTEST OK ({len(cases)} casos)")
+    return True
+
+
+def _main_block_calls(source):
+    import ast
+
+    calls = []
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.If) and ast.unparse(node.test) == "__name__ == '__main__'":
+            for stmt in node.body:
+                if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call):
+                    calls.append(ast.unparse(stmt.value))
+    return calls
+
+
+def selftest_entry_block(scratch, capture):
+    # Reads this file's own text (no child process): the __main__ block must
+    # call main() and then the guard with sys.argv. Known-bad text: no guard.
+    del scratch, capture
+    expected = ["main()", "_check_selftest_ran(sys.argv)"]
+    with open(__file__, "r", encoding="utf-8") as handle:
+        source = handle.read()
+    found = _main_block_calls(source)
+    if found != expected:
+        return _selftest_failed("CHAMADA DA GUARDA", f"bloco __main__: {found!r}")
+    if _main_block_calls("if __name__ == '__main__':\n    main()\n") == expected:
+        return _selftest_failed("CHAMADA DA GUARDA", "texto sem a guarda passou como se tivesse a guarda")
+    print("selftest: controle CHAMADA DA GUARDA OK (2 casos)")
+    return True
+
+
+def selftest_failure_branch(scratch, capture):
+    # A forged check_site makes the MOTIVOS control fail: it must return False
+    # with its own message. The seam is restored in finally.
+    del scratch, capture
+    saved = globals()["check_site"]
+    globals()["check_site"] = lambda lines, call_index, label: "motivo forçado"
+    try:
+        result, code, out, err = _run_gate(lambda: selftest_literal_reasons(None, None))
+    finally:
+        globals()["check_site"] = saved
+    expected = "selftest: controle MOTIVOS LITERAIS FALHOU (limpeza logo antes: motivo='motivo forçado')\n"
+    if result is not False or code is not None or out != "" or err != expected:
+        return _selftest_failed("RAMO DE FALHA", f"resultado={result}, saída={code!r}, err={err!r}")
+    print("selftest: controle RAMO DE FALHA OK (1 caso)")
+    return True
+
+
+def selftest_main():
     scratch = make_scratch_workdir()
     capture = _make_capture()
     ran = []
@@ -956,18 +1054,12 @@ def selftest_main():
             control("RC DO real_main", selftest_real_main_exit),
             control("DESPACHO DO main", selftest_main_dispatch),
             control("GUARDA DA ENTRADA", selftest_entry_guard),
+            control("CHAMADA DA GUARDA", selftest_entry_block),
+            control("RAMO DE FALHA", selftest_failure_branch),
+            control("VEREDITO DO SELFTEST", selftest_verdict),
             control("FLOOR BY NAME", selftest_floor_by_name),
         ]
-        problems = _floor_problems(ran)
-        if problems:
-            for problem in problems:
-                print(f"check_win32_last_error_cleared.py --selftest: FALHOU (piso de controles: {problem})", file=sys.stderr)
-            sys.exit(1)
-        if not all(controls):
-            print("check_win32_last_error_cleared.py --selftest: FALHOU (ver acima)", file=sys.stderr)
-            sys.exit(1)
-        _SELFTEST_RAN = True
-        print(f"check_win32_last_error_cleared.py --selftest: os {len(controls)} controles OK")
+        _finish_selftest(controls, ran)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 

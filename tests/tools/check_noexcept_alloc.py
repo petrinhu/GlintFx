@@ -1429,8 +1429,9 @@ FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED = (
 
 
 def ambiguous_substr_sites(hits):
-    """The B-ambiguo cases that count: inside a noexcept function, without an effective try, and
-    inside a named function (same filter as allocs_B in analyze_tree()). Returns the list sorted by file and line."""
+    """The B-ambiguo cases that count: inside a noexcept function, without an effective try, and inside
+    a named function. The try and named-function conditions match allocs_B in analyze_tree(); the noexcept
+    condition is added here. Returns the list sorted by file and line."""
     sites = [h for h in hits
              if h["family"] == "B-ambiguo" and h["func_noexcept"] and not h["protected"]
              and h["func"] != "<fora de funcao>"]
@@ -1757,14 +1758,14 @@ def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
     ambiguous_above, ambiguous_below = compare_ambiguous_substr(ambiguous_sites, ambiguous_substr_declared)
     for (a_file, a_func, a_recv), seen, declared in ambiguous_above:
         reasons.append(
-            f"familia B ambigua: {a_file} funcao {a_func}() tem {seen} substr() sobre '{a_recv}' "
+            f"família B ambígua: {a_file} função {a_func}() tem {seen} substr() sobre '{a_recv}' "
             f"(declarado como std::string_view e como std::string), declarado {declared} - caso novo, "
-            "o lider decide (FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED, decisao de 22/12/2026)"
+            "o líder decide (FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED, decisão de 22/12/2026)"
         )
     for (a_file, a_func, a_recv), seen, declared in ambiguous_below:
         reasons.append(
-            f"familia B ambigua: {a_file} funcao {a_func}() tem {seen} substr() sobre '{a_recv}', "
-            f"declarado {declared} - o caso sumiu; baixe o numero em FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED"
+            f"família B ambígua: {a_file} função {a_func}() tem {seen} substr() sobre '{a_recv}', "
+            f"declarado {declared} - o caso sumiu; baixe o número em FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED"
         )
 
     # ---- FAMILIA A: catraca ----
@@ -1865,7 +1866,7 @@ def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
         f"familia_B_ambiguos_acima={len(ambiguous_above)}  familia_B_ambiguos_abaixo={len(ambiguous_below)}"
     )
     for h in ambiguous_sites:
-        lines.append(f"  ambiguo: {h['file']}:{h['line']} {h['func']}() substr sobre '{h.get('recv') or ''}'")
+        lines.append(f"  ambíguo: {h['file']}:{h['line']} {h['func']}() substr sobre '{h.get('recv') or ''}'")
     lines.append(
         f"familia_A_sitios={len(current_sites)}  familia_A_linha_de_base={len(baseline_sites)}  "
         f"familia_A_novos={len(familia_A_novos)}  familia_A_orfaos={len(familia_A_orfaos)}"
@@ -2767,6 +2768,7 @@ _AMBIGUOUS_SUBSTR_NOT_NOEXCEPT = (
     "int nothing_here() noexcept { return 0; }\n"
 )
 _AMBIGUOUS_KEY = ("src/probe.cpp", "head_is_a", "amb")
+_OTHER_KEY = ("src/probe.cpp", "other_function", "amb")
 # Same ambiguous name, but the substr sits inside an effective try: it must NOT be counted.
 _AMBIGUOUS_SUBSTR_PROTECTED = (
     "bool head_is_a(std::string_view amb) noexcept {\n"
@@ -2785,21 +2787,22 @@ def selftest_ambiguous_substr_declared_and_counted():
     try:
         return _ambiguous_substr_control_body()
     except Exception as exc:
-        print(f"selftest: SUBSTR-AMBIGUO-DECLARADO FALHOU (excecao {type(exc).__name__}: {exc})", file=sys.stderr)
+        print(f"selftest: SUBSTR-AMBIGUO-DECLARADO FALHOU (exceção {type(exc).__name__}: {exc})", file=sys.stderr)
         return False
 
 
 def _ambiguous_substr_control_body():
-    """Control for NOEXCEPT-AMBIGUO-DECLARADO, in memory, through the whole run_gate(). Seven cases:
+    """Control for NOEXCEPT-AMBIGUO-DECLARADO, in memory, through the whole run_gate(). Eight cases:
     with no declaration, one ambiguous case fails; declared 1, the same case passes and shows up
     counted and listed in the report; declared 2 with 1 seen fails (a stale table gives no slack);
     two substr calls in the same function with 1 declared fail (counted per key, never as a set);
+    two keys with the same total but one going up and the other going down fail (per key, never total);
     outside noexcept the case is not counted; inside an effective try the case is not counted;
     outside any function the case is not counted."""
     def gate(body, declared):
         src = _AMBIGUOUS_SUBSTR_DECLS + body
         return run_gate(
-            Path("/nonexistent"), "# nenhuma excecao\n", "# nenhum sitio na linha de base\n", None,
+            Path("/nonexistent"), "# nenhuma exceção\n", "# nenhum sitio na linha de base\n", None,
             _fixture_path("."), enumerate_fn=lambda _root: ["src/probe.cpp"], read_fn=lambda _path: src,
             ambiguous_substr_declared=declared,
         )
@@ -2807,20 +2810,30 @@ def _ambiguous_substr_control_body():
     problems = []
     lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_ONE, ())
     if ok or not findings["ambiguous_above"]:
-        problems.append(f"sem declaracao: esperava REPROVADO com caso acima do declarado, ok={ok}")
+        problems.append(f"sem declaração: esperava REPROVADO com caso acima do declarado, ok={ok}")
+    if not any("caso novo" in reason for reason in findings["reasons"]):
+        problems.append("sem declaração: o motivo não diz 'caso novo' (o líder decide)")
     lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_ONE, ((_AMBIGUOUS_KEY, 1),))
     if not ok:
         problems.append(f"declarado 1, visto 1: esperava APROVADO, motivos={findings['reasons']}")
     if not any("familia_B_ambiguos_substr=1 " in ln for ln in lines):
-        problems.append("declarado 1, visto 1: a contagem nao apareceu no relatorio")
-    if not any("ambiguo: src/probe.cpp:3 head_is_a()" in ln for ln in lines):
-        problems.append("declarado 1, visto 1: o caso nao foi listado no relatorio")
+        problems.append("declarado 1, visto 1: a contagem não apareceu no relatório")
+    if not any("ambíguo: src/probe.cpp:3 head_is_a()" in ln for ln in lines):
+        problems.append("declarado 1, visto 1: o caso não foi listado no relatório")
     _lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_ONE, ((_AMBIGUOUS_KEY, 2),))
     if ok or not findings["ambiguous_below"]:
         problems.append(f"declarado 2, visto 1: esperava REPROVADO com caso abaixo do declarado, ok={ok}")
+    if not any("familia_B_ambiguos_declarados=2  familia_B_ambiguos_acima=0  familia_B_ambiguos_abaixo=1" in ln
+               for ln in _lines):
+        problems.append("declarado 2, visto 1: o resumo não imprimiu declarados=2, acima=0 e abaixo=1 nessa ordem")
     _lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_TWO, ((_AMBIGUOUS_KEY, 1),))
     if ok or not findings["ambiguous_above"]:
-        problems.append(f"dois substr na mesma funcao, declarado 1: esperava REPROVADO, ok={ok}")
+        problems.append(f"dois substr na mesma função, declarado 1: esperava REPROVADO, ok={ok}")
+    # Two keys, same total (2 seen, 2 declared), one above and one below: per-key compare must fail.
+    _lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_TWO, ((_AMBIGUOUS_KEY, 1), (_OTHER_KEY, 1)))
+    if ok or findings["ambiguous_above"] != [(_AMBIGUOUS_KEY, 2, 1)] or findings["ambiguous_below"] != [(_OTHER_KEY, 0, 1)]:
+        problems.append(f"sobe E desce por chave: esperava REPROVADO com A acima (2 de 1) e B abaixo (0 de 1), "
+                        f"ok={ok}, acima={findings['ambiguous_above']}, abaixo={findings['ambiguous_below']}")
     _lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_NOT_NOEXCEPT, ())
     if not ok or findings["ambiguous_sites"]:
         problems.append(f"fora de noexcept: esperava APROVADO sem caso contado, casos={findings['ambiguous_sites']}")
@@ -2829,13 +2842,14 @@ def _ambiguous_substr_control_body():
         problems.append(f"dentro de try eficaz: esperava APROVADO sem caso contado, casos={findings['ambiguous_sites']}")
     _lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_OUTSIDE_FUNCTION, ())
     if not ok or findings["ambiguous_sites"]:
-        problems.append(f"fora de funcao: esperava APROVADO sem caso contado, casos={findings['ambiguous_sites']}")
+        problems.append(f"fora de função: esperava APROVADO sem caso contado, casos={findings['ambiguous_sites']}")
     if problems:
         for problem in problems:
             print(f"selftest: SUBSTR-AMBIGUO-DECLARADO FALHOU ({problem})", file=sys.stderr)
         return False
     print("selftest: SUBSTR-AMBIGUO-DECLARADO OK (caso novo reprova, declarado aprova e aparece contado, "
-          "tabela acima do visto reprova, conta por chave, fora de noexcept nao conta)")
+          "tabela acima do visto reprova, conta por chave, sobe E desce por chave reprova, "
+          "fora de noexcept, dentro de try eficaz e fora de função não contam)")
     return True
 
 

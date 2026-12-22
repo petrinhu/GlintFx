@@ -429,17 +429,17 @@ def selftest_negative_control_free_function_choose(scratch, capture):
     )
     outcome = capture(lambda: check_win32_last_error_cleared(root))
     if outcome.result:
-        print("selftest: controle NEGATIVO (fn(dc, sem limpeza) FALHOU (deveria ter reprovado)", file=sys.stderr)
+        print("selftest: controle NEGATIVO (fn livre sem limpeza) FALHOU (deveria ter reprovado)", file=sys.stderr)
         return False
     if "wglChoosePixelFormatARB (fn)" not in outcome.text or ":3:" not in outcome.text:
         print(
-            "selftest: controle NEGATIVO (fn(dc, sem limpeza) FALHOU (reprovou, mas nao citou "
+            "selftest: controle NEGATIVO (fn livre sem limpeza) FALHOU (reprovou, mas nao citou "
             "wglChoosePixelFormatARB (fn) na linha certa)",
             file=sys.stderr,
         )
         print(outcome.text, file=sys.stderr)
         return False
-    print("selftest: controle NEGATIVO (fn(dc, sem limpeza) OK (a forma livre do choose e' vista)")
+    print("selftest: controle NEGATIVO (fn livre sem limpeza) OK (a forma livre do choose e' vista)")
     return True
 
 

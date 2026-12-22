@@ -450,24 +450,52 @@ def selftest_real_main_exit_control():
 
 
 def selftest_nm_presence_control():
+    # The check must run inside check_shared_library itself, before any
+    # nm call: with nm absent, the fake symbol list below would still
+    # return healthy, so only the presence check can turn the case red.
+    module_globals = globals()
     saved_which = shutil.which
-    codes = []
+    saved_nm = module_globals["run_nm_undefined_only"]
+    shutil.which = lambda _name: None
+    module_globals["run_nm_undefined_only"] = lambda _nm_args, _path: list(_VERDICT_HEALTHY_SYMBOLS)
+    exit_code, err = None, ""
     try:
-        for found in (None, "/usr/bin/nm"):
-            shutil.which = lambda _name, found=found: found
-            code = None
+        err_buffer = io.StringIO()
+        with contextlib.redirect_stderr(err_buffer):
             try:
-                with contextlib.redirect_stderr(io.StringIO()):
-                    require_nm_present()
+                check_shared_library("fake.so")
             except SystemExit as exc:
-                code = exc.code
-            codes.append(code)
+                exit_code = exc.code
+            except Exception as exc:  # an unhandled crash is a red case too
+                exit_code = f"exception {type(exc).__name__}"
+        err = err_buffer.getvalue()
     finally:
         shutil.which = saved_which
-    if codes != [1, None]:
-        print(f"selftest: controle NM AUSENTE FALHOU (saidas {codes}, esperado [1, None])", file=sys.stderr)
+        module_globals["run_nm_undefined_only"] = saved_nm
+    if exit_code != 1 or "'nm' not found in PATH" not in err:
+        print(
+            f"selftest: controle NM AUSENTE FALHOU (sem nm dentro de check_shared_library: saida {exit_code}, "
+            "esperado 1 com a mensagem \"'nm' not found in PATH\")",
+            file=sys.stderr,
+        )
         return False
-    print("selftest: controle NM AUSENTE OK (sem nm reprova, com nm segue)")
+    codes = []
+    saved_which = shutil.which
+    try:
+        shutil.which = lambda _name: "/usr/bin/nm"
+        try:
+            with contextlib.redirect_stderr(io.StringIO()):
+                require_nm_present()
+        except SystemExit as exc:
+            codes.append(exc.code)
+        else:
+            codes.append(None)
+    finally:
+        shutil.which = saved_which
+    if codes != [None]:
+        print(f"selftest: controle NM PRESENTE FALHOU (saida {codes}, esperado [None])", file=sys.stderr)
+        return False
+    print("selftest: controle NM AUSENTE OK (sem nm reprova nomeando 'nm' em check_shared_library, com nm segue)")
     return True
 
 

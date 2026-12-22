@@ -2936,6 +2936,34 @@ def selftest_floor_missing_sentinel_reproves(scratch):
         shutil.rmtree(trace_scratch, ignore_errors=True)
 
 
+def selftest_r3_find_package_and_witness(scratch):
+    """R3 judged on trace lines in the json-v1 shape a real configure writes (the keys args, cmd,
+    file, frame, global_frame, line and time, read from `cmake --trace-format=json-v1` on 22/12/2026),
+    through the same parser real_main() uses. A find_package() outside the allowlist gives exactly
+    one R3 violation; find_package(PkgConfig), on the allowlist, gives none. No configure runs: the
+    rule is pure over the events."""
+    root = os.path.join(scratch, "r3_events")
+    os.makedirs(root, exist_ok=True)
+    lists_file = os.path.join(root, "CMakeLists.txt")
+
+    def trace_line(cmd, args, line):
+        return json.dumps({"args": args, "cmd": cmd, "file": lists_file, "frame": 1,
+                           "global_frame": 1, "line": line, "time": 0.0})
+
+    lines = [
+        '{"version":{"major":1,"minor":2}}',
+        trace_line("find_package", ["PkgConfig", "REQUIRED"], 3),
+        trace_line("find_package", ["ZzOutsideAllowlist", "QUIET"], 4),
+    ]
+    events, invalid = parse_trace_events(lines)
+    rules = sorted(v.rule for v in evaluate_r3_find_package(events, root))
+    return selftest_report(
+        "R3: find_package() outside the allowlist reproves, find_package(PkgConfig) does not",
+        invalid == 0 and rules == ["R3"],
+        detail=f"invalid={invalid} rules={rules}",
+    )
+
+
 def selftest_main():
     scratch = make_scratch_workdir()
     controls = [
@@ -2962,6 +2990,7 @@ def selftest_main():
         selftest_same_path_platform_aware,
         selftest_declarations_printed_on_every_run,
         selftest_floor_missing_sentinel_reproves,
+        selftest_r3_find_package_and_witness,
     ]
     try:
         results = [control(scratch) for control in controls]

@@ -512,7 +512,7 @@ def cells():
          printed_counts(avcs, dumps, OURS, OWN_SCOPE, "abc") == [
              "avc: lidos=3 nossos=1 alheios=1 nao_atribuiveis=1",
              "coredump: lidos=3 nossos=1 alheios=2"]),
-    ] + fix1_cells() + fix2_cells() + measure_cells() + live_cells() + container_cells() + heranca_cells()
+    ] + fix1_cells() + fix2_cells() + measure_cells() + live_cells() + container_cells() + heranca_cells() + host_alert_json_cells()
 
 
 
@@ -608,6 +608,31 @@ def _heranca_cells():
     return cells_out
 
 
+def host_alert_json_cells():
+    """HOST-ALERT-JSON: a saida do journalctl que nao e JSON reprova (None), sem traceback; e o
+    core_pattern ilegivel presume o pipe do systemd-coredump, e a medicao segue exigida."""
+    def unreadable_pattern_facts():
+        # core_pattern como diretorio: read_text() sai com IsADirectoryError (um OSError), sem
+        # depender de permissao de arquivo; o hospedeiro de mentira tem o resto presente.
+        root = fake_root("1", PIPE)
+        try:
+            pattern = root / "proc/sys/kernel/core_pattern"
+            pattern.unlink()
+            pattern.mkdir()
+            return quiet(lambda: gate.host_facts(root, READABLE, ""))
+        finally:
+            shutil.rmtree(root)
+
+    return [
+        ("J1 journalctl que sai 0 com saida nao-JSON: None, reprova sem traceback", safe(
+            lambda: quiet(lambda: gate.journal(["x"], FakeRun({"journalctl": (0, "nao-json")})))
+            is None)),
+        ("J2 core_pattern ilegivel: presume o pipe e mede (medir), sem traceback", safe(
+            lambda: (lambda f: f.core_pipe_to_systemd is True
+                     and gate.plan(f)[0] == "medir")(unreadable_pattern_facts()))),
+    ]
+
+
 def main(argv: list[str]) -> int:
     if argv[1:] != ["--selftest"]:
         print("uso: check_host_alerts_selftest.py --selftest")
@@ -617,7 +642,7 @@ def main(argv: list[str]) -> int:
     for name in failed:
         print(f"check_host_alerts_selftest: FALHOU a celula {name}")
     print(f"check_host_alerts_selftest: celulas={len(table)} falhas={len(failed)}")
-    if len(table) < 79:
+    if len(table) < 81:
         print("check_host_alerts_selftest: menos celulas que o piso (varredura quebrada)")
         return 1
     return 1 if failed else 0

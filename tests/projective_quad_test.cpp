@@ -492,14 +492,18 @@ struct kite_pose {
     bool mirrored = false;
 };
 
-// How many kites were checked, and how many of them left the promised weights.
+// How many poses were checked, how many of them left the promised weights, and how many of the
+// checked poses are different quadrilaterals (PQ-POSE-DISTINCT: a mirror that changes nothing
+// would keep the test green while the four poses were only two).
 struct kite_tally {
     std::size_t counted = 0;
     std::size_t wrong = 0;
+    std::size_t distinct = 0;
 
     void add(const kite_tally &other) {
         counted += other.counted;
         wrong += other.wrong;
+        distinct += other.distinct;
     }
 };
 
@@ -516,16 +520,48 @@ struct kite_tally {
                             at(0.0, down)};
 }
 
+// Two corners are the same point when their x and y are equal with ==: -0.0 and 0.0 are the same
+// corner, and the mirror of a kite with k1 == k2 only swaps corners 2 and 4 (a different role).
+[[nodiscard]] bool same_corner(const glintfx::gltfx_vec2_world &a,
+                               const glintfx::gltfx_vec2_world &b) {
+    return a.x == b.x && a.y == b.y;
+}
+
+// Two quadrilaterals are the same when their four corners match in role order (top_left,
+// top_right, bottom_right, bottom_left), not as a set.
+[[nodiscard]] bool same_quad(const gltfx_quad_world &a, const gltfx_quad_world &b) {
+    return same_corner(a.top_left, b.top_left) && same_corner(a.top_right, b.top_right) &&
+           same_corner(a.bottom_right, b.bottom_right) && same_corner(a.bottom_left, b.bottom_left);
+}
+
+// True when the quadrilateral at `index` is the same as one of the earlier ones in `quads`.
+[[nodiscard]] bool matches_an_earlier(const std::array<gltfx_quad_world, 4> &quads,
+                                      std::size_t index) {
+    for (std::size_t earlier = 0; earlier < index; ++earlier) {
+        if (same_quad(quads[index], quads[earlier])) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // The four poses of `shape` against the promised weights `want`, each pose counted as it is
 // checked (T4b-A-fix5, D-W8-603; T4b-A-fix6, D-W8-703: the count comes from the poses checked, not
-// from a constant).
+// from a constant). Each pose also counts once as distinct when it matches no earlier pose
+// (PQ-POSE-DISTINCT): the poses must be four different quadrilaterals, or the count is a lie.
 [[nodiscard]] kite_tally tally_of_poses(const kite_shape &shape,
                                         const std::array<double, 4> &want) {
     kite_tally tally;
+    std::array<gltfx_quad_world, 4> quads{};
     for (const unsigned variant : {0U, 1U, 2U, 3U}) {
         const kite_pose pose{(variant & 1U) != 0U, (variant & 2U) != 0U};
+        const gltfx_quad_world quad = kite(shape, pose);
+        quads[tally.counted] = quad;
         ++tally.counted;
-        tally.wrong += within_promise(projective_weights(kite(shape, pose)), want) ? 0U : 1U;
+        tally.wrong += within_promise(projective_weights(quad), want) ? 0U : 1U;
+    }
+    for (std::size_t index = 0; index < quads.size(); ++index) {
+        tally.distinct += matches_an_earlier(quads, index) ? 0U : 1U;
     }
     return tally;
 }
@@ -560,10 +596,11 @@ GLINTFX_TEST(projective_quad_mixed_magnitudes_keep_their_weights) {
     for (const double half_width : half_widths) {
         total.add(kites_of_width(half_width));
     }
-    std::println("projective_quad_test: magnitude mista quadrilateros={} errados={}", total.counted,
-                 total.wrong);
+    std::println("projective_quad_test: magnitude mista quadrilateros={} errados={} distintos={}",
+                 total.counted, total.wrong, total.distinct);
     GLINTFX_CHECK_EQ(total.counted, std::size_t{1792});
     GLINTFX_CHECK_EQ(total.wrong, std::size_t{0});
+    GLINTFX_CHECK_EQ(total.distinct, total.counted);
 }
 
 // T4b-A-fix4 (D-W8-554, D-W8-556): the cases of the reviews where a mutant of the common scale

@@ -450,8 +450,12 @@ function(glintfx_pkgconfig_declaration_pattern out_var)
     set(${out_var} "^[ \t]*([A-Za-z0-9_.]+)[ \t]*([=:])(.*)$" PARENT_SCOPE)
 endfunction()
 
-# Every line ending becomes "\n": a CRLF pair, and a lone CR, which
-# pkgconf and both llpkgc versions also end a line at.
+# Every line ending becomes "\n". The CRLF replacement (first) is kept as an
+# explicit defense, not as a proven live path: the CMake documentation of
+# file(READ) without HEX does not say that CR characters are removed, so
+# this function does not rely on the reader having removed them. The lone
+# CR replacement (second) covers a CR that reaches here: pkgconf and both
+# llpkgc versions also end a line at a lone CR.
 function(glintfx_pkgconfig_normalize_line_endings text_var)
     string(REPLACE "\r\n" "\n" _glintfx_text "${${text_var}}")
     string(REPLACE "\r" "\n" _glintfx_text "${_glintfx_text}")

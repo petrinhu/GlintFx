@@ -271,14 +271,19 @@ selftest_wiring_bad_socket_wait_refused() {
 # The docker stub only echoes: if it is reached, its word shows up in the failure message.
 selftest_empty_container_refused() {
     root="$(mktemp -d)" || return 1
+    tab="$(printf '\t')"
     (
         docker() { echo docker-chamado; }
-        CONTAINER=""
         OUT_DIR="$root"
-        message="$(in_container true 2>&1)" && { echo "$message" >&2; exit 1; }
-        case "$message" in *CONTAINER*) ;; *) echo "$message" >&2; exit 1 ;; esac
-        message="$(copy_out off 2>&1)" && { echo "$message" >&2; exit 1; }
-        case "$message" in *CONTAINER*) exit 0 ;; *) echo "$message" >&2; exit 1 ;; esac
+        # blank means empty or only whitespace: a value of spaces or tabs must be refused like an empty one.
+        for blank in "" "   " "$tab"; do
+            CONTAINER="$blank"
+            message="$(in_container true 2>&1)" && { echo "$message" >&2; exit 1; }
+            case "$message" in *CONTAINER*) ;; *) echo "$message" >&2; exit 1 ;; esac
+            message="$(copy_out off 2>&1)" && { echo "$message" >&2; exit 1; }
+            case "$message" in *CONTAINER*) ;; *) echo "$message" >&2; exit 1 ;; esac
+        done
+        exit 0
     )
     rc=$?
     rm -rf "${root:?}"
@@ -292,13 +297,17 @@ selftest_empty_out_dir_refused_by_copy_out() {
         docker() { echo docker-chamado; }
         mkdir() { echo mkdir-chamado; }
         CONTAINER=x
-        OUT_DIR=""
-        message="$(copy_out off 2>&1)" && { echo "$message" >&2; exit 1; }
-        case "$message" in
-            *docker-chamado*|*mkdir-chamado*) echo "$message" >&2; exit 1 ;;
-            *OUT_DIR*) exit 0 ;;
-            *) echo "$message" >&2; exit 1 ;;
-        esac
+        tab="$(printf '\t')"
+        for blank in "" "   " "$tab"; do
+            OUT_DIR="$blank"
+            message="$(copy_out off 2>&1)" && { echo "$message" >&2; exit 1; }
+            case "$message" in
+                *docker-chamado*|*mkdir-chamado*) echo "$message" >&2; exit 1 ;;
+                *OUT_DIR*) ;;
+                *) echo "$message" >&2; exit 1 ;;
+            esac
+        done
+        exit 0
     )
 }
 

@@ -9,6 +9,7 @@
 #endif
 #include <windows.h>
 
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdio>
@@ -89,6 +90,34 @@ struct mouse_move_seen {
 };
 mouse_move_seen g_last_move{};
 
+// How many WM_MOUSEMOVE the queue handed out in the current case, whatever the window, so a
+// timeout can tell "no move arrived" from "moves arrived, none for this point".
+std::size_t g_move_count = 0;
+
+// The pointer requests and reads of the current case, in order, with GetTickCount64. A timeout
+// prints them, so a missed move shows what was asked, what the system answered and when.
+struct pointer_sample {
+    bool requested = false;
+    LONG x = 0;
+    LONG y = 0;
+    ULONGLONG tick = 0;
+};
+std::array<pointer_sample, 32> g_trace{};
+std::size_t g_trace_count = 0;
+
+// A read that repeats the last sample is not recorded: the wait polls every 10 ms, and the ring
+// must keep the requests, not thousands of identical reads.
+void trace_pointer(bool requested, LONG x, LONG y) noexcept {
+    if (g_trace_count > 0) {
+        const pointer_sample &last = g_trace[(g_trace_count - 1) % g_trace.size()];
+        if (!requested && !last.requested && last.x == x && last.y == y) {
+            return;
+        }
+    }
+    g_trace[g_trace_count % g_trace.size()] = pointer_sample{requested, x, y, ::GetTickCount64()};
+    ++g_trace_count;
+}
+
 bool is_recorded(UINT msg) noexcept {
     return msg == WM_MOUSEACTIVATE || msg == WM_LBUTTONDOWN || msg == WM_LBUTTONUP ||
            msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL;
@@ -104,6 +133,7 @@ void pump_messages() noexcept {
             ++g_seen_count;
         }
         if (msg.message == WM_MOUSEMOVE) {
+            ++g_move_count;
             g_last_move =
                 mouse_move_seen{msg.hwnd, static_cast<LONG>(static_cast<short>(LOWORD(msg.lParam))),
                                 static_cast<LONG>(static_cast<short>(HIWORD(msg.lParam)))};
@@ -142,6 +172,19 @@ void report_pointer_cause(const char *what) noexcept {
     }
     if (kept == 0) {
         (void)std::fprintf(stderr, "  no mouse message reached the queue\n");
+    }
+    (void)std::fprintf(stderr,
+                       "  WM_MOUSEMOVE taken from the queue in this case: %zu; last hwnd=%p "
+                       "x=%ld y=%ld\n",
+                       g_move_count, static_cast<void *>(g_last_move.hwnd),
+                       static_cast<long>(g_last_move.x), static_cast<long>(g_last_move.y));
+    const std::size_t trace_kept = g_trace_count < g_trace.size() ? g_trace_count : g_trace.size();
+    for (std::size_t i = 0; i < trace_kept; ++i) {
+        const pointer_sample &sample = g_trace[(g_trace_count - trace_kept + i) % g_trace.size()];
+        (void)std::fprintf(stderr, "  %s client=(%ld,%ld) tick=%llu ms\n",
+                           sample.requested ? "requested" : "read     ",
+                           static_cast<long>(sample.x), static_cast<long>(sample.y),
+                           static_cast<unsigned long long>(sample.tick));
     }
 }
 
@@ -215,14 +258,14 @@ bool send_mouse(DWORD flags, DWORD data) noexcept {
     return ::SendInput(1, &input, sizeof(INPUT)) == 1;
 }
 
-// Rule 3: the pointer goes to a point given in the client pixels of the window that gets the event.
-// The position is read back: a pointer that did not go where it was asked makes the test refuse
-// here, with the cause, instead of failing later as a click that never arrived.
-bool place_pointer(HWND hwnd, LONG x, LONG y) {
+// Moves the pointer to a client point of hwnd and reads it back. It is the single move of the
+// file: place_pointer calls it twice, once away and once at the target.
+bool set_pointer(HWND hwnd, LONG x, LONG y) {
     POINT point{x, y};
     if (::ClientToScreen(hwnd, &point) == FALSE) {
         return false;
     }
+    trace_pointer(true, x, y);
     if (::SetCursorPos(point.x, point.y) == FALSE) {
         return false;
     }
@@ -232,7 +275,15 @@ bool place_pointer(HWND hwnd, LONG x, LONG y) {
     // deadline passes. The comparison stays exact; only the moment of the read moves.
     POINT now{};
     const bool placed = wait_until(
-        [&] { return ::GetCursorPos(&now) != FALSE && now.x == point.x && now.y == point.y; },
+        [&] {
+            if (::GetCursorPos(&now) == FALSE) {
+                return false;
+            }
+            POINT client = now;
+            static_cast<void>(::ScreenToClient(hwnd, &client));
+            trace_pointer(false, client.x, client.y);
+            return now.x == point.x && now.y == point.y;
+        },
         "win32_mouse_sendinput_test: GetCursorPos did not return the position SetCursorPos asked "
         "for");
     if (!placed) {
@@ -250,6 +301,41 @@ bool place_pointer(HWND hwnd, LONG x, LONG y) {
         [&] { return ::WindowFromPoint(point) == hwnd; },
         "win32_mouse_sendinput_test: the window under the pointer is not the one that gets the "
         "event within 5 s (another window stays over it)");
+}
+
+// Rule 3, applied to every placement of this file: the pointer first goes to a point far from the
+// target, the window must receive the WM_MOUSEMOVE of that point, and only then it goes to the
+// target. So the move to the target is always a real change of position: an earlier case can leave
+// the pointer on the target, and SetCursorPos to the same point produces no WM_MOUSEMOVE. The far
+// point is one of a few fixed client points, chosen so that it is neither the target nor the
+// position the pointer already has. The wait is by event (the move of the far point), never by
+// time.
+bool wait_for_move_to(HWND hwnd, LONG x, LONG y) {
+    return wait_until(
+        [&] { return g_last_move.hwnd == hwnd && g_last_move.x == x && g_last_move.y == y; },
+        "win32_mouse_sendinput_test: the move to the away point did not reach the window within "
+        "5 s (no WM_MOUSEMOVE at that point)");
+}
+
+bool place_pointer(HWND hwnd, LONG x, LONG y) {
+    constexpr LONG away_points[][2] = {{200, 160}, {280, 200}, {60, 200}};
+    POINT cursor{};
+    if (::GetCursorPos(&cursor) == FALSE || ::ScreenToClient(hwnd, &cursor) == FALSE) {
+        return false;
+    }
+    for (const auto &away : away_points) {
+        const bool is_target = away[0] == x && away[1] == y;
+        const bool is_here = away[0] == cursor.x && away[1] == cursor.y;
+        if (is_target || is_here) {
+            continue;
+        }
+        return set_pointer(hwnd, away[0], away[1]) && wait_for_move_to(hwnd, away[0], away[1]) &&
+               set_pointer(hwnd, x, y);
+    }
+    (void)std::fputs("win32_mouse_sendinput_test: no away point differs from the target and the "
+                     "pointer; the test is refused\n",
+                     stderr);
+    return false;
 }
 
 // Precondition, not a retry: the system routes input to the window only once it has the pointer
@@ -272,6 +358,8 @@ struct fixture {
         // be read as this case's events (the first wheel of a later case was judged on them).
         g_seen_count = 0;
         g_last_move = mouse_move_seen{};
+        g_move_count = 0;
+        g_trace_count = 0;
         win32_window_desc desc{};
         desc.logical_width = 320;
         desc.logical_height = 240;
@@ -420,10 +508,9 @@ bool wheel_over_focused_window(fixture &f, DWORD delta, step_outcome &seen) {
     if (!f.show_inactive(f.window) || !f.focus(f.window)) {
         return false;
     }
-    // Moved one pixel first, so the move to (10, 10) is a real move and produces its WM_MOUSEMOVE
-    // even when an earlier case left the pointer on that point.
-    if (!place_pointer(f.window.native_handle(), 11, 10) ||
-        !place_pointer(f.window.native_handle(), 10, 10)) {
+    // place_pointer moves away first, so the move to (10, 10) is a real move even when an earlier
+    // case left the pointer on that point.
+    if (!place_pointer(f.window.native_handle(), 10, 10)) {
         return false;
     }
     if (!wait_for_next_frame()) {

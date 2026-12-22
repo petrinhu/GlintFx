@@ -328,6 +328,7 @@ contido_inside_main() {
         ( echo "$BASHPID" >"/sys/fs/cgroup$TARGET/cgroup.procs" 2>/dev/null || { echo "erro mover" >&"$pipe_fd"; exit 71; }
           exec bash -c "$wrapper" "$pipe_fd" "$@" ) &
     fi
+    local bg_pid=$!
 
     local tag value reported_pgrp pgrp="" outcome="" cmd_rc="" waited
     read -r -t "$s" -u "$pipe_fd" tag value reported_pgrp
@@ -362,6 +363,12 @@ contido_inside_main() {
         else
             outcome=relogio
         fi
+    fi
+    # Once the rc is reported, the wrapper's leader (its pid is the group id in herdado-pgid) exits right after it.
+    # Reap it before the group is judged: an unreaped leader stays a zombie that `kill -0 -- -pgrp` still answers
+    # for, which sends the group check down the sweep path. Waiting here does not change the outcome. CONTIDO-DENTRO-GRACA-FLAKE.
+    if [ "$mode" = herdado-pgid ] && [ -n "$cmd_rc" ]; then
+        wait "$bg_pid" 2>/dev/null
     fi
 
     local elapsed peak_path="$own_cgroup"

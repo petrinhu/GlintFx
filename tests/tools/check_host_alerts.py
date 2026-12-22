@@ -312,7 +312,11 @@ def journal(filters: list[str], run=None) -> list[dict] | None:
     if done.returncode != 0:
         print(f"journalctl {' '.join(filters)} saiu {done.returncode}: {done.stderr.strip()}")
         return None
-    return [json.loads(line) for line in done.stdout.splitlines() if line.strip()]
+    try:
+        return [json.loads(line) for line in done.stdout.splitlines() if line.strip()]
+    except ValueError as error:
+        print(f"journalctl {' '.join(filters)} devolveu saida que nao e JSON: {error}")
+        return None
 
 
 def journal_since(since: float, filters: list[str], run=None) -> list[dict] | None:
@@ -387,13 +391,19 @@ def host_facts(root: Path = Path("/"), run=None, declarado: str | None = None) -
     /proc, os programas de mentira e a declaracao do chamador (alertas-fix2; HERDA, 26/11/2026)."""
     enforce = root / "sys/fs/selinux/enforce"
     pattern_file = root / "proc/sys/kernel/core_pattern"
-    pattern = pattern_file.read_text().strip() if pattern_file.exists() else ""
+    try:
+        pattern = pattern_file.read_text().strip() if pattern_file.exists() else ""
+        core_pipe = pattern.startswith("|") and "systemd-coredump" in pattern
+    except OSError as error:
+        print(f"core_pattern ilegivel ({error}): presume-se o pipe para o systemd-coredump, "
+              "a medicao segue exigida")
+        core_pipe = True
     if declarado is None:
         declarado = os.environ.get(ENV_CGROUP_EXCLUSIVO, "")
     heranca, motivo = cgroup_heranca(root, declarado)
     return HostFacts(
         selinux_enabled=enforce.exists(),
-        core_pipe_to_systemd=pattern.startswith("|") and "systemd-coredump" in pattern,
+        core_pipe_to_systemd=core_pipe,
         docker_cli=runs_ok(["docker", "--version"], run),
         docker_image=runs_ok(["docker", "image", "inspect", HOUSE_IMAGE], run),
         audit_readable=has_records(["_TRANSPORT=audit"], run),

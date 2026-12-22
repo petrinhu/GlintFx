@@ -44,7 +44,7 @@
 //
 // THE CRITERION IS FIXED HERE, BEFORE THE DATA EXISTS (sec. S4.4,
 // GODS_LAWS.md L-43) - three kinds of line, never confused:
-//   - ASSERTED EQUAL on both systems: the nineteen check() call sites
+//   - ASSERTED EQUAL on both systems: the twenty-five check() call sites
 //     below, each printing its own "camada 2" verdict line (sec.
 //     S4.5's own two-layer report: raw numbers first, then one line
 //     per assertion with the criterion spelled out, so a reviewer
@@ -64,21 +64,15 @@
 //     NOT measured anywhere.
 //   - Focus loss and occlusion by ANOTHER window: neither executor
 //     provokes either one. Declared absence, never "proven identical".
-//   - open() refusing by the names "display" and "window" (P10): NOT
-//     exercised live, here or anywhere - covered ONLY by reading the
-//     three ordered is_open() checks of src/platform/loop/loop_facade.
-//     cpp:114-121, and declared as such in docs/gl-loop-portability-
-//     matrix.md. THE REASON, self-contained so nobody has to find the
-//     P10 block below to learn it: the only technique that produces a
-//     genuinely closed handle in this tree is to MOVE a real, open one
-//     into a second handle and use the husk left behind (no seam
-//     fabricates a closed handle without a real open() first -
-//     measured 13/09/2026, D-091305). Applying that to the display or
-//     to the window would consume the very display/window every
-//     remaining assertion of this file depends on, and open() checks
-//     them BEFORE the context, so the run would end there. Only
-//     "context" can be spent that way and replaced, and that is the
-//     one this file proves.
+//   - open() refusing by the names "display" and "window" (P10): now
+//     PROVEN LIVE on Linux by the P10 block below, with the same husk
+//     technique as "context": the display or window handle is moved
+//     out, open() is called, and the handle is moved straight back
+//     before any other assertion runs. Each refusal is asserted by
+//     name, and the order display-before-window is asserted too. The
+//     Windows side has NOT yet run these cells: that is pending until
+//     the CI runs this commit. Only "context" carries a live Windows
+//     measurement from an earlier commit.
 //   - A moved-from gltfx_loop handed to set_callbacks()/step(): that
 //     is an assert() in Debug and undefined behaviour in Release,
 //     provable only from a subprocess fixture. Item LOOP-MOVED-FROM-
@@ -149,7 +143,7 @@ int g_assertions_failed = 0;
 
 // One assertion, one printed verdict line, always - the "camada 2" of
 // sec. S4.5's own two-layer report. NEVER returns early out of main():
-// every one of the nineteen has to be evaluated on BOTH systems for
+// every one of the twenty-five has to be evaluated on BOTH systems for
 // the counts to be comparable, so a failure is recorded and execution
 // continues wherever continuing is physically possible.
 void check(const char *key, bool condition, const char *criterion, const std::string &observed) {
@@ -294,12 +288,15 @@ int main() {
     // an empty list resolves to exactly the defaults the first open
     // already fixed).
     //
-    // NEITHER "display" NOR "window" IS REACHABLE THE SAME WAY: a
-    // moved-from gltfx_display or gltfx_window would be refused
-    // before the context is ever looked at, which would prove the
-    // ORDER of the three checks but would leave this window/display
-    // unusable for everything below. They stay declared, never
-    // asserted (this file's own header comment).
+    // "display" AND "window" ARE PROVEN HERE TOO, WITH THE SAME HUSK
+    // TECHNIQUE: each handle is moved out, open() is called, and the
+    // handle is moved straight back, before any check() runs. Every
+    // cell passes probe_context (a husk) as the third argument, so a
+    // reordered or removed check falls through to the name "context"
+    // and fails by name instead of crashing on a null impl. No early
+    // return sits between a move out and its move back, so no
+    // destructor ever runs on a live handle. The display/window
+    // handles are restored before the rest of this file runs.
     // ===============================================================
     {
         const glintfx::gltfx_gl_context_desc probe_desc{};
@@ -321,6 +318,55 @@ int main() {
             refused.err().rejected_value() == std::string_view{"context"};
         check("recusa_open_contexto_fechado", refused_by_name, "invalid_argument/context",
               refused.has_error() ? err_text(refused.err()) : std::string("aceito (sem erro)"));
+
+        // Cell (a): window moved out, display still open -> "window".
+        glintfx::gltfx_window window_held = std::move(window);
+        glintfx::gltfx_rslt<glintfx::gltfx_loop> refused_window =
+            glintfx::gltfx_loop::open(display, window, probe_context);
+        window = std::move(window_held);
+
+        // Cell (b): display moved out, window open -> "display".
+        glintfx::gltfx_display display_held = std::move(display);
+        glintfx::gltfx_rslt<glintfx::gltfx_loop> refused_display =
+            glintfx::gltfx_loop::open(display, window, probe_context);
+
+        // Cell (c): display AND window moved out -> "display", which
+        // proves display is checked before window.
+        glintfx::gltfx_window window_held_both = std::move(window);
+        glintfx::gltfx_rslt<glintfx::gltfx_loop> refused_both =
+            glintfx::gltfx_loop::open(display, window, probe_context);
+        window = std::move(window_held_both);
+        display = std::move(display_held);
+
+        if (!display.is_open() || !window.is_open()) {
+            std::fprintf(stderr, "loop_parity_test: restauracao das alcas P10 falhou\n");
+            return EXIT_FAILURE;
+        }
+
+        const bool window_refused_by_name =
+            refused_window.has_error() &&
+            refused_window.err().code() == glintfx::gltfx_err_code::invalid_argument &&
+            refused_window.err().rejected_value() == std::string_view{"window"};
+        check("recusa_open_janela_fechada", window_refused_by_name, "invalid_argument/window",
+              refused_window.has_error() ? err_text(refused_window.err())
+                                         : std::string("aceito (sem erro)"));
+
+        const bool display_refused_by_name =
+            refused_display.has_error() &&
+            refused_display.err().code() == glintfx::gltfx_err_code::invalid_argument &&
+            refused_display.err().rejected_value() == std::string_view{"display"};
+        check("recusa_open_display_fechado", display_refused_by_name, "invalid_argument/display",
+              refused_display.has_error() ? err_text(refused_display.err())
+                                          : std::string("aceito (sem erro)"));
+
+        const bool both_refused_by_display =
+            refused_both.has_error() &&
+            refused_both.err().code() == glintfx::gltfx_err_code::invalid_argument &&
+            refused_both.err().rejected_value() == std::string_view{"display"};
+        check("recusa_open_display_antes_de_janela", both_refused_by_display,
+              "invalid_argument/display com display e janela fechados",
+              refused_both.has_error() ? err_text(refused_both.err())
+                                       : std::string("aceito (sem erro)"));
     }
 
     const glintfx::gltfx_gl_context_desc empty_desc{};

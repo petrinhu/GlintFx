@@ -31,8 +31,8 @@
 # --selftest runs five controls (match, count-mismatch, name-mismatch,
 # empty-header, empty-classifier) against throwaway fixtures under
 # tempfile.mkdtemp, then the harness's own known-bad inputs and the verdict
-# tables of compare_driver_names, run_real and main, and the process exit
-# codes (ten controls in all, named in EXPECTED_CONTROL_NAMES) -
+# tables of compare_driver_names, run_real and main, and the entry point
+# (ten controls in all, named in EXPECTED_CONTROL_NAMES) -
 # never against this repository's own current
 # gpu.hpp/drm_gpu_kind.cpp (GODS_LAWS.md L-36: a portao proves itself
 # red on a KNOWN-BAD input, not by hoping the real tree happens to be
@@ -162,9 +162,8 @@ EXPECTED_CONTROL_NAMES = (
     "compare_driver_names verdicts",
     "run_real verdicts",
     "main dispatch verdicts",
-    "process exit codes",
+    "entry point verdicts",
 )
-NESTED_ENV = "GLINTFX_DRM_SELFTEST_NESTED"
 _CONTROLS_RUN: list = []
 _SELFTEST_RC = None
 
@@ -279,6 +278,10 @@ def selftest_harness_verdicts() -> bool:
     names_missing = _capture(selftest_verdict, [n for n in EXPECTED_CONTROL_NAMES if n != "run_real verdicts"], [True] * 5)
     names_extra = _capture(selftest_verdict, list(EXPECTED_CONTROL_NAMES) + ["extra control"], [True] * 5)
     names_repeated = _capture(selftest_verdict, list(EXPECTED_CONTROL_NAMES) + ["MATCH control"], [True] * 5)
+    names_swapped = _capture(
+        selftest_verdict,
+        [n for n in EXPECTED_CONTROL_NAMES if n != "run_real verdicts"] + ["compare_driver_names verdicts"],
+        [True] * 5)
     fail_rc, fail_out, fail_err = _capture(
         selftest_verdict, list(EXPECTED_CONTROL_NAMES), [True, False, True, True, True])
     checks = [
@@ -303,14 +306,11 @@ def selftest_harness_verdicts() -> bool:
         names_repeated[0] == 1 and names_repeated[1] == ""
         and names_repeated[2] == "check_drm_driver_table.py --selftest: FALHOU (selftest controls repeated: MATCH control)\n",
         (fail_rc, fail_out, fail_err) == (1, "", "check_drm_driver_table.py --selftest: FALHOU (see above)\n"),
-        _nested_run({NESTED_ENV: "1"}) is True,
-        _nested_run({}) is False,
+        names_swapped[0] == 1 and names_swapped[1] == ""
+        and names_swapped[2] == "check_drm_driver_table.py --selftest: FALHOU (selftest controls missing: "
+        "run_real verdicts; repeated: compare_driver_names verdicts)\n",
     ]
     return all(checks)
-
-
-def _nested_run(environ) -> bool:
-    return bool(environ.get(NESTED_ENV))
 
 
 def selftest_compare_verdicts() -> bool:
@@ -435,72 +435,66 @@ def selftest_main_usage_verdict() -> bool:
         shutil.rmtree(scratch, ignore_errors=True)
 
 
-def selftest_process_exit_codes() -> bool:
-    # The process rc is the verdict the ctest reads. Copies of this file are run
-    # as children, each with one defect: an unchanged copy must exit 0; a copy
-    # with a control missing, repeated, swapped, added or a dispatch removed
-    # must exit 1 with the named message; a copy with one expectation tampered
-    # must exit 1 with the verdict message. The child runs with NESTED_ENV set,
-    # so it does not start another round of copies.
-    import os
-    import shutil
-    import subprocess
-    import tempfile
+def run_entry() -> int:
+    # The process entry point, as a function so a control can drive it in
+    # process: main() runs the selftest, which sets _SELFTEST_RC; a --selftest
+    # run without a verdict is a failure, never a silent pass.
+    main()
+    if "--selftest" not in sys.argv[1:]:
+        return 0
+    if _SELFTEST_RC is None:
+        print(f"{SCRIPT_NAME}: FALHOU: --selftest did not run the selftest", file=sys.stderr)
+        return 1
+    return _SELFTEST_RC
 
-    _record("process exit codes")
-    if _nested_run(os.environ):
-        return True
-    scratch = Path(tempfile.mkdtemp(prefix="glintfx-drm-driver-table-exit-", dir=os.environ.get("TMPDIR")))
+
+def selftest_entry_point_verdicts() -> bool:
+    _record("entry point verdicts")
+    saved_argv, saved_selftest, saved_rc = sys.argv, globals()["selftest"], globals()["_SELFTEST_RC"]
+    saved_main = globals()["main"]
+    sys.argv = [SCRIPT_NAME, "--selftest"]
     try:
-        source = Path(__file__).read_text(encoding="utf-8")
+        def silent_no_verdict():
+            pass
 
-        def copy_with(name, old, new):
-            if source.count(old) != 1:
-                return None
-            path = scratch / name
-            path.write_text(source.replace(old, new, 1), encoding="utf-8")
-            return path
+        globals()["selftest"] = silent_no_verdict
+        globals()["_SELFTEST_RC"] = None
+        no_verdict = _capture(run_entry)
 
-        tampered_copy = copy_with("tampered_expectation.py",
-                                  '"ok (L): the same 1 driver(s) named on both sides.\\n"',
-                                  '"ok (L): the same 2 driver(s) named on both sides.\\n"')
-        missing_copy = copy_with("missing.py", "        selftest_run_real_verdicts(),\n", "")
-        swapped_copy = copy_with("swapped.py", "        selftest_run_real_verdicts(),\n",
-                                 "        selftest_compare_verdicts(),\n")
-        repeated_copy = copy_with("repeated.py", "        selftest_process_exit_codes(),\n",
-                                  "        selftest_process_exit_codes(),\n        selftest_process_exit_codes(),\n")
-        extra_copy = copy_with("extra.py", '    _record("harness verdicts")\n',
-                               '    _record("harness verdicts")\n    _record("extra control")\n')
-        dispatch_copy = copy_with("dispatch.py", "        selftest()\n        return\n", "        return\n")
-        if None in (tampered_copy, missing_copy, swapped_copy, repeated_copy, extra_copy, dispatch_copy):
-            return False
-        env = dict(os.environ)
-        env[NESTED_ENV] = "1"
+        def sentinel_fail():
+            globals()["_SELFTEST_RC"] = 1
 
-        def run(path):
-            return subprocess.run([sys.executable, "-I", str(path), "--selftest"],
-                                  capture_output=True, text=True, env=env, timeout=20)
+        globals()["selftest"] = sentinel_fail
+        globals()["_SELFTEST_RC"] = None
+        verdict_fail = _capture(run_entry)
 
-        clean = run(Path(__file__))
-        tampered = run(tampered_copy)
-        missing = run(missing_copy)
-        swapped = run(swapped_copy)
-        repeated = run(repeated_copy)
-        extra = run(extra_copy)
-        dispatch = run(dispatch_copy)
+        def sentinel_pass():
+            globals()["_SELFTEST_RC"] = 0
+
+        globals()["selftest"] = sentinel_pass
+        globals()["_SELFTEST_RC"] = None
+        verdict_pass = _capture(run_entry)
+
+        globals()["main"] = lambda: None
+        sys.argv = [SCRIPT_NAME, "some-dir"]
+        globals()["_SELFTEST_RC"] = None
+        not_selftest = _capture(run_entry)
+        sys.argv = ["--selftest"]
+        globals()["_SELFTEST_RC"] = None
+        flag_as_script_name = _capture(run_entry)
     finally:
-        shutil.rmtree(scratch, ignore_errors=True)
+        sys.argv = saved_argv
+        globals()["selftest"] = saved_selftest
+        globals()["_SELFTEST_RC"] = saved_rc
+        globals()["main"] = saved_main
     return (
-        (clean.returncode, "FALHOU" not in clean.stderr) == (0, True)
-        and (tampered.returncode, "FALHOU (see above)\n" in tampered.stderr) == (1, True)
-        and (missing.returncode, "FALHOU (selftest controls missing: run_real verdicts)\n" in missing.stderr) == (1, True)
-        and (swapped.returncode, "FALHOU (selftest controls missing: run_real verdicts; repeated: compare_driver_names verdicts)\n"
-             in swapped.stderr) == (1, True)
-        and (repeated.returncode, "FALHOU (selftest controls repeated: process exit codes)\n" in repeated.stderr)
-        == (1, True)
-        and (extra.returncode, "FALHOU (selftest controls unexpected: extra control)\n" in extra.stderr) == (1, True)
-        and (dispatch.returncode, "check_drm_driver_table.py: FALHOU: --selftest did not run the selftest\n"
-             in dispatch.stderr) == (1, True)
+        (not_selftest[0], not_selftest[1], not_selftest[2]) == (0, "", "")
+        and (flag_as_script_name[0], flag_as_script_name[1], flag_as_script_name[2]) == (0, "", "")
+        and
+        (no_verdict[0], no_verdict[1], no_verdict[2])
+        == (1, "", "check_drm_driver_table.py: FALHOU: --selftest did not run the selftest\n")
+        and (verdict_fail[0], verdict_fail[1], verdict_fail[2]) == (1, "", "")
+        and (verdict_pass[0], verdict_pass[1], verdict_pass[2]) == (0, "", "")
     )
 
 
@@ -529,7 +523,7 @@ def selftest() -> None:
         selftest_compare_verdicts(),
         selftest_run_real_verdicts(),
         selftest_main_usage_verdict(),
-        selftest_process_exit_codes(),
+        selftest_entry_point_verdicts(),
     ]
     _SELFTEST_RC = selftest_verdict(_CONTROLS_RUN, verdicts)
     sys.exit(_SELFTEST_RC)
@@ -547,9 +541,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
-    # A --selftest run that returns without a verdict (main's dispatch removed)
-    # must not pass silently: the process exits 1 here.
-    if "--selftest" in sys.argv[1:] and _SELFTEST_RC is None:
-        print(f"{SCRIPT_NAME}: FALHOU: --selftest did not run the selftest", file=sys.stderr)
-        sys.exit(1)
+    sys.exit(run_entry())

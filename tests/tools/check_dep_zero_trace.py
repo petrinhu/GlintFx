@@ -322,10 +322,14 @@ FIND_PACKAGE_ALLOWLIST = frozenset({"pkgconfig", "glintfx"})
 # (config-file packages). Matched case-insensitively, same reasoning
 # as FIND_PACKAGE_ALLOWLIST above: a filesystem that is case-sensitive
 # on four of the five platforms and is not on the fifth must not be
-# the thing that decides whether a name is allowed.
-_FIND_MODULE_RE = re.compile(r"^find(?P<name>.+)\.cmake$", re.IGNORECASE)
+# the thing that decides whether a name is allowed. Both are matched
+# against the basename AFTER _find_module_witness_name() cut ".cmake"
+# off it, so neither carries the suffix (R3-WITNESS-DEAD, 22/12/2026:
+# with "\.cmake$" here as well, every argument returned None and the
+# witness never fired).
+_FIND_MODULE_RE = re.compile(r"^find(?P<name>.+)$", re.IGNORECASE)
 _CONFIG_MODULE_RE = re.compile(
-    r"^(?P<name>.+?)-?config(-version)?\.cmake$", re.IGNORECASE
+    r"^(?P<name>.+?)-?config(-?version)?$", re.IGNORECASE
 )
 
 # R4: pkg_check_modules()'s own keyword vocabulary, read from
@@ -2545,6 +2549,79 @@ def selftest_floor_corrupted_line_reproves_by_parity(scratch):
         shutil.rmtree(real_scratch, ignore_errors=True)
 
 
+def selftest_r3_witness_names_and_include(scratch):
+    """R3-WITNESS-DEAD (22/12/2026): _find_module_witness_name() cut ".cmake" off the basename and then
+    matched regexes that still demanded ".cmake", so it returned None for every argument and the witness
+    never fired. Pure over the function and over trace events, no configure runs. The three shapes of the
+    docstring plus <X>ConfigVersion give "OpenSSL"; the names in `plain` are a subset of the names our own
+    tree include()s (measured on the shared and static configure of 22/12/2026, which lists more names
+    than these), and they give None. On events: include(FindZzOutsideAllowlist) from our tree gives one
+    R3-witness named ZzOutsideAllowlist; include(FindPkgConfig), include(findpkgconfig) (other case) and
+    include(GlintfxConfig) from our tree give none (allowlisted, case-folded); include(FindFoo-Bar) from
+    our tree gives one R3-witness named Foo-Bar; include(GNUInstallDirs) from our tree gives none; and
+    include(FindPackageHandleStandardArgs) written in a file outside our tree (CMake's own modules
+    including each other) gives none. Expected violation lines are literal: [3, 9, 10, 11, 15, 16, 19]. Qt5Config.cmake and
+    Qux-BarConfig.cmake (digit and hyphen names) are accused; Find.cmake and Config.cmake (empty names)
+    are not; line 17 is folded by the case-insensitive dedupe; an include with no args is skipped, and a
+    crash in the evaluation is reported as a named FAILED."""
+    shapes = ["FindOpenSSL", "FindOpenSSL.cmake", "/abs/OpenSSLConfig.cmake",
+              "OpenSSLConfigVersion.cmake", "OpenSSL-config.cmake", "OpenSSL-config-version.cmake"]
+    plain = ["CTest", "GNUInstallDirs", "CMakePackageConfigHelpers", "GenerateExportHeader",
+             "GlintfxInstall", "GlintfxPkgConfigValidate"]
+    name = "R3 witness: Find<X>/<X>Config shapes name the module, our include(FindX) reproves"
+    try:
+        shape_names = [_find_module_witness_name(arg) for arg in shapes]
+        plain_names = [_find_module_witness_name(arg) for arg in plain]
+    except Exception as exc:  # a crash here is reported as a named FAILED
+        return selftest_report(name, False, detail=f"witness crashed: {exc!r}")
+    root = os.path.join(scratch, "r3_witness")
+    os.makedirs(root, exist_ok=True)
+    ours = os.path.join(root, "CMakeLists.txt")
+    outside = os.path.join(os.path.dirname(scratch), "cmake-own-modules", "FindPkgConfig.cmake")
+
+    def event(caller, module, line):
+        return {"args": [module], "cmd": "include", "file": caller, "line": line}
+
+    direct_args = ["FindConfig", "Config.cmake", "Find.cmake", "FindQ", "ZConfig",
+                   "Qt5Config.cmake", "Qux-BarConfig.cmake", "OpenSSLCfg.cmake",
+                   "OpenSSLConfigExtra.cmake"]
+    events = [
+        event(ours, "FindZzOutsideAllowlist", 3),
+        event(ours, "GNUInstallDirs", 4),
+        event(outside, "FindPackageHandleStandardArgs", 5),
+        event(ours, "FindPkgConfig", 6),
+        event(ours, "findpkgconfig", 7),
+        event(ours, "GlintfxConfig", 8),
+        event(ours, "FindFoo-Bar", 9),
+        event(ours, "Qt5Config.cmake", 10),
+        event(ours, "Qux-BarConfig.cmake", 11),
+        event(ours, "Find.cmake", 12),
+        event(ours, "Config.cmake", 13),
+        event(ours, "OpenSSLConfigExtra.cmake", 14),
+        event(ours, "ZConfig.cmake", 15),
+        event(ours, "FindQ.cmake", 16),
+        event(ours, "findzzoutsideallowlist", 17),
+        {"args": [], "cmd": "include", "file": ours, "line": 18},
+        event(ours, "FindConfig.cmake", 19),
+        event(ours, "OpenSSLCfg.cmake", 20),
+    ]
+    try:
+        direct_names = [_find_module_witness_name(arg) for arg in direct_args]
+        violations = evaluate_r3_find_package(events, root)
+    except Exception as exc:  # a crash here is reported as a named FAILED
+        return selftest_report(name, False, detail=f"evaluation crashed: {exc!r}")
+    rules = sorted(v.rule for v in violations)
+    lines = sorted(v.line for v in violations)
+    return selftest_report(
+        name,
+        shape_names == ["OpenSSL"] * len(shapes) and plain_names == [None] * len(plain)
+        and direct_names == ["Config", None, None, "Q", "Z", "Qt5", "Qux-Bar", None, None]
+        and rules == ["R3-witness"] * 7 and lines == [3, 9, 10, 11, 15, 16, 19],
+        detail=f"shapes={shape_names} plain={plain_names} direct={direct_names}"
+        f" rules={rules} lines={lines}",
+    )
+
+
 def selftest_is_under_root_rejects_empty_and_relative(scratch):
     """REVIEW3-DEPZERO-TRACE.md CRITICO #4, the root cause in its
     purest, most direct form - the reviewer's OWN reproduction was a
@@ -2983,6 +3060,7 @@ def selftest_main():
         selftest_positive_target_sources_generated_in_build_dir,
         selftest_floor_empty_trace_reproves,
         selftest_floor_corrupted_line_reproves_by_parity,
+        selftest_r3_witness_names_and_include,
         selftest_is_under_root_rejects_empty_and_relative,
         selftest_floor_events_without_file_do_not_inflate_scan,
         selftest_floor_wrong_type_field_reproves_by_parity,

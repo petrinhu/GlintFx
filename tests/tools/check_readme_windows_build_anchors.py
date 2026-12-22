@@ -657,7 +657,7 @@ def selftest_entry_call_site(tmp_path):
     return True
 
 
-def _piso_problems(ran):
+def _floor_problems(ran):
     expected = list(SELFTEST_CONTROL_NAMES)
     missing = [name for name in expected if name not in ran]
     extra = [name for name in ran if name not in expected]
@@ -690,7 +690,7 @@ def selftest_floor_by_name(tmp_path):
         ("vazio", [], [f"faltando: {list(names)}"]),
     )
     for label, ran, expected in cases:
-        problems = _piso_problems(ran)
+        problems = _floor_problems(ran)
         if problems != expected:
             return _selftest_failed("PISO POR NOME", f"{label}: {problems!r}")
     print(f"selftest: controle PISO POR NOME OK ({len(cases)} casos)")
@@ -732,7 +732,7 @@ def selftest_main():
             control("GUARDA DA CHAMADA", selftest_entry_call_site, tmp_path),
             control("PISO POR NOME", selftest_floor_by_name, tmp_path),
         ]
-    problems = _piso_problems(ran)
+    problems = _floor_problems(ran)
     if problems:
         for problem in problems:
             print(f"{SCRIPT_NAME} --selftest: FALHOU (piso de controles: {problem})", file=sys.stderr)

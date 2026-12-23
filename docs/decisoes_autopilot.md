@@ -271,3 +271,22 @@ Arquivo só de acréscimo. Uma correção, ratificação ou revogação é uma n
 - Custo de reverter: uma entrada nova.
 - Decidiu: Caetano (CTO), ao registrar o limite.
 - Fontes: decisao.md, seções 3, 7 e 8.
+
+### 23/12/2026 00:01 -0300 | PR #218 (CDI-UTF8-TRACEBACK): decisão de comportamento | a ratificar
+- Quem decidiu: CTO (Caetano), no lugar do líder, pela ordem de 22/12 ("C-level decide dúvidas: SEMPRE busca na web, outros frameworks e comunidades e decide pelo mais completo...") e pela GL-44.
+- Dúvida: especificação CDI com UTF-8 inválido junto de uma válida.
+- Decisão: aprovado pular a inválida e usar a próxima que casa o driver (rc 0), como a biblioteca CDI de referência (cache.go), o containerd (oci_opt.go) e o Docker (daemon/cdi.go). Complemento no mesmo PR: aviso no stderr nomeando a especificação pulada e o motivo; arquivo ausente segue calado. Sozinha, a inválida segue rc 1 nomeada.
+- Piso de queixas: não cumprido no recorte exato (nenhuma queixa pública de CDI com UTF-8 inválido); dores vizinhas citadas (especificação velha, pasta errada, "unresolvable CDI devices" sem causa).
+- Merge do #218 BLOQUEADO até o complemento entrar e o CI dele passar.
+- Corpo do PR: errado em "só 1 arquivo" (o diff tem 2: o CMakeLists.txt +1 -1) e desatualizado pelo merge do main na linha 9489 do CMakeLists (o registro está hoje em 9505-9512). Texto corrigido em .trabalho/cto-218-2212-tmp/decisao.md.
+- Próximo passo: main despacha backend-engineer com a ordem de serviço do mesmo arquivo; sem push nem merge sem a GL-11.
+
+### 23/12/2026 00:10 -0300 | PR #230: uma supressão de NOLINT no auxiliar de tests/harness, exceção à regra "e não por (void) nem NOLINT" | a ratificar
+- Pergunta: no PR #230, o auxiliar tests/harness/checked_stdio.hpp pode levar um NOLINTNEXTLINE(cert-dcl50-cpp) na função variádica do printf, ou a regra de 22/12 23:30 ("e não por (void) nem NOLINT") vale sem exceção?
+- Opções: (1) template com fprintf encaminhado, descartado pelo molde (o GCC recusa o atributo de formato num template); (2) uma supressão com justificativa, numa linha só; (3) manter a regra sem exceção e abrir mão da checagem de formato.
+- Escolha: (2). Uma supressão só, em tests/harness/checked_stdio.hpp, com a justificativa escrita na linha de cima: a função é variádica C por desenho, e é ela que deixa o compilador conferir o formato de cada chamada.
+- Por quê: o molde da casa (tests/container/checked_stdio.hpp) tem o mesmo achado, e um template perderia a checagem de formato do printf. A regra sem exceção trataria como bug o que é a forma escolhida. Esta entrada corrige a regra de 22/12 23:30 só neste ponto; o resto dela continua valendo.
+- Porta: mão dupla
+- Custo de reverter: baixo; a supressão é uma linha, num único arquivo.
+- Decidiu: orquestrador (classe R, a ratificar pelo líder).
+- Fontes: PR #230 (ramo w9c-loop-open-validation-2112), tests/harness/checked_stdio.hpp, comentário e NOLINTNEXTLINE das linhas 33 a 36; tests/container/checked_stdio.hpp (molde); entrada "PR #230: quem leva um arquivo ao lint pela primeira vez limpa o arquivo inteiro" deste arquivo.

@@ -50,7 +50,15 @@ namespace glintfx {
 // Which curve. The numbers are EXPLICIT and NEVER MOVE: a curve keeps its number for ever, and a
 // new curve takes the next free number at the END of the list (the rule of the public lists: never
 // renumbered, never reused). There is no sentinel in this enum: no gltfx_easing_kind is a count.
-// Adding a curve means adding its enumerator at the end, here, and to the test's list
+// Three rules for the consumer (R4, docs/api-conventions.md):
+//   1. A newer version adds curves at the end. A value that comes from it can carry a number this
+//      build does not know, so a switch over this enum in the consumer's code needs a `default:`
+//      branch, the one that handles the numbers this build does not have.
+//   2. A number is KNOWN by the library in use if and only if it is below
+//      gltfx_easing_kind_count(). The numbers are dense and never reused, so that test is exact.
+//   3. gltfx_easing_progress() of an unknown curve gives NaN in every build, Debug included, at
+//      every input. It never aborts the consumer's process.
+// Adding a curve here means adding its enumerator at the end, and to the test's list
 // (easing_test.cpp).
 enum class gltfx_easing_kind : std::uint8_t {
     linear = 0,
@@ -193,8 +201,10 @@ gltfx_easing_cubic_bezier(double x1, double y1, double x2, double y2) noexcept;
 [[nodiscard]] GLINTFX_API gltfx_rslt<gltfx_easing>
 gltfx_easing_steps(std::uint32_t steps, gltfx_easing_jump jump) noexcept;
 
-// The progress of `easing` at `input`. Total: it never fails and never throws. An input that is
-// not finite gives NaN. Otherwise see the header comment for the ends and the outside of [0, 1].
+// The progress of `easing` at `input`. Total: it never fails, never throws and never aborts. Three
+// cases give NaN, in every build, Debug included: an input that is not finite; and a curve whose
+// kind this build does not know (its number is not below gltfx_easing_kind_count(), R4). Otherwise
+// see the header comment for the ends and the outside of [0, 1].
 [[nodiscard]] GLINTFX_API double gltfx_easing_progress(const gltfx_easing &easing,
                                                        double input) noexcept;
 

@@ -57,8 +57,11 @@ gltfx_rslt<core::argument_list> command_line_argv_from_block(wchar_t **wide, int
 }
 
 gltfx_rslt<core::argument_list> command_line_argv_utf8() noexcept {
+    // Two statements on purpose: the argument order of one call is unspecified, so `count` must
+    // be read only after CommandLineToArgvW has written it.
     int count = 0;
-    return command_line_argv_from_block(::CommandLineToArgvW(::GetCommandLineW(), &count), count);
+    wchar_t **const wide = ::CommandLineToArgvW(::GetCommandLineW(), &count);
+    return command_line_argv_from_block(wide, count);
 }
 
 // The Windows definition of system_arguments(): the same system command line, as UTF-8. The Linux

@@ -441,7 +441,11 @@ def create_house_container(repo: Path, run) -> str:
     # alertas por minuto).
     created = run(
         ["docker", "create", *house_ceiling_args(), "-v", f"{repo}:/src:ro,z",
-         "-e", "GLINTFX_PYTHON3=python3", HOUSE_IMAGE, "sh", "-c",
+         "-e", "GLINTFX_PYTHON3=python3",
+         # The image's ENTRYPOINT is run_compositor.sh (tests/container/Containerfile), which would
+         # take `sh -c` as a socket name and exit with usage: the entrypoint is overridden here, and
+         # the argv after the image is the command alone.
+         "--entrypoint", "sh", HOUSE_IMAGE, "-c",
          "python3 -c 'import site, sys; print(site.ENABLE_USER_SITE, sys.path)'; "
          "/src/tests/container/exec_fixture.sh --selftest"],
         capture_output=True, text=True, check=True)

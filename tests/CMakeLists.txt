@@ -4636,6 +4636,7 @@ endif()
 # never a second ctest registration here.
 if(WIN32)
     add_executable(loop_parity_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/loop_parity_test.cpp")
+    target_include_directories(loop_parity_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(loop_parity_test PRIVATE glintfx::glintfx)
     glintfx_apply_compile_options(loop_parity_test)
     glintfx_copy_runtime_dlls_after_build(loop_parity_test)
@@ -8907,8 +8908,9 @@ add_test(
 set_tests_properties(check_wait_points_test PROPERTIES LABELS consume)
 
 # GODS_LAWS.md L-36 (portao so conta provado vermelho): --selftest
-# fixture os cinco controles (positivo, sitio sem declaracao, manifesto
-# podre, varredura vazia, agulha dentro de comentario) contra fixtures
+# fixture os sete controles (positivo, sitio sem declaracao, manifesto
+# podre, varredura vazia, agulha dentro de comentario, agulha removida
+# com linha do manifesto orfa, sitio com classes conflitantes) contra fixtures
 # descartaveis, nunca contra a arvore real - a mesma separacao
 # positivo/negativo/vazio que layers_selftest acima ja estabelece.
 add_test(
@@ -9529,7 +9531,7 @@ set_tests_properties(composed_photo_facts_selftest PROPERTIES LABELS selftest)
 add_test(
     NAME nvidia_cdi_mounts_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 14 controles OK"
+        "-DEXPECT_LINE=selftest: 18 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/nvidia_cdi_mounts.py" --selftest
@@ -9638,7 +9640,7 @@ if(UNIX)
     add_test(
         NAME check_image_freshness_selftest
         COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-            "-DEXPECT_LINE=selftest: 18 controles OK"
+            "-DEXPECT_LINE=selftest: 26 controles OK"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/check_image_freshness.sh" --selftest
     )

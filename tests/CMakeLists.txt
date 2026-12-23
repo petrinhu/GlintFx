@@ -276,6 +276,13 @@ glintfx_add_test(easing_test)
 # own header comment. No if(UNIX) guard: pure core.
 glintfx_add_test(rng_test)
 
+# RNG-XOSHIRO (TODO.md W9-D, GL-19/GL-40): the xoshiro_state_from_words atom (D-RNG-4) - the all-zero
+# guard, tested directly and not through the public seeder - recompiled straight into its own test
+# because it has no GLINTFX_API symbol (the atlas_geometry_test technique). No if(UNIX) guard.
+glintfx_add_test(rng_atoms_test)
+target_include_directories(rng_atoms_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(rng_atoms_test PRIVATE "${PROJECT_SOURCE_DIR}/src/core/rng/xoshiro_state.cpp")
+
 # ASSET-LOAD (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-22/GL-40, ESCOPO.md
 # SS2 decisions 4 and 8): path-to-bytes loader - see
 # include/glintfx/platform/asset/file.hpp's own header comment (moved

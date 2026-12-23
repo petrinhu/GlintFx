@@ -265,7 +265,11 @@ def _linha_falha(nome, script, seg, saida, saida_dir):
     cauda = saida[-300:]
     if saida_dir is None:
         return f"FALHOU {nome} ({script}, {seg:.1f} s): {cauda}"
-    caminho = _grava_saida(saida_dir, nome, saida)
+    try:
+        caminho = _grava_saida(saida_dir, nome, saida)
+    except OSError as erro:
+        # a falha de gravacao reprova o selftest pela linha FALHOU; nao derruba o laco (os seguintes rodam)
+        return f"FALHOU {nome} ({script}, {seg:.1f} s): {cauda} (falha ao gravar o log em {saida_dir}: {erro})"
     return f"FALHOU {nome} ({script}, {seg:.1f} s): {cauda} (saida completa: {caminho})"
 
 

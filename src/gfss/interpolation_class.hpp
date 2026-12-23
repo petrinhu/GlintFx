@@ -34,8 +34,8 @@ enum class interpolation_class : std::uint8_t {
     not_animatable,              // not processed inside a keyframe, unaffected by transitions
     discrete,                    // swaps from start to end at the midpoint (t < 0.5, t >= 0.5)
     discrete_shown_wins,         // a shown end holds for 0 < t < 1 (visibility, display)
-    interpolable_number,         // number, integer, length, percentage (same magnitude)
-    interpolable_color,          // colour, in the colour space IN-2 decides
+    interpolable_number,         // number, integer, length, percentage, angle (same magnitude)
+    interpolable_color,          // colour, in the colour space IN-3 decides
     interpolable_shadow_list,    // <shadow># (offset, blur, spread, colour; list shape)
     interpolable_transform_list, // transform list, function by function
     interpolable_filter_list,    // filter function list, with the initial value to complete it

@@ -351,10 +351,11 @@ GLINTFX_TEST(gfss_interpolation_class_shown_wins_display_none_to_block_shows_ear
 }
 
 GLINTFX_TEST(gfss_interpolation_class_property_outside_registry_is_discrete) {
-    // 110 is past the last enumerator (103, so 104 properties) and still
-    // inside the value range clang-tidy accepts for this enum (0..127).
-    // A larger constant is rejected by the static analyser, not by the
-    // classifier under test.
+    // 110 is past the last enumerator (103, so 104 properties). The cast is
+    // deliberate: this case tests the classifier's fail-safe for a value
+    // outside the registry, so the analyser's EnumCastOutOfRange finding
+    // is expected here and is silenced on this line only.
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: value under test
     const auto property = static_cast<gltfx_gfss_property>(110);
     GLINTFX_CHECK(static_cast<std::size_t>(property) >= gltfx_gfss_property_count);
     GLINTFX_CHECK(interpolation_class_of(property) == D);

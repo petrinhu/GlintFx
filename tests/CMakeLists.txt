@@ -4636,6 +4636,7 @@ endif()
 # never a second ctest registration here.
 if(WIN32)
     add_executable(loop_parity_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/loop_parity_test.cpp")
+    target_include_directories(loop_parity_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(loop_parity_test PRIVATE glintfx::glintfx)
     glintfx_apply_compile_options(loop_parity_test)
     glintfx_copy_runtime_dlls_after_build(loop_parity_test)

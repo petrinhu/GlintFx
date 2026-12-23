@@ -1131,8 +1131,10 @@ if(WIN32)
     add_executable(app_main_error_report_window_child WIN32 "${CMAKE_CURRENT_SOURCE_DIR}/app_main_error_report_child.cpp")
     target_link_libraries(app_main_error_report_window_child PRIVATE glintfx::glintfx)
     glintfx_apply_compile_options(app_main_error_report_window_child)
-    target_compile_definitions(app_main_error_report_window_child PRIVATE _CRT_SECURE_NO_WARNINGS)
+    target_compile_definitions(app_main_error_report_probe_child PRIVATE _CRT_SECURE_NO_WARNINGS)
     target_link_libraries(app_main_error_report_probe_child PRIVATE user32)
+    glintfx_copy_runtime_dlls_after_build(app_main_error_report_entry_child)
+    glintfx_copy_runtime_dlls_after_build(app_main_error_report_window_child)
     list(APPEND app_main_error_report_children app_main_error_report_window_child)
     list(APPEND app_main_error_report_args --window $<TARGET_FILE:app_main_error_report_window_child>)
 endif()
@@ -1142,9 +1144,14 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_app_main_error_report.py"
         ${app_main_error_report_args}
         --report-dir "${CMAKE_CURRENT_BINARY_DIR}"
-        --timeout 20
+        --timeout 6
 )
+# Nine cases at 6 s stay below half of the TIMEOUT, so a failure is read case by case.
 set_tests_properties(app_main_error_report_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir TIMEOUT 120)
+if(WIN32)
+    # The driver takes a console of its own (and the box, next slice): nothing runs beside it.
+    set_tests_properties(app_main_error_report_test PROPERTIES RUN_SERIAL TRUE)
+endif()
 
 # APP-MAIN (arguments), pure atom: the NUL-separated block (the /proc/self/cmdline form) becomes an
 # argument list, on every system. The Linux reader of that block is tested apart, Linux only.

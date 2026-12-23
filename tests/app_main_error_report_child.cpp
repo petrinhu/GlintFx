@@ -12,6 +12,25 @@
 //
 // The driver tests/tools/check_app_main_error_report.py decides every expected value itself, and
 // this file never decides it. The probe reads no window station and opens no window.
+//
+// MSVC Debug: each child sends a CRT assert to stderr instead of a dialog, because these programs
+// have their own main, outside the harness. The harness header is not included on purpose: it
+// prints a marker line, and the driver compares the stderr bytes exactly.
+
+#if defined(_MSC_VER)
+#include <crtdbg.h>
+#endif
+
+namespace {
+
+void send_crt_asserts_to_stderr() noexcept {
+#if defined(_MSC_VER) && defined(_DEBUG)
+    _CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_FILE);
+    _CrtSetReportFile(_CRT_ASSERT, _CRTDBG_FILE_STDERR);
+#endif
+}
+
+} // namespace
 
 #if defined(GLINTFX_ERR_CHILD_PROBE)
 
@@ -73,6 +92,7 @@ constexpr std::string_view k_text_line =
 } // namespace
 
 int main(int argc, char *argv[]) {
+    send_crt_asserts_to_stderr();
     if (argc != 2) {
         return 2;
     }
@@ -96,6 +116,7 @@ int main(int argc, char *argv[]) {
 // The entry program: a run that asks for a window but gives no callbacks. The box is switched off,
 // so the only channel is the stderr line, and the driver reads it there.
 glintfx::gltfx_app_setup gltfx_app_main(glintfx::gltfx_command_line) noexcept {
+    send_crt_asserts_to_stderr();
     glintfx::gltfx_app_setup setup;
     setup.run = true;
     setup.show_error_box = false;

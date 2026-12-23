@@ -10,7 +10,7 @@ Cases on every system (2):
                       bytes are exactly one line (stderr piped).
   probe_text_pipe     write_error_text puts the UTF-8 bytes of a fixed line on stderr (piped), exact.
 
-Cases on Windows only (7 more; the driver allocates its own console first):
+Cases on Windows only (7 more, 9 in all; the driver allocates its own console first):
   facts_none, facts_alone, facts_shared, facts_file, facts_nul
                       read_error_report_facts() under five launch shapes (ctypes CreateProcessW).
   text_console        write_error_text on a console with output code page 437: the line is read back
@@ -20,6 +20,9 @@ Cases on Windows only (7 more; the driver allocates its own console first):
 
 desktop_visible is printed, not asserted: it is the measurement of DC-4 for the first CI run.
 Every Windows child runs inside a Job Object with KILL_ON_JOB_CLOSE, so it never outlives the driver.
+Outside Windows the seven Windows-only cases are listed as SKIP with the reason, never silently.
+The per-case wait is short on purpose: the sum of the nine stays below half of the ctest TIMEOUT, so
+a failure is read case by case and never as a ctest timeout.
 
 Usage:
   check_app_main_error_report.py --entry EXE --probe EXE [--window EXE] --report-dir DIR [--timeout S]
@@ -37,9 +40,11 @@ import sys
 EXPECTED_ENTRY_STDERR = b"glintfx: callbacks failed: invalid_argument (on_frame)\n"
 EXPECTED_TEXT_LINE = "glintfx: teste: a\u00e7\u00e3o \u00e9 \u00fc \u20ac\n"
 EXPECTED_TEXT_BYTES = EXPECTED_TEXT_LINE.encode("utf-8")
-DEFAULT_TIMEOUT_SECONDS = 20
+DEFAULT_TIMEOUT_SECONDS = 6
 LINUX_CASE_COUNT = 2
 WINDOWS_CASE_COUNT = 9
+WINDOWS_ONLY_CASES = ("facts_none", "facts_alone", "facts_shared", "facts_file", "facts_nul",
+                      "text_console", "window_console")
 # Expected (console, stderr) per launch shape. None means the console is not asserted for that shape.
 EXPECTED_FACTS = {
     "facts_none": ("none", "none"),
@@ -110,7 +115,10 @@ CREATE_NEW_CONSOLE = 0x00000010
 STARTF_USESTDHANDLES = 0x00000100
 JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS = 9
 JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
-STD_OUTPUT_HANDLE_OF_CONSOLE = -11
+SEM_FAILCRITICALERRORS = 0x0001
+SEM_NOGPFAULTERRORBOX = 0x0002
+WAIT_OBJECT_0 = 0
+OEM_CODE_PAGE = 437
 
 
 def win_api():
@@ -182,6 +190,13 @@ def win_api():
                                                 COORD, ctypes.POINTER(wintypes.DWORD)]
     k32.GetConsoleScreenBufferInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(CONSOLE_SCREEN_BUFFER_INFO)]
     k32.SetConsoleCursorPosition.argtypes = [wintypes.HANDLE, COORD]
+    k32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p,
+                                            wintypes.DWORD]
+    k32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    k32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    k32.TerminateProcess.argtypes = [wintypes.HANDLE, wintypes.UINT]
+    k32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    k32.CloseHandle.argtypes = [wintypes.HANDLE]
     return ctypes, wintypes, k32, {
         "STARTUPINFOW": STARTUPINFOW, "PROCESS_INFORMATION": PROCESS_INFORMATION,
         "SECURITY_ATTRIBUTES": SECURITY_ATTRIBUTES, "COORD": COORD,
@@ -215,20 +230,30 @@ def win_spawn(ctypes, wintypes, k32, t, exe, args, flags, std_error, report_dir,
     job = k32.CreateJobObjectW(None, None)
     info = t["JOB_EXTENDED_LIMIT"]()
     info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-    k32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
     k32.SetInformationJobObject(job, JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS,
                                 ctypes.byref(info), ctypes.sizeof(info))
-    ok = k32.CreateProcessW(None, command, None, None, True, flags, None,
+    # No inheritance when the child gets no handle from here: a new console then gives it its own.
+    inherit = std_error is not None
+    ok = k32.CreateProcessW(None, command, None, None, inherit, flags, None,
                             os.path.abspath(report_dir), ctypes.byref(si), ctypes.byref(pi))
     if not ok:
+        k32.CloseHandle(job)
         raise OSError("CreateProcessW %s failed with %d" % (exe, ctypes.get_last_error()))
-    k32.AssignProcessToJobObject(job, pi.hProcess)
-    k32.WaitForSingleObject(pi.hProcess, int(timeout * 1000))
+    finished = False
     code = wintypes.DWORD(0)
-    k32.GetExitCodeProcess(pi.hProcess, ctypes.byref(code))
-    k32.CloseHandle(pi.hProcess)
-    k32.CloseHandle(pi.hThread)
-    k32.CloseHandle(job)
+    try:
+        if not k32.AssignProcessToJobObject(job, pi.hProcess):
+            raise OSError("AssignProcessToJobObject failed with %d" % ctypes.get_last_error())
+        finished = k32.WaitForSingleObject(pi.hProcess, int(timeout * 1000)) == WAIT_OBJECT_0
+        if not finished:
+            raise subprocess.TimeoutExpired(exe, timeout)
+        k32.GetExitCodeProcess(pi.hProcess, ctypes.byref(code))
+    finally:
+        if not finished:
+            k32.TerminateProcess(pi.hProcess, 1)
+        k32.CloseHandle(pi.hProcess)
+        k32.CloseHandle(pi.hThread)
+        k32.CloseHandle(job)
     return code.value
 
 
@@ -309,6 +334,7 @@ def windows_cases(probe, window, report_dir, timeout):
     def text_console():
         out = conout
         win_clear_console(ctypes, wintypes, k32, t, out)
+        k32.SetConsoleOutputCP(OEM_CODE_PAGE)
         code = win_spawn(ctypes, wintypes, k32, t, probe, ["text"], 0, out, report_dir, timeout)
         found = win_read_row(ctypes, wintypes, k32, t, out, WINDOWS_CONSOLE_COLUMNS)
         problems = []
@@ -341,7 +367,10 @@ def run_cases(cases):
     passed = []
     problems = []
     for name, run in cases:
-        found = run()
+        try:
+            found = run()
+        except (OSError, subprocess.TimeoutExpired) as error:
+            found = ["%s: driver: %s" % (name, error)]
         if found:
             problems.extend(found)
         else:
@@ -366,12 +395,15 @@ def main(argv):
     ]
     expected = LINUX_CASE_COUNT
     if os.name == "nt":
+        import ctypes
+        # Inherited by every child: a crash reports and exits instead of opening a system dialog.
+        ctypes.WinDLL("kernel32").SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX)
         cases += windows_cases(args.probe, args.window, args.report_dir, args.timeout)
-        expected += WINDOWS_CASE_COUNT
-    try:
-        passed, problems = run_cases(cases)
-    except (OSError, subprocess.TimeoutExpired) as error:
-        passed, problems = [], ["driver: %s" % error]
+        expected = WINDOWS_CASE_COUNT
+    else:
+        for name in WINDOWS_ONLY_CASES:
+            sys.stdout.write("SKIP %s: Windows only (needs a Win32 console and handles)\n" % name)
+    passed, problems = run_cases(cases)
     for name in passed:
         sys.stdout.write("PASS %s\n" % name)
     for problem in problems:

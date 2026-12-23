@@ -8907,8 +8907,9 @@ add_test(
 set_tests_properties(check_wait_points_test PROPERTIES LABELS consume)
 
 # GODS_LAWS.md L-36 (portao so conta provado vermelho): --selftest
-# fixture os cinco controles (positivo, sitio sem declaracao, manifesto
-# podre, varredura vazia, agulha dentro de comentario) contra fixtures
+# fixture os sete controles (positivo, sitio sem declaracao, manifesto
+# podre, varredura vazia, agulha dentro de comentario, agulha removida
+# com linha do manifesto orfa, sitio com classes conflitantes) contra fixtures
 # descartaveis, nunca contra a arvore real - a mesma separacao
 # positivo/negativo/vazio que layers_selftest acima ja estabelece.
 add_test(

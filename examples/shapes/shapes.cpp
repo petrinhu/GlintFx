@@ -5,7 +5,7 @@
 // Drawing with a texture (draw_texture, draw_texture_quad, draw_nine_patch, draw_atlas_*,
 // fill_*textured_triangles and fill_*atlas_triangles) is not in this example: it needs a texture
 // made first, with create_texture(). A living proof, not a product: it uses only the public API,
-// and nothing here becomes a rule of the library. Read examples/first_window/ first: it explains
+// and nothing here becomes a rule of the framework. Read examples/first_window/ first: it explains
 // the window, the context and the loop, which this example repeats with less comment.
 //
 // THE SCENE, in pixels of the buffer (origin at the top-left corner, y grows DOWN; a rectangle is
@@ -54,11 +54,10 @@
 //   no argument: runs until the system asks to close the window, and exits 0;
 //   --frames N (1 to 1000000): stops by itself after N DRAWN frames, through the normal path of the
 //   loop. The scene is the same in every frame.
-// EXIT: 0 done; 1 a step of the library failed (the line says which) or a frame lost pieces; 2 bad
-// usage.
-// The command line, the ready line, the line of a failed step and the tally of the frames are the
-// ones every example shares to run without a person (examples/common/example_harness.hpp); this
-// file is the lesson.
+// EXIT: 0 done; 1 a step of the framework failed (the line says which) or a frame lost pieces; 2
+// bad usage. The command line, the ready line, the line of a failed step and the tally of the
+// frames are the ones every example shares to run without a person
+// (examples/common/example_harness.hpp); this file is the lesson.
 
 #include <array>
 #include <cmath>

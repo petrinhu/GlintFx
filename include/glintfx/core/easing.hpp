@@ -8,8 +8,8 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/export.hpp>
 
-// core/easing.hpp - ANIM-EASING (TODO.md; ordem .trabalho/w9b/ordem-anim-easing.md; design in
-// docs/auditoria-api-easing.md). Easing curves: a PURE function from a progress in time to a
+// core/easing.hpp - ANIM-EASING (design: the easing API review of
+// 05/12/2026). Easing curves: a PURE function from a progress in time to a
 // progress in value. No clock, no drawing, no operating system (GODS_LAWS.md GL-19). By
 // construction: the core layer includes no platform header, so the curves have no operating system
 // to call.
@@ -112,7 +112,7 @@ enum class gltfx_easing_jump : std::uint8_t {
 //
 // THE LAYOUT IS FROZEN FOR DISTRIBUTION: size 40 bytes and alignment 8, checked by the two
 // static_asserts below. The layout is frozen: changing either value is an ABI change, signalled by
-// the version (GL-19, docs/auditoria-api-easing.md). A consumer may rely on it.
+// the version (GL-19, the easing API review of 05/12/2026). A consumer may rely on it.
 class gltfx_easing {
   public:
     // The linear curve.
@@ -127,7 +127,8 @@ class gltfx_easing {
     friend bool operator==(const gltfx_easing &, const gltfx_easing &) noexcept = default;
 
   private:
-    // The one door for building and reading the private fields (src/core/easing_access.hpp).
+    // The one door for building and reading the private fields. Its definition lives in the
+    // framework's private sources, which the consumer does not receive.
     friend struct easing_access;
 
     gltfx_easing_kind kind_ = gltfx_easing_kind::linear;

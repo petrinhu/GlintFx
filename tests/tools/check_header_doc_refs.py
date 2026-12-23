@@ -20,6 +20,9 @@
 # root of docs/, the public root files (README.md, CHANGELOG.md, LICENSE, PACKAGING.md), a URL, and
 # GODS_LAWS.md, which is cited as the id of a law (GL-NN). Anything else (docs/<subfolder>/, src/,
 # tests/, tools/, cmake/, examples/, TODO.md, other root files) is an internal reference and fails.
+# A plan or an audit (basename plano-* or auditoria-*) is internal in ANY folder, the root of docs/
+# included: the docs/ index fixes those two types as internal (section 8 of the CTO decision).
+# The template of a generated installed header (cmake/version_macros.hpp.in) is read as a header.
 # A path of the machine that wrote the comment (/var/tmp/, /tmp/, /home/, /root/, .trabalho/) is
 # never a citation the consumer can follow: it is dead by shape (rule A, fixtures A-4, A-6, A-7).
 # Each failing citation is also counted by its class, decided by its shape and never by the verdict:
@@ -41,6 +44,14 @@ from selftest_scratch import remove_scratch
 PUBLIC_ROOT = frozenset({"README.md", "CHANGELOG.md", "LICENSE", "PACKAGING.md"})
 LAW_FILE = "GODS_LAWS.md"
 HEADER_SUFFIXES = (".h", ".hpp", ".inl")
+# The template of a generated installed header is read like a header: the consumer receives the
+# comments of the generated file, and they are written here. The gate reads the template from git.
+GENERATED_TEMPLATES = ("cmake/version_macros.hpp.in",)
+# Installed headers that CMake writes with no template tracked in git: declared in the output, never
+# opened, so the gate never claims to have read them (GL-40: an absence is named, not skipped).
+GENERATED_OUT_OF_SCOPE = ("export.hpp",)
+# The name types the docs/ index fixes as internal in ANY folder (section 8 of the CTO decision).
+INTERNAL_NAME_PREFIXES = ("auditoria-", "plano-")
 
 # A path that starts with a repository folder, a bare *.md name, or a path of the machine that wrote
 # the comment (/var/tmp, /tmp, /home, /root, .trabalho/): the last kind is never a citation the
@@ -156,6 +167,8 @@ def is_internal(token):
     """True when the consumer does not receive what `token` names (rule B)."""
     if token == LAW_FILE:
         return False
+    if os.path.basename(token).startswith(INTERNAL_NAME_PREFIXES):
+        return True
     if "/" not in token:
         return token not in PUBLIC_ROOT
     if token.startswith("include/"):
@@ -207,9 +220,10 @@ def check_root(root):
         p for p in paths
         if p.startswith("include/") and p.endswith(HEADER_SUFFIXES) and p not in dir_links
     )
+    templates = [t for t in GENERATED_TEMPLATES if t in paths]
     blocks_total = 0
     cited = []
-    for rel in headers:
+    for rel in headers + templates:
         for block in blocks_of(read_lines(root, rel)):
             blocks_total += 1
             for lineno, token in citations_of(block):
@@ -229,9 +243,18 @@ def check_root(root):
     )
     if dir_links:
         print(f"header_doc_refs: {len(dir_links)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
+    print(
+        f"header_doc_refs: moldes lidos={len(templates)} ({', '.join(templates) or 'nenhum'}); "
+        f"gerados fora da varredura, sem molde rastreado: {', '.join(GENERATED_OUT_OF_SCOPE)}"
+    )
     failures = []
     if not headers:
         failures.append("piso (GL-40): zero cabeçalhos varridos em include/; o portão não leu nada")
+    for template in GENERATED_TEMPLATES:
+        if template not in templates:
+            failures.append(
+                f"piso (GL-40): molde de cabeçalho gerado '{template}' não está rastreado no git; o portão não o leu"
+            )
     if blocks_total == 0:
         failures.append("piso (GL-40): zero blocos de comentário lidos; o portão leu nada")
     for rel, lineno, token, status in dead:
@@ -250,6 +273,9 @@ FIXTURE_BASE = {
     "README.md": "# readme\n",
     "docs/api-conventions.md": "# convencoes\n",
     "include/glintfx/ok.hpp": "// ok header\n#pragma once\n",
+    # The generated-header template (cmake/version_macros.hpp.in) is read too. It has no comment in
+    # the base, so the commentless-header floor (piso-2) keeps its meaning.
+    "cmake/version_macros.hpp.in": "#define GLINTFX_TEMPLATE_FIXTURE 1\n",
 }
 
 
@@ -343,8 +369,31 @@ def _fixtures():
             "// conventions.md citation, and the system header /usr/include/stdio.h.\n"
             "#pragma once\n",
             0,
-            ["mortas=0", "internas=0", "absoluto=0 outro=0"],
+            ["mortas=0", "internas=0", "absoluto=0 outro=0", "export.hpp"],
         ),
+        # HEADER-DOC-PATHS rule B, section 8 of the CTO decision: a plan or an audit is refused in ANY
+        # folder, by the name type that the docs/ index fixes (plano-* and auditoria-*). The root of
+        # docs/ is accepted for the other documents, but not for these two types.
+        _fixture("C-red-1 auditoria na raiz de docs e interna",
+                 "// see docs/auditoria-x.md\n#pragma once\n", 1,
+                 ["a.hpp:1:", "docs/auditoria-x.md", "o consumidor não recebe"],
+                 extra={"docs/auditoria-x.md": "# auditoria\n"}),
+        _fixture("C-red-2 plano na raiz de docs e interno",
+                 "// see docs/plano-x.md\n#pragma once\n", 1,
+                 ["a.hpp:1:", "docs/plano-x.md", "o consumidor não recebe"],
+                 extra={"docs/plano-x.md": "# plano\n"}),
+        # The generated-header template is read like a header: a citation of cmake/ in it is refused,
+        # and the reader that did it is named by file and line.
+        _fixture("M-red-1 molde do cabecalho gerado e lido",
+                 "#pragma once\n", 1,
+                 ["cmake/version_macros.hpp.in:1:", "cmake/x.cmake", "o consumidor não recebe"],
+                 extra={"cmake/version_macros.hpp.in": "// see cmake/x.cmake\n#define GLINTFX_TEMPLATE_FIXTURE 1\n",
+                        "cmake/x.cmake": "# x\n"}),
+        # GATE-TEMPLATE-FLOOR (GL-40): a template that is not tracked is not read, so the gate fails.
+        _fixture("M-red-2 molde ausente reprova com o leitor nomeado",
+                 "#pragma once\n", 1,
+                 ["piso (GL-40)", "cmake/version_macros.hpp.in"],
+                 drop=("cmake/version_macros.hpp.in",)),
         _fixture("piso-1 sem include", "", 1, ["zero cabeçalhos"]),
         _fixture("piso-2 cabecalho sem comentario", "#pragma once\nint x;\n", 1, ["zero blocos"]),
         _fixture("ignorado pelo git", "// see docs/ignored.md\n#pragma once\n", 1,

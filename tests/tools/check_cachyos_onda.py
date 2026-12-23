@@ -403,54 +403,100 @@ def _decidir_fixture(mod):
 
 def _autoteste():
     falhas = 0
+    contados = 0
 
-    def controle(nome, esperar_erro, mod):
-        nonlocal falhas
+    # motivo None: the fixture must pass. Otherwise one error must contain motivo, so the control
+    # proves the branch it names and not a neighbouring branch that fires on the same change.
+    def controle(nome, motivo, mod):
+        nonlocal falhas, contados
+        contados += 1
         erros, cont = _decidir_fixture(mod)
-        ok = bool(erros) == esperar_erro
+        ok = not erros if motivo is None else any(motivo in e for e in erros)
         print(f"selftest {nome}: {'ok' if ok else 'FALHOU'} ({len(erros)} erro(s), {cont.get('binarios', 0)} binario(s))")
         if not ok:
             falhas += 1
+            print(f"    esperado: {'nenhum erro' if motivo is None else repr(motivo)}")
+            for e in erros:
+                print(f"    erro: {e}")
         return erros
 
-    controle("positivo: onda completa passa", False, lambda a: None)
-    controle("negativo: arquivo do Arch no artifact (origem)", True,
+    mesa = "mesa-3:26.3.1-5-x86_64.pkg.tar.zst"
+    python = "python-3.14.10-3-x86_64.pkg.tar.zst"
+    controle("positivo: onda completa passa", None, lambda a: None)
+    controle("negativo: arquivo do Arch no artifact (origem)",
+             "libxau-1.0.12-1-x86_64.pkg.tar.zst nao e' pacote cachyos no lock",
              lambda a: a["binarios"].update({"libxau-1.0.12-1-x86_64.pkg.tar.zst": {
                  "nome": "libxau", "versao": "1.0.12-1", "pkgbase": "libxau", "sha": "a2", "pbsha": "-", "sig": True}}))
-    controle("negativo: fonte de um pacote dividido ausente", True,
+    controle("negativo: fonte de um pacote dividido ausente", "mesa sem o arquivo gamescope.patch",
              lambda a: a["fontes"]["mesa"]["arquivos"].pop("gamescope.patch"))
-    controle("negativo: sha de fonte diverge do .SRCINFO", True,
+    controle("negativo: sha de fonte diverge do .SRCINFO", "python Python-3.14.10.tar.xz sha errado diverge do .SRCINFO s3",
              lambda a: a["fontes"]["python"]["arquivos"].update({"Python-3.14.10.tar.xz": "errado"}))
-    controle("negativo: pasta fonte de um pacote inteira ausente", True,
+    controle("negativo: pasta fonte de um pacote inteira ausente", "python sem a pasta fonte/python/",
              lambda a: a["fontes"].pop("python"))
-    controle("negativo: binario sem assinatura", True,
-             lambda a: a["binarios"]["python-3.14.10-3-x86_64.pkg.tar.zst"].update({"sig": False}))
-    controle("negativo: PKGBUILD diverge do .BUILDINFO", True,
+    controle("negativo: binario sem assinatura", f"assinatura: {python} sem .sig",
+             lambda a: a["binarios"][python].update({"sig": False}))
+    controle("negativo: PKGBUILD diverge do .BUILDINFO", "mesa PKGBUILD com sha outro diferente do .BUILDINFO",
              lambda a: a["fontes"]["mesa"].update({"pbsha": "outro"}))
-    controle("negativo: manifesto com uma linha a menos", True,
+    controle("negativo: manifesto com uma linha a menos", "manifesto: 1 linha(s) para 2 binario(s)",
              lambda a: a["manifesto"].pop())
-    controle("negativo: SOURCES.md sem a ressalva do CLO", True,
+    controle("negativo: SOURCES.md sem a ressalva do CLO", "falta a ressalva do CLO",
              lambda a: a.update({"sources_md": "sem ressalva"}))
-    controle("negativo: licenca ausente", True,
+    controle("negativo: licenca ausente", "licenca: python sem nenhum texto de licenca",
              lambda a: a["licencas"].update({"python": 0}))
-    controle("negativo: lock sem a linha de um binario cachyos", True,
+    controle("negativo: lock sem a linha de um binario cachyos", f"origem: {python} nao e' pacote cachyos no lock",
              lambda a: a["lock"].pop(3))
-    controle("negativo: origem declarada diferente de cachyos no manifesto", True,
+    controle("negativo: origem declarada diferente de cachyos no manifesto", "manifesto: mesa com origem extra",
              lambda a: a["manifesto"][0].update({"origem": "extra"}))
+    # One control per verdict branch that no control above isolates: each changes one field of
+    # the passing fixture and names the reason that branch writes.
+    controle("negativo: linha cachyos do lock sem pkgbuild_sha256", f"lock: {mesa} cachyos sem pkgbuild_sha256",
+             lambda a: a["lock"][2].update({"pbsha": "-"}))
+    controle("negativo: linha do Arch no lock com pkgbuild_sha256",
+             "lock: gcc-16.2.1-1-x86_64.pkg.tar.zst do Arch com pkgbuild_sha256",
+             lambda a: a["lock"][0].update({"pbsha": "p9"}))
+    controle("negativo: repo desconhecido no lock", "lock: repo inesperado testing em zlib-1.3.1-1-x86_64.pkg.tar.zst",
+             lambda a: a["lock"].append({"repo": "testing", "nome": "zlib", "versao": "1.3.1-1",
+                                         "arq": "zlib-1.3.1-1-x86_64.pkg.tar.zst", "sha": "a3", "pbsha": "-"}))
+    controle("negativo: versao do binario diverge do lock",
+             f"origem: {mesa} tem nome/versao mesa 3:26.3.1-6, lock diz mesa 3:26.3.1-5",
+             lambda a: a["binarios"][mesa].update({"versao": "3:26.3.1-6"}))
+    controle("negativo: sha256 do binario diverge do lock", f"sha256: {python} diverge do lock",
+             lambda a: a["binarios"][python].update({"sha": "c9"}))
+    controle("negativo: pkgbuild_sha256sum do .BUILDINFO diverge do lock",
+             f"fonte: {mesa} pkgbuild_sha256sum do .BUILDINFO diverge do lock",
+             lambda a: a["binarios"][mesa].update({"pbsha": "p9"}))
+    controle("negativo: pacote cachyos do lock nao publicado",
+             "artifact: zstd-1.5.7-1-x86_64.pkg.tar.zst esta no lock como cachyos mas nao foi publicado",
+             lambda a: a["lock"].append({"repo": "cachyos", "nome": "zstd", "versao": "1.5.7-1",
+                                         "arq": "zstd-1.5.7-1-x86_64.pkg.tar.zst", "sha": "c3", "pbsha": "p3"}))
+    controle("negativo: receita sem COMMIT", "fonte: mesa sem COMMIT",
+             lambda a: a["fontes"]["mesa"].update({"commit": ""}))
+    controle("negativo: .SRCINFO sem nenhuma fonte", "fonte: python sem nenhuma fonte no .SRCINFO",
+             lambda a: a["fontes"]["python"].update({"esperados": []}))
+    controle("negativo: linha do manifesto com sha256 de outro binario", f"manifesto: {python} sem linha com o seu sha256",
+             lambda a: a["manifesto"][1].update({"sha": "c9"}))
+    controle("negativo: cachyos-versoes.txt vazio", "cachyos-versoes.txt vazio",
+             lambda a: a.update({"versoes": []}))
 
     # Varredura vazia (GL-40): zero em tudo tem de reprovar e nunca passar.
+    # Each of the three floors must write its own reason; one floor must not hide another's absence.
+    contados += 1
     erros_vazio, cont_vazio = _decidir_fixture(lambda a: (a.update({"binarios": {}, "manifesto": [], "lock": []})))
-    ok_vazio = len(erros_vazio) > 0 and any("piso" in e for e in erros_vazio)
+    pisos = ("piso: lock sem nenhum pacote cachyos", "piso: lock sem nenhum pacote do Arch",
+             "piso: artifact sem nenhum binario")
+    faltam = [p for p in pisos if not any(p in e for e in erros_vazio)]
+    ok_vazio = not faltam
     print(f"selftest varredura vazia reprova: {'ok' if ok_vazio else 'FALHOU'} ({len(erros_vazio)} erro(s))")
     if not ok_vazio:
         falhas += 1
+        print(f"    pisos sem motivo: {faltam}")
 
     falhas += _controles_de_vinculo()
 
     if falhas:
-        print(f"check_cachyos_onda: {falhas} controle(s) falharam")
+        print(f"check_cachyos_onda: {falhas} controle(s) falharam ({contados} controles de decidir)")
         return 1
-    print("check_cachyos_onda: selftest verde")
+    print(f"check_cachyos_onda: selftest verde ({contados} controles de decidir)")
     return 0
 
 

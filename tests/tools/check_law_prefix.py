@@ -23,13 +23,14 @@
 #   check_law_prefix.py <repo-root>
 #   check_law_prefix.py --selftest
 #
-# Vinculo simbolico: so o que aponta para DIRETORIO sai da varredura (e e
-# contado e declarado). Vinculo para arquivo e lido pelo proprio caminho do
-# vinculo, como antes; vinculo quebrado segue o comportamento antigo.
+# Symbolic link: only a link to a DIRECTORY leaves the scan (it is counted
+# and declared). A BROKEN or CYCLIC link (islink and not exists) also leaves
+# the scan, with its own count and a distinct message, and is never read.
+# A link to a file is still read through the link's own path, as before.
 #
-# --selftest roda seis controles em memoria (positivo, negativo, congelado,
-# varredura vazia, vinculo para diretorio, vinculo para arquivo); nunca toca
-# a arvore rastreada.
+# --selftest runs eight in-memory controls (positive, negative, frozen, empty
+# scan, link to directory, link to file, broken link, link cycle) plus the
+# guard proof for the link controls; it never touches the tracked tree.
 
 import contextlib
 import io
@@ -79,15 +80,17 @@ def is_text(path):
 
 
 def tracked_texts(root):
-    """Return (texts, links). GATE-SYMLINK-ENUMERATION (slice 3, refinement):
+    """Return (texts, links, broken). GATE-SYMLINK-ENUMERATION (slice 3, refinement):
     only a symbolic link to a DIRECTORY leaves the scan and is only counted,
     never opened (reading it raised IsADirectoryError). A link to a file is
-    kept and read through the link; a broken link is kept as before."""
+    kept and read through the link; a broken link (or a cycle) leaves the scan
+    and is only counted, never read."""
     out = subprocess.run(["git", "-C", root, "ls-files", "-z"], capture_output=True, check=False)
     if out.returncode != 0:
         raise SystemExit("check_law_prefix.py: git ls-files falhou em " + root)
     texts = []
     links = 0
+    broken = 0
     for p in out.stdout.decode("utf-8", "replace").split("\0"):
         if not p or not is_text(p):
             continue
@@ -95,8 +98,11 @@ def tracked_texts(root):
         if os.path.islink(full) and os.path.isdir(full):
             links += 1
             continue
+        if os.path.islink(full) and not os.path.exists(full):
+            broken += 1
+            continue
         texts.append(p)
-    return texts, links
+    return texts, links, broken
 
 
 def read_text(root, rel):
@@ -107,9 +113,11 @@ def read_text(root, rel):
 def main(root):
     laws = law_numbers(read_text(root, "GODS_LAWS.md"))
     frozen = load_frozen(read_text(root, FROZEN_FILE))
-    texts, links = tracked_texts(root)
+    texts, links, broken = tracked_texts(root)
     if links:
         print("check_law_prefix.py: %d vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" % links)
+    if broken:
+        print("check_law_prefix.py: %d vinculo(s) simbolico(s) quebrado(s) ou em ciclo fora da varredura (nao lido)" % broken)
     files = {p: read_text(root, p) for p in texts}
     scanned, hits = scan(files, laws, frozen)
     print("check_law_prefix.py: %d arquivo(s) analisado(s), %d leis do projeto, %d citacao(oes) L-NN nova(s)"
@@ -205,6 +213,156 @@ def selftest_symlink_file_control():
     return True
 
 
+def _raw_symlink_or_skip(rel_target, link):
+    """CHECK-LAW-PREFIX-LINK-QUEBRADO: creates link -> rel_target WITHOUT
+    requiring the target to exist (broken and cyclic links need that). Without
+    symlink privilege it returns False and the control declares itself skipped."""
+    try:
+        os.symlink(rel_target, link)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
+def _broken_link_repo(root, links):
+    """Builds a tree with one real file and the links given in `links`
+    ({relative_link_path: relative_target}); every path is tracked by git."""
+    os.makedirs(os.path.join(root, "docs"))
+    os.makedirs(os.path.join(root, "tests", "tools"))
+    with open(os.path.join(root, "GODS_LAWS.md"), "w", encoding="utf-8") as fh:
+        fh.write("## GL-17\n")
+    with open(os.path.join(root, FROZEN_FILE), "w", encoding="utf-8") as fh:
+        fh.write("")
+    with open(os.path.join(root, "docs", "real.md"), "w", encoding="utf-8") as fh:
+        fh.write("GL-17 ok\n")
+    for link, target in links.items():
+        if not _raw_symlink_or_skip(target, os.path.join(root, link)):
+            return False
+    subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+    subprocess.run(["git", "-C", root, "add", "--", "docs", "GODS_LAWS.md", "tests"], check=True)
+    return True
+
+
+def _run_link_control(failure_name, root, expected_text):
+    """Runs main() over the tree and requires: rc 0 (the broken link does not
+    kill the gate), its own declared count, and the real file scanned."""
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            rc = main(root)
+    except Exception as exc:
+        print("selftest: %s FALHOU (vinculo quebrado/ciclo derrubou o portao: %s)" % (failure_name, exc), file=sys.stderr)
+        return False
+    text = buf.getvalue()
+    # real.md, GODS_LAWS.md and the frozen-list file (.txt): 3 text files scanned.
+    if rc != 0 or expected_text not in text or "3 arquivo(s) analisado(s)" not in text:
+        print("selftest: %s FALHOU (rc=%d, contagem propria ausente ou arquivo real nao varrido):\n%s" % (failure_name, rc, text), file=sys.stderr)
+        return False
+    print("selftest: %s OK (vinculo quebrado ou em ciclo sai da varredura, contado e declarado, nunca lido)" % failure_name)
+    return True
+
+
+def selftest_broken_link_control():
+    """CHECK-LAW-PREFIX-LINK-QUEBRADO: a BROKEN symbolic link (target that does
+    not exist) leaves the scan with its own count and a distinct message,
+    without being read. Before the fix, reading the target raised
+    FileNotFoundError and rc was 1."""
+    with tempfile.TemporaryDirectory() as root:
+        if not _broken_link_repo(root, {os.path.join("docs", "quebrado.md"): os.path.join("..", "nao_existe.md")}):
+            return None
+        return _run_link_control("BROKEN-LINK-LAW-PREFIX", root,
+                                 "1 vinculo(s) simbolico(s) quebrado(s) ou em ciclo")
+
+
+def selftest_cycle_link_control():
+    """CHECK-LAW-PREFIX-LINK-QUEBRADO: two links in a CYCLE (a.md -> b.md ->
+    a.md) never exist as a file; treated like broken links, they leave the
+    scan and are counted. Before the fix, reading the cycle raised ELOOP and rc
+    was 1."""
+    with tempfile.TemporaryDirectory() as root:
+        links = {os.path.join("docs", "a.md"): "b.md", os.path.join("docs", "b.md"): "a.md"}
+        if not _broken_link_repo(root, links):
+            return None
+        return _run_link_control("CYCLE-LINK-LAW-PREFIX", root,
+                                 "2 vinculo(s) simbolico(s) quebrado(s) ou em ciclo")
+
+
+def link_guard_rejects(skipped, total, os_name):
+    """GATE-SYMLINK-ENUMERATION guard: when EVERY link control is skipped on
+    posix, nothing proves the link handling, so the gate reprova. A partial
+    skip is declared, never a failure."""
+    return skipped == total and os_name == "posix"
+
+
+def run_link_controls(os_name=os.name):
+    """Runs the four link controls and applies the guard. Returns the failure count."""
+    link_controls = (
+        selftest_symlink_dir_control,
+        selftest_symlink_file_control,
+        selftest_broken_link_control,
+        selftest_cycle_link_control,
+    )
+    failures = 0
+    skipped = 0
+    for ctrl in link_controls:
+        result = ctrl()
+        if result is None:
+            skipped += 1
+        else:
+            failures += 0 if result else 1
+    if link_guard_rejects(skipped, len(link_controls), os_name):
+        print("selftest: TODOS os controles de vinculo PULADOS num Linux (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
+        failures += 1
+    elif skipped:
+        print("selftest: controles de vinculo PULADOS (sem privilegio): %d de %d, declarados" % (skipped, len(link_controls)))
+    return failures
+
+
+def _fake_symlink(fail_on):
+    """os.symlink stand-in that refuses the links whose basename is in
+    `fail_on` (None refuses every link), and creates the others for real."""
+    real = os.symlink
+
+    def fake(src, dst, *args, **kwargs):
+        if fail_on is None or os.path.basename(dst) in fail_on:
+            raise OSError("simulado: sem privilegio para vinculo simbolico")
+        return real(src, dst, *args, **kwargs)
+
+    return fake
+
+
+def selftest_guard_e2e():
+    """Proves the guard with the real count of four. (a) Every link control
+    skipped on posix reprova. (b) Only the two new controls skipped is a
+    declared skip, rc 0. Mutant `== 2` fails (a) (no reprova) and (b) (a
+    declared skip turns into a reprova)."""
+    real = os.symlink
+    checks = []
+    for label, fail_on, expected in (
+        ("todos os quatro pulados reprova", None, 1),
+        ("so os dois novos pulados e declarado", {"quebrado.md", "a.md", "b.md"}, 0),
+    ):
+        os.symlink = _fake_symlink(fail_on)
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                got = run_link_controls(os_name="posix")
+        finally:
+            os.symlink = real
+        ok = got == expected
+        checks.append(ok)
+        print(("OK   " if ok else "FALHA ") + "guarda de vinculo: " + label + " (falhas=%d, esperado=%d)" % (got, expected))
+    pure = (
+        link_guard_rejects(4, 4, "posix") is True,
+        link_guard_rejects(2, 4, "posix") is False,
+        link_guard_rejects(4, 4, "nt") is False,
+    )
+    checks.extend(pure)
+    print(("OK   " if all(pure) else "FALHA ") + "guarda de vinculo: funcao pura (4/4 posix, 2/4 posix, 4/4 nt)")
+    return 0 if all(checks) else 1
+
+
 def selftest():
     prefix = "L" + "-"  # o literal L-NN nao aparece no fonte deste portao
     controls = [
@@ -225,18 +383,8 @@ def selftest():
         ok = obtido == esperado
         falhas += 0 if ok else 1
         print(("OK   " if ok else "FALHA ") + nome + " (analisados=%d, citacoes=%d)" % (scanned, len(hits)))
-    pulados = 0
-    for ctrl in (selftest_symlink_dir_control, selftest_symlink_file_control):
-        resultado = ctrl()
-        if resultado is None:
-            pulados += 1
-        else:
-            falhas += 0 if resultado else 1
-    if pulados == 2 and os.name == "posix":
-        print("selftest: TODOS os controles de vinculo PULADOS num Linux (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
-        falhas += 1
-    elif pulados:
-        print("selftest: controles de vinculo PULADOS (sem privilegio): %d de 2, declarados" % pulados)
+    falhas += run_link_controls()
+    falhas += selftest_guard_e2e()
     return 0 if falhas == 0 else 1
 
 

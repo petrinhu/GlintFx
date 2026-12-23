@@ -95,15 +95,29 @@ mouse_move_seen g_last_move{};
 std::size_t g_move_count = 0;
 
 // The pointer requests and reads of the current case, in order, with GetTickCount64. A timeout
-// prints them, so a missed move shows what was asked, what the system answered and when.
+// prints them, so a missed move shows what was asked, what the system answered and when. A
+// "before" sample is the position read by place_pointer's guard just before its first
+// SetCursorPos: the point the pointer had when the placement started.
 struct pointer_sample {
     bool requested = false;
     LONG x = 0;
     LONG y = 0;
     ULONGLONG tick = 0;
+    bool before = false;
 };
 std::array<pointer_sample, 32> g_trace{};
 std::size_t g_trace_count = 0;
+
+// The last SetCursorPos of the case: the screen point asked, what the call returned and, only when
+// the call returned FALSE, GetLastError right after it. It separates "the call was refused" from
+// "the call was accepted and the position never came back" in a timeout.
+struct set_cursor_record {
+    bool valid = false;
+    POINT asked{};
+    BOOL returned = FALSE;
+    DWORD last_error = 0;
+};
+set_cursor_record g_last_set{};
 
 // A read that repeats the last sample is not recorded: the wait polls every 10 ms, and the ring
 // must keep the requests, not thousands of identical reads.
@@ -115,6 +129,14 @@ void trace_pointer(bool requested, LONG x, LONG y) noexcept {
         }
     }
     g_trace[g_trace_count % g_trace.size()] = pointer_sample{requested, x, y, ::GetTickCount64()};
+    ++g_trace_count;
+}
+
+// The position the guard of place_pointer reads before the first SetCursorPos of a placement. It
+// is always recorded, never deduplicated: its own tick is the proof of when the pointer was seen
+// there, even when the previous sample was a read at the same point.
+void trace_pre_request(LONG x, LONG y) noexcept {
+    g_trace[g_trace_count % g_trace.size()] = pointer_sample{false, x, y, ::GetTickCount64(), true};
     ++g_trace_count;
 }
 
@@ -171,7 +193,8 @@ void report_pointer_cause(const char *what) noexcept {
                            static_cast<unsigned long long>(seen.lparam));
     }
     if (kept == 0) {
-        (void)std::fprintf(stderr, "  no mouse message reached the queue\n");
+        (void)std::fprintf(stderr, "  the pump took no activation, button or wheel message "
+                                   "(WM_MOUSEMOVE is counted on its own line below)\n");
     }
     (void)std::fprintf(stderr,
                        "  WM_MOUSEMOVE taken from the queue in this case: %zu; last hwnd=%p "
@@ -181,11 +204,46 @@ void report_pointer_cause(const char *what) noexcept {
     const std::size_t trace_kept = g_trace_count < g_trace.size() ? g_trace_count : g_trace.size();
     for (std::size_t i = 0; i < trace_kept; ++i) {
         const pointer_sample &sample = g_trace[(g_trace_count - trace_kept + i) % g_trace.size()];
-        (void)std::fprintf(stderr, "  %s client=(%ld,%ld) tick=%llu ms\n",
-                           sample.requested ? "requested" : "read     ",
+        const char *label = sample.before      ? "before   "
+                            : sample.requested ? "requested"
+                                               : "read     ";
+        (void)std::fprintf(stderr, "  %s client=(%ld,%ld) tick=%llu ms\n", label,
                            static_cast<long>(sample.x), static_cast<long>(sample.y),
                            static_cast<unsigned long long>(sample.tick));
     }
+    if (g_last_set.valid) {
+        (void)std::fprintf(stderr, "  SetCursorPos asked=(%ld,%ld) returned=%d",
+                           static_cast<long>(g_last_set.asked.x),
+                           static_cast<long>(g_last_set.asked.y),
+                           static_cast<int>(g_last_set.returned));
+        if (g_last_set.returned == FALSE) {
+            (void)std::fprintf(stderr, " GetLastError=%lu",
+                               static_cast<unsigned long>(g_last_set.last_error));
+        }
+        (void)std::fprintf(stderr, "\n");
+    }
+    // Read-only on this path, after the case has already failed: none of these calls alters what
+    // the next step of the test does. GetQueueStatus is the one that clears its "since the last
+    // call" bits, so it runs last.
+    const DWORD queue = ::GetQueueStatus(QS_MOUSEMOVE | QS_MOUSEBUTTON);
+    (void)std::fprintf(stderr,
+                       "  GetQueueStatus(QS_MOUSEMOVE|QS_MOUSEBUTTON): in queue=0x%04lX "
+                       "since last PeekMessage/GetQueueStatus=0x%04lX (zero does not prove the "
+                       "message was not generated: the pump's own PeekMessage clears these bits "
+                       "on every pass)\n",
+                       static_cast<unsigned long>(HIWORD(queue)),
+                       static_cast<unsigned long>(LOWORD(queue)));
+    (void)std::fprintf(stderr, "  GetCapture (this thread)=%p\n",
+                       static_cast<void *>(::GetCapture()));
+    RECT clip{};
+    ::SetLastError(0);
+    const BOOL clip_ok = ::GetClipCursor(&clip);
+    const DWORD clip_error = ::GetLastError();
+    (void)std::fprintf(stderr,
+                       "  GetClipCursor returned=%d clip=(%ld,%ld)-(%ld,%ld) GetLastError=%lu\n",
+                       static_cast<int>(clip_ok), static_cast<long>(clip.left),
+                       static_cast<long>(clip.top), static_cast<long>(clip.right),
+                       static_cast<long>(clip.bottom), static_cast<unsigned long>(clip_error));
 }
 
 // Pumps the queue until done() holds, up to the deadline. On timeout the cause goes to stderr
@@ -266,7 +324,12 @@ bool set_pointer(HWND hwnd, LONG x, LONG y) {
         return false;
     }
     trace_pointer(true, x, y);
-    if (::SetCursorPos(point.x, point.y) == FALSE) {
+    g_last_set = set_cursor_record{};
+    g_last_set.valid = true;
+    g_last_set.asked = point;
+    g_last_set.returned = ::SetCursorPos(point.x, point.y);
+    if (g_last_set.returned == FALSE) {
+        g_last_set.last_error = ::GetLastError();
         return false;
     }
     // The read may come back before SetCursorPos is visible to the caller: a read right after the
@@ -305,11 +368,12 @@ bool set_pointer(HWND hwnd, LONG x, LONG y) {
 
 // Rule 3, applied to every placement of this file: the pointer first goes to a point far from the
 // target, the window must receive the WM_MOUSEMOVE of that point, and only then it goes to the
-// target. So the move to the target is always a real change of position: an earlier case can leave
-// the pointer on the target, and SetCursorPos to the same point produces no WM_MOUSEMOVE. The far
-// point is one of a few fixed client points, chosen so that it is neither the target nor the
-// position the pointer already has. The wait is by event (the move of the far point), never by
-// time.
+// target, so that the move to the target is a real change of position. The reason is a hypothesis
+// not verified: that SetCursorPos to the point the pointer already has produces no WM_MOUSEMOVE.
+// The Microsoft documentation of SetCursorPos does not state it either way. The "before" line of
+// the trace (trace_pre_request) is what will test that hypothesis. The far point is one of a few
+// fixed client points, chosen so that it is neither the target nor the position the pointer
+// already has. The wait is by event (the move of the far point), never by time.
 bool wait_for_move_to(HWND hwnd, LONG x, LONG y) {
     return wait_until(
         [&] { return g_last_move.hwnd == hwnd && g_last_move.x == x && g_last_move.y == y; },
@@ -323,6 +387,7 @@ bool place_pointer(HWND hwnd, LONG x, LONG y) {
     if (::GetCursorPos(&cursor) == FALSE || ::ScreenToClient(hwnd, &cursor) == FALSE) {
         return false;
     }
+    trace_pre_request(cursor.x, cursor.y);
     for (const auto &away : away_points) {
         const bool is_target = away[0] == x && away[1] == y;
         const bool is_here = away[0] == cursor.x && away[1] == cursor.y;
@@ -360,6 +425,7 @@ struct fixture {
         g_last_move = mouse_move_seen{};
         g_move_count = 0;
         g_trace_count = 0;
+        g_last_set = set_cursor_record{};
         win32_window_desc desc{};
         desc.logical_width = 320;
         desc.logical_height = 240;

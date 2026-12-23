@@ -3988,6 +3988,14 @@ run_debug_only() {
 # --show-only=json-v1` (o ctest real, depois do configure: diferenca em qualquer sentido
 # reprova nomeando o teste). Imprime "N registrados, R rodados, F fora, falharam K" e o tempo. Um arquivo novo precisa de `git add` para o blob enxerga-lo -
 # exatamente o que o commit faria.
+preci_blob_saida_dir() {
+    # Saida INTEIRA de cada selftest do --blob que falha: <raiz principal>/.trabalho/blob-saida/<data>-<pid>.
+    # Mesmo criterio de preci_tempos_default; so' o python grava, e so' em falha (sucesso nao escreve nada).
+    _pbs_common="$(git -C "$ROOT_DIR" rev-parse --path-format=absolute --git-common-dir)" \
+        || fail "nao foi possivel localizar a raiz principal do repositorio (saida do blob)"
+    echo "$(dirname "$_pbs_common")/.trabalho/blob-saida/$(date '+%Y%m%d-%H%M%S')-$$"
+}
+
 stage_blob() {
     # R-2 (D-A27): o json do ctest vem do configure da WORKING TREE e o parse le o INDICE;
     # qualquer CMakeLists.txt (o configure le todos) fora do indice faria os dois divergirem por esquecimento de git add.
@@ -4004,7 +4012,9 @@ stage_blob() {
         fail "estagio --blob recusado (ctest -L selftest --show-only=json-v1 falhou; o configure rodou antes?)"
     fi
     blob_inicio=$SECONDS
-    if ! python3 "$ROOT_DIR/tests/tools/blob_selftests.py" --root "$blob_dir" --ctest-json "$blob_json"; then
+    blob_saida="$(preci_blob_saida_dir)" \
+        || { rm -rf "$blob_dir" "$blob_json"; fail "estagio --blob recusado (pasta de saida nao resolvida)"; }
+    if ! python3 "$ROOT_DIR/tests/tools/blob_selftests.py" --root "$blob_dir" --ctest-json "$blob_json" --saida-dir "$blob_saida"; then
         rm -rf "$blob_dir" "$blob_json"
         fail "estagio --blob recusado (selftest reprovou sobre o INDICE; ver acima)"
     fi

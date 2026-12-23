@@ -1903,6 +1903,44 @@ def selftest_warn_control_execute_process_variable(scratch, capture):
     return True
 
 
+def selftest_warn_control_unclosed_and_variable(scratch, capture):
+    """Three ambiguous forms in one file - an unclosed include() with
+    .cmake, an unclosed include() without .cmake, and an execute_process()
+    whose program is a variable - must each pass with a deferred warning
+    and never be reproved as PROHIBITED."""
+    root = os.path.join(scratch, "warn-unclosed-and-variable")
+    make_clean_fixture(root)
+    raw_lines = [
+        "include(${GLINTFX_DIR}/extra.cmake",
+        "include(${mod_name}",
+        "execute_process(COMMAND ${PKG_CONFIG_EXECUTABLE} --exists foo)",
+    ]
+    with open(os.path.join(root, "cmake", "Wayland.cmake"), "a", encoding="utf-8", newline="\n") as h:
+        h.write("\n".join([raw_lines[0], "    OPTIONAL)", raw_lines[1], "    OPTIONAL)", raw_lines[2], ""]))
+    git_init_fixture(root)
+
+    out = capture(lambda: check_dep_zero_tree(root, "NONE"))
+    if not out.result:
+        print("selftest: WARN(unclosed-and-variable) control FAILED (must PASS with three warnings)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    if "3 warning(s)" not in out.text:
+        print("selftest: WARN(unclosed-and-variable) control FAILED (should declare '3 warning(s)')", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    if "PROHIBITED" in out.text:
+        print("selftest: WARN(unclosed-and-variable) control FAILED (also printed PROHIBITED)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    missing = [raw for raw in raw_lines if raw not in out.text]
+    if missing:
+        print(f"selftest: WARN(unclosed-and-variable) control FAILED (raw line not echoed: {missing})", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    print("selftest: WARN(unclosed-and-variable) control OK (unclosed include with and without .cmake, variable execute_process, three deferred warnings, none PROHIBITED)")
+    return True
+
+
 def selftest_negative_control_include_traversal(scratch, capture):
     root = os.path.join(scratch, "negative-include-traversal")
     status = True
@@ -2689,6 +2727,7 @@ def selftest_main():
             selftest_negative_control_execute_process(scratch, capture),
             selftest_positive_control_execute_process_pkgconfig(scratch, capture),
             selftest_warn_control_execute_process_variable(scratch, capture),
+            selftest_warn_control_unclosed_and_variable(scratch, capture),
             selftest_negative_control_include(scratch, capture),
             selftest_negative_control_include_traversal(scratch, capture),
             selftest_scope_message_is_honest(scratch, capture),

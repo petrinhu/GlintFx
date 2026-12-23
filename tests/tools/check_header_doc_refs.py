@@ -20,6 +20,9 @@
 # root of docs/, the public root files (README.md, CHANGELOG.md, LICENSE, PACKAGING.md), a URL, and
 # GODS_LAWS.md, which is cited as the id of a law (GL-NN). Anything else (docs/<subfolder>/, src/,
 # tests/, tools/, cmake/, examples/, TODO.md, other root files) is an internal reference and fails.
+# A plan or an audit (basename plano-* or auditoria-*) is internal in ANY folder, the root of docs/
+# included: the docs/ index fixes those two types as internal (section 8 of the CTO decision).
+# The template of a generated installed header (cmake/version_macros.hpp.in) is read as a header.
 # A path of the machine that wrote the comment (/var/tmp/, /tmp/, /home/, /root/, .trabalho/) is
 # never a citation the consumer can follow: it is dead by shape (rule A, fixtures A-4, A-6, A-7).
 # Each failing citation is also counted by its class, decided by its shape and never by the verdict:
@@ -41,6 +44,14 @@ from selftest_scratch import remove_scratch
 PUBLIC_ROOT = frozenset({"README.md", "CHANGELOG.md", "LICENSE", "PACKAGING.md"})
 LAW_FILE = "GODS_LAWS.md"
 HEADER_SUFFIXES = (".h", ".hpp", ".inl")
+# The template of a generated installed header is read like a header: the consumer receives the
+# comments of the generated file, and they are written here. The gate reads the template from git.
+GENERATED_TEMPLATES = ("cmake/version_macros.hpp.in",)
+# Installed headers that CMake writes with no template tracked in git: declared in the output, never
+# opened, so the gate never claims to have read them (GL-40: an absence is named, not skipped).
+GENERATED_OUT_OF_SCOPE = ("export.hpp",)
+# The name types the docs/ index fixes as internal in ANY folder (section 8 of the CTO decision).
+INTERNAL_NAME_PREFIXES = ("auditoria-", "plano-")
 
 # A path that starts with a repository folder, a bare *.md name, or a path of the machine that wrote
 # the comment (/var/tmp, /tmp, /home, /root, .trabalho/): the last kind is never a citation the
@@ -156,6 +167,8 @@ def is_internal(token):
     """True when the consumer does not receive what `token` names (rule B)."""
     if token == LAW_FILE:
         return False
+    if os.path.basename(token).startswith(INTERNAL_NAME_PREFIXES):
+        return True
     if "/" not in token:
         return token not in PUBLIC_ROOT
     if token.startswith("include/"):
@@ -207,9 +220,10 @@ def check_root(root):
         p for p in paths
         if p.startswith("include/") and p.endswith(HEADER_SUFFIXES) and p not in dir_links
     )
+    templates = [t for t in GENERATED_TEMPLATES if t in paths]
     blocks_total = 0
     cited = []
-    for rel in headers:
+    for rel in headers + templates:
         for block in blocks_of(read_lines(root, rel)):
             blocks_total += 1
             for lineno, token in citations_of(block):
@@ -229,9 +243,18 @@ def check_root(root):
     )
     if dir_links:
         print(f"header_doc_refs: {len(dir_links)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
+    print(
+        f"header_doc_refs: moldes lidos={len(templates)} ({', '.join(templates) or 'nenhum'}); "
+        f"gerados fora da varredura, sem molde rastreado: {', '.join(GENERATED_OUT_OF_SCOPE)}"
+    )
     failures = []
     if not headers:
         failures.append("piso (GL-40): zero cabeçalhos varridos em include/; o portão não leu nada")
+    for template in GENERATED_TEMPLATES:
+        if template not in templates:
+            failures.append(
+                f"piso (GL-40): molde de cabeçalho gerado '{template}' não está rastreado no git; o portão não o leu"
+            )
     if blocks_total == 0:
         failures.append("piso (GL-40): zero blocos de comentário lidos; o portão leu nada")
     for rel, lineno, token, status in dead:
@@ -250,6 +273,9 @@ FIXTURE_BASE = {
     "README.md": "# readme\n",
     "docs/api-conventions.md": "# convencoes\n",
     "include/glintfx/ok.hpp": "// ok header\n#pragma once\n",
+    # The generated-header template (cmake/version_macros.hpp.in) is read too. It has no comment in
+    # the base, so the commentless-header floor (piso-2) keeps its meaning.
+    "cmake/version_macros.hpp.in": "#define GLINTFX_TEMPLATE_FIXTURE 1\n",
 }
 
 
@@ -343,8 +369,31 @@ def _fixtures():
             "// conventions.md citation, and the system header /usr/include/stdio.h.\n"
             "#pragma once\n",
             0,
-            ["mortas=0", "internas=0", "absoluto=0 outro=0"],
+            ["mortas=0", "internas=0", "absoluto=0 outro=0", "export.hpp"],
         ),
+        # HEADER-DOC-PATHS rule B, section 8 of the CTO decision: a plan or an audit is refused in ANY
+        # folder, by the name type that the docs/ index fixes (plano-* and auditoria-*). The root of
+        # docs/ is accepted for the other documents, but not for these two types.
+        _fixture("C-red-1 auditoria na raiz de docs e interna",
+                 "// see docs/auditoria-x.md\n#pragma once\n", 1,
+                 ["a.hpp:1:", "docs/auditoria-x.md", "o consumidor não recebe"],
+                 extra={"docs/auditoria-x.md": "# auditoria\n"}),
+        _fixture("C-red-2 plano na raiz de docs e interno",
+                 "// see docs/plano-x.md\n#pragma once\n", 1,
+                 ["a.hpp:1:", "docs/plano-x.md", "o consumidor não recebe"],
+                 extra={"docs/plano-x.md": "# plano\n"}),
+        # The generated-header template is read like a header: a citation of cmake/ in it is refused,
+        # and the reader that did it is named by file and line.
+        _fixture("M-red-1 molde do cabecalho gerado e lido",
+                 "#pragma once\n", 1,
+                 ["cmake/version_macros.hpp.in:1:", "cmake/x.cmake", "o consumidor não recebe"],
+                 extra={"cmake/version_macros.hpp.in": "// see cmake/x.cmake\n#define GLINTFX_TEMPLATE_FIXTURE 1\n",
+                        "cmake/x.cmake": "# x\n"}),
+        # GATE-TEMPLATE-FLOOR (GL-40): a template that is not tracked is not read, so the gate fails.
+        _fixture("M-red-2 molde ausente reprova com o leitor nomeado",
+                 "#pragma once\n", 1,
+                 ["piso (GL-40)", "cmake/version_macros.hpp.in"],
+                 drop=("cmake/version_macros.hpp.in",)),
         _fixture("piso-1 sem include", "", 1, ["zero cabeçalhos"]),
         _fixture("piso-2 cabecalho sem comentario", "#pragma once\nint x;\n", 1, ["zero blocos"]),
         _fixture("ignorado pelo git", "// see docs/ignored.md\n#pragma once\n", 1,
@@ -401,6 +450,9 @@ def selftest():
     # Runs the fixtures with the parent on a cp1252 console, the code page of the Windows runner
     # where the child's accented output used to break the reader thread (HEADER-DOC-PATHS, CI 15/12).
     # The child must still write UTF-8 there: _run_check forces it.
+    global _SELFTEST_RAN
+    _selftest_entry_guard_control()
+    _SELFTEST_RAN = True
     previous = os.environ.get("PYTHONIOENCODING")
     os.environ["PYTHONIOENCODING"] = "cp1252"
     try:
@@ -466,5 +518,110 @@ def main(argv):
     return 2
 
 
+# Set to True by the selftest entry right after the entry-guard control below
+# passes; read by _check_selftest_ran() once main() is done.
+_SELFTEST_RAN = False
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest (a
+    dispatch removed, for example) must not exit 0."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_header_doc_refs.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _selftest_guard_is_wired():
+    """Reads this file's own source with ast (no child process). The __main__
+    block must run the guard after main() and inside its except SystemExit
+    handler, and that handler must end in a bare raise. Returns the broken
+    branch as text, or None when wired."""
+    import ast
+
+    def is_guard_call(stmt):
+        return (isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call)
+                and isinstance(stmt.value.func, ast.Name)
+                and stmt.value.func.id == "_check_selftest_ran")
+
+    with open(__file__, encoding="utf-8") as source:
+        tree = ast.parse(source.read(), __file__)
+    for node in tree.body:
+        is_main_block = (isinstance(node, ast.If) and isinstance(node.test, ast.Compare)
+                         and isinstance(node.test.left, ast.Name)
+                         and node.test.left.id == "__name__")
+        if not is_main_block:
+            continue
+        tries = [i for i, stmt in enumerate(node.body) if isinstance(stmt, ast.Try)]
+        if len(tries) != 1:
+            return "o bloco __main__ não tem um único try"
+        try_index = tries[0]
+        handlers = [h for h in node.body[try_index].handlers
+                    if isinstance(h.type, ast.Name) and h.type.id == "SystemExit"]
+        if not handlers:
+            return "o try do __main__ não tem except SystemExit"
+        handler = handlers[0]
+        expected = ast.parse("if exit_request.code in (None, 0):\n    _check_selftest_ran(sys.argv)").body[0]
+        if len(handler.body) != 2 or ast.dump(handler.body[0]) != ast.dump(expected):
+            return "o except SystemExit não chama a guarda como statement direto no if da saída limpa"
+        last = handler.body[1]
+        if not (isinstance(last, ast.Raise) and last.exc is None):
+            return "o except SystemExit não termina em raise nu"
+        if not any(is_guard_call(stmt) for stmt in node.body[try_index + 1:]):
+            return "a guarda não roda depois do try do __main__"
+        return None
+    return "bloco __main__ ausente"
+
+
+def _selftest_entry_guard_control():
+    """In-process control of the guard above: the sentinel is set to False,
+    then True, and restored in finally; then the __main__ wiring is read from
+    this file's source. Exits 1 naming the case on failure."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["check_header_doc_refs.py", "--selftest"], False, 1,
+         "check_header_doc_refs.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+        ("rodou", ["check_header_doc_refs.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_header_doc_refs.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    # Only the selftest entry may set it, and only after this control: here it must still be off.
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        wiring = _selftest_guard_is_wired()
+        if wiring:
+            failure = f"__main__: {wiring}"
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    try:
+        exit_code = main(sys.argv[1:])
+    except SystemExit as exit_request:
+        # A failure exit already in flight (code 1) keeps its own rc; only a clean one is checked.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+    sys.exit(exit_code)

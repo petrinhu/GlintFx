@@ -513,6 +513,37 @@ def selftest_main():
     fora = 'run_full_pipeline() {\n    stage_format\n}\nrun_lint_only() {\n    timed_stage "x" stage_blob\n}\n'
     controles.append(_check("preci: stage_blob embrulhado fora de run_full_pipeline reprova", bool(preci_blob_errors(fora)), str(preci_blob_errors(fora))))
     controles.append(_check("preci: sem run_full_pipeline reprova (varredura vazia)", bool(preci_blob_errors("nada\n"))))
+    # SAIDA-INTEIRA (w9c-blob-saida): a saida de um selftest que falha nao pode ser cortada antes da assercao.
+    falha_py = (
+        "import sys\n"
+        "print('SENTINELA-INICIO-42')\n"
+        f"print('{'x' * 5000}')\n"
+        "print('selftest: caso_x FALHOU - detalhe-42')\n"
+        "sys.exit(1)\n"
+    )
+    rc, linhas = roda({"f.py": (falha_py, True, None, "py")})
+    controles.append(_check("SAIDA-INTEIRA: a linha FALHOU preserva a sentinela do inicio da saida do selftest que falhou",
+                            rc == 1 and any("SENTINELA-INICIO-42" in l for l in linhas), f"linhas={len(linhas)}"))
+    saida_dir = tempfile.mkdtemp(prefix="glintfx-blob-saida-")
+    try:
+        with _raiz_falsa({"f.py": (falha_py, True, None, "py")}) as raiz_s:
+            rc_s, linhas_s = run_all(raiz_s, saida_dir=saida_dir)
+        log_s = os.path.join(saida_dir, "f_selftest.log")
+        conteudo_s = open(log_s, "r", encoding="utf-8").read() if os.path.isfile(log_s) else ""
+        controles.append(_check("SAIDA-INTEIRA: run_all grava <nome>.log com a sentinela e o detalhe-42, e a linha FALHOU cita o caminho",
+                                rc_s == 1 and "SENTINELA-INICIO-42" in conteudo_s and "detalhe-42" in conteudo_s
+                                and any("FALHOU f_selftest" in l and log_s in l for l in linhas_s),
+                                f"log={os.path.isfile(log_s)} linhas={len(linhas_s)}"))
+        saida_ok = tempfile.mkdtemp(prefix="glintfx-blob-saida-ok-")
+        try:
+            with _raiz_falsa({"a.py": (ok_py, True, None, "py")}) as raiz_ok:
+                run_all(raiz_ok, saida_dir=saida_ok)
+            controles.append(_check("SAIDA-INTEIRA: selftest que passa nao grava nada (delta 0 na pasta de saida)",
+                                    not os.listdir(saida_ok), str(os.listdir(saida_ok))))
+        finally:
+            shutil.rmtree(saida_ok)
+    finally:
+        shutil.rmtree(saida_dir)
     if not all(controles):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)

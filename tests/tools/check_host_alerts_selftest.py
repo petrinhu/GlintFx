@@ -685,7 +685,9 @@ def main(argv: list[str]) -> int:
     for name in failed:
         print(f"check_host_alerts_selftest: FALHOU a celula {name}")
     print(f"check_host_alerts_selftest: celulas={len(table)} falhas={len(failed)}")
-    if len(table) < 81:
+    # The floor is the whole table: a cell dropped from cells() fails here, not only a broken
+    # sweep. Raise it with every new cell.
+    if len(table) < 82:
         print("check_host_alerts_selftest: menos celulas que o piso (varredura quebrada)")
         return 1
     return 1 if failed else 0

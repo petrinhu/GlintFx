@@ -128,7 +128,7 @@ class gltfx_easing {
 
   private:
     // The one door for building and reading the private fields. Its definition lives in the
-    // library's private sources, which the consumer does not receive.
+    // framework's private sources, which the consumer does not receive.
     friend struct easing_access;
 
     gltfx_easing_kind kind_ = gltfx_easing_kind::linear;

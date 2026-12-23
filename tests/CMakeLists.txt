@@ -276,12 +276,15 @@ glintfx_add_test(easing_test)
 # own header comment. No if(UNIX) guard: pure core.
 glintfx_add_test(rng_test)
 
-# RNG-XOSHIRO (TODO.md W9-D, GL-19/GL-40): the xoshiro_state_from_words atom (D-RNG-4) - the all-zero
-# guard, tested directly and not through the public seeder - recompiled straight into its own test
-# because it has no GLINTFX_API symbol (the atlas_geometry_test technique). No if(UNIX) guard.
+# RNG-XOSHIRO and RNG-DIST (TODO.md W9-D, GL-19/GL-40): the internal atoms of the generators - the
+# all-zero guard (D-RNG-4), the high half of a 64x64 product (D-RNG-3) and the unit floats from bits
+# (D-RNG-5) - recompiled straight into their own test because they have no GLINTFX_API symbol (the
+# atlas_geometry_test technique). No if(UNIX) guard.
 glintfx_add_test(rng_atoms_test)
 target_include_directories(rng_atoms_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_sources(rng_atoms_test PRIVATE "${PROJECT_SOURCE_DIR}/src/core/rng/xoshiro_state.cpp")
+target_sources(rng_atoms_test PRIVATE "${PROJECT_SOURCE_DIR}/src/core/rng/xoshiro_state.cpp"
+                                      "${PROJECT_SOURCE_DIR}/src/core/rng/mul_hi64.cpp"
+                                      "${PROJECT_SOURCE_DIR}/src/core/rng/unit_from_bits.cpp")
 
 # ASSET-LOAD (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-22/GL-40, ESCOPO.md
 # SS2 decisions 4 and 8): path-to-bytes loader - see
@@ -6674,6 +6677,34 @@ add_test(
         "$<TARGET_GENEX_EVAL:glintfx_library,$<TARGET_PROPERTY:glintfx_library,MSVC_RUNTIME_LIBRARY>>"
 )
 set_tests_properties(loop_mark_precondition_test PROPERTIES LABELS consume)
+
+# rng_precondition_test - RNG-DIST (TODO.md W9-D, GL-40): the debug-only preconditions of the
+# distributions of core/rng.hpp (zero bound; probability outside [0, 1] or NaN), proved in a real
+# subprocess in both halves, on the mechanics of tools/precondition_probe.py. Same eight arguments
+# as the two gates above. No if(UNIX) guard.
+add_test(
+    NAME rng_precondition_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_precondition.py"
+        "${PROJECT_SOURCE_DIR}/include"
+        "${GLINTFX_GENERATED_INCLUDE_DIR}"
+        "$<TARGET_FILE_DIR:glintfx_library>"
+        "$<TARGET_LINKER_FILE_DIR:glintfx_library>"
+        "${CMAKE_CXX_COMPILER}"
+        "${CMAKE_CXX_COMPILER_ID}"
+        "${CMAKE_CXX23_STANDARD_COMPILE_OPTION}"
+        "$<TARGET_GENEX_EVAL:glintfx_library,$<TARGET_PROPERTY:glintfx_library,MSVC_RUNTIME_LIBRARY>>"
+)
+set_tests_properties(rng_precondition_test PROPERTIES LABELS consume)
+
+# rng_precondition_selftest - the three controls of check_rng_precondition.py (--selftest):
+# positive, negative and empty sweep. It compiles nothing, so it runs on every platform.
+add_test(
+    NAME rng_precondition_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_precondition.py" --selftest
+)
+set_tests_properties(rng_precondition_selftest PROPERTIES LABELS selftest)
 
 # Consumption gate (FIX-CONSUMO, achados A2/A3/A4/A6): proves the
 # INSTALLED package, not the in-tree build. Installs whatever this

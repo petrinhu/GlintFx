@@ -30,6 +30,10 @@ target_sources(glintfx_library PRIVATE rng/pcg32.cpp)
 # internal all-zero guard, each in its own file of the same rng/ subfolder (GL-17).
 target_sources(glintfx_library PRIVATE rng/splitmix64.cpp rng/xoshiro256ss.cpp rng/xoshiro_state.cpp)
 
+# RNG-DIST (TODO.md W9-D, GL-17): the distributions and their two internal atoms (the high half of a
+# 64x64 product, and the unit floats from bits).
+target_sources(glintfx_library PRIVATE rng/distributions.cpp rng/mul_hi64.cpp rng/unit_from_bits.cpp)
+
 # R2D-SPRITE-SHADE, H1 (docs/auditoria-api-sprite-shade.md, section 2): the shadow of an upright
 # piece, by a directional and by a point light, as a quadrilateral (projected_shadow.hpp); the
 # refusals by name live in their own atom, projected_shadow_validation.cpp (GODS_LAWS.md GL-17).

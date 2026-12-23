@@ -2,15 +2,16 @@
 #pragma once
 
 #include <array>
+#include <cassert>
 #include <cstdint>
 
 #include <glintfx/export.hpp>
 
-// core/rng.hpp - RNG-PCG32 and RNG-XOSHIRO (wave W9-D, GL-19/GL-20/GL-26): the
-// core layer's pseudorandom generators for games. This header carries
-// PCG-XSH-RR 64/32, SplitMix64 (the seeder), xoshiro256** (the high-volume
-// generator) and the seed derivation between them; the distributions join this
-// same header in a later slice.
+// core/rng.hpp - RNG-PCG32, RNG-XOSHIRO and RNG-DIST (wave W9-D,
+// GL-19/GL-20/GL-26): the core layer's pseudorandom generators for games. This
+// header carries PCG-XSH-RR 64/32, SplitMix64 (the seeder), xoshiro256** (the
+// high-volume generator), the seed derivation between them and the
+// distributions.
 //
 // THE DECISION THIS HEADER FREEZES. PCG32 is the default for game, RPG, UI,
 // loot and combat rolls. The layout (a 64-bit state and a 64-bit increment) and
@@ -61,6 +62,24 @@
 // 64-bit words by a linear map and scrambles the output by a multiply, a
 // rotation and a second multiply; its jump applies a fixed polynomial of the
 // same map. SplitMix64 adds an odd constant to a counter and mixes the result.
+//
+// DISTRIBUTIONS. The library defines its own, because the ones of the standard
+// library may give different numbers from one implementation to another. An
+// integer below a bound uses the nearly divisionless method of Lemire
+// (https://arxiv.org/abs/1805.10941): the generator output is multiplied by the
+// bound and the high half is the result, with rejection, so it has no modulo
+// bias. The only remainder is the rare computation of the rejection threshold,
+// taken from the bound and never from the generator output. A unit float takes
+// the HIGH bits of one output (24 for float, 53 for double), so it is below 1.
+// The 32-bit integer, the float and the Bernoulli draws use PCG32; the 64-bit
+// integer and the double use xoshiro256**. Proved by: rng_test.
+//
+// PRECONDITIONS. A bound of zero, and a probability that is NaN or outside
+// [0, 1], are caller errors. In a build of the caller without NDEBUG an
+// assert() stops with a message that names the function. With NDEBUG the call
+// is still total and defined, but the value is not a promise: it returns 0 for
+// a zero bound, false for NaN or a negative probability, and true above 1.
+// Proved by: rng_precondition_test.
 //
 // FORM. The structs are aggregates with public fields, so a saved state is
 // copied field by field and a copy duplicates the state (that is the replay
@@ -146,5 +165,45 @@ static_assert(alignof(gltfx_xoshiro256ss) == alignof(std::uint64_t),
 // 2^128 subsequences that never overlap in practice. Two generators from the
 // same state that both jump stay equal.
 GLINTFX_API void gltfx_xoshiro256ss_jump(gltfx_xoshiro256ss &gen) noexcept;
+
+// The exported halves of the guarded distributions below. Not for callers: call
+// the inline functions, which carry the precondition in the caller's build.
+namespace detail {
+[[nodiscard]] GLINTFX_API std::uint32_t gltfx_rng_u32_below_impl(gltfx_pcg32 &gen,
+                                                                 std::uint32_t bound) noexcept;
+[[nodiscard]] GLINTFX_API std::uint64_t gltfx_rng_u64_below_impl(gltfx_xoshiro256ss &gen,
+                                                                 std::uint64_t bound) noexcept;
+[[nodiscard]] GLINTFX_API bool gltfx_rng_bernoulli_impl(gltfx_pcg32 &gen,
+                                                        float probability) noexcept;
+} // namespace detail
+
+// An integer in [0, bound) without modulo bias. Precondition: bound > 0.
+[[nodiscard]] inline std::uint32_t gltfx_rng_u32_below(gltfx_pcg32 &gen,
+                                                       std::uint32_t bound) noexcept {
+    assert((bound != 0u) && "gltfx_rng_u32_below: the bound must be greater than zero");
+    return detail::gltfx_rng_u32_below_impl(gen, bound);
+}
+
+// The 64-bit form of gltfx_rng_u32_below. Precondition: bound > 0.
+[[nodiscard]] inline std::uint64_t gltfx_rng_u64_below(gltfx_xoshiro256ss &gen,
+                                                       std::uint64_t bound) noexcept {
+    assert((bound != 0u) && "gltfx_rng_u64_below: the bound must be greater than zero");
+    return detail::gltfx_rng_u64_below_impl(gen, bound);
+}
+
+// A float in [0, 1) from the 24 high bits of one PCG32 output.
+[[nodiscard]] GLINTFX_API float gltfx_rng_f32_unit(gltfx_pcg32 &gen) noexcept;
+
+// A double in [0, 1) from the 53 high bits of one xoshiro256** output.
+[[nodiscard]] GLINTFX_API double gltfx_rng_f64_unit(gltfx_xoshiro256ss &gen) noexcept;
+
+// True with the given probability: a unit float drawn from gen is below it, so 0
+// is never true and 1 is always true. Draws one output. Precondition:
+// 0 <= probability <= 1.
+[[nodiscard]] inline bool gltfx_rng_bernoulli(gltfx_pcg32 &gen, float probability) noexcept {
+    assert((probability >= 0.0F && probability <= 1.0F) &&
+           "gltfx_rng_bernoulli: the probability must be in [0, 1]");
+    return detail::gltfx_rng_bernoulli_impl(gen, probability);
+}
 
 } // namespace glintfx

@@ -5,6 +5,8 @@
 
 #include <glintfx/core/rng.hpp>
 
+#include "core/rng/mul_hi64.hpp"
+#include "core/rng/unit_from_bits.hpp"
 #include "core/rng/xoshiro_state.hpp"
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
@@ -46,6 +48,50 @@ GLINTFX_TEST(xoshiro_state_keeps_nonzero_words_in_their_order) {
         ++checked;
     }
     GLINTFX_CHECK_EQ(checked, 4u);
+}
+
+// D-RNG-3 (RNG-DIST): the high half of a 64x64 product. The extremes and the zero cases by hand
+// arithmetic, the four other pairs from the independent oracle (oraculo.py, sha256
+// c13673819fef8e39a7a2bc7a6776896a3d16dcb463310eabcddd7ece328f327d).
+GLINTFX_TEST(mul_hi64_returns_the_high_half_of_the_product) {
+    struct product_case {
+        std::uint64_t a;
+        std::uint64_t b;
+        std::uint64_t high;
+    };
+    constexpr std::array<product_case, 8> k_cases = {{
+        {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xfffffffffffffffeULL},
+        {0x0000000100000000ULL, 0x0000000100000000ULL, 1ULL},
+        {0ULL, 0xffffffffffffffffULL, 0ULL},
+        {1ULL, 0xffffffffffffffffULL, 0ULL},
+        {0x0000000000002d00ULL, 0ULL, 0ULL},
+        {0x000000005a007080ULL, 0x10e0000000009d80ULL, 0x0000000005eec76aULL},
+        {0x10e0b61ce1009d80ULL, 0x0870021ce143ad00ULL, 0x008e68243c849062ULL},
+        {0xe071c3c2e143f089ULL, 0x75a1690ef7a20380ULL, 0x6721821ff7232aa6ULL},
+    }};
+    std::size_t checked = 0;
+    for (const product_case &c : k_cases) {
+        GLINTFX_CHECK_EQ(glintfx::mul_hi64(c.a, c.b), c.high);
+        GLINTFX_CHECK_EQ(glintfx::mul_hi64(c.b, c.a), c.high);
+        ++checked;
+    }
+    GLINTFX_CHECK_EQ(checked, k_cases.size());
+}
+
+// F1 (D-RNG-5): the largest input gives the largest value below 1, never 1.0; only the high
+// bits count.
+GLINTFX_TEST(unit_f32_from_bits_takes_the_24_high_bits) {
+    GLINTFX_CHECK_EQ(glintfx::unit_f32_from_bits(0xffffffffu), 1.0F - 0x1.0p-24F);
+    GLINTFX_CHECK_EQ(glintfx::unit_f32_from_bits(0x80000000u), 0.5F);
+    GLINTFX_CHECK_EQ(glintfx::unit_f32_from_bits(0x000000ffu), 0.0F);
+    GLINTFX_CHECK_EQ(glintfx::unit_f32_from_bits(0x00000100u), 0x1.0p-24F);
+}
+
+GLINTFX_TEST(unit_f64_from_bits_takes_the_53_high_bits) {
+    GLINTFX_CHECK_EQ(glintfx::unit_f64_from_bits(0xffffffffffffffffULL), 1.0 - 0x1.0p-53);
+    GLINTFX_CHECK_EQ(glintfx::unit_f64_from_bits(0x8000000000000000ULL), 0.5);
+    GLINTFX_CHECK_EQ(glintfx::unit_f64_from_bits(0x7ffULL), 0.0);
+    GLINTFX_CHECK_EQ(glintfx::unit_f64_from_bits(0x800ULL), 0x1.0p-53);
 }
 
 GLINTFX_TEST(xoshiro_state_guard_does_not_fire_when_one_word_is_nonzero) {

@@ -38,10 +38,10 @@ using platform::console_state;
 using platform::stderr_target;
 
 struct error_box_facts {
-    host_system system;
-    console_state console;
-    stderr_target stderr_where;
-    bool show_error_box;
+    host_system system{host_system::other};
+    console_state console{console_state::shared};
+    stderr_target stderr_where{stderr_target::redirected};
+    bool show_error_box{false};
     // The window station is visible (WSF_VISIBLE). Last on purpose: the four-value initializers of
     // the existing callers keep their meaning, and this one defaults to visible.
     bool desktop_visible = true;

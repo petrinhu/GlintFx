@@ -27,9 +27,10 @@ a failure is read case by case and never as a ctest timeout.
 Usage:
   check_app_main_error_report.py --entry EXE --probe EXE [--window EXE] --report-dir DIR [--timeout S]
 
-Exit 0 when every case of this system passes, 1 when any fails, 2 on bad usage. It never deletes a
-file: a report name carries this run's pid, and a report that already exists is a failure. It starts
-one child at a time.
+Exit 0 when every case of this system passes, 1 when any fails, 2 on bad usage. It deletes only the
+stderr file that the facts_file case itself created (closed, then removed, in a finally); no other
+file is removed. A report name carries this run's pid, and a report that already exists is a failure.
+It starts one child at a time.
 """
 
 import argparse
@@ -320,12 +321,22 @@ def windows_cases(probe, window, report_dir, timeout):
 
     def redirected(name, device, disposition):
         def run():
-            path = device if device == "NUL" else os.path.join(
-                report_dir, "%s_%d.err" % (name, os.getpid()))
+            if device == "NUL":
+                handle = win_open_inheritable(ctypes, k32, t, "NUL", GENERIC_WRITE,
+                                              SHARE_READ_WRITE, disposition)
+                return win_facts_case(ctypes, wintypes, k32, t, name, probe, report_dir, timeout,
+                                      0, handle)
+            # The file is created by this case, so this case removes it: the handle is closed
+            # first, because Windows refuses to delete a file that still has an open handle.
+            path = os.path.join(report_dir, "%s_%d.err" % (name, os.getpid()))
             handle = win_open_inheritable(ctypes, k32, t, path, GENERIC_WRITE, SHARE_READ_WRITE,
                                           disposition)
-            return win_facts_case(ctypes, wintypes, k32, t, name, probe, report_dir, timeout, 0,
-                                  handle)
+            try:
+                return win_facts_case(ctypes, wintypes, k32, t, name, probe, report_dir, timeout,
+                                      0, handle)
+            finally:
+                k32.CloseHandle(handle)
+                os.remove(path)
         return run
 
     cases.append(("facts_file", redirected("facts_file", "file", CREATE_ALWAYS)))

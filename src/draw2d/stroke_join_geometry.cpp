@@ -52,9 +52,13 @@ join_kind resolve_join_kind(const join_corner &corner, join_style style,
     if (style == join_style::round) {
         return join_kind::round;
     }
-    // The ratio of the miter is 1 / cos(turn / 2), so it is at most the limit exactly when
-    // limit^2 * (1 + dot) >= 2. A reversal (dot = -1) makes the left side 0, and a NaN limit makes
-    // the comparison false: both are bevels.
+    // A reversal has no miter tip: the cross product is exactly 0 and the dot product is negative.
+    // It is decided here by both products, never by the dot alone.
+    if (cross == 0.0 && dot < 0.0) {
+        return join_kind::bevel;
+    }
+    // Otherwise the ratio of the miter is 1 / cos(turn / 2), so it is at most the limit exactly
+    // when limit^2 * (1 + dot) >= 2. A NaN limit makes the comparison false: a bevel.
     const bool within = (miter_limit * miter_limit * (1.0 + dot)) >= 2.0;
     return within ? join_kind::miter : join_kind::bevel;
 }

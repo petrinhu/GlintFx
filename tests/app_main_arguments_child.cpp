@@ -10,8 +10,11 @@
 //
 // The child only records the arguments it received. It writes, to the file named by the environment
 // variable GLINTFX_ARGS_REPORT, one line "count:<N>" and then one line "arg:<hex>" per argument,
-// the hex of the argument's UTF-8 bytes (empty argument: "arg:"). It opens no window (run = false)
-// and starts no process. Exit code 0 when the report is written, 3 when it cannot be written.
+// the hex of the argument's UTF-8 bytes (empty argument: "arg:"). The variable holds an ASCII file
+// name, relative to the child's working directory (the driver sets it). The name is never accented,
+// so the narrow std::getenv and std::ofstream are exact on every system, Windows included: a path
+// with accents would not survive the ANSI code page. It opens no window (run = false) and starts no
+// process. Exit code 0 when the report is written, 3 when it cannot be written.
 //
 // tests/tools/check_app_main_arguments.py runs each variant and compares the report with values it
 // decides itself. This file never decides what the expected values are.

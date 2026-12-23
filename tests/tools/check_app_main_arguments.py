@@ -58,11 +58,14 @@ def run_child(label, exe, report_dir, timeout):
     if os.path.exists(report):
         return ["%s: report %s already exists before the run" % (label, report)]
     env = dict(os.environ)
-    env[REPORT_ENV] = report
+    # The child gets only the ASCII file name and runs with cwd = report_dir: a report path with
+    # accents would reach the child through std::getenv (ANSI code page on Windows) and be lost.
+    env[REPORT_ENV] = os.path.basename(report)
     try:
         completed = subprocess.run(
-            command_for(exe),
+            command_for(os.path.abspath(exe)),
             env=env,
+            cwd=os.path.abspath(report_dir),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,

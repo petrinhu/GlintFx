@@ -189,3 +189,85 @@ Arquivo só de acréscimo. Uma correção, ratificação ou revogação é uma n
 - Custo de reverter: um revert.
 - Decidiu: main.
 - Fontes: relatórios das revisões 1 e 2; GL-12.
+
+### 22/12/2026 23:30 -0300 | Gamepad A: forma pública do controle (GP-MAP) | a ratificar
+- Pergunta: como o jogo lê o controle: nomes dos botões, chegada e foco, analógico, jogadores e camada crua?
+- Opções: o pacote recomendado da proposta (A.1a a A.5a); as alternativas de cada ponto (A.1b, A.1c, A.2b, A.2c, A.3b, A.3c, A.4b, A.4c, A.5b, A.5c).
+- Escolha: o pacote recomendado, com três ajustes. O número padrão da zona morta é porta de mão única e fica para a fatia, medido. É um número só, igual em todos os sistemas. A forma não depende da P6.
+- Por quê: é a forma do SDL3 (lugar e pergunta da letra, conferido no SDL_gamepad.h), da Unity e do kernel; atende as 10 queixas da seção 1; o valor limpo junta-se ao que a Unity e a Bevy dão.
+- Porta: mão única (PMU); a revisão de API dedicada continua antes de congelar; a ratificação do líder vem antes de a fatia GP-MAP abrir.
+- Custo de reverter: barato antes de a GP-MAP abrir; depois de publicada, quebra quem usa.
+- Decidiu: Caetano (CTO), pela ordem do líder de 22/12 ("C-level decide dúvidas"). Se o main ler a resposta do líder das 19:43 ("Escrever o documento em paralelo, decidir depois") como reserva dele, esta entrada vira a recomendação da pergunta a ele.
+- Fontes: .trabalho/cto-duvidas-2212-tmp/decisao.md, seção 1; .trabalho/gp-map-win-gamepad-2212-tmp/proposta.md.
+
+### 22/12/2026 23:30 -0300 | Gamepad C: XInput para a família Xbox e leitura direta para o resto | a ratificar
+- Pergunta: por onde o Windows lê o controle?
+- Opções: só XInput (C1); só leitura direta (C2); Windows.Gaming.Input (C3); GameInput (C4); XInput e leitura direta (C5); Windows.Gaming.Input e leitura direta (C6).
+- Escolha: C5. O "XInput" da linha WIN-GAMEPAD não é ordem do líder (commit e3bd2698).
+- Por quê: é a única que vê os controles do líder, mantém os gatilhos separados e usa só API do sistema. O GameInput da versão 1 em diante exige que o jogo leve o instalador da Microsoft (página da Microsoft, 02/12/2026), o que move a fronteira da GL-07. A versão 0 vem com o sistema, mas o MinGW não tem o cabeçalho dela, e o SDL só usa da versão 3 em diante. O SDL3 não usa o WGI por padrão e desligou o Raw Input em 2025. O protocolo dos Joy-Cons pode ser aprendido pela leitura do driver zlib do SDL (GL-29).
+- Porta: mão dupla.
+- Custo de reverter: baixo; só a camada do sistema muda.
+- Decidiu: Caetano (CTO), pela ordem do líder de 22/12.
+- Fontes: decisao.md, seção 3.
+
+### 22/12/2026 23:30 -0300 | Q-a já estava decidida pelo líder em 27/08 (corrige a entrada das 22:21) | registro de correção
+- Pergunta: a escala do pivô de transform-origin estava pendente?
+- Escolha: não. A linha R2D-TRANSFORM registra a decisão do líder de 27/08: as duas escalas, distinguidas pela forma do valor; a escala dele vai de -1 a 1, sem o zero; a ausência é o centro; o 0 puro é recusado. A entrada das 22:21 ("Q-a ... já pendente") e a decisão do CTO da IN-1 erraram ao dizer pendente. O erro é do CTO.
+- Rotina que sobra: interpolar convertendo cada valor para o par "fração da caixa, deslocamento em pixels", como o padrão e o pivot_offset_ratio do Godot 4.6.
+- Pendente do líder: se a escala dele vale no eixo vertical, e se -1 é o topo ou a base. Recomendação: a mesma escala nos dois eixos, com -1 no topo, o lado do padrão (0 %) e da tela.
+- Porta: mão dupla.
+- Custo de reverter: uma conversão na R2D-TRANSFORM, que ainda não existe.
+- Decidiu: o líder, em 27/08; a rotina, Caetano (CTO); o eixo vertical, o líder.
+- Fontes: TODO.md, linha R2D-TRANSFORM; decisao.md, seção 6.
+
+### 22/12/2026 23:30 -0300 | Q-b: transição de propriedade discreta só com transition-behavior: allow-discrete | a ratificar
+- Pergunta: a transição de propriedade discreta corre por padrão, ou só com a palavra explícita?
+- Opções: só com a palavra, como o padrão; por padrão; nunca.
+- Escolha: só com a palavra; o visibility corre sem ela quando um dos lados é visible, como na web. Fica só como desenho na ANIM-TRANSITION, junto do @starting-style, porque vale o congelamento de escopo da GL-32 (resposta do líder das 19:43).
+- Por quê: o CSSWG pôs a palavra depois de quebrar 3 de 30 sites ligando a transição discreta por padrão (#8857). A folha copiada da web se comporta igual aqui. O truque do visibility atrasado só funciona se ele transicionar sem a palavra, e o Chromium mantém essa transição de propósito (revisão 2682603004).
+- Porta: mão dupla até a revisão de API da ANIM-TRANSITION; depois, promessa de formato (PMU).
+- Custo de reverter: texto, antes da revisão de API.
+- Decidiu: Caetano (CTO), pela ordem do líder de 22/12.
+- Fontes: decisao.md, seção 7.
+
+### 22/12/2026 23:30 -0300 | Regra B do portão de citações: alcance, e o portão entra no CI | a ratificar
+- Pergunta: qual o alcance da regra B do check_header_doc_refs para o --check entrar no CI?
+- Opções: manter a lista aceita da D-WP1-0512 (escolhida); estreitar para o que o pacote instala, mais URL (reverte a D-WP1-0512, que é do líder); ampliar o universo para todo arquivo instalado; recusar por tipo, além do lugar.
+- Escolha:
+  - a lista aceita fica como a D-WP1-0512;
+  - a regra B recusa plano-* e auditoria-* em qualquer pasta, e as duas auditorias da raiz de docs/ vão para reviews/;
+  - o portão lê também cmake/version_macros.hpp.in;
+  - o .pc e a configuração do CMake vão à INBOX;
+  - o --check entra no CTest e no CI junto do conserto das 4 citações a auditoria da raiz (easing.hpp:12 e :115, gfx_option.hpp:121 e :164), que passam a citar a decisão pelo número.
+- Por quê: o líder mandou tirar planos e auditorias dos cabeçalhos, e o portão julgava só pelo lugar; o version_macros.hpp é cabeçalho instalado e cita cmake/; o PR #109 disse que o portão entrava na suíte e ele não entrou.
+- Porta: mão dupla.
+- Custo de reverter: baixo, git revert.
+- Decidiu: Caetano (CTO), pela ordem do líder de 22/12.
+- Fontes: decisao.md, seção 8; D-WP1-0512.
+
+### 22/12/2026 23:30 -0300 | PR #230: quem leva um arquivo ao lint pela primeira vez limpa o arquivo inteiro | a ratificar
+- Pergunta: o que fazer com o PR #230, vermelho no lint do Windows (cert-err33-c, misc-const-correctness e bugprone-exception-escape em tests/parity/loop_parity_test.cpp)?
+- Opções: consertar os 60 no mesmo PR, num commit próprio (escolhida); PR preparatório antes; (void) em cada chamada; e, fora do alcance do CTO porque afrouxam portão, lint só das linhas mudadas, tirar tests/parity do lint ou desligar o cert-err33-c.
+- Escolha: os 4 achados das linhas do PR e os 56 herdados se consertam no PR. Se as duas rodadas de revisão do #230 já foram gastas (GL-12), os 56 herdados vão a um PR preparatório, e o #230 fica só com os 4 dele, conferidos pelo main pelo diff. Os fprintf passam pelo auxiliar que confere a escrita, no molde do tests/container/checked_stdio.hpp, e não por (void) nem NOLINT. É proibido trocar fprintf por printf para fugir do achado. A prova é o CI do Windows, sem rerun. A dívida dos irmãos (227 fprintf nos outros 17 arquivos de tests/parity/, contagem de texto) e o portão que só entrega ao Windows quando nenhum arquivo está no banco Linux vão à INBOX.
+- Por quê: precedente LINT-CONTAINER-SMOKES (19/09/2026, "checking for real, not casting the return away"); a saída do teste de paridade é comparada entre sistemas (GL-40); a W9 é só produto (GL-32).
+- Porta: mão dupla.
+- Custo de reverter: um commit.
+- Decidiu: Caetano (CTO), pela ordem do líder de 22/12.
+- Fontes: decisao.md, seção 9; run 51052865424, trabalho 157665411535; run 51064423109.
+
+### 22/12/2026 23:30 -0300 | Gamepad B, P6 e P7: não decididas pelo CTO | registro
+- B: já decidida pelo líder (GL-36.3, 23/08, e D-WP1-0430, 10/12, "Manter sem lista").
+- P6: exceção à GL-04, vai ao líder. Recomendação: a mesma regra nos dois sistemas.
+- P7: emenda à GL-36, vai ao líder. Recomendação (GL-44): estender a exceção ao Pro Controller e a mais nenhum modelo.
+- Eixo vertical da escala do pivô: vai ao líder, porque a escala é dele (seção 6).
+- As perguntas estão prontas nas seções 4, 5 e 6 de decisao.md, com o argumento contra primeiro onde a pergunta mexe em lei.
+- Fontes: decisao.md, seções 2, 4, 5 e 6.
+
+### 22/12/2026 23:46 -0300 | Piso de 10 queixas: três dúvidas abaixo do piso e sem segunda opinião | registro
+- Pergunta: as dúvidas regra B (alcance do portão de citações), Q-b (transição discreta) e Gamepad C (por onde o Windows lê) cumprem o piso de 10 queixas da GL-34?
+- Escolha: não. As três ficaram abaixo do piso e sem segunda opinião. Regra B: 4 relatos ou lições, nenhuma queixa de usuário. Q-b: 11 citadas, 10 atendidas e 1 em parte; contando por página, 9, e falta uma. Gamepad C: 8 de 10 pela regra estreita (só página com Windows escrito); pela regra ampla, 16, mas 8 desses são Windows inferido.
+- Por quê: a GL-34 e o refinamento de 13/10/2026 pedem o piso, e o registro não pode dar por cumprido o que não foi. O advisor da sessão do CTO viu a regra B e não a contestou, mas não é revisor independente; nenhuma das três teve segunda opinião de revisor separado.
+- Porta: mão dupla (registro).
+- Custo de reverter: uma entrada nova.
+- Decidiu: Caetano (CTO), ao registrar o limite.
+- Fontes: decisao.md, seções 3, 7 e 8.

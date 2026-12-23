@@ -293,7 +293,7 @@ GLINTFX_TEST(splitmix64_reproduces_published_g3) {
 }
 
 // Decision D-OS-2: gltfx_seed_derive(parent, id) is SplitMix64 output id+1 from
-// parent. Presa ao G3: the eight children of the G3 seed are the eight
+// parent. Tied to G3: the eight children of the G3 seed are the eight
 // published SplitMix64 values.
 GLINTFX_TEST(seed_derive_children_of_g3_seed_are_the_published_values) {
     std::size_t checked = 0;

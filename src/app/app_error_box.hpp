@@ -20,6 +20,8 @@
 //   Windows | shared  | console    | yes            | no
 //   Windows | any     | redirected | any            | no
 //   Windows | any     | any        | no             | no
+//   Windows | any     | any        | any, desktop   | no   (DC-4: the window station has no
+//           |         |            | not visible    |       WSF_VISIBLE, a box there would block)
 //   Linux   | any     | any        | any            | no
 //
 // BLIND SPOT, declared: under `cmd /c` the console looks shared, and it closes anyway when the

@@ -1447,6 +1447,15 @@ target_sources(evdev_key_usage_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
 )
 
+# GP-EVDEV EV-2: the pure evdev decoder (SYN_DROPPED resync through an injected ioctl port, and
+# absinfo normalisation). Compiles the .cpp in, like evdev_key_usage_test, because the decoder is
+# internal and not exported from the library. No device, no ioctl, no window is touched.
+glintfx_add_test(evdev_stream_test)
+target_include_directories(evdev_stream_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(evdev_stream_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_stream.cpp"
+)
+
 # INPUT-EVENTS commit 5 (c5): the public facade of the input and the window link. The facade test
 # reaches the internal input_impl.hpp, so it compiles the facade source in; the link test does the
 # same for window_input_link. The outside-link test and the header hygiene test use only the

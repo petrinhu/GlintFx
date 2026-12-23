@@ -5,23 +5,17 @@
 
 #include <glintfx/core/rng.hpp>
 
-#include "core/rng/mul_hi64.hpp"
-#include "core/rng/unit_from_bits.hpp"
-#include "core/rng/xoshiro_state.hpp"
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// rng_atoms_test.cpp - RNG-XOSHIRO (TODO.md W9-D, GL-20/GL-40): the internal
-// atom of the xoshiro256** seeding, xoshiro_state_from_words (D-RNG-4 of the
-// plan). It is not exported (no GLINTFX_API), so on the shared Windows build it
-// does not leave the DLL; this test recompiles the atom straight into its own
-// executable, the same technique as atlas_geometry_test. The guard never fires
-// through the public seeder (SplitMix64 is a bijection of its state), so the
-// guard is proved here, directly, with the four zero words that the public path
-// can never produce.
+// rng_atoms_test.cpp - RNG-XOSHIRO (TODO.md W9-D, GL-20/GL-40): the atoms of the generators, in
+// namespace glintfx::detail, tested directly. The guard of xoshiro_state_from_words (D-RNG-4)
+// never fires through the public seeder (SplitMix64 is a bijection of its state), so it is proved
+// here with the four zero words that the public path can never produce.
 
 GLINTFX_TEST(xoshiro_state_guard_forces_nonzero_when_all_four_words_are_zero) {
-    const glintfx::gltfx_xoshiro256ss gen = glintfx::xoshiro_state_from_words(0u, 0u, 0u, 0u);
+    const glintfx::gltfx_xoshiro256ss gen =
+        glintfx::detail::xoshiro_state_from_words(0u, 0u, 0u, 0u);
     // The guard forces the last word to 1 and leaves the other three at zero.
     const std::array<std::uint64_t, 4> expected = {0u, 0u, 0u, 1u};
     std::size_t checked = 0;
@@ -40,7 +34,8 @@ GLINTFX_TEST(xoshiro_state_keeps_nonzero_words_in_their_order) {
     // A guard that fired on every input, or a constructor that reordered the
     // words, would fail here: the four words must come out exactly in the order
     // they went in.
-    const glintfx::gltfx_xoshiro256ss gen = glintfx::xoshiro_state_from_words(1u, 2u, 3u, 4u);
+    const glintfx::gltfx_xoshiro256ss gen =
+        glintfx::detail::xoshiro_state_from_words(1u, 2u, 3u, 4u);
     const std::array<std::uint64_t, 4> expected = {1u, 2u, 3u, 4u};
     std::size_t checked = 0;
     for (std::size_t w = 0; w < expected.size(); ++w) {
@@ -71,8 +66,8 @@ GLINTFX_TEST(mul_hi64_returns_the_high_half_of_the_product) {
     }};
     std::size_t checked = 0;
     for (const product_case &c : k_cases) {
-        GLINTFX_CHECK_EQ(glintfx::mul_hi64(c.a, c.b), c.high);
-        GLINTFX_CHECK_EQ(glintfx::mul_hi64(c.b, c.a), c.high);
+        GLINTFX_CHECK_EQ(glintfx::detail::mul_hi64(c.a, c.b), c.high);
+        GLINTFX_CHECK_EQ(glintfx::detail::mul_hi64(c.b, c.a), c.high);
         ++checked;
     }
     GLINTFX_CHECK_EQ(checked, k_cases.size());
@@ -81,23 +76,24 @@ GLINTFX_TEST(mul_hi64_returns_the_high_half_of_the_product) {
 // F1 (D-RNG-5): the largest input gives the largest value below 1, never 1.0; only the high
 // bits count.
 GLINTFX_TEST(unit_f32_from_bits_takes_the_24_high_bits) {
-    GLINTFX_CHECK_EQ(glintfx::unit_f32_from_bits(0xffffffffu), 1.0F - 0x1.0p-24F);
-    GLINTFX_CHECK_EQ(glintfx::unit_f32_from_bits(0x80000000u), 0.5F);
-    GLINTFX_CHECK_EQ(glintfx::unit_f32_from_bits(0x000000ffu), 0.0F);
-    GLINTFX_CHECK_EQ(glintfx::unit_f32_from_bits(0x00000100u), 0x1.0p-24F);
+    GLINTFX_CHECK_EQ(glintfx::detail::unit_f32_from_bits(0xffffffffu), 1.0F - 0x1.0p-24F);
+    GLINTFX_CHECK_EQ(glintfx::detail::unit_f32_from_bits(0x80000000u), 0.5F);
+    GLINTFX_CHECK_EQ(glintfx::detail::unit_f32_from_bits(0x000000ffu), 0.0F);
+    GLINTFX_CHECK_EQ(glintfx::detail::unit_f32_from_bits(0x00000100u), 0x1.0p-24F);
 }
 
 GLINTFX_TEST(unit_f64_from_bits_takes_the_53_high_bits) {
-    GLINTFX_CHECK_EQ(glintfx::unit_f64_from_bits(0xffffffffffffffffULL), 1.0 - 0x1.0p-53);
-    GLINTFX_CHECK_EQ(glintfx::unit_f64_from_bits(0x8000000000000000ULL), 0.5);
-    GLINTFX_CHECK_EQ(glintfx::unit_f64_from_bits(0x7ffULL), 0.0);
-    GLINTFX_CHECK_EQ(glintfx::unit_f64_from_bits(0x800ULL), 0x1.0p-53);
+    GLINTFX_CHECK_EQ(glintfx::detail::unit_f64_from_bits(0xffffffffffffffffULL), 1.0 - 0x1.0p-53);
+    GLINTFX_CHECK_EQ(glintfx::detail::unit_f64_from_bits(0x8000000000000000ULL), 0.5);
+    GLINTFX_CHECK_EQ(glintfx::detail::unit_f64_from_bits(0x7ffULL), 0.0);
+    GLINTFX_CHECK_EQ(glintfx::detail::unit_f64_from_bits(0x800ULL), 0x1.0p-53);
 }
 
 GLINTFX_TEST(xoshiro_state_guard_does_not_fire_when_one_word_is_nonzero) {
     // Only the all-zero input triggers the guard: a single non-zero word leaves
     // the state untouched.
-    const glintfx::gltfx_xoshiro256ss gen = glintfx::xoshiro_state_from_words(0u, 0u, 0u, 5u);
+    const glintfx::gltfx_xoshiro256ss gen =
+        glintfx::detail::xoshiro_state_from_words(0u, 0u, 0u, 5u);
     const std::array<std::uint64_t, 4> expected = {0u, 0u, 0u, 5u};
     std::size_t checked = 0;
     for (std::size_t w = 0; w < expected.size(); ++w) {

@@ -275,16 +275,23 @@ glintfx_add_test(easing_test)
 # round-one vector, the stream and copy invariants, and the frozen layout - see rng_test.cpp's
 # own header comment. No if(UNIX) guard: pure core.
 glintfx_add_test(rng_test)
+# A rejection loop that never ends must fail this test, not hold the suite (RNG-DIST).
+set_tests_properties(rng_test PROPERTIES TIMEOUT 30)
 
-# RNG-XOSHIRO and RNG-DIST (TODO.md W9-D, GL-19/GL-40): the internal atoms of the generators - the
-# all-zero guard (D-RNG-4), the high half of a 64x64 product (D-RNG-3) and the unit floats from bits
-# (D-RNG-5) - recompiled straight into their own test because they have no GLINTFX_API symbol (the
-# atlas_geometry_test technique). No if(UNIX) guard.
+# RNG-XOSHIRO and RNG-DIST (TODO.md W9-D, GL-19/GL-40): the atoms of the generators (namespace
+# detail) - the all-zero guard (D-RNG-4), the high half of a 64x64 product (D-RNG-3) and the unit
+# floats from bits (D-RNG-5) - tested directly. No if(UNIX) guard.
 glintfx_add_test(rng_atoms_test)
-target_include_directories(rng_atoms_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_sources(rng_atoms_test PRIVATE "${PROJECT_SOURCE_DIR}/src/core/rng/xoshiro_state.cpp"
-                                      "${PROJECT_SOURCE_DIR}/src/core/rng/mul_hi64.cpp"
-                                      "${PROJECT_SOURCE_DIR}/src/core/rng/unit_from_bits.cpp")
+
+# rng_standalone_test - RNG-SO-CABECALHO (TODO.md W9-D, GL-20/GL-40): the whole generator is in the
+# headers, so a program includes core/rng.hpp and runs WITHOUT linking the framework. No
+# target_link_libraries and only include/ on the path (no generated export.hpp), so any exported
+# function breaks the build of this target. No harness, which links the library. No if(UNIX) guard.
+add_executable(rng_standalone_test "${CMAKE_CURRENT_SOURCE_DIR}/rng_standalone_test.cpp")
+target_include_directories(rng_standalone_test PRIVATE "${PROJECT_SOURCE_DIR}/include")
+glintfx_apply_compile_options(rng_standalone_test)
+add_test(NAME rng_standalone_test COMMAND rng_standalone_test)
+set_tests_properties(rng_standalone_test PROPERTIES LABELS unit TIMEOUT 30)
 
 # ASSET-LOAD (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-22/GL-40, ESCOPO.md
 # SS2 decisions 4 and 8): path-to-bytes loader - see

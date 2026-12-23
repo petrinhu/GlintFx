@@ -605,3 +605,21 @@ GLINTFX_TEST(bernoulli_is_true_only_below_the_probability) {
     GLINTFX_CHECK(!glintfx::gltfx_rng_bernoulli(at, unit));
     GLINTFX_CHECK(glintfx::gltfx_rng_bernoulli(above, unit + 0x1.0p-24F));
 }
+
+// The struct is public, so a restored save or a value-initialized generator can hold the all-zero
+// state, whose output is 0 forever. A bound that rejects 0 (3 does) would then never return. The
+// draw must treat that state as the seeding atom does (the last word forced to 1). A hang here is
+// cut by the TIMEOUT of rng_test in tests/CMakeLists.txt.
+GLINTFX_TEST(u64_below_returns_from_the_all_zero_state) {
+    glintfx::gltfx_xoshiro256ss zero{};
+    glintfx::gltfx_xoshiro256ss normalized{{0ULL, 0ULL, 0ULL, 1ULL}};
+    constexpr int k_draws = 16;
+    int checked = 0;
+    for (int i = 0; i < k_draws; ++i) {
+        const std::uint64_t value = glintfx::gltfx_rng_u64_below(zero, 3u);
+        GLINTFX_CHECK(value < 3u);
+        GLINTFX_CHECK_EQ(value, glintfx::gltfx_rng_u64_below(normalized, 3u));
+        ++checked;
+    }
+    GLINTFX_CHECK_EQ(checked, k_draws);
+}

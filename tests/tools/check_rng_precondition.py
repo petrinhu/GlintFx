@@ -38,7 +38,7 @@ from precondition_probe import (  # noqa: E402 (same directory; works under pyth
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parent.parent.parent
 FIXTURE_SRC = ROOT_DIR / "tests" / "precondition_fixtures" / "rng_precondition_fixture.cpp"
-HEADER_REL = pathlib.Path("glintfx") / "core" / "rng.hpp"
+HEADER_REL = pathlib.Path("glintfx") / "core" / "rng" / "distributions.hpp"
 
 # case of the fixture -> the public function whose assert() it must hit
 CASES = {

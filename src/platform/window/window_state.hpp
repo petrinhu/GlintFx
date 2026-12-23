@@ -37,14 +37,17 @@
 // formula with SYNTHETIC values (buffer_scale 2, dpi 144) that neither
 // CI executor ever reports on its own.
 //
-// ONE FORMULA, TWO FACTORS: apply_buffer_scale() carries Wayland's
-// integer wl_surface.preferred_buffer_scale (neutral value 1,
-// meaningless on Win32 - left at 1 there); apply_dpi() carries Win32's
-// GetDpiForWindow()/WM_DPICHANGED value (neutral value 96, Win32's own
-// unscaled baseline, meaningless on Wayland - left at 96 there).
-// pixel_size() is always `logical_size * buffer_scale * dpi / 96` -
-// this reduces to the right answer using either platform's own factor
-// alone, because the OTHER platform's factor always sits at neutral.
+// ONE FORMULA, TWO FACTORS: the buffer scale comes from Wayland, either
+// as wl_surface.preferred_buffer_scale (apply_buffer_scale, an integer)
+// or as wp_fractional_scale_v1's preferred_scale (apply_fractional_scale,
+// numerator over 120); both land in ONE field, in 120ths, neutral 120.
+// apply_dpi() carries Win32's GetDpiForWindow()/WM_DPICHANGED value
+// (neutral 96). pixel_size() is always
+// `logical_size * (scale_120ths * dpi) / (120 * 96)`, rounded half away
+// from zero and saturated at UINT32_MAX - this reduces to the right answer
+// using either platform's own factor alone, because the OTHER platform's
+// factor always sits at neutral. Out-of-range values are ignored (the
+// previous value stays), the same rule on both systems.
 
 namespace glintfx::platform {
 
@@ -92,7 +95,8 @@ class window_state {
     void apply_logical_size(std::uint32_t width, std::uint32_t height) noexcept;
 
     // Wayland's wl_surface.preferred_buffer_scale (v6, D-W6a-17); the
-    // neutral value (1) until a backend ever calls this.
+    // neutral value (1) until a backend ever calls this. Values outside
+    // [1, 16] are ignored (WL-SCALE, TODO 3.33).
     void apply_buffer_scale(std::uint32_t scale) noexcept;
 
     // WL-SCALE (TODO 3.33): preferred_scale of wp_fractional_scale_v1,
@@ -120,7 +124,7 @@ class window_state {
 
   private:
     window_size m_logical_size;
-    std::uint32_t m_buffer_scale = 1;
+    std::uint32_t m_buffer_scale_120ths = 120;
     std::uint32_t m_dpi = 96;
     bool m_active = false;
     bool m_maximized = false;

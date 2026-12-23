@@ -101,12 +101,12 @@ void discard_seat_window(HWND window) noexcept {
 }
 
 // seat_window_proc - the instance-level subclass open() installs via
-// GWLP_WNDPROC (SetWindowLongPtrW) AFTER CreateWindowExW returns, on
-// top of the display's own class-level window_proc that already
-// installed GWLP_USERDATA during WM_NCCREATE (display_adapter.cpp,
-// anonymous namespace) - see seat_adapter.hpp's own "WHY A SECOND
-// HWND" paragraph for why this ordering means GWLP_USERDATA is always
-// already valid by the time THIS function ever runs.
+// GWLP_WNDPROC (SetWindowLongPtrW) AFTER CreateWindowExW returns. Every
+// message that is not a device change goes to the class-level window_proc
+// (display_adapter.cpp, anonymous namespace), which finds no route owner on
+// this window and falls through to DefWindowProcW. The adapter pointer is
+// read from the window property set in open(), so this function does not
+// depend on GWLP_USERDATA. See seat_adapter.hpp's "WHY A SECOND HWND" paragraph.
 LRESULT CALLBACK seat_window_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) noexcept {
     // The adapter pointer comes from this window's own property (open() below
     // is the only writer), not from GWLP_USERDATA, which stays 0 for this window.

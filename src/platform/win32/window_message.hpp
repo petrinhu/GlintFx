@@ -21,10 +21,12 @@
 // input messages for the message-only display window, whose GWLP_USERDATA holds
 // a win32_display_adapter*, not a win32_window_adapter*. Only a window that
 // open() created and marked may reach the route. The mark lives in the window's
-// extra slot, reserved per window by the class (cbWndExtra), written by open()
-// after CreateWindowExW returns and cleared by close() before DestroyWindow.
-// An input message is checked against the mark BEFORE the GWLP_USERDATA pointer
-// is cast; an unmarked window falls through to DefWindowProcW.
+// extra slot, reserved per window by the class (cbWndExtra). The window
+// procedure writes it during WM_NCCREATE, and only when the create parameter is
+// a birth record with the matching label; close() clears it before
+// DestroyWindow. Every message the route answers is checked against the mark
+// BEFORE the GWLP_USERDATA pointer is cast; an unmarked window falls through to
+// DefWindowProcW.
 namespace glintfx::platform {
 
 struct win32_window_message {
@@ -92,6 +94,16 @@ struct win32_input_route {
 // and the value open() writes there. Never 0: an unmarked window reads 0.
 inline constexpr int k_input_mark_slot = 0;
 inline constexpr LONG_PTR k_input_mark = 0x474C4E58; // "GLNX"
+
+// The birth record: the only lpParam that makes the shared window procedure
+// install a route owner. It is written by win32_window_adapter::open() and read
+// during WM_NCCREATE, before any other message reaches the window. A create
+// parameter whose label does not match is ignored, so a pointer alone is never
+// taken for a window that was created by this adapter.
+struct win32_window_birth {
+    LONG_PTR label = 0;
+    void *owner = nullptr;
+};
 
 } // namespace glintfx::platform
 

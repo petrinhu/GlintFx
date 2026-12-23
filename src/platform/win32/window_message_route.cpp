@@ -71,26 +71,24 @@ void give_keyboard_focus_on_activation(HWND hwnd, WPARAM wparam) noexcept {
     }
 }
 
-// An input message reaches the route only for a window this adapter marked in
-// open(). The mark is read BEFORE `self` is cast: for the message-only display
-// window, `self` is a win32_display_adapter*, and no cast may touch it.
-bool route_input_message(void *self, HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam,
-                         LRESULT &out_result) noexcept {
-    if (hwnd == nullptr || ::GetWindowLongPtrW(hwnd, k_input_mark_slot) != k_input_mark) {
-        return false;
-    }
-    auto *adapter = static_cast<win32_window_adapter *>(self);
-    return adapter->handle_input_message(hwnd, msg, wparam, lparam, out_result);
+// A message reaches the route only for a window that carries the mark written
+// at its creation. The mark is read BEFORE `self` is cast: for the message-only
+// windows, `self` is not a win32_window_adapter, and no cast may touch it.
+bool window_carries_mark(HWND hwnd) noexcept {
+    return hwnd != nullptr && ::GetWindowLongPtrW(hwnd, k_input_mark_slot) == k_input_mark;
 }
 
 } // namespace
 
 bool win32_window_adapter_route_message(void *self, HWND hwnd, UINT msg, WPARAM wparam,
                                         LPARAM lparam, LRESULT &out_result) noexcept {
-    if (is_input_message(msg)) {
-        return route_input_message(self, hwnd, msg, wparam, lparam, out_result);
+    if (self == nullptr || !window_carries_mark(hwnd)) {
+        return false;
     }
     auto *adapter = static_cast<win32_window_adapter *>(self);
+    if (is_input_message(msg)) {
+        return adapter->handle_input_message(hwnd, msg, wparam, lparam, out_result);
+    }
     return adapter->handle_message(hwnd, msg, wparam, lparam, out_result);
 }
 

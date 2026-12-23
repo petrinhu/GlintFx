@@ -102,7 +102,7 @@ before they are.
 - **[API Reference: Texture atlas](API-Texture-Atlas)** - packing many small
   pictures into one texture, and where each one sits in it. It belongs to the
   texture API, as the [Textures](API-Draw-2D#textures) section of Draw 2D
-  does. Every release has included that API since `v0.7.0.0`, and it is not
+  does. Every version tag from `v0.7.0.0` on has that API, and it is not
   yet called stable (as of 2026-12-22).
 - **[Organizing game objects](Organizing-Game-Objects)** - how to keep a
   game's objects in plain structs and containers, update them in an order

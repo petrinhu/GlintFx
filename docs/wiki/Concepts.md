@@ -65,7 +65,7 @@ decodes PNG files into pixels a texture can be made from (see
 [PNG images](API-PNG)), though not an interlaced PNG yet, and no other
 image format. Decoding needs no display, window or graphics context; only
 making the texture needs a 2D renderer. Drawing images has public names too,
-in the texture API, which every release has included since `v0.7.0.0`. That
+in the texture API, which is in every version tag from `v0.7.0.0` on. That
 API is not yet called stable, and its names may still change: see the
 [Textures](API-Draw-2D#textures) section of Draw 2D, and
 [Texture atlas](API-Texture-Atlas), which puts many small pictures into

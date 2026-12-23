@@ -14,7 +14,7 @@ glintfx has two parts for this:
   allocator chose, and tells you where that place is.
 
 **Status, as of 2026-12-22: in progress.** The atlas is part of the texture
-API. Every release of glintfx has included that API since `v0.7.0.0`, and it
+API. Every version tag of glintfx from `v0.7.0.0` on has that API, and it
 is not yet called stable. The names on this page are the ones in the public
 headers today. Before glintfx 1.0 they can still change, as any public name of
 glintfx can. See also the
@@ -496,6 +496,6 @@ Last reviewed: 2026-11-20, against the public headers and the README as they
 stood that day. Updated 2026-12-21: `draw_atlas_quad()`, and how a slot is
 checked, against the public headers as they stood that day. Updated
 2026-12-22: `draw_atlas_nine_patch()`, against the public headers, and the
-status, against the CHANGELOG and the release tags, as they stood that day.
+status, against the CHANGELOG and the version tags, as they stood that day.
 Owner: the glintfx maintainers. To report an inaccuracy, open an
 [issue](https://github.com/petrinhu/GlintFx/issues).

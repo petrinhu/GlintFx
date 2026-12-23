@@ -320,7 +320,7 @@ draws uses it.
 - **What you see:** `curve_max_error_pixels` is the largest gap, in pixels of
   the surface, between a true curve and the straight segments in its place. A
   smaller value gives a smoother curve, and it costs more triangles.
-- **Default:** 0.25 pixels. At this value a circle looks round.
+- **Default:** 0.25 pixels.
 - **Refused:** `open()` refuses any value that is not a finite number greater
   than zero. The refusal is `invalid_argument`, and it names
   `curve_max_error_pixels`. Nothing is made.

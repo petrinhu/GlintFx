@@ -22,6 +22,10 @@ target_sources(glintfx_library PRIVATE version.cpp err_code.cpp err.cpp color.cp
 # with the files right above), never its own top-level layer.
 target_sources(glintfx_library PRIVATE log/severity.cpp log/event.cpp log/sink.cpp)
 
+# RNG-PCG32 (TODO.md W9-D, GL-19): the PCG-XSH-RR 64/32 generator of core/rng.hpp lives in its own
+# rng/ subfolder of this core layer, the same shape as log/ above (no add_subdirectory()).
+target_sources(glintfx_library PRIVATE rng/pcg32.cpp)
+
 # R2D-SPRITE-SHADE, H1 (docs/auditoria-api-sprite-shade.md, section 2): the shadow of an upright
 # piece, by a directional and by a point light, as a quadrilateral (projected_shadow.hpp); the
 # refusals by name live in their own atom, projected_shadow_validation.cpp (GODS_LAWS.md GL-17).

@@ -158,7 +158,7 @@ def selftest_positive_control():
 
 
 def selftest_negative_control():
-    """The u64 assert removed from a copy of the header: the extractor must find nothing."""
+    """The u64 assert removed from a copy of the header: the extractor must report nothing."""
     text = (ROOT_DIR / "include" / HEADER_REL).read_text(encoding="utf-8")
     mutated = re.sub(r'assert\([^;]*"gltfx_rng_u64_below:[^;]*;', "", text)
     found = extract_assert_phrase(mutated, "gltfx_rng_u64_below")

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <span>
 #include <stdexcept>
 #include <vector>
@@ -142,7 +143,8 @@ gltfx_rslt<void> feed_all(evdev_stream_reader &reader, const std::vector<evdev_e
 // Fake device: what the kernel would answer to EVIOCGKEY and EVIOCGABS. Test-only.
 struct fake_device {
     evdev_key_bits keys{};
-    std::int32_t abs_value = 0;
+    // One value per ABS_* code, as EVIOCGABS(code) answers it: each axis has its own answer.
+    std::array<std::int32_t, glintfx::kEvdevAbsCount> abs_values{};
     bool fail_keys = false;
     bool fail_abs = false;
     int key_reads = 0;
@@ -153,6 +155,8 @@ struct fake_device {
         const std::size_t index = static_cast<std::size_t>(code) / 8U;
         keys.bytes[index] = static_cast<std::uint8_t>(keys.bytes[index] | bit);
     }
+
+    void set_abs(std::uint16_t code, std::int32_t value) { abs_values.at(code) = value; }
 
     evdev_device_port port() {
         evdev_device_port p;
@@ -165,14 +169,14 @@ struct fake_device {
             bits = keys;
             return gltfx_rslt<void>::ok();
         };
-        p.read_abs = [this](std::uint16_t) -> gltfx_rslt<evdev_abs_info> {
+        p.read_abs = [this](std::uint16_t code) -> gltfx_rslt<evdev_abs_info> {
             ++abs_reads;
             if (fail_abs) {
                 return gltfx_rslt<evdev_abs_info>::err(
                     glintfx::gltfx_err(glintfx::gltfx_err_code::platform_failure));
             }
             evdev_abs_info info;
-            info.value = abs_value;
+            info.value = abs_values.at(code);
             info.minimum = -32768;
             info.maximum = 32767;
             info.flat = 0;
@@ -358,8 +362,9 @@ GLINTFX_TEST(e5_sink_failing_mid_key_resync_retry_emits_only_the_rest) {
     GLINTFX_CHECK(count_of(col.items, kEvSyn, kSynReport, 0) == 1);
 }
 
-// F-1 for axes: ABS_X and ABS_Y are both known before the drop and both changed during it. The
-// sink refuses the ABS_Y emit; the retry must re-emit ABS_Y only, not ABS_X again.
+// F-1 for axes: ABS_X and ABS_Y are both known before the drop and both changed during it, to
+// distinct values (X=1234, Y=-777). The sink refuses the ABS_Y emit; the retry must re-emit ABS_Y
+// only, not ABS_X again, and each axis must carry its own value.
 GLINTFX_TEST(e5_sink_failing_mid_axis_resync_retry_emits_only_the_rest) {
     fake_device dev;
     evdev_stream_reader reader;
@@ -367,7 +372,8 @@ GLINTFX_TEST(e5_sink_failing_mid_axis_resync_retry_emits_only_the_rest) {
     const std::vector<evdev_event> learn = {ev(kEvAbs, kAbsX, 0), ev(kEvAbs, kAbsY, 0),
                                             ev(kEvSyn, kSynReport, 0)};
     GLINTFX_CHECK(feed_all(reader, learn, dev.port(), col).has_value());
-    dev.abs_value = 1234;
+    dev.set_abs(kAbsX, 1234);
+    dev.set_abs(kAbsY, -777);
     // calls so far: 0..2. The resync emits ABS_X as call 3 and ABS_Y as call 4: refuse call 4.
     col.fail_on = 4;
     const std::vector<evdev_event> drop = {ev(kEvSyn, kSynDropped, 0), ev(kEvSyn, kSynReport, 0)};
@@ -380,7 +386,9 @@ GLINTFX_TEST(e5_sink_failing_mid_axis_resync_retry_emits_only_the_rest) {
     GLINTFX_CHECK(second.has_value());
     GLINTFX_CHECK(!reader.dropping());
     GLINTFX_CHECK(count_of(col.items, kEvAbs, kAbsX, 1234) == 1);
-    GLINTFX_CHECK(count_of(col.items, kEvAbs, kAbsY, 1234) == 1);
+    GLINTFX_CHECK(count_of(col.items, kEvAbs, kAbsY, -777) == 1);
+    GLINTFX_CHECK(count_of(col.items, kEvAbs, kAbsX, -777) == 0);
+    GLINTFX_CHECK(count_of(col.items, kEvAbs, kAbsY, 1234) == 0);
     // Two reports in total: the one that closed the learn feed and the closing one of the resync.
     GLINTFX_CHECK(count_of(col.items, kEvSyn, kSynReport, 0) == 2);
 }
@@ -393,7 +401,7 @@ GLINTFX_TEST(e5_failed_read_abs_during_resync_keeps_the_drop_open) {
     collector learn_col;
     const std::vector<evdev_event> learn = {ev(kEvAbs, kAbsX, 0), ev(kEvSyn, kSynReport, 0)};
     GLINTFX_CHECK(feed_all(reader, learn, dev.port(), learn_col).has_value());
-    dev.abs_value = 1234;
+    dev.set_abs(kAbsX, 1234);
     dev.fail_abs = true;
     collector drop_col;
     const std::vector<evdev_event> drop = {ev(kEvSyn, kSynDropped, 0), ev(kEvSyn, kSynReport, 0)};
@@ -428,7 +436,7 @@ GLINTFX_TEST(e5_resync_rereads_a_seen_axis_and_emits_its_new_value) {
     collector col;
     const std::vector<evdev_event> first = {ev(kEvAbs, kAbsX, 0), ev(kEvSyn, kSynReport, 0),
                                             ev(kEvSyn, kSynDropped, 0), ev(kEvSyn, kSynReport, 0)};
-    dev.abs_value = 1234;
+    dev.set_abs(kAbsX, 1234);
     const gltfx_rslt<void> rslt = feed_all(reader, first, dev.port(), col);
     GLINTFX_CHECK(rslt.has_value());
     GLINTFX_CHECK(dev.abs_reads == 1);
@@ -489,6 +497,23 @@ GLINTFX_TEST(e6_range_with_maximum_not_above_minimum_is_refused_by_name) {
     GLINTFX_CHECK(r.err().rejected_value() == "absinfo");
 }
 
+// The full 32-bit range: the span is 2^32 - 1, which only fits in a wider type than int32. The
+// endpoints must still land on -1 and +1 and the centre (raw 0, one half short of the true centre
+// -0.5) on 0, with no overflow in the intermediate arithmetic.
+GLINTFX_TEST(e6_full_int32_range_maps_its_endpoints_to_minus_and_plus_one) {
+    evdev_abs_info info;
+    info.minimum = std::numeric_limits<std::int32_t>::min();
+    info.maximum = std::numeric_limits<std::int32_t>::max();
+    info.flat = 0;
+    const auto lo = normalize_evdev_axis(std::numeric_limits<std::int32_t>::min(), info);
+    const auto hi = normalize_evdev_axis(std::numeric_limits<std::int32_t>::max(), info);
+    const auto mid = normalize_evdev_axis(0, info);
+    GLINTFX_CHECK(lo.has_value() && hi.has_value() && mid.has_value());
+    GLINTFX_CHECK(std::fabs(lo.value() + 1.0f) < 1e-6f);
+    GLINTFX_CHECK(std::fabs(hi.value() - 1.0f) < 1e-6f);
+    GLINTFX_CHECK(std::fabs(mid.value()) < 1e-6f);
+}
+
 // A port callable that throws must come back as a named error, not cross the feed call.
 GLINTFX_TEST(e10_throwing_port_becomes_a_named_error_not_an_exception) {
     evdev_device_port port;
@@ -523,4 +548,28 @@ GLINTFX_TEST(without_a_drop_events_pass_through_in_order_exactly_once) {
     GLINTFX_CHECK(out[2].code == kKeyA && out[2].value == 0);
     GLINTFX_CHECK(out[3].type == kEvSyn);
     GLINTFX_CHECK(dev.key_reads == 0);
+}
+
+// ---------- (e) sink refusal outside a resync ----------
+
+// A plain key press that the sink refuses is not delivered, so the reader must not record it as
+// held. The next drop re-reads a device that holds nothing: no release may be emitted for a press
+// the consumer never saw.
+GLINTFX_TEST(sink_refusing_a_plain_key_is_not_recorded_as_held) {
+    fake_device dev;
+    evdev_stream_reader reader;
+    flaky_collector col;
+    col.fail_on = 0;
+    const std::vector<evdev_event> press = {ev(kEvKey, kKeyA, 1)};
+    const gltfx_rslt<void> first = feed_all(reader, press, dev.port(), col);
+    GLINTFX_CHECK(first.has_error());
+    GLINTFX_CHECK(first.err().code() == glintfx::gltfx_err_code::platform_failure);
+    GLINTFX_CHECK(col.items.empty());
+    GLINTFX_CHECK(!reader.dropping());
+    col.fail_on = -1;
+    const std::vector<evdev_event> drop = {ev(kEvSyn, kSynDropped, 0), ev(kEvSyn, kSynReport, 0)};
+    const gltfx_rslt<void> second = feed_all(reader, drop, dev.port(), col);
+    GLINTFX_CHECK(second.has_value());
+    GLINTFX_CHECK(count_of(col.items, kEvKey, kKeyA, 0) == 0);
+    GLINTFX_CHECK(count_of(col.items, kEvSyn, kSynReport, 0) == 1);
 }

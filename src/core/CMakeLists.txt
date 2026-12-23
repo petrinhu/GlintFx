@@ -26,6 +26,10 @@ target_sources(glintfx_library PRIVATE log/severity.cpp log/event.cpp log/sink.c
 # rng/ subfolder of this core layer, the same shape as log/ above (no add_subdirectory()).
 target_sources(glintfx_library PRIVATE rng/pcg32.cpp)
 
+# RNG-XOSHIRO (TODO.md W9-D, GL-19): SplitMix64 (also the seed derivation), xoshiro256** and its
+# internal all-zero guard, each in its own file of the same rng/ subfolder (GL-17).
+target_sources(glintfx_library PRIVATE rng/splitmix64.cpp rng/xoshiro256ss.cpp rng/xoshiro_state.cpp)
+
 # R2D-SPRITE-SHADE, H1 (docs/auditoria-api-sprite-shade.md, section 2): the shadow of an upright
 # piece, by a directional and by a point light, as a quadrilateral (projected_shadow.hpp); the
 # refusals by name live in their own atom, projected_shadow_validation.cpp (GODS_LAWS.md GL-17).

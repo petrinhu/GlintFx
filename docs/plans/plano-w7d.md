@@ -321,7 +321,7 @@ A onda fecha quando, e só quando, **tudo** abaixo foi medido:
 4. `CI-VERDE-W7D`: o commit que fecha a onda é empurrado ao ramo; o resultado do servidor lido DIRETO (`gh run view <id> --json conclusion,jobs`); **número de trabalhos verdes = total, os dois medidos**; a lista de nomes de trabalhos da última execução comparada com a do `ci.yml` local (regra do `CLAUDE.md`: se a da execução for menor, o que falta não foi exercido).
 5. Só então: merge em `main` e marca, sem perguntar (GL-11 terceira emenda). **Número pela GL-26:** a onda entrega recurso novo compatível (linha `suggested_preset` + acessores; desenhador 2D) → sobe o **B**: **`v0.6.0.0`**. `project(... VERSION 0.6.0.0)` e `VERSION-TAG-SYNC` coerentes antes da marca.
 6. `DECISOES_AUTONOMAS.md` com as decisões da seção 9, registradas ao vivo pelo main.
-7. Avisos: Gus Dragon, por GL-37, quando `R2D-BATCH` fechar (WSJF 17,67, alta), em linguagem para 11 anos e sem prometer data; o `gusworld` pelo barramento sobre onde os três requisitos de entrada foram parar (`INPUT-EVENTS` W9 com estado por passo, `INPUT-ACTIONS` W11c, `MAP-STEP-RESOLVE` W11a; texto em `INPUT-TEXT` W11c), sem classificação de prioridade (GL-16); o `mapeditor` sobre `MAP-STEP-RESOLVE` (GL-33: fatia nova de mapa é gatilho).
+7. Avisos: Gus Dragon, por GL-37, quando `R2D-BATCH` fechar (WSJF 17,67, alta), em linguagem para criança e sem prometer data; o `gusworld` pelo barramento sobre onde os três requisitos de entrada foram parar (`INPUT-EVENTS` W9 com estado por passo, `INPUT-ACTIONS` W11c, `MAP-STEP-RESOLVE` W11a; texto em `INPUT-TEXT` W11c), sem classificação de prioridade (GL-16); o `mapeditor` sobre `MAP-STEP-RESOLVE` (GL-33: fatia nova de mapa é gatilho).
 
 ---
 

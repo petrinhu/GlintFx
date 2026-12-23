@@ -199,7 +199,8 @@ GLINTFX_TEST(point_light_projects_the_top_through_the_ray_to_the_ground) {
         scale_of({10.0, 30.0, 40.0, 5.0, 15.0, 20.0, 0.0, 30.0, 20.0, 30.0, 15.0, 5.0}));
 }
 
-// A projection is a pure function: the same inputs give the same bits on the same binary.
+// A projection is a pure function: repeated calls with the same inputs, in the same process,
+// give bit-identical results.
 GLINTFX_TEST(same_inputs_give_bit_identical_shadows_on_repeated_calls) {
     const auto light = sun(35.0, 52.0);
     const auto piece = upright_piece_on_y_axis(13.5);

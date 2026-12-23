@@ -1097,6 +1097,55 @@ add_test(
 )
 set_tests_properties(app_main_arguments_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir)
 
+# APP-MAIN 2 error report (plan "caixa de erro A", DC-5 and DC-6): the pure console and stderr rules.
+# Compiles its one source directly, no window and no system handle; runs on every system (GL-04).
+glintfx_add_test(error_report_rules_test)
+target_include_directories(error_report_rules_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(error_report_rules_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/error_report_rules.cpp"
+)
+target_compile_definitions(error_report_rules_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2 error report, end to end (plan "caixa de erro A", W-A2, W-A3, W-A4). Two children from one
+# source (tests/app_main_error_report_child.cpp): entry (main.hpp, every system; window is its WIN32 twin
+# on Windows) and probe (the platform error report called directly, every system). The driver
+# tests/tools/check_app_main_error_report.py decides the expected values itself. No child opens a
+# window: the entry is refused at the callbacks step, before any port (GODS_LAWS.md GL-09).
+find_program(GLINTFX_APP_MAIN_ERROR_REPORT_PYTHON NAMES python3 python REQUIRED)
+add_executable(app_main_error_report_entry_child "${CMAKE_CURRENT_SOURCE_DIR}/app_main_error_report_child.cpp")
+target_link_libraries(app_main_error_report_entry_child PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(app_main_error_report_entry_child)
+add_executable(app_main_error_report_probe_child "${CMAKE_CURRENT_SOURCE_DIR}/app_main_error_report_child.cpp")
+target_compile_definitions(app_main_error_report_probe_child PRIVATE GLINTFX_ERR_CHILD_PROBE)
+target_include_directories(app_main_error_report_probe_child PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_main_error_report_probe_child PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/error_report_rules.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/$<IF:$<BOOL:${WIN32}>,win32,wayland>/error_report.cpp"
+)
+glintfx_apply_compile_options(app_main_error_report_probe_child)
+set(app_main_error_report_children app_main_error_report_entry_child app_main_error_report_probe_child)
+set(app_main_error_report_args
+    --entry $<TARGET_FILE:app_main_error_report_entry_child>
+    --probe $<TARGET_FILE:app_main_error_report_probe_child>)
+if(WIN32)
+    add_executable(app_main_error_report_window_child WIN32 "${CMAKE_CURRENT_SOURCE_DIR}/app_main_error_report_child.cpp")
+    target_link_libraries(app_main_error_report_window_child PRIVATE glintfx::glintfx)
+    glintfx_apply_compile_options(app_main_error_report_window_child)
+    target_compile_definitions(app_main_error_report_window_child PRIVATE _CRT_SECURE_NO_WARNINGS)
+    target_link_libraries(app_main_error_report_probe_child PRIVATE user32)
+    list(APPEND app_main_error_report_children app_main_error_report_window_child)
+    list(APPEND app_main_error_report_args --window $<TARGET_FILE:app_main_error_report_window_child>)
+endif()
+add_test(
+    NAME app_main_error_report_test
+    COMMAND "${GLINTFX_APP_MAIN_ERROR_REPORT_PYTHON}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_app_main_error_report.py"
+        ${app_main_error_report_args}
+        --report-dir "${CMAKE_CURRENT_BINARY_DIR}"
+        --timeout 20
+)
+set_tests_properties(app_main_error_report_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir TIMEOUT 120)
+
 # APP-MAIN (arguments), pure atom: the NUL-separated block (the /proc/self/cmdline form) becomes an
 # argument list, on every system. The Linux reader of that block is tested apart, Linux only.
 glintfx_add_test(argument_list_nul_separated_test)

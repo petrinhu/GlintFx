@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <string_view>
 
+#include "platform/error_report_rules.hpp"
+
 // app/app_error_box.hpp - APP-MAIN 2, criterion 17 (os-app-main-2.md, section 4.3): the decision of
 // whether gltfx_run_main asks for the error box, and with which text. A pure function of four
 // facts; the box and the system queries live in the platform layer and reach this file through a
@@ -28,20 +30,19 @@ namespace glintfx::app {
 
 enum class host_system : std::uint8_t { windows, other };
 
-// The console state, as the platform layer reads it: `none` when the process has no console,
-// `alone` when this process is the only one attached to it, `shared` when another process is too
-// or when the query itself failed (the decision then does not ask for a box by guess).
-enum class console_state : std::uint8_t { none, alone, shared };
-
-// Where the stderr of the process goes: `console` for a terminal, `redirected` for a file or a
-// pipe, `none` for an invalid or null handle.
-enum class stderr_target : std::uint8_t { console, redirected, none };
+// The console and stderr enums live in platform/error_report_rules.hpp, the single source; they are
+// re-exported here so the decision and its tests keep the names they had.
+using platform::console_state;
+using platform::stderr_target;
 
 struct error_box_facts {
     host_system system;
     console_state console;
     stderr_target stderr_where;
     bool show_error_box;
+    // The window station is visible (WSF_VISIBLE). Last on purpose: the four-value initializers of
+    // the existing callers keep their meaning, and this one defaults to visible.
+    bool desktop_visible = true;
 };
 
 // True when the box must be asked for. Pure: no system call, no allocation.

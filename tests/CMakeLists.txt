@@ -433,6 +433,18 @@ target_sources(gfss_specificity_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/specificity.cpp"
 )
 
+# ANIM-INTERPOLATE IN-2 (TODO.md, W9-B, GODS_LAWS.md GL-20/GL-40): scalar
+# interpolation of two gfss values with the same unit, and the named refusal
+# of mixed units. The implementation lives in src/gfss/ and is also part of
+# glintfx_library; the test links the library, as the other gfss value tests do.
+glintfx_add_test(gfss_value_blend_test)
+target_include_directories(gfss_value_blend_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# value_blend.cpp has no GLINTFX_API (internal, not an ABI symbol), so the
+# shared library does not export it; the test compiles it in, as gfss_selector_parse_test does.
+target_sources(gfss_value_blend_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_blend.cpp"
+)
+
 # GFSS-VALUE (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-27/GL-28/GL-40):
 # the closed value-nature/length-unit representation (public,
 # include/glintfx/gfss/value.hpp - [PMU], ratified by the project
@@ -509,6 +521,24 @@ target_include_directories(gfss_property_registry_test PRIVATE "${PROJECT_SOURCE
 # no extra compile at all).
 target_sources(gfss_property_registry_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/property_status.cpp"
+)
+
+# ANIM-INTERPOLATE IN-1 (TODO.md wave W9-B; CTO plan section 3.B): the
+# closed classification of the 104 registry properties into four kinds:
+# not_animatable (never becomes an animated value: the transition-* and
+# animation-* properties, CSS Transitions 1 and CSS Animations 1),
+# discrete (criterion I5: midpoint swap), discrete_shown_wins (criterion
+# I6: visibility and display, a shown end holds for 0 < t < 1), and the
+# interpolable kinds, chosen by value type. Criterion I1 is the closed
+# enumeration: every property has exactly one class - see
+# gfss_interpolation_class_test.cpp's own header comment. Internal only
+# (src/gfss/interpolation_class.hpp, no include/ promise). The .cpp is
+# recompiled here, the SAME reason gfss_property_registry_test above
+# recompiles property_status.cpp: its functions carry no GLINTFX_API.
+glintfx_add_test(gfss_interpolation_class_test)
+target_include_directories(gfss_interpolation_class_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(gfss_interpolation_class_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/interpolation_class.cpp"
 )
 
 # GFSS-DECL-PARSE (TODO.md wave W5, GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/
@@ -4624,6 +4654,7 @@ endif()
 # never a second ctest registration here.
 if(WIN32)
     add_executable(loop_parity_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/loop_parity_test.cpp")
+    target_include_directories(loop_parity_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(loop_parity_test PRIVATE glintfx::glintfx)
     glintfx_apply_compile_options(loop_parity_test)
     glintfx_copy_runtime_dlls_after_build(loop_parity_test)
@@ -8895,8 +8926,9 @@ add_test(
 set_tests_properties(check_wait_points_test PROPERTIES LABELS consume)
 
 # GODS_LAWS.md L-36 (portao so conta provado vermelho): --selftest
-# fixture os cinco controles (positivo, sitio sem declaracao, manifesto
-# podre, varredura vazia, agulha dentro de comentario) contra fixtures
+# fixture os sete controles (positivo, sitio sem declaracao, manifesto
+# podre, varredura vazia, agulha dentro de comentario, agulha removida
+# com linha do manifesto orfa, sitio com classes conflitantes) contra fixtures
 # descartaveis, nunca contra a arvore real - a mesma separacao
 # positivo/negativo/vazio que layers_selftest acima ja estabelece.
 add_test(
@@ -9517,7 +9549,7 @@ set_tests_properties(composed_photo_facts_selftest PROPERTIES LABELS selftest)
 add_test(
     NAME nvidia_cdi_mounts_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 14 controles OK"
+        "-DEXPECT_LINE=selftest: 18 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/nvidia_cdi_mounts.py" --selftest
@@ -9626,7 +9658,7 @@ if(UNIX)
     add_test(
         NAME check_image_freshness_selftest
         COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-            "-DEXPECT_LINE=selftest: 18 controles OK"
+            "-DEXPECT_LINE=selftest: 26 controles OK"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/check_image_freshness.sh" --selftest
     )
@@ -9921,10 +9953,11 @@ set_tests_properties(claim_citations_selftest PROPERTIES
 # written at embed_win_test): worst completed time 52.11 s (above); rule 4: 3 x 52.11 = 156.33 -> 180 s.
 set_tests_properties(claim_citations_selftest PROPERTIES TIMEOUT 180)
 
-# HEADER-DOC-PATHS (order of the CTO, 12/12/2026; part 1): the gate that reads the comments of the
-# installed headers and refuses a citation that does not exist (rule A) or that the consumer does not
-# receive (rule B). Its selftest is registered now; the gate itself (header_doc_refs_test) waits for
-# the decision on the scope of rule B, and is not registered until the citations are rewritten.
+# HEADER-DOC-PATHS (order of the CTO, 12/12/2026; section 8 of the CTO decision on rule B): the gate
+# reads the comments of the installed headers and of the generated-header template, and refuses a
+# citation that does not exist (rule A) or that the consumer does not receive (rule B: a plan or an
+# audit in any folder, and any internal folder). Its selftest and the gate over the tree (--check on
+# PROJECT_SOURCE_DIR, the same root the other tree gates take) are both registered.
 add_test(
     NAME header_doc_refs_selftest
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
@@ -9933,6 +9966,12 @@ add_test(
 set_tests_properties(header_doc_refs_selftest PROPERTIES
     LABELS selftest
     FAIL_REGULAR_EXPRESSION "FALHOU")
+add_test(
+    NAME header_doc_refs_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_header_doc_refs.py" --check "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(header_doc_refs_test PROPERTIES LABELS consume)
 
 # DOCS-COUNT-VOCAB sub-fatia D1b (achado do main, 24/09/2026,
 # check_selftest_orphan_test #223): citation_grammar.py declara

@@ -215,6 +215,30 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
 
 <!-- DUP-BLOCK:L07-DEPZERO:END -->
 
+### Nota junto da GL-07: ordem do líder de 23/12/2026 sobre a caixa de erro
+
+Por ordem do líder, o programa de caixa de diálogo do próprio ambiente (`kdialog` ou `zenity` no Linux, a caixa nativa no Windows) pode ser chamado para avisar de um erro. Ele é **opcional**: o framework não o exige, não o liga ao binário e não o instala. O texto da GL-07, acima, não muda.
+
+**As falas dele, todas de 23/12/2026, na ordem em que vieram** (hora não registrada; "logo" é "log"):
+
+1. *"abre uma janela do DE que estiver instalado Avisando que tem erro. Com botão de fechar, ver log de erro. No logo de erro: 1o paragrafo deve mostrar como abrir issue, 2 parágrafo um resumo do erro em forma simples para pessoa não técnica e o restante dos parágrafos com detalhes completos do erro. Na tela de logo deve ter um botão \"copiar tudo\"."*
+2. Para onde a issue vai (projeto do jogo ou framework): *"Os dois"*
+3. *"nao quero zenity, ou se o user não tiver ele instalado nada acontece"*
+4. *"deve ainda ficar registrado o log em uma pasta [jogo]/errors_logs em formato txt: yyyy-mm-dd_hh-mm-ss.log"*
+5. *"usa a do DE: kde, cinnemon etc. As mais comuns"*
+6. *"entao que seja o zenity ou kdialog"*. **Substitui a fala 3** no que ela diz do `zenity`.
+
+**O que vale** (desdobramento do agente para torná-lo executável; é **INFERÊNCIA**, GL-27, salvo o que as falas dizem):
+
+- No KDE, a caixa é a do `kdialog`; nos demais ambientes (GNOME, Cinnamon, XFCE, MATE), a do `zenity`; no Windows, a nativa. Vale em todo sistema (GL-04).
+- Sem nenhuma delas, ficam o arquivo de log e o terminal. Nunca silêncio total.
+- O log é gravado em `[jogo]/errors_logs/yyyy-mm-dd_hh-mm-ss.log`. Se a pasta do jogo não aceitar escrita, vai para a pasta de dados do usuário, e o terminal diz onde.
+- O 1º parágrafo do log mostra os dois endereços de issue: o do jogo, quando o programa o informa, e o do framework.
+- No KDE, o `kdialog` não põe botão próprio na tela do log: o "Copiar tudo" volta na tela de aviso depois que o log é fechado (recomendação não contestada).
+- O log não leva dado pessoal, e nada é enviado sozinho.
+
+As linhas de trabalho são as `APP-ERROR-*` do `TODO.md`.
+
 ## GL-08
 
 **Data:** 21/08/2026, via `AskUserQuestion`.

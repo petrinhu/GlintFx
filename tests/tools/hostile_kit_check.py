@@ -909,7 +909,8 @@ def _write_kit(root, files):
             handle.write(text)
 
 
-def _run_case(base, name, expect_ok, mutate=None, crlf=False, expect_count=None, only_reason=None):
+def _run_case(base, name, expect_ok, mutate=None, crlf=False, expect_count=None, only_reason=None,
+              expect_reasons=()):
     root = tempfile.mkdtemp(prefix="hostile_kit_selftest_", dir=base)
     try:
         files = _kit_files()
@@ -929,6 +930,9 @@ def _run_case(base, name, expect_ok, mutate=None, crlf=False, expect_count=None,
         if only_reason is not None:
             # the case must fail for this one reason and no other, so it proves the gate it names
             counts_ok = counts_ok and len(failures) == 1 and only_reason in failures[0]
+        # every listed reason must be written by some failure: a floor or a count that is rescued
+        # by another family's failure would otherwise pass the case without ever biting
+        counts_ok = counts_ok and all(any(reason in f for f in failures) for reason in expect_reasons)
         result = passed == expect_ok and counts_ok
         return result, name, failures, lines
     finally:
@@ -964,6 +968,26 @@ def selftest():
             files[PNG_MANIFEST] = "zlib_runtime\t" + _ZLIB_VERSION + "\n"
             return files
 
+        def empty_inflate_family(files):
+            files[INFLATE_INC] = files[INFLATE_INC].split("inline constexpr inflate_hostile_fixture k_inflate_fixtures")[0] \
+                + "inline constexpr inflate_hostile_fixture k_inflate_fixtures[] = {};\n"
+            files[INFLATE_MANIFEST] = "zlib_runtime\t" + _ZLIB_VERSION + "\n"
+            return files
+
+        def bad_stream_sha(files):
+            files[INFLATE_MANIFEST] = files[INFLATE_MANIFEST].replace(_I0_STREAM_SHA, "0" * 64)
+            return files
+
+        def short_png_manifest(files):
+            files[PNG_MANIFEST] = files[PNG_MANIFEST].replace(
+                "png\t1\tp1\t" + _P1_FILE_SHA + "\t" + _P1_SOURCE_SHA + "\n", "")
+            return files
+
+        def short_decode_manifest(files):
+            files[DEC_MANIFEST_PATH] = "\n".join(
+                line for line in files[DEC_MANIFEST_PATH].split("\n") if not line.startswith("decode\t1\t"))
+            return files
+
         results.append(_run_case(base, "positivo: o kit minimo passa", True, expect_count="analisados=2"))
         def lie_digest(files):
             files[DEC_MANIFEST_PATH] = files[DEC_MANIFEST_PATH].replace(_DEC_P0_DIGEST, "0" * 16, 1)
@@ -986,15 +1010,35 @@ def selftest():
             files[DEC_MANIFEST_PATH] = files[DEC_MANIFEST_PATH].replace("\tsrgb\tok\n", "\tsrgb\terror\n", 1)
             return files
 
-        results.append(_run_case(base, "decodificacao: resumo do legado que nao bate", False, bad_legacy_digest))
+        results.append(_run_case(base, "decodificacao: resumo do legado que nao bate", False, bad_legacy_digest,
+                                 expect_reasons=(
+                                     "digest png_001: digest row '1111111111111111' differs from the decoded image",
+                                     "legacy digest table in the .inc differs from the manifest digest rows")))
         results.append(_run_case(base, "decodificacao: veredito do zlib divergente sem nome na lista", False,
                                  zlib_divergence, only_reason="zlib verdict"))
-        results.append(_run_case(base, "decodificacao: familia vazia (piso GL-40)", False, empty_decode_family))
+        results.append(_run_case(base, "decodificacao: familia vazia (piso GL-40)", False, empty_decode_family,
+                                 expect_reasons=("piso GL-40: zero decode entries in the .inc",
+                                                 "piso GL-40: zero legacy digests in k_png_legacy_digests")))
         results.append(_run_case(base, "manifesto que mente no resumo do pixel de origem", False, lie_source))
         results.append(_run_case(base, "amostra do .inc que nao bate com a decodificacao", False, bad_sample))
         results.append(_run_case(base, "sha256 dos bytes errado no manifesto", False, bad_file_sha))
-        results.append(_run_case(base, "contagem do .inc diferente do manifesto", False, short_manifest))
-        results.append(_run_case(base, "familia vazia (piso GL-40)", False, empty_family))
+        results.append(_run_case(base, "contagem do .inc diferente do manifesto", False, short_manifest,
+                                 expect_reasons=("count: manifest has 1 rows, .inc has 2 entries",)))
+        results.append(_run_case(base, "familia vazia (piso GL-40)", False, empty_family,
+                                 expect_reasons=("piso GL-40: zero png entries in the .inc",
+                                                 "piso GL-40: zero legacy digests to check",
+                                                 "count: 2 digest rows, 0 legacy png fixtures")))
+        results.append(_run_case(base, "inflate: familia vazia (piso GL-40)", False, empty_inflate_family,
+                                 only_reason="piso GL-40: zero inflate entries in the .inc"))
+        # the only per-record negative of the inflate family: without it the line that collects the
+        # record's failures can be voided and every inflate record check goes unseen
+        results.append(_run_case(base, "inflate: sha256 do fluxo errado no manifesto", False, bad_stream_sha,
+                                 only_reason="inflate inflate_000: stream sha256 differs from the manifest"))
+        results.append(_run_case(base, "png: manifesto com uma linha a menos que o .inc", False, short_png_manifest,
+                                 expect_reasons=("count: manifest has 1 rows, .inc has 2 entries",)))
+        results.append(_run_case(base, "decodificacao: manifesto com uma linha a menos que o .inc", False,
+                                 short_decode_manifest,
+                                 expect_reasons=("count: decode manifest has 1 rows, .inc has 2",)))
         results.append(_run_case(base, "o mesmo kit com fim de linha trocado em todo arquivo passa", True, crlf=True,
                                  expect_count="analisados=2"))
     finally:

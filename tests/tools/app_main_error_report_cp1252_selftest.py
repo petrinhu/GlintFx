@@ -10,8 +10,10 @@ path carries U+2192, which cp1252 cannot encode. The driver then prints a FAIL l
 under PYTHONIOENCODING=cp1252, and the run must end with its own verdict, not a traceback.
 
 The expected values are Python literals decided here. The driver is run as a child, never imported.
-On Windows the driver also runs its console cases, which need a real window, so this selftest prints
-SKIP there and says why; the Linux path shares the same print code.
+On Windows the driver also runs its nine cases (seven of them console cases), and every one of them
+fails here on purpose: the entry, probe and window paths do not exist, so the verdict must be
+'cases: 0 passed of 9 expected' with exit 1. Linux expects 2 cases. Nothing is skipped, so a
+Windows run cannot pass by doing nothing.
 
 Exit 0 when every check passes, 1 when any fails. It writes no file.
 """
@@ -27,10 +29,6 @@ ENCODING = "cp1252"
 
 
 def main():
-    if os.name == "nt":
-        sys.stdout.write("SKIP app_main_error_report_cp1252: Windows runs the console cases, which need "
-                         "a window; the Linux run covers the print path\n")
-        return 0
     env = dict(os.environ)
     env["PYTHONIOENCODING"] = ENCODING
     command = [
@@ -39,6 +37,11 @@ def main():
         "--probe", os.path.join(HERE, "missing_probe"),
         "--report-dir", HERE,
     ]
+    expected_verdict = b"cases: 0 passed of 2 expected"
+    if os.name == "nt":
+        # The driver requires --window on Windows and runs its nine cases; all fail on missing paths.
+        command += ["--window", os.path.join(HERE, "missing_window")]
+        expected_verdict = b"cases: 0 passed of 9 expected"
     completed = subprocess.run(command, env=env, stdin=subprocess.DEVNULL,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60, check=False)
     out = completed.stdout
@@ -50,8 +53,8 @@ def main():
         problems.append("the driver crashed while printing: %r" % err[-300:])
     if b"FAIL " not in out:
         problems.append("no FAIL line on stdout, so the verdict was hidden")
-    if b"cases: 0 passed of 2 expected" not in out:
-        problems.append("no closing verdict line 'cases: 0 passed of 2 expected'")
+    if expected_verdict not in out:
+        problems.append("no closing verdict line '%s'" % expected_verdict.decode("ascii"))
     if problems:
         for problem in problems:
             sys.stdout.write("FAIL app_main_error_report_cp1252: %s\n" % problem)

@@ -524,8 +524,13 @@ target_sources(gfss_property_registry_test PRIVATE
 )
 
 # ANIM-INTERPOLATE IN-1 (TODO.md wave W9-B; CTO plan section 3.B): the
-# closed classification of the 104 registry properties as interpolable
-# by value type or discrete (criteria I1 and I5) - see
+# closed classification of the 104 registry properties into four kinds:
+# not_animatable (never becomes an animated value: the transition-* and
+# animation-* properties, CSS Transitions 1 and CSS Animations 1),
+# discrete (criterion I5: midpoint swap), discrete_shown_wins (criterion
+# I6: visibility and display, a shown end holds for 0 < t < 1), and the
+# interpolable kinds, chosen by value type. Criterion I1 is the closed
+# enumeration: every property has exactly one class - see
 # gfss_interpolation_class_test.cpp's own header comment. Internal only
 # (src/gfss/interpolation_class.hpp, no include/ promise). The .cpp is
 # recompiled here, the SAME reason gfss_property_registry_test above

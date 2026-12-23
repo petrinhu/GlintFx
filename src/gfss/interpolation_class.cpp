@@ -13,7 +13,7 @@
 // composites, a time before the plain numbers (a <time>-list contract
 // also carries number/integer natures, so `number` would otherwise win).
 // The raw composites enumerated as interpolable are only the shadow
-// lists (<shadow>#, the ANIM-INTERPOLATE emenda of 12/10/2026); every
+// lists (<shadow>#, the ANIM-INTERPOLATE amendment of 12/10/2026); every
 // other raw composite is discrete until the CTO decides it.
 
 namespace glintfx::style::detail {

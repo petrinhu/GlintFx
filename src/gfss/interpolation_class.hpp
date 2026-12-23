@@ -12,7 +12,7 @@
 //
 // The closed classification of every property of the v1 registry
 // (property.hpp, 104 properties) as INTERPOLABLE by value type or
-// DISCRETA (swaps at the midpoint). The class is read from the registry's
+// DISCRETE (swaps at the midpoint). The class is read from the registry's
 // own "tipo" column (property_value_contract.hpp), never retyped here:
 // one source of truth, so a property cannot be classified in two places.
 //

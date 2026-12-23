@@ -1153,7 +1153,8 @@ add_test(
         --report-dir "${CMAKE_CURRENT_BINARY_DIR}"
         --timeout 6
 )
-# Nine cases at 6 s stay below half of the TIMEOUT, so a failure is read case by case.
+# The driver's per-case waits add up to less than half of the TIMEOUT, so a failure is read case by
+# case.
 set_tests_properties(app_main_error_report_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir TIMEOUT 120)
 if(WIN32)
     # The driver takes a console of its own (and the box, next slice): nothing runs beside it.

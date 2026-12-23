@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <limits>
 #include <print>
 
@@ -48,41 +49,44 @@ constexpr double k_pi = 3.14159265358979323846;
 
 constexpr join_unit k_east{1.0, 0.0};
 
-} // namespace
+struct kind_row {
+    join_style style;
+    double degrees;
+    double limit;
+    join_kind want;
+};
 
 // The closed enumeration: 16 rows (3 styles x 4 turns, with the miter rows at both limits) x 2
 // sides = 32 cases. The kind of each is written here by hand. A miter is kept while its ratio 1 /
 // cos(turn / 2) is at most the limit: 30 (1.035), 90 (1.414) and 135 (2.613) against limit 4; 30
 // and 90 against limit 2; 135 and 180 are bevels against limit 2; 180 is a bevel always (ratio
 // infinite).
+constexpr kind_row k_kind_rows[] = {
+    {join_style::miter, 30.0, 4.0, join_kind::miter},
+    {join_style::miter, 90.0, 4.0, join_kind::miter},
+    {join_style::miter, 135.0, 4.0, join_kind::miter},
+    {join_style::miter, 180.0, 4.0, join_kind::bevel},
+    {join_style::miter, 30.0, 2.0, join_kind::miter},
+    {join_style::miter, 90.0, 2.0, join_kind::miter},
+    {join_style::miter, 135.0, 2.0, join_kind::bevel},
+    {join_style::miter, 180.0, 2.0, join_kind::bevel},
+    {join_style::bevel, 30.0, 4.0, join_kind::bevel},
+    {join_style::bevel, 90.0, 4.0, join_kind::bevel},
+    {join_style::bevel, 135.0, 4.0, join_kind::bevel},
+    {join_style::bevel, 180.0, 4.0, join_kind::bevel},
+    {join_style::round, 30.0, 4.0, join_kind::round},
+    {join_style::round, 90.0, 4.0, join_kind::round},
+    {join_style::round, 135.0, 4.0, join_kind::round},
+    {join_style::round, 180.0, 4.0, join_kind::round},
+};
+static_assert(std::size(k_kind_rows) == 16U);
+
+} // namespace
+
 GLINTFX_TEST(stroke_join_closed_table_of_kinds) {
-    struct row {
-        join_style style;
-        double degrees;
-        double limit;
-        join_kind want;
-    };
-    const row table[] = {
-        {join_style::miter, 30.0, 4.0, join_kind::miter},
-        {join_style::miter, 90.0, 4.0, join_kind::miter},
-        {join_style::miter, 135.0, 4.0, join_kind::miter},
-        {join_style::miter, 180.0, 4.0, join_kind::bevel},
-        {join_style::miter, 30.0, 2.0, join_kind::miter},
-        {join_style::miter, 90.0, 2.0, join_kind::miter},
-        {join_style::miter, 135.0, 2.0, join_kind::bevel},
-        {join_style::miter, 180.0, 2.0, join_kind::bevel},
-        {join_style::bevel, 30.0, 4.0, join_kind::bevel},
-        {join_style::bevel, 90.0, 4.0, join_kind::bevel},
-        {join_style::bevel, 135.0, 4.0, join_kind::bevel},
-        {join_style::bevel, 180.0, 4.0, join_kind::bevel},
-        {join_style::round, 30.0, 4.0, join_kind::round},
-        {join_style::round, 90.0, 4.0, join_kind::round},
-        {join_style::round, 135.0, 4.0, join_kind::round},
-        {join_style::round, 180.0, 4.0, join_kind::round},
-    };
     std::size_t counted = 0U;
     std::size_t wrong = 0U;
-    for (const row &r : table) {
+    for (const kind_row &r : k_kind_rows) {
         for (const bool left : {true, false}) {
             const join_corner c = corner_of(k_east, leaving(r.degrees, left), 1.0);
             const join_kind got = resolve_join_kind(c, r.style, r.limit);
@@ -124,6 +128,11 @@ GLINTFX_TEST(stroke_join_miter_limit_boundary_and_bevel_on_failure) {
     const join_corner onetwenty = corner_of(k_east, join_unit{-0.5, std::sqrt(3.0) / 2.0}, 1.0);
     GLINTFX_CHECK(resolve_join_kind(onetwenty, join_style::miter, 2.0) == join_kind::miter);
     GLINTFX_CHECK(resolve_join_kind(onetwenty, join_style::miter, 1.99) == join_kind::bevel);
+    // The tip of that miter, at the limit with half width 1: the ratio 2 gives a distance of
+    // exactly 2, and the tip is (sqrt 3, -1) on the outer (right) side of a left turn.
+    const join_point onetwenty_tip = miter_tip(onetwenty);
+    GLINTFX_CHECK(near_point(onetwenty_tip, std::sqrt(3.0), -1.0));
+    GLINTFX_CHECK(std::abs(std::hypot(onetwenty_tip.x, onetwenty_tip.y) - 2.0) <= k_tolerance);
     // 160 degrees has ratio 5.76, past the default limit of 4.
     const join_corner onesixty = corner_of(k_east, leaving(160.0, true), 1.0);
     GLINTFX_CHECK(resolve_join_kind(onesixty, join_style::miter, 4.0) == join_kind::bevel);
@@ -143,6 +152,30 @@ GLINTFX_TEST(stroke_join_reversal_is_a_bevel_under_miter) {
     GLINTFX_CHECK(near_point(outer_point(back, join_unit{-1.0, 0.0}), 0.0, -1.0));
     const join_point tip = miter_tip(back);
     GLINTFX_CHECK(std::isfinite(tip.x) && std::isfinite(tip.y));
+}
+
+GLINTFX_TEST(stroke_join_reversal_decided_by_cross_and_dot) {
+    // The decision of a reversal reads both products. Exact reversal: the cross product is exactly
+    // 0 and the dot product is exactly -1. The expected answer is a bevel for every limit.
+    const join_unit back_dir{-1.0, 0.0};
+    const double cross = (k_east.x * back_dir.y) - (k_east.y * back_dir.x);
+    const double dot = (k_east.x * back_dir.x) + (k_east.y * back_dir.y);
+    GLINTFX_CHECK(cross == 0.0);
+    GLINTFX_CHECK(dot == -1.0);
+    const join_corner back = corner_of(k_east, back_dir, 1.0);
+    GLINTFX_CHECK(resolve_join_kind(back, join_style::miter, 4.0) == join_kind::bevel);
+    GLINTFX_CHECK(resolve_join_kind(back, join_style::miter, 1e9) == join_kind::bevel);
+    // Near reversal: cross still exactly 0, dot one ulp above -1. With a huge limit the scalar
+    // test alone would keep a miter (1e18 * 1.1e-16 is about 111, not below 2); it must be a bevel.
+    const join_unit almost{std::nextafter(-1.0, 0.0), 0.0};
+    const double cross_almost = (k_east.x * almost.y) - (k_east.y * almost.x);
+    const double dot_almost = (k_east.x * almost.x) + (k_east.y * almost.y);
+    GLINTFX_CHECK(cross_almost == 0.0);
+    GLINTFX_CHECK(dot_almost > -1.0 && dot_almost < 0.0);
+    const join_corner nearly = corner_of(k_east, almost, 1.0);
+    GLINTFX_CHECK(resolve_join_kind(nearly, join_style::miter, 1e9) == join_kind::bevel);
+    // Round keeps round on a reversal: the decision above is for miter only.
+    GLINTFX_CHECK(resolve_join_kind(back, join_style::round, 4.0) == join_kind::round);
 }
 
 GLINTFX_TEST(stroke_join_collinear_has_no_corner) {

@@ -147,3 +147,23 @@ Arquivo só de acréscimo. Uma correção, ratificação ou revogação é uma n
 - Custo de reverter: um git reset do ramo local, nenhum.
 - Decidiu: main, sobre o relatório do agente a28a2c8cfb3844caa e a medição no main limpo.
 - Fontes: relatório da IN-2 de 22/12 às 21:0x; saída de .trabalho/../scratchpad/hostalert-main.out.
+
+### 2026-12-22 21:35 -0300 | Correção de texto (wiki e comentário do exemplo shapes) segue para commit com o preci cortado pelo teto, porque o CI é o portão | a ratificar
+- Pergunta: o preci --changed do agente de texto terminou com rc 124 (teto de 35 min) no ctest (embed_test, 385 de 601), sem falha de teste. Commitar ou esperar um preci completo?
+- Opções: (a) commitar e declarar o limite no corpo do PR (escolhida); (b) repetir o preci com a fila livre; (c) pedir ao líder.
+- Escolha: (a). O diff é só texto: uma frase na wiki API-Draw-2D.md e o comentário de cabeçalho de examples/shapes/shapes.cpp (nenhuma linha de código mudou); compilação, selftests e os portões de texto (dash_pubdoc, docs_count_vocab, claim_citations, machine_paths) passaram, todos com rc 0.
+- Por quê: o portão da fatia é o CI (GL-23); o teto estourou pela carga da máquina (fila do pesado), não por falha do código; repetir o preci gastaria mais 35 minutos de CPU saturada para provar o que o comentário não muda.
+- Porta: de duas mãos (commit local, ainda sem push).
+- Custo de reverter: um git reset do ramo local, nenhum.
+- Decidiu: main, sobre o relatório do agente a5b11ec2866bdca71.
+- Fontes: relatório do agente de texto de 22/12 às 21:3x.
+
+### 2026-12-22 22:21 -0300 | ANIM-INTERPOLATE IN-1: três casos de classe (interpolável, discreta, não animável), compostas já com a classe do padrão e sementes discretas | a ratificar
+- Pergunta: a IN-1 deixou 4 pontos ao C-level: (a) compostas (transform, filter, backdrop-filter, clip-path, transform-origin, background-position, aspect-ratio) e animation-iteration-count discretas só porque o TODO não as enumera; (b) text-shadow como lista de sombra; (c) gltfx-Chaos_Seed interpolável por ser inteiro; (d) gltfx-Relief_Depth ausente do registro. Qual é a classificação certa para o framework?
+- Opções: (A) classe do padrão CSS já para toda composta, coerente com a sombra, com recusa nomeada enquanto faltar o interpolador (escolhida); (B) tudo sem leitor tipado fica discreto, inclusive a sombra; (C) manter como está.
+- Escolha: (A), mais: classe nova not_animatable para as 12 propriedades transition-* e animation-* (padrão CSS Animations 1 e CSS Transitions 1: "not animatable"), com interpolable_time retirada do enum; visibility e display com a regra "o valor mostrado vence" (discrete_shown_wins, função shown_wins_value_at, critério novo I6, vermelho antes de verde); text-shadow mantida como lista de sombra; gltfx-Chaos_Seed discreta (semente é nome, não grandeza; contra-argumento registrado: o seed do feTurbulence é "Animatable: yes"); gltfx-Relief_Depth sem mudança na IN-1, o pedaço da emenda passa para GFSS-BORDER-RELIEF. Resultado: 104 propriedades em 11 classes.
+- Por quê: o padrão separa "não animável" de "discreta"; as compostas têm classe interpolável no padrão; (A) é o caminho mais completo (GL-44) e evita que transition: transform pule para quem ainda não conhecemos; a IN-1 cresce em uma função, e a alternativa era mandá-la à IN-2.
+- Porta: de duas mãos (R). FATO medido pelo CTO: o cabeçalho é src/gfss/ em namespace detail, a instalação só copia include/glintfx e a IN-2 mesclada não usa o enum; vira promessa pública só na GFSS-API (W10).
+- Custo de reverter: por propriedade, uma linha da tabela no .cpp e uma do k_expected; retirar uma classe nova custa o enumerador e o teste de contagem por classe.
+- Decidiu: Caetano (CTO, opus), por pesquisa na web, sobre o relatório do implementador e o do revisor independente da IN-1; main registrou. Ficam com o líder: Q-a (escala do pivô de transform-origin, já pendente), Q-b (transição de propriedade discreta corre por padrão ou só por palavra explícita; recomendação: só por palavra explícita) e Q0, que o líder já respondeu em 22/12 às 19:41 ("valem até eu dizer o contrário"), logo as emendas de escopo das fatias W10 a W15 ficam só registradas como desenho.
+- Fontes: .trabalho/cto-in1-decisoes-2212-tmp/decisao.md (424 linhas, com 17 links de padrões e MDN); relatório do revisor independente da IN-1 (N1 a N3 aprovados, N4 corrigido em 8b2ee01a).

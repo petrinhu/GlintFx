@@ -447,6 +447,8 @@ O value type `glintfx::version` ganha o **quarto campo** (`tweak_version`), para
 | **`gfml`** | o nome da nossa marcação, **com as propriedades de HTML**. **Ainda NÃO entra** — fica decidida e escrita, sem trilha aberta. |
 | **layout** | **ENTRA no escopo.** A biblioteca passa a calcular caixa e posição, não só estilo computado. |
 
+**Atualização de 23/12/2026:** por decisão do líder via `AskUserQuestion`, verbatim *"Antes da 1.0, depois do layout (Recomendado)"*, a `gfml` entra antes da 1.0, depois do layout, o que revoga o "ainda não entra" e o "decidido, não aberto" desta seção (linhas `GFML-*` do `TODO.md`).
+
 **O que motivou, e é reconhecimento de um argumento dele:** um motor de estilo sozinho entrega pouco ao consumidor externo desconhecido. *"Eu digo a cor do seu nó, você escreve o layout"* é proposta difícil de sustentar numa biblioteca 2D — e havia risco real de entregar 21 fatias que ninguém consegue usar sem escrever motor de layout próprio. **Layout resolve a inutilidade; marcação resolveria conveniência de autoria, e custa um parser inteiro a mais.** Por isso a divisão.
 
 **O contra-argumento que apresentei antes, e que fica registrado para não ser redescoberto:** marcação mais estilo mais layout **é um motor de navegador**; a trilha de estilo sozinha já é a maior do projeto com 21 fatias, e marcação mais layout plausivelmente a igualariam, crescendo a tabela em cerca de um quinto. Pior, **a demo ainda não rodou** — janela, contexto gráfico, laço e demonstração seguem pendentes, e a **GL-32** existe exatamente contra este cenário, que o próprio texto dela descreve: chegar com meia biblioteca pronta **e nenhuma janela na tela**. **O líder cortou pelo meio: pegou o que resolve o problema real, adiou o que era conveniência.**

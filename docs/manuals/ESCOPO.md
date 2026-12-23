@@ -104,6 +104,8 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
 
 Repositório **público no GitHub, licença AGPL-3.0**.
 
+**Alinhado em 23/12/2026, decisão do líder por `AskUserQuestion`, verbatim *"Confirmar 'ou posterior'"*:** a licença é a AGPL-3.0 **ou posterior** (`AGPL-3.0-or-later`), que é o que todo arquivo, o README e o portão de licença já dizem e o que saiu em toda versão marcada. Quem recebe o framework pode optar por uma versão futura da licença. A frase acima, "licença AGPL-3.0", é o verbatim de 21/08/2026 e se lê assim. Não é aconselhamento jurídico.
+
 ### LEI ZERO — projeto para distribuição
 
 **Origem:** `GODS_LAWS.md`, blocos-âncora fora da numeração das 40 leis, 21/08/2026. Duplicada por dúvida de classificação (candidatura levantada em 26/08/2026, não decisão explícita do líder — ver `/var/tmp/glintfx-plan/separacao-leis-escopo.md` §6).
@@ -350,7 +352,7 @@ A parte pública de carregamento faz três coisas: lê o arquivo, resolve o cami
 
 | Componente | Sobe quando |
 |---|---|
-| **A** | quebra de API: código de consumidor que compilava deixa de compilar |
+| **A** | quebra de API: código de consumidor que compilava deixa de compilar; e, depois da 1.0, também quebra só de binário: o jogo já compilado deixa de funcionar com o framework novo, mesmo que o código dele continue compilando (decisão do líder de 23/12/2026, verbatim *"O primeiro, depois da 1.0"*; texto confirmado no mesmo dia, verbatim *"Confirmo as três (Recomendado)"*) |
 | **B** | recurso novo, compatível para trás |
 | **C** | correção, sem recurso novo e sem quebra |
 | **D** | build ou revisão de empacotamento, **sem mudança de código** |

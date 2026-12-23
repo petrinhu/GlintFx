@@ -271,6 +271,11 @@ glintfx_add_test(math2d_test)
 # references and tolerances, and the closed enumeration (GL-40). No if(UNIX) guard: pure core.
 glintfx_add_test(easing_test)
 
+# RNG-PCG32 (TODO.md W9-D, GL-19/GL-20/GL-40): PCG-XSH-RR 64/32 of core/rng.hpp - the published
+# round-one vector, the stream and copy invariants, and the frozen layout - see rng_test.cpp's
+# own header comment. No if(UNIX) guard: pure core.
+glintfx_add_test(rng_test)
+
 # ASSET-LOAD (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-22/GL-40, ESCOPO.md
 # SS2 decisions 4 and 8): path-to-bytes loader - see
 # include/glintfx/platform/asset/file.hpp's own header comment (moved

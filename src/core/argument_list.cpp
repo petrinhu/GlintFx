@@ -109,4 +109,88 @@ gltfx_rslt<argument_list> argument_list_from_raw(int argc, const char *const *ar
     return gltfx_rslt<argument_list>::ok(std::move(owned));
 }
 
+namespace {
+
+// Index of the first zero byte at or after from, or the block size when there is none.
+std::size_t nul_end(std::span<const std::byte> block, std::size_t from) noexcept {
+    for (std::size_t index = from; index < block.size(); ++index) {
+        if (block[index] == std::byte{0}) {
+            return index;
+        }
+    }
+    return block.size();
+}
+
+// Where the first argument starts: after the program name's NUL. A block with no NUL has no
+// argument at all, so the position is the block size.
+std::size_t first_argument_position(std::span<const std::byte> block) noexcept {
+    const std::size_t program_end = nul_end(block, 0);
+    return program_end == block.size() ? block.size() : program_end + 1U;
+}
+
+// How many arguments follow the program name, and the text bytes they need with a zero each.
+bool nul_block_sizes(std::span<const std::byte> block, std::size_t &count,
+                     std::size_t &text_bytes) noexcept {
+    count = 0;
+    text_bytes = 0;
+    std::size_t position = first_argument_position(block);
+    while (position < block.size()) {
+        const std::size_t end = nul_end(block, position);
+        if (!detail::add_checked(count, 1U) ||
+            !detail::add_checked(text_bytes, end - position + 1U)) {
+            return false;
+        }
+        position = end + 1U;
+    }
+    return true;
+}
+
+// Copies one argument's bytes and its closing zero to cursor, then points views[index] at them.
+void copy_nul_argument(std::span<const std::byte> block, std::size_t position, std::size_t end,
+                       char *cursor, std::string_view *view) noexcept {
+    const std::size_t length = end - position;
+    for (std::size_t offset = 0; offset < length; ++offset) {
+        cursor[offset] = static_cast<char>(block[position + offset]);
+    }
+    cursor[length] = '\0';
+    std::construct_at(view, static_cast<const char *>(cursor), length);
+}
+
+// Fills the views and the text of a block already reserved for count arguments.
+void fill_nul_arguments(std::span<const std::byte> block, std::byte *storage,
+                        std::size_t count) noexcept {
+    auto *views = reinterpret_cast<std::string_view *>(storage);
+    char *cursor = reinterpret_cast<char *>(storage + count * sizeof(std::string_view));
+    std::size_t position = first_argument_position(block);
+    for (std::size_t index = 0; index < count; ++index) {
+        const std::size_t end = nul_end(block, position);
+        copy_nul_argument(block, position, end, cursor, views + index);
+        cursor += end - position + 1U;
+        position = end + 1U;
+    }
+}
+
+} // namespace
+
+gltfx_rslt<argument_list>
+argument_list_from_nul_separated(std::span<const std::byte> block) noexcept {
+    std::size_t count = 0;
+    std::size_t text_bytes = 0;
+    if (!nul_block_sizes(block, count, text_bytes)) {
+        return refused(gltfx_err_code::out_of_memory);
+    }
+    std::size_t total = 0;
+    if (!detail::block_bytes(count, text_bytes, total)) {
+        return refused(gltfx_err_code::out_of_memory);
+    }
+    std::byte *const storage = detail::reserve_block(total);
+    if (storage == nullptr) {
+        return refused(gltfx_err_code::out_of_memory);
+    }
+    // From here on the list owns the block, so every path out frees it.
+    argument_list owned(storage, count);
+    fill_nul_arguments(block, storage, count);
+    return gltfx_rslt<argument_list>::ok(std::move(owned));
+}
+
 } // namespace glintfx::core

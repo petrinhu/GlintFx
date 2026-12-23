@@ -1055,6 +1055,65 @@ if(WIN32)
     set_tests_properties(app_entry_probe_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir)
 endif()
 
+# APP-MAIN (arguments), end to end: the program's entry hands its arguments to the library and the
+# library gives them to gltfx_app_main, as UTF-8, on every system. One child source, built in
+# variants (tests/app_main_arguments_child.cpp): entry (main.hpp's own entry, every system), own
+# (gltfx_run_main(0, nullptr) with GLINTFX_MAIN_HANDLED, every system) and window (WinMain from
+# main.hpp, Windows only). The driver tests/tools/check_app_main_arguments.py runs them one at a
+# time and checks the report against values it decides itself. The children never open a window
+# and never start a process, so the test runs on the host (GL-09). The driver needs its own
+# interpreter, found here, as the probe block above does.
+find_program(GLINTFX_APP_MAIN_ARGS_PYTHON NAMES python3 python REQUIRED)
+add_executable(app_main_arguments_entry_child app_main_arguments_child.cpp)
+add_executable(app_main_arguments_own_child app_main_arguments_child.cpp)
+target_compile_definitions(app_main_arguments_own_child PRIVATE GLINTFX_ARGS_CHILD_OWN_ENTRY)
+set(app_main_arguments_children app_main_arguments_entry_child app_main_arguments_own_child)
+if(WIN32)
+    add_executable(app_main_arguments_window_child WIN32 app_main_arguments_child.cpp)
+    list(APPEND app_main_arguments_children app_main_arguments_window_child)
+endif()
+foreach(child ${app_main_arguments_children})
+    target_link_libraries(${child} PRIVATE glintfx::glintfx)
+    glintfx_apply_compile_options(${child})
+    if(WIN32)
+        target_compile_definitions(${child} PRIVATE _CRT_SECURE_NO_WARNINGS)
+        glintfx_copy_runtime_dlls_after_build(${child})
+    endif()
+endforeach()
+set(app_main_arguments_variants
+    --variant entry=$<TARGET_FILE:app_main_arguments_entry_child>
+    --variant own=$<TARGET_FILE:app_main_arguments_own_child>)
+if(WIN32)
+    list(APPEND app_main_arguments_variants
+        --variant window=$<TARGET_FILE:app_main_arguments_window_child>)
+endif()
+add_test(
+    NAME app_main_arguments_test
+    COMMAND "${GLINTFX_APP_MAIN_ARGS_PYTHON}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_app_main_arguments.py"
+        ${app_main_arguments_variants}
+        --report-dir "${CMAKE_CURRENT_BINARY_DIR}"
+        --timeout 20
+)
+set_tests_properties(app_main_arguments_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir)
+
+# APP-MAIN (arguments), pure atom: the NUL-separated block (the /proc/self/cmdline form) becomes an
+# argument list, on every system. The Linux reader of that block is tested apart, Linux only.
+glintfx_add_test(argument_list_nul_separated_test)
+target_include_directories(argument_list_nul_separated_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(argument_list_nul_separated_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+)
+
+if(NOT WIN32)
+    glintfx_add_test(linux_argument_file_test)
+    target_include_directories(linux_argument_file_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(linux_argument_file_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/system_arguments.cpp"
+    )
+endif()
+
 # GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO No 1): the minimal XML
 # pull reader tools/gl_registry_codegen/xml_reader.hpp/.cpp uses to walk
 # the vendored gl.xml at build time - see gl_xml_reader_test.cpp's own
@@ -1423,6 +1482,17 @@ if(WIN32)
     glintfx_add_test(win32_command_line_argv_test)
     target_include_directories(win32_command_line_argv_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(win32_command_line_argv_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/command_line_argv.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+
+    # APP-MAIN refusal half (Linux twin: linux_argument_file_test). Same sources as the success
+    # case above, because the seam lives in the same translation unit.
+    glintfx_add_test(win32_command_line_refusal_test)
+    target_include_directories(win32_command_line_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_command_line_refusal_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/win32/command_line_argv.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"

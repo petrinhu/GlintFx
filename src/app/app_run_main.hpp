@@ -15,9 +15,11 @@
 // app/app_run_main.hpp - APP-MAIN 2, steps 4 and 9a-9d (os-app-main-2.md, section 4.3): the body of
 // gltfx_run_main, over ports so that a test can drive it with fakes and never open a window.
 //
-// PORTS (compile-time, GL-19): read_arguments(argc, argv), write_stderr(text), show_box(text),
-// run_engine(setup). Optional, found by requires: box_facts(show) and failed_step(). The real ports
-// are in app_run_main.cpp; the tests pass fakes that have neither optional member.
+// PORTS (compile-time, GL-19): read_arguments(argc, argv), read_system_arguments(),
+// write_stderr(text), show_box(text), run_engine(setup). Optional, found by requires:
+// box_facts(show) and failed_step(). The real ports are in app_run_main.cpp; the tests pass fakes
+// that have neither optional member. read_system_arguments() is required, not optional, so a fake
+// that forgets it fails to compile instead of passing silently.
 
 namespace glintfx::app {
 
@@ -48,6 +50,17 @@ template <class Ports> std::string_view step_of(const Ports &ports) noexcept {
     }
 }
 
+// The arguments the program gets: the argv it was given, or, when that is nullptr, the ones the
+// system gave the process (argc is ignored then). One decision, in one place.
+template <class Ports>
+gltfx_rslt<core::argument_list> arguments_of(Ports &ports, int argc,
+                                             const char *const *argv) noexcept {
+    if (argv == nullptr) {
+        return ports.read_system_arguments();
+    }
+    return ports.read_arguments(argc, argv);
+}
+
 // One failure: the stderr line, then the box when the decision asks for it. Returns exit code 1.
 template <class Ports>
 int fail_run(Ports &ports, std::string_view step, const gltfx_err &err, bool show) noexcept {
@@ -67,7 +80,7 @@ int run_main_with(Ports &ports, int argc, const char *const *argv,
         return detail_main::fail_run(ports, "callbacks",
                                      gltfx_err(gltfx_err_code::invalid_argument), true);
     }
-    auto args = ports.read_arguments(argc, argv);
+    auto args = detail_main::arguments_of(ports, argc, argv);
     if (args.has_error()) {
         return detail_main::fail_run(ports, "arguments", args.err(), true);
     }

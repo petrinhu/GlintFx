@@ -7,11 +7,14 @@
 
 #include "app/app_real_ports.hpp"
 #include "app/app_run.hpp"
+#include "platform/system_arguments.hpp"
 
 // gltfx_run_main: the real ports over the engine. The Windows console and stderr facts are not read
 // yet: box_facts answers a fixed shared console and redirected stderr, so the error box is never
-// asked for on any system in this version. The Windows command line is not read yet either: the
-// entry passes argc 0, so the argument list is empty there.
+// asked for on any system in this version. A null argv makes the framework read the arguments the
+// system gave the process (the command line on Windows, /proc/self/cmdline on Linux); a non-null
+// argv is copied as it came. The Windows command line is read here, not from argc: the entry passes
+// argv == nullptr, see run_main.hpp and tests/app_main_arguments_child.cpp.
 
 namespace glintfx::app {
 namespace {
@@ -20,6 +23,9 @@ class real_main_ports {
   public:
     gltfx_rslt<core::argument_list> read_arguments(int argc, const char *const *argv) noexcept {
         return core::argument_list_from_raw(argc, argv);
+    }
+    gltfx_rslt<core::argument_list> read_system_arguments() noexcept {
+        return platform::system_arguments();
     }
     void write_stderr(std::string_view text) noexcept {
         // A failed write to stderr leaves no channel to report it on: the exit code still says it.

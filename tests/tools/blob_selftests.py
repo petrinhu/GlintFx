@@ -247,10 +247,29 @@ def _run_one(root, entrada):
         ok, saida = r.returncode == 0, (r.stdout + r.stderr)
     except subprocess.TimeoutExpired:
         ok, saida = False, f"timeout de {PER_SCRIPT_TIMEOUT_S} s"
-    return ok, time.monotonic() - t0, saida.strip()[-300:]
+    return ok, time.monotonic() - t0, saida.strip()
 
 
-def run_all(root, ctest_json=None):
+def _grava_saida(saida_dir, nome, saida):
+    """Grava a saida INTEIRA de um selftest que falhou em <saida_dir>/<nome>.log e devolve o caminho."""
+    os.makedirs(saida_dir, exist_ok=True)
+    caminho = os.path.join(saida_dir, f"{nome}.log")
+    with open(caminho, "w", encoding="utf-8") as handle:
+        handle.write(saida + "\n")
+    return caminho
+
+
+def _linha_falha(nome, script, seg, saida, saida_dir):
+    """A linha FALHOU leva so' o fim da saida (bordo de 300 caracteres). Com saida_dir, a saida
+    inteira vai ao log e a linha cita o caminho dele, para a assercao que reprovou nao se perder."""
+    cauda = saida[-300:]
+    if saida_dir is None:
+        return f"FALHOU {nome} ({script}, {seg:.1f} s): {cauda}"
+    caminho = _grava_saida(saida_dir, nome, saida)
+    return f"FALHOU {nome} ({script}, {seg:.1f} s): {cauda} (saida completa: {caminho})"
+
+
+def run_all(root, ctest_json=None, saida_dir=None):
     """(rc, linhas). Todo selftest registrado RODA, a menos que o add_test traga logo acima
     `# glintfx-blob: fora - <motivo>` (declaracao fail-closed: sem motivo reprova; forma nao
     rodavel sem declaracao reprova). Conta: rodados + fora == registrados (registrados =
@@ -307,7 +326,7 @@ def run_all(root, ctest_json=None):
         ok, seg, saida = _run_one(root, e)
         if not ok:
             falharam.append(nome)
-            linhas.append(f"FALHOU {nome} ({e['script']}, {seg:.1f} s): {saida}")
+            linhas.append(_linha_falha(nome, e["script"], seg, saida, saida_dir))
     total_s = time.monotonic() - inicio
     registrados = len(por_label)
     if rodados == 0:
@@ -521,9 +540,6 @@ def selftest_main():
         "print('selftest: caso_x FALHOU - detalhe-42')\n"
         "sys.exit(1)\n"
     )
-    rc, linhas = roda({"f.py": (falha_py, True, None, "py")})
-    controles.append(_check("SAIDA-INTEIRA: a linha FALHOU preserva a sentinela do inicio da saida do selftest que falhou",
-                            rc == 1 and any("SENTINELA-INICIO-42" in l for l in linhas), f"linhas={len(linhas)}"))
     saida_dir = tempfile.mkdtemp(prefix="glintfx-blob-saida-")
     try:
         with _raiz_falsa({"f.py": (falha_py, True, None, "py")}) as raiz_s:
@@ -552,6 +568,9 @@ def selftest_main():
 
 def main():
     args = sys.argv[1:]
+    saida_dir = None
+    if len(args) >= 2 and args[-2] == "--saida-dir":
+        saida_dir, args = args[-1], args[:-2]
     if args and args[0] == "--selftest":
         selftest_main()
         return
@@ -564,10 +583,10 @@ def main():
         sys.exit(1 if erros else 0)
     if len(args) in (2, 4) and args[0] == "--root":
         ctest_json = args[3] if len(args) == 4 and args[2] == "--ctest-json" else None
-        rc, linhas = run_all(args[1], ctest_json)
+        rc, linhas = run_all(args[1], ctest_json, saida_dir)
         print("\n".join(linhas))
         sys.exit(rc)
-    print("usage: blob_selftests.py --root <raiz> [--ctest-json <json>]  |  --check-preci <preci.sh>  |  --selftest", file=sys.stderr)
+    print("usage: blob_selftests.py --root <raiz> [--ctest-json <json>] [--saida-dir <dir>]  |  --check-preci <preci.sh>  |  --selftest", file=sys.stderr)
     sys.exit(2)
 
 

@@ -341,6 +341,7 @@ target_include_directories(gfss_color_parse_test PRIVATE "${PROJECT_SOURCE_DIR}/
 # copy is never visible to the executable's linker pass at all).
 target_sources(gfss_color_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
 )
@@ -455,6 +456,7 @@ glintfx_add_test(gfss_color_interp_test)
 target_include_directories(gfss_color_interp_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(gfss_color_interp_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/color_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
 )
 
 # ANIM-INTERPOLATE IN-3 (TODO.md, W9-B; cto-interp-in3.md, rows C10 and P1-P9):
@@ -465,6 +467,9 @@ target_sources(gfss_value_interp_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/value_interp.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/value_blend.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/keyword_length.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_pair_class.cpp"
 )
 
 glintfx_add_test(gfss_value_blend_test)
@@ -608,6 +613,7 @@ target_sources(gfss_declaration_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -670,6 +676,7 @@ target_sources(gfss_sheet_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -707,6 +714,7 @@ target_sources(gfss_shorthand_expand_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -741,6 +749,7 @@ target_sources(gfss_shorthand_reset_notice_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -789,6 +798,7 @@ target_include_directories(gfss_named_colors_doc_oracle_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src")
 target_sources(gfss_named_colors_doc_oracle_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
 )

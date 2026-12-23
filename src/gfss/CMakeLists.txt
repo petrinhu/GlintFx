@@ -20,6 +20,7 @@ target_sources(glintfx_library PRIVATE
     named_colors.cpp
     numeric_lexeme.cpp
     color_parse.cpp
+    oklab.cpp
     escape_decode.cpp
     selector_parse.cpp
     anb_parse.cpp
@@ -51,4 +52,6 @@ target_sources(glintfx_library PRIVATE
     value_blend.cpp
     color_interp.cpp
     value_interp.cpp
+    value_pair_class.cpp
+    keyword_length.cpp
 )

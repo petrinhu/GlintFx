@@ -338,3 +338,40 @@ Colunas: **id** · **nome na folha** · **identificador no código** · **tipo a
 3. **`line-height: normal`**: qual tabela da fonte (`hhea` × `OS/2`) e paridade do resultado entre Linux e Windows — `FONT-MEASURE` (A4).
 4. **Ruído do diagnóstico `property_reserved`** para quem escreve folha antes da 1.0: sem consumidor externo hoje, não há como medir incômodo. **Correção, GFSS-DECL-PARSE (D-DP-2), 09/09/2026:** esta linha estava errada sobre o tipo — `gltfx_gfss_diagnostic` (`include/glintfx/gfss/token.hpp`) **não tem** campo de severidade; tem `line`, `column`, `expected` e, desde D-DP-3, `detail` (identificadores, nunca severidade). O remédio ao ruído que GFSS-DECL-PARSE efetivamente construiu foi outro: o resultado do bloco (`declaration_list_parse_result`) carrega **duas listas separadas** — `declarations` (aceitas, cada uma podendo levar o aviso `property_reserved` preso a ela) e `rejected` (as descartadas) — em vez de um campo de severidade dentro do próprio tipo de diagnóstico. Se um nível de severidade genérico ainda fizer falta, continua em aberto para `GFSS-API` (wave W10) decidir; não é mais descrito aqui como "campo que já existe".
 5. **Se `font-family: sans-serif` como inicial produz surpresa** quando o consumidor registra uma única fonte com outro nome: a regra "cai na primeira registrada" cobre; confere-se no teste de `R2D-TEXT` com registro de um nome só (D8).
+
+## §11 — Interpolação de valores entre dois quadros (ANIM-INTERPOLATE IN-3)
+
+Esta seção é a documentação do formato para a interpolação. A decisão do CTO, com a medição e o oráculo independente, fica no registro de decisões do projeto; o que fica aqui é a regra. A interpolação é **interna** a `src/gfss/` até a revisão de API da GFSS-API (W10); vira promessa de formato nessa revisão.
+
+### 11.1 Espaço de cor (divergência consciente do navegador)
+
+- A cor interpola em **Oklab retangular**, com alfa **pré-multiplicado** para toda cor. Não há exceção para as notações antigas (hex, `rgb()`, nomes, `transparent`).
+- Fonte do padrão: CSS Color 4 §13, <https://www.w3.org/TR/css-color-4/#interpolation>. O padrão usa Oklab quando o host não define o espaço, e pré-multiplica para a interpolação. A matriz Oklab é de Björn Ottosson, <https://bottosson.github.io/posts/oklab/>.
+- **Divergência declarada.** O CSS Color 4 §13.3 manda o navegador interpolar em sRGB com gama quando as duas pontas são de notação antiga, "por compatibilidade com a web". O GlintFx **não segue essa exceção**, por três razões: não há conteúdo antigo a preservar neste formato; seguir a exceção reintroduz o cinza lamacento; e o `gltfx_rgba` não guarda a notação de origem.
+- Efeito: o meio de `red` para `blue` é `(140, 83, 162)` em sRGB8, e o navegador dá `(128, 0, 128)`. As pontas são iguais.
+- Regras: (1) `t = 0` e `t = 1` devolvem as pontas tal qual, bit a bit; (2) a mistura é em L·α, a·α, b·α e α, por `gltfx_lerp`; (3) se o alfa interpolado é menor ou igual a zero, o resultado é `{0, 0, 0, 0}`; (4) o alfa de saída é preso em `[0, 1]`; (5) o RGB **não** é preso à gama na interpolação (CSS Color 4 §14.1), para que luz mais forte que o branco sobreviva até a saída.
+
+### 11.2 Regra dos pares: três resultados, nunca dois
+
+Cada par (de, para) de uma propriedade devolve **um** de três resultados:
+
+| Resultado | Quando | Quem age |
+|---|---|---|
+| interpolável | o par tem valores intermediários | o interpolador |
+| discreto pelo padrão | o padrão diz que esse par nunca se interpola | o chamador: `@keyframes` troca no ponto médio; transição só corre com a palavra equivalente a `allow-discrete` |
+| recusado, pendente | o par se interpola pelo padrão, mas falta um resolvedor | erro nomeado, nunca troca discreta calada |
+
+Tabela fechada, pelas propriedades do registro:
+
+- **A. Palavra que vale um comprimento (interpola).** `thin`, `medium` e `thick` valem 1px, 3px e 5px nas quatro `border-*-width` e em `outline-width` (CSS Backgrounds 3, `<line-width>`). `normal` vale 0px em `letter-spacing` (CSS Text 3). A tabela é a mesma que a resolução de valor usará (`src/gfss/keyword_length.cpp`).
+- **B. Discreto pelo padrão.** `auto` contra número ou comprimento; `none` contra comprimento; `auto`, `contain` e `cover` em `background-size`; `normal` contra número ou comprimento em `line-height`; número contra comprimento e número contra porcentagem (`line-height`, `border-image-width`, `border-image-outset`, `border-image-slice`); palavra igual dos dois lados.
+- **D. Recusado, pendente.** Comprimento contra porcentagem (o padrão interpola por `calc()`, e a soma das partes vai para a GFSS-RESOLVE). Unidades diferentes da mesma natureza (`px` contra `em`, `mixed_units`). `currentColor` de qualquer lado (`current_color`), até a GFSS-INHERIT existir.
+- **E. Inteiros.** `z-index` e `order` interpolam como número real e arredondam para o inteiro mais próximo, com o meio exato indo para +∞ (CSS Values 4: `round((1 - p) × VA + p × VB)`). Por isso `-1,5` vira `-1`, e não `-2`.
+- **F. Faixa.** O resultado de um contrato com faixa é preso à faixa (CSS Values 4 §3.1), depois da interpolação: `opacity` em `[0, 1]`, `gltfx-Velocity` em `[0, 3]`. Um quadro de animação não é recusado no meio do caminho.
+
+### 11.3 Lacunas declaradas
+
+- **`border-image-slice` com a marca `fill`.** O tipo `gltfx_gfss_value` não tem campo para a marca `fill` junto com o número. Enquanto a forma não existir, o par não tem representação e não é testado (linha P5 da decisão).
+- **Animar até `auto` e tamanhos intrínsecos** (`interpolate-size: allow-keywords`, `calc-size()`). Precisa do layout resolvido; fica discreto até a trilha de layout.
+- **Escolha do espaço na folha** (`in oklch`, `in srgb`) fica como desenho para a revisão de API da GFSS-API. A IN-3 implementa só Oklab.
+- **Comprimentos que não podem ser negativos** (`width`, `padding-*`, larguras de borda) não são marcados no registro. Uma curva que passa do alvo pode produzir largura negativa; quem prende é a GFSS-RESOLVE.

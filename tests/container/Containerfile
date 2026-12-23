@@ -727,7 +727,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/alloc_counter_hook.cpp \
         $(pkg-config --with-path=/build/lib-prefix/lib64/pkgconfig --with-path=/build/lib-prefix/lib/pkgconfig --static --cflags --libs glintfx) \
     && g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
-        -I /build \
+        -I /build -I /build/_arch_ports_src/tests \
         -o /build/loop_parity_test \
         /build/_arch_ports_src/tests/parity/loop_parity_test.cpp \
         /build/alloc_counter_classify.cpp \

@@ -6,8 +6,14 @@ ellipses. For each call it says what appears on the screen, what you pass
 in, and which values are refused. It builds on [Draw 2D](API-Draw-2D), which
 explains the frame, the renderer and the frame report.
 
-Only the shapes that are finished are on this page. Drawing pictures onto
-shapes is still under review and is not covered here.
+This page describes the shape calls that paint with colors. To paint a
+picture onto triangles, use `fill_textured_triangles()` and
+`fill_indexed_textured_triangles()`, described in [Draw 2D](API-Draw-2D). The
+atlas calls `fill_atlas_triangles()` and `fill_indexed_atlas_triangles()` are
+named in [API Reference: Draw 2D](API-Draw-2D#other-calls-that-take-a-texture),
+under "Other calls that take a texture", and declared in
+[`renderer_2d.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/renderer_2d.hpp).
+Neither call has a page of its own in this wiki.
 
 ## Words used on this page
 
@@ -62,7 +68,7 @@ shapes is still under review and is not covered here.
 
 This page says what each call does for you. The exact signatures and every
 refusal live in the headers. The continuous integration runs the example
-below and reads some of the pixels it draws. It compares them with the colours
+below and reads some of the pixels it draws. It compares them with the colors
 listed in `tests/fixtures/shapes_probes.txt`. It does this on Windows and in a
 Fedora container on Linux. Ubuntu, Arch and CachyOS do not have this check yet.
 
@@ -317,7 +323,7 @@ draws uses it.
 - **What you see:** `curve_max_error_pixels` is the largest gap, in pixels of
   the surface, between a true curve and the straight segments in its place. A
   smaller value gives a smoother curve, and it costs more triangles.
-- **Default:** 0.25 pixels. At this value a circle looks round.
+- **Default:** 0.25 pixels.
 - **Refused:** `open()` refuses any value that is not a finite number greater
   than zero. The refusal is `invalid_argument`, and it names
   `curve_max_error_pixels`. Nothing is made.
@@ -384,7 +390,13 @@ becomes a rule of glintfx.
   clipped by the surface.
 - Drawing from more than one thread at a time.
 - Surviving the loss of the graphics context by the driver.
-- Pictures drawn onto shapes. That is not on this page yet.
+- Pictures drawn onto shapes. The textured calls are described on
+  [Draw 2D](API-Draw-2D). The atlas calls `fill_atlas_triangles()` and
+  `fill_indexed_atlas_triangles()` are named in
+  [API Reference: Draw 2D](API-Draw-2D#other-calls-that-take-a-texture),
+  under "Other calls that take a texture", and declared in
+  [`renderer_2d.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/renderer_2d.hpp).
+  Neither call has a page of its own in this wiki.
 
 ## Related
 

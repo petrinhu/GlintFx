@@ -64,8 +64,10 @@ decoding font and sound files. Reading image files has begun: glintfx
 decodes PNG files into pixels a texture can be made from (see
 [PNG images](API-PNG)), though not an interlaced PNG yet, and no other
 image format. Decoding needs no display, window or graphics context; only
-making the texture needs a 2D renderer. Drawing images now has public names,
-in the texture API. That API is still under review and may change: see
+making the texture needs a 2D renderer. Drawing images has public names too,
+in the texture API, which is in every version tag from `v0.7.0.0` on. That
+API is not yet called stable, and its names may still change: see the
+[Textures](API-Draw-2D#textures) section of Draw 2D, and
 [Texture atlas](API-Texture-Atlas), which puts many small pictures into
 one texture. See the main README's
 ["Status"](https://github.com/petrinhu/GlintFx#status-pre-10-under-active-construction)
@@ -188,4 +190,4 @@ repository itself, and this wiki links to it rather than repeating it:
   for anyone packaging glintfx for a Linux distribution, or embedding it
   by source in their own build.
 - [`CHANGELOG.md`](https://github.com/petrinhu/GlintFx/blob/main/CHANGELOG.md) -
-  what changed, release by release, once releases exist.
+  what changed in each version tag.

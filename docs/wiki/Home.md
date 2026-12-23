@@ -80,25 +80,30 @@ section for what is still being built.
 - **[API Reference: Draw 2D](API-Draw-2D)** - filled rectangles and
   quadrilaterals (four-cornered shapes) drawn into a graphics context, in
   layers, in as few draw calls (one instruction sent to the graphics card
-  each) as the order allows, with one report per frame.
+  each) as the order allows, with one report per frame. Its
+  [Textures](API-Draw-2D#textures) section is part of the texture API, which
+  is not yet called stable: see [In progress](#in-progress), below.
 - **[API Reference: Draw 2D shapes](API-Draw-2D-Shapes)** - the filled and
   outlined shapes (triangles, lines, rectangles, ellipses), the line caps,
   the outline alignments, and how smooth curves are drawn.
 - **[API Reference: PNG images](API-PNG)** - decoding a PNG file into
   pixels, making a texture from them, and reading what the file says about
-  its size, colour and text. Interlaced PNG files are not decoded yet.
+  its size, color and text. Interlaced PNG files are not decoded yet. The
+  texture is made by the texture API, which is not yet called stable.
 - **[API Reference: Node View](API-Node-View)** - the one contract from
   the future style engine that is already public and stable: the table
   of callbacks your own UI tree implements so glintfx can inspect it.
 
 ### In progress
 
-Areas whose public names are still under review. They are not finished, and
-they may change before they are called stable.
+Areas that are not yet called stable: their public names may still change
+before they are.
 
 - **[API Reference: Texture atlas](API-Texture-Atlas)** - packing many small
-  pictures into one texture, and where each one sits in it. Still under
-  review as part of the texture API (as of 2026-11-13).
+  pictures into one texture, and where each one sits in it. It belongs to the
+  texture API, as the [Textures](API-Draw-2D#textures) section of Draw 2D
+  does. Every version tag from `v0.7.0.0` on has that API, and it is not
+  yet called stable (as of 2026-12-22).
 - **[Organizing game objects](Organizing-Game-Objects)** - how to keep a
   game's objects in plain structs and containers, update them in an order
   you write once, and point at one that can go away. A draft written before

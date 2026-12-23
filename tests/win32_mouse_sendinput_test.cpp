@@ -368,11 +368,12 @@ bool set_pointer(HWND hwnd, LONG x, LONG y) {
 
 // Rule 3, applied to every placement of this file: the pointer first goes to a point far from the
 // target, the window must receive the WM_MOUSEMOVE of that point, and only then it goes to the
-// target. So the move to the target is always a real change of position: an earlier case can leave
-// the pointer on the target, and SetCursorPos to the same point produces no WM_MOUSEMOVE. The far
-// point is one of a few fixed client points, chosen so that it is neither the target nor the
-// position the pointer already has. The wait is by event (the move of the far point), never by
-// time.
+// target, so that the move to the target is a real change of position. The reason is a hypothesis
+// not verified: that SetCursorPos to the point the pointer already has produces no WM_MOUSEMOVE.
+// The Microsoft documentation of SetCursorPos does not state it either way. The "before" line of
+// the trace (trace_pre_request) is what will test that hypothesis. The far point is one of a few
+// fixed client points, chosen so that it is neither the target nor the position the pointer
+// already has. The wait is by event (the move of the far point), never by time.
 bool wait_for_move_to(HWND hwnd, LONG x, LONG y) {
     return wait_until(
         [&] { return g_last_move.hwnd == hwnd && g_last_move.x == x && g_last_move.y == y; },

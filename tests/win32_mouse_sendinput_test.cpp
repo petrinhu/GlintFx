@@ -95,12 +95,15 @@ mouse_move_seen g_last_move{};
 std::size_t g_move_count = 0;
 
 // The pointer requests and reads of the current case, in order, with GetTickCount64. A timeout
-// prints them, so a missed move shows what was asked, what the system answered and when.
+// prints them, so a missed move shows what was asked, what the system answered and when. A
+// "before" sample is the position read by place_pointer's guard just before its first
+// SetCursorPos: the point the pointer had when the placement started.
 struct pointer_sample {
     bool requested = false;
     LONG x = 0;
     LONG y = 0;
     ULONGLONG tick = 0;
+    bool before = false;
 };
 std::array<pointer_sample, 32> g_trace{};
 std::size_t g_trace_count = 0;
@@ -126,6 +129,14 @@ void trace_pointer(bool requested, LONG x, LONG y) noexcept {
         }
     }
     g_trace[g_trace_count % g_trace.size()] = pointer_sample{requested, x, y, ::GetTickCount64()};
+    ++g_trace_count;
+}
+
+// The position the guard of place_pointer reads before the first SetCursorPos of a placement. It
+// is always recorded, never deduplicated: its own tick is the proof of when the pointer was seen
+// there, even when the previous sample was a read at the same point.
+void trace_pre_request(LONG x, LONG y) noexcept {
+    g_trace[g_trace_count % g_trace.size()] = pointer_sample{false, x, y, ::GetTickCount64(), true};
     ++g_trace_count;
 }
 
@@ -193,8 +204,10 @@ void report_pointer_cause(const char *what) noexcept {
     const std::size_t trace_kept = g_trace_count < g_trace.size() ? g_trace_count : g_trace.size();
     for (std::size_t i = 0; i < trace_kept; ++i) {
         const pointer_sample &sample = g_trace[(g_trace_count - trace_kept + i) % g_trace.size()];
-        (void)std::fprintf(stderr, "  %s client=(%ld,%ld) tick=%llu ms\n",
-                           sample.requested ? "requested" : "read     ",
+        const char *label = sample.before      ? "before   "
+                            : sample.requested ? "requested"
+                                               : "read     ";
+        (void)std::fprintf(stderr, "  %s client=(%ld,%ld) tick=%llu ms\n", label,
                            static_cast<long>(sample.x), static_cast<long>(sample.y),
                            static_cast<unsigned long long>(sample.tick));
     }
@@ -373,6 +386,7 @@ bool place_pointer(HWND hwnd, LONG x, LONG y) {
     if (::GetCursorPos(&cursor) == FALSE || ::ScreenToClient(hwnd, &cursor) == FALSE) {
         return false;
     }
+    trace_pre_request(cursor.x, cursor.y);
     for (const auto &away : away_points) {
         const bool is_target = away[0] == x && away[1] == y;
         const bool is_here = away[0] == cursor.x && away[1] == cursor.y;

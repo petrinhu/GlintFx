@@ -2169,6 +2169,13 @@ target_sources(stroke_line_check_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_line_check.cpp"
 )
 
+# R2D-STROKE-PATH S2: the pure check of one stroke_path() call (rules 0 to 4, cto-stroke-s2.md section 2).
+glintfx_add_test(stroke_path_check_test)
+target_include_directories(stroke_path_check_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(stroke_path_check_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_path_check.cpp"
+)
+
 # R2D-EDGE-SMOOTHING E1: the inset and the fringe of one convex outline (auditoria §5a). No GL, no window.
 glintfx_add_test(convex_inset_test)
 target_include_directories(convex_inset_test PRIVATE "${PROJECT_SOURCE_DIR}/src")

@@ -182,7 +182,7 @@ void report_pointer_cause(const char *what) noexcept {
                            static_cast<unsigned long long>(seen.lparam));
     }
     if (kept == 0) {
-        (void)std::fprintf(stderr, "  no activation, button or wheel message reached the queue "
+        (void)std::fprintf(stderr, "  the pump took no activation, button or wheel message "
                                    "(WM_MOUSEMOVE is counted on its own line below)\n");
     }
     (void)std::fprintf(stderr,
@@ -215,7 +215,9 @@ void report_pointer_cause(const char *what) noexcept {
     const DWORD queue = ::GetQueueStatus(QS_MOUSEMOVE | QS_MOUSEBUTTON);
     (void)std::fprintf(stderr,
                        "  GetQueueStatus(QS_MOUSEMOVE|QS_MOUSEBUTTON): in queue=0x%04lX "
-                       "since last PeekMessage/GetQueueStatus=0x%04lX\n",
+                       "since last PeekMessage/GetQueueStatus=0x%04lX (zero does not prove the "
+                       "message was not generated: the pump's own PeekMessage clears these bits "
+                       "on every pass)\n",
                        static_cast<unsigned long>(HIWORD(queue)),
                        static_cast<unsigned long>(LOWORD(queue)));
     (void)std::fprintf(stderr, "  GetCapture (this thread)=%p\n",
@@ -408,6 +410,7 @@ struct fixture {
         g_last_move = mouse_move_seen{};
         g_move_count = 0;
         g_trace_count = 0;
+        g_last_set = set_cursor_record{};
         win32_window_desc desc{};
         desc.logical_width = 320;
         desc.logical_height = 240;

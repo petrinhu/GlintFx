@@ -167,3 +167,25 @@ Arquivo só de acréscimo. Uma correção, ratificação ou revogação é uma n
 - Custo de reverter: por propriedade, uma linha da tabela no .cpp e uma do k_expected; retirar uma classe nova custa o enumerador e o teste de contagem por classe.
 - Decidiu: Caetano (CTO, opus), por pesquisa na web, sobre o relatório do implementador e o do revisor independente da IN-1; main registrou. Ficam com o líder: Q-a (escala do pivô de transform-origin, já pendente), Q-b (transição de propriedade discreta corre por padrão ou só por palavra explícita; recomendação: só por palavra explícita) e Q0, que o líder já respondeu em 22/12 às 19:41 ("valem até eu dizer o contrário"), logo as emendas de escopo das fatias W10 a W15 ficam só registradas como desenho.
 - Fontes: .trabalho/cto-in1-decisoes-2212-tmp/decisao.md (424 linhas, com 17 links de padrões e MDN); relatório do revisor independente da IN-1 (N1 a N3 aprovados, N4 corrigido em 8b2ee01a).
+
+### 22/12/2026 22:54 -0300 | host_alert_gate: consertar o contêiner da casa em fatia própria | a ratificar
+
+- Pergunta: o teste host_alert_gate_test falha nesta máquina (o ENTRYPOINT da imagem engole o comando do contêiner da casa). Consertar agora?
+- Opções: consertar em fatia própria, só com prova hermética; registrar no TODO e deixar.
+- Escolha: consertar em fatia própria, vermelho antes de verde no selftest, sem docker.
+- Por quê: falha pré-existente desde 13/10, visível desde 20/12; o conserto é de uma linha e não muda o produto.
+- Porta: mão dupla.
+- Custo de reverter: um revert.
+- Decidiu: main, sobre diagnóstico de agente somente leitura.
+- Fontes: tests/tools/check_host_alerts.py (create_house_container), tests/container/Containerfile:1327-1328, tests/container/run_compositor.sh:59 e 772.
+
+### 22/12/2026 23:02 -0300 | diagnóstico do teste de mouse (Windows): rótulo reprovado na rodada 2 | a ratificar
+
+- Pergunta: a rodada 2 reprovou um rótulo de texto impresso no caminho de falha; abrir terceira rodada, fechar com limite declarado ou corrigir e conferir?
+- Opções: corrigir o texto e o main confere o diff; mesclar com o limite declarado; terceira rodada (proibida pela GL-12).
+- Escolha: corrigir o texto (e zerar o registro por caso) e conferir pelo diff, sem terceira rodada.
+- Por quê: repete a decisão do líder em 22/12 nos casos iguais ("Corrigir o texto, eu confiro e mesclo"); não altera critério nem caminho de sucesso.
+- Porta: mão dupla.
+- Custo de reverter: um revert.
+- Decidiu: main.
+- Fontes: relatórios das revisões 1 e 2; GL-12.

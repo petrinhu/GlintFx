@@ -2610,6 +2610,9 @@ def _selftest_report_rule():
 
 
 def selftest_main(image, timeout_seconds):
+    global _SELFTEST_RAN
+    _selftest_entry_guard_control()
+    _SELFTEST_RAN = True
     parsing_results = _selftest_parsing_result_table()
     layout_ok, toolchain_results = _selftest_toolchain_dependent_results(image, timeout_seconds)
     parsing_results.append(("layout-win32", layout_ok))
@@ -2689,5 +2692,127 @@ def main():
     fail(_USAGE)
 
 
+# Set to True by the selftest entry (selftest_main()) right after the entry-guard
+# control below passes; read by _check_selftest_ran() once main() is done.
+_SELFTEST_RAN = False
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest (a
+    dispatch removed, for example) must not exit 0."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_win32_test_link.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _main_block_guard_failure():
+    """None when the __main__ block calls _check_selftest_ran on the fall-through
+    exit and inside the SystemExit handler, and that handler ends in raise; else
+    a message naming the gap. Reads this file's own source with ast (no child
+    process), so a removed or disabled call is seen even when the dispatch is intact."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as handle:
+        tree = ast.parse(handle.read(), filename=__file__)
+    blocks = [
+        node
+        for node in tree.body
+        if isinstance(node, ast.If)
+        and isinstance(node.test, ast.Compare)
+        and isinstance(node.test.left, ast.Name)
+        and node.test.left.id == "__name__"
+    ]
+    if len(blocks) != 1:
+        return f"bloco __main__ ausente ou duplicado ({len(blocks)})"
+
+    def is_guard_call(stmt):
+        return (
+            isinstance(stmt, ast.Expr)
+            and isinstance(stmt.value, ast.Call)
+            and isinstance(stmt.value.func, ast.Name)
+            and stmt.value.func.id == "_check_selftest_ran"
+        )
+
+    def guard_call_reached(stmts):
+        # A raise or return ends the path: a call placed after it does not count.
+        for stmt in stmts:
+            if is_guard_call(stmt):
+                return True
+            if isinstance(stmt, (ast.Raise, ast.Return)):
+                return False
+            if isinstance(stmt, ast.If) and not isinstance(stmt.test, ast.Constant):
+                if guard_call_reached(stmt.body):
+                    return True
+        return False
+
+    body = blocks[0].body
+    if not guard_call_reached(body):
+        return "ramo de saída normal (fim do bloco) sem _check_selftest_ran"
+    handlers = [
+        handler
+        for node in body
+        if isinstance(node, ast.Try)
+        for handler in node.handlers
+        if isinstance(handler.type, ast.Name) and handler.type.id == "SystemExit"
+    ]
+    if not handlers:
+        return "except SystemExit ausente no bloco __main__"
+    for handler in handlers:
+        if not handler.body or not isinstance(handler.body[-1], ast.Raise):
+            return "except SystemExit não termina em raise"
+        if not guard_call_reached(handler.body):
+            return "except SystemExit sem _check_selftest_ran alcançável"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """In-process control of the guard above: the sentinel is set to False,
+    then True, and restored in finally. Exits 1 naming the case on failure."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["check_win32_test_link.py", "--selftest"], False, 1,
+         "check_win32_test_link.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+        ("rodou", ["check_win32_test_link.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_win32_test_link.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    # Only the selftest entry may set it, and only after this control: here it must still be off.
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        block_failure = _main_block_guard_failure()
+        if block_failure:
+            failure = f"BLOCO-MAIN: {block_failure}"
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e bloco __main__)")
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as exit_request:
+        # sys.exit(0) or sys.exit(None) inside main() must not skip the guard.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

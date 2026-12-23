@@ -433,6 +433,18 @@ target_sources(gfss_specificity_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/specificity.cpp"
 )
 
+# ANIM-INTERPOLATE IN-2 (TODO.md, W9-B, GODS_LAWS.md GL-20/GL-40): scalar
+# interpolation of two gfss values with the same unit, and the named refusal
+# of mixed units. The implementation lives in src/gfss/ and is also part of
+# glintfx_library; the test links the library, as the other gfss value tests do.
+glintfx_add_test(gfss_value_blend_test)
+target_include_directories(gfss_value_blend_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# value_blend.cpp has no GLINTFX_API (internal, not an ABI symbol), so the
+# shared library does not export it; the test compiles it in, as gfss_selector_parse_test does.
+target_sources(gfss_value_blend_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_blend.cpp"
+)
+
 # GFSS-VALUE (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-27/GL-28/GL-40):
 # the closed value-nature/length-unit representation (public,
 # include/glintfx/gfss/value.hpp - [PMU], ratified by the project
@@ -9086,6 +9098,18 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_check_effect.py" --selftest
 )
 set_tests_properties(check_selftest_check_effect_selftest PROPERTIES LABELS selftest)
+
+# check_exit_code_sabotage_selftest - the selftest of the exit-code metagate (FAIL-EXIT-CODE-FAMILY F1,
+# tests/tools/check_exit_code_sabotage.py). Only the selftest is registered here: the real mode sweeps every
+# gate (about 3 min) and waits for its own class of time and CI, which is slice F2.
+add_test(
+    NAME check_exit_code_sabotage_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_exit_code_sabotage.py" --selftest
+)
+set_tests_properties(check_exit_code_sabotage_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # check_format_selftest - o autoteste do gate de formato que entrou em
 # be66fa6 (item LOOP-FMT-CLASS, cadeia de ganchos do commit) - registro

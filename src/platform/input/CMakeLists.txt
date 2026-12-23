@@ -26,6 +26,7 @@
 # catch the same gap.
 target_sources(glintfx_library PRIVATE seat_capabilities.cpp)
 target_sources(glintfx_library PRIVATE evdev_key_usage.cpp)
+target_sources(glintfx_library PRIVATE evdev_stream.cpp)
 target_sources(glintfx_library PRIVATE scan_code_key_usage.cpp)
 target_sources(glintfx_library PRIVATE pointer_button_number.cpp)
 target_sources(glintfx_library PRIVATE held_inputs.cpp)

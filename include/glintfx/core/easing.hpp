@@ -47,56 +47,56 @@
 
 namespace glintfx {
 
-// Which curve. Adding a curve means adding its enumerator BEFORE `count`, here, and to the test's
-// list (easing_test.cpp). `count` is not a curve: it is the sentinel that gltfx_easing_kind_count
-// reads, so the number of curves follows the enum by itself. No gltfx_easing can carry `count`.
+// Which curve. The numbers are EXPLICIT and NEVER MOVE: a curve keeps its number for ever, and a
+// new curve takes the next free number at the END of the list (the rule of the public lists: never
+// renumbered, never reused). There is no sentinel in this enum: no gltfx_easing_kind is a count.
+// Adding a curve means adding its enumerator at the end, here, and to the test's list
+// (easing_test.cpp).
 enum class gltfx_easing_kind : std::uint8_t {
-    linear,
-    css_ease,
-    css_ease_in,
-    css_ease_out,
-    css_ease_in_out,
-    cubic_bezier,
-    steps,
-    sine_in,
-    sine_out,
-    sine_in_out,
-    quad_in,
-    quad_out,
-    quad_in_out,
-    cubic_in,
-    cubic_out,
-    cubic_in_out,
-    quart_in,
-    quart_out,
-    quart_in_out,
-    quint_in,
-    quint_out,
-    quint_in_out,
-    expo_in,
-    expo_out,
-    expo_in_out,
-    circ_in,
-    circ_out,
-    circ_in_out,
-    back_in,
-    back_out,
-    back_in_out,
-    elastic_in,
-    elastic_out,
-    elastic_in_out,
-    bounce_in,
-    bounce_out,
-    bounce_in_out,
-    // The sentinel: the number of curves, not a curve (see gltfx_easing_kind_count).
-    count,
+    linear = 0,
+    css_ease = 1,
+    css_ease_in = 2,
+    css_ease_out = 3,
+    css_ease_in_out = 4,
+    cubic_bezier = 5,
+    steps = 6,
+    sine_in = 7,
+    sine_out = 8,
+    sine_in_out = 9,
+    quad_in = 10,
+    quad_out = 11,
+    quad_in_out = 12,
+    cubic_in = 13,
+    cubic_out = 14,
+    cubic_in_out = 15,
+    quart_in = 16,
+    quart_out = 17,
+    quart_in_out = 18,
+    quint_in = 19,
+    quint_out = 20,
+    quint_in_out = 21,
+    expo_in = 22,
+    expo_out = 23,
+    expo_in_out = 24,
+    circ_in = 25,
+    circ_out = 26,
+    circ_in_out = 27,
+    back_in = 28,
+    back_out = 29,
+    back_in_out = 30,
+    elastic_in = 31,
+    elastic_out = 32,
+    elastic_in_out = 33,
+    bounce_in = 34,
+    bounce_out = 35,
+    bounce_in_out = 36,
 };
 
-// The number of curves: the value of the sentinel `count`. FROZEN for distribution together with
-// the layout: a consumer may size an array by it. It moves by itself when a curve is added before
-// `count`, and easing_test.cpp checks it against the list of every curve.
-inline constexpr std::size_t gltfx_easing_kind_count =
-    static_cast<std::size_t>(gltfx_easing_kind::count);
+// The number of curves in this build of the library. An exported function, not a constant: the
+// value is the one of the binary the consumer is running against, so a consumer that sizes a table
+// by it never bakes a number into its own binary. easing_test.cpp checks it against the list of
+// every curve.
+[[nodiscard]] GLINTFX_API std::size_t gltfx_easing_kind_count() noexcept;
 
 // Where the steps() jumps happen. The names are the CSS ones: jump-start, jump-end, jump-none,
 // jump-both.

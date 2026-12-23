@@ -76,17 +76,16 @@ constexpr std::array k_all_kinds = {
 };
 
 // The list is the WHOLE enumeration, in the enum's order: entry i has value i, and the list has as
-// many entries as gltfx_easing_kind_count, which the enum itself sets (its sentinel `count`). A
-// curve added before `count` moves the count and breaks this check until the list is extended. A
-// curve added after `count` is caught by count_listed_values below, which counts every value of the
-// type.
+// many entries as gltfx_easing_kind_count() reports at run time. A curve added to the enum breaks
+// the count check (count_function_equals_the_number_of_listed_curves) until the list and the
+// function are extended. count_listed_values below counts every value of the type.
 constexpr bool kind_list_is_the_whole_enum() noexcept {
     for (std::size_t i = 0; i < k_all_kinds.size(); ++i) {
         if (static_cast<std::size_t>(std::to_underlying(k_all_kinds[i])) != i) {
             return false;
         }
     }
-    return k_all_kinds.size() == gltfx_easing_kind_count;
+    return true;
 }
 static_assert(kind_list_is_the_whole_enum(),
               "k_all_kinds must list every gltfx_easing_kind, once, in the enum's order");
@@ -134,8 +133,6 @@ constexpr bool is_listed_kind(gltfx_easing_kind kind) noexcept {
     case gltfx_easing_kind::bounce_out:
     case gltfx_easing_kind::bounce_in_out:
         return true;
-    case gltfx_easing_kind::count:
-        return false;
     }
     return false;
 }
@@ -162,9 +159,6 @@ constexpr std::size_t count_listed_values() noexcept {
     }
     return listed;
 }
-static_assert(count_listed_values() == gltfx_easing_kind_count,
-              "gltfx_easing_kind has a curve that is not in k_all_kinds (or the count is stale)");
-
 // ANIM-EASING-KIND-COUNT (T-23, revisao-2312 A9): the sentinel `count` leaves the enum, the values
 // are explicit numbers that never move, and the count is an exported function.
 template <class E>
@@ -176,8 +170,12 @@ static_assert(static_cast<std::uint8_t>(gltfx_easing_kind::linear) == 0,
 static_assert(static_cast<std::uint8_t>(gltfx_easing_kind::bounce_in_out) == 36,
               "bounce_in_out keeps its explicit number 36 (curves are never renumbered)");
 
+// The count is a function of the built library, so it is checked at run time, not in a
+// static_assert.
 GLINTFX_TEST(count_function_equals_the_number_of_listed_curves) {
+    GLINTFX_CHECK(count_listed_values() == glintfx::gltfx_easing_kind_count());
     GLINTFX_CHECK(glintfx::gltfx_easing_kind_count() == std::size(k_all_kinds));
+    GLINTFX_CHECK(kind_list_is_the_whole_enum());
     GLINTFX_CHECK(glintfx::gltfx_easing_kind_count() == 37);
 }
 
@@ -356,8 +354,6 @@ constexpr std::string_view kind_name(gltfx_easing_kind kind) {
         return "bounce_out";
     case gltfx_easing_kind::bounce_in_out:
         return "bounce_in_out";
-    case gltfx_easing_kind::count:
-        return "count";
     }
     return "";
 }
@@ -761,8 +757,6 @@ static bool is_penner(gltfx_easing_kind kind) {
     case gltfx_easing_kind::bounce_out:
     case gltfx_easing_kind::bounce_in_out:
         return true;
-    case gltfx_easing_kind::count:
-        return false;
     }
     return false;
 }

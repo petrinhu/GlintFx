@@ -28,4 +28,10 @@ double gltfx_easing_progress(const gltfx_easing &easing, double input) noexcept 
     return curve_progress(easing, input);
 }
 
+std::size_t gltfx_easing_kind_count() noexcept {
+    // The last enumerator is the last curve. A curve appended to the enum must move this line to
+    // the new last enumerator; easing_test.cpp counts every listed curve and fails until it does.
+    return static_cast<std::size_t>(gltfx_easing_kind::bounce_in_out) + 1;
+}
+
 } // namespace glintfx

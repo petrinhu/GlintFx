@@ -1482,6 +1482,17 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
+
+    # APP-MAIN refusal half (Linux twin: linux_argument_file_test). Same sources as the success
+    # case above, because the seam lives in the same translation unit.
+    glintfx_add_test(win32_command_line_refusal_test)
+    target_include_directories(win32_command_line_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_command_line_refusal_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/command_line_argv.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
 endif()
 
 glintfx_add_test(window_desc_validation_test)

@@ -43,9 +43,9 @@ std::u16string_view system_argument_at(const void *context, std::size_t index) n
 
 } // namespace
 
-gltfx_rslt<core::argument_list> command_line_argv_utf8() noexcept {
-    int count = 0;
-    LPWSTR *const wide = ::CommandLineToArgvW(::GetCommandLineW(), &count);
+gltfx_rslt<core::argument_list> command_line_argv_from_block(wchar_t **wide, int count) noexcept {
+    // A refused system call is a refusal, never an empty list (GL-22, family of platform_failure).
+    // The guard is built only after this check: there is no block to free on that path.
     if (wide == nullptr) {
         return gltfx_rslt<core::argument_list>::err(gltfx_err(gltfx_err_code::platform_failure));
     }
@@ -54,6 +54,11 @@ gltfx_rslt<core::argument_list> command_line_argv_utf8() noexcept {
     const std::size_t typed = count > 0 ? static_cast<std::size_t>(count - 1) : 0;
     const core::utf16_argument_source source{static_cast<const void *>(wide), &system_argument_at};
     return core::argument_list_from_utf16(typed, source);
+}
+
+gltfx_rslt<core::argument_list> command_line_argv_utf8() noexcept {
+    int count = 0;
+    return command_line_argv_from_block(::CommandLineToArgvW(::GetCommandLineW(), &count), count);
 }
 
 // The Windows definition of system_arguments(): the same system command line, as UTF-8. The Linux

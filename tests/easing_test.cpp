@@ -165,6 +165,22 @@ constexpr std::size_t count_listed_values() noexcept {
 static_assert(count_listed_values() == gltfx_easing_kind_count,
               "gltfx_easing_kind has a curve that is not in k_all_kinds (or the count is stale)");
 
+// ANIM-EASING-KIND-COUNT (T-23, revisao-2312 A9): the sentinel `count` leaves the enum, the values
+// are explicit numbers that never move, and the count is an exported function.
+template <class E>
+concept has_count_enumerator = requires { E::count; };
+static_assert(!has_count_enumerator<gltfx_easing_kind>,
+              "gltfx_easing_kind must not carry a `count` sentinel (T-23)");
+static_assert(static_cast<std::uint8_t>(gltfx_easing_kind::linear) == 0,
+              "the first curve is numbered 0");
+static_assert(static_cast<std::uint8_t>(gltfx_easing_kind::bounce_in_out) == 36,
+              "bounce_in_out keeps its explicit number 36 (curves are never renumbered)");
+
+GLINTFX_TEST(count_function_equals_the_number_of_listed_curves) {
+    GLINTFX_CHECK(glintfx::gltfx_easing_kind_count() == std::size(k_all_kinds));
+    GLINTFX_CHECK(glintfx::gltfx_easing_kind_count() == 37);
+}
+
 // One named constructor, the kind it must build, and its progress at 0.25, 0.5 and 0.75
 // (independent reference, see the header comment). The four CSS keywords are checked at the bezier
 // tolerance.

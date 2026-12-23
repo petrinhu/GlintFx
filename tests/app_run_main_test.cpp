@@ -165,6 +165,24 @@ GLINTFX_TEST(failure_line_and_newline_go_in_one_write) {
     GLINTFX_CHECK(ports.stderr_text == "glintfx: callbacks failed: invalid_argument\n");
 }
 
+// DC-2: the box facts are read BEFORE the line is written. On Windows the write may attach to the
+// parent's console, and facts read after it would describe the attached process, not the one the
+// system started.
+GLINTFX_TEST(box_facts_are_read_before_the_failure_line_is_written) {
+    struct ordered_ports : fake_ports {
+        int writes_seen_by_box_facts = -1;
+        glintfx::app::error_box_facts box_facts(bool show) noexcept {
+            writes_seen_by_box_facts = stderr_calls;
+            return {glintfx::app::host_system::other, glintfx::app::console_state::none,
+                    glintfx::app::stderr_target::none, show};
+        }
+    };
+    ordered_ports ports;
+    const int code = glintfx::app::run_main_with(ports, k_argc, k_argv, nullptr);
+    GLINTFX_CHECK(code == 1);
+    GLINTFX_CHECK(ports.writes_seen_by_box_facts == 0);
+}
+
 // 9d: run == false returns exit_code 2 at once: no engine, no stderr line, no box.
 GLINTFX_TEST(run_false_returns_exit_code_two_without_touching_ports) {
     fake_ports ports;

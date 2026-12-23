@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // first_window.cpp - the first GlintFx consumer example (DEMO-1): open a window, create its GL
-// context, open the 2D renderer and run the library's own loop, drawing one fixed scene in every
+// context, open the 2D renderer and run the framework's own loop, drawing one fixed scene in every
 // frame. A living proof, not a product: it uses only the public API, and nothing here becomes a
-// rule of the library.
+// rule of the framework.
 //
 // THE SCENE, in pixels of the buffer (origin at the top-left corner; a rectangle is its corner and
 // its size; a lower layer is painted first, whatever the order of sending):
-//   background  the whole window     (0.2, 0.2, 0.2, 1)  cleared by the library (glClear)
+//   background  the whole window     (0.2, 0.2, 0.2, 1)  cleared by the framework (glClear)
 //   A, red      (40, 40, 200, 150)   (1, 0, 0, 1)        layer 0, sent 2nd
 //   B, blue     (160, 120, 200, 150) (0, 0, 1, 1)        layer 1, sent 1st: on top of A
 //   C, white    (300, 200, 200, 150) (1, 1, 1, 0.5)      layer 2, sent 3rd: over background and B
@@ -19,11 +19,10 @@
 //   no argument: runs until the system asks to close the window, and exits 0;
 //   --frames N (1 to 1000000): stops by itself after N DRAWN frames, through the normal path of the
 //   loop.
-// EXIT: 0 done; 1 a step of the library failed (the line says which) or a frame lost pieces; 2 bad
-// usage.
-// The command line, the ready line, the line of a failed step and the tally of the frames are the
-// ones every example shares to run without a person (examples/common/example_harness.hpp); this
-// file is the lesson.
+// EXIT: 0 done; 1 a step of the framework failed (the line says which) or a frame lost pieces; 2
+// bad usage. The command line, the ready line, the line of a failed step and the tally of the
+// frames are the ones every example shares to run without a person
+// (examples/common/example_harness.hpp); this file is the lesson.
 
 #include <cmath>
 #include <cstdint>

@@ -4,7 +4,7 @@
 // draw_texture_quad, fill_textured_triangles and fill_indexed_textured_triangles), with the two
 // filters, reduced levels, transparency, a tint and an atlas, side by side, in one fixed scene
 // drawn in every frame. A living proof, not a product: it uses only the public API, and nothing
-// here becomes a rule of the library. Read examples/first_window/ first (the window, the context
+// here becomes a rule of the framework. Read examples/first_window/ first (the window, the context
 // and the loop) and examples/shapes/ (the shapes of one colour).
 //
 // THE SCENE, in pixels of the buffer (origin at the top-left corner, y grows DOWN; a rectangle is
@@ -36,7 +36,7 @@
 //     H2 at (104, 316): the same checker WITH every reduced level: a smaller level is chosen, and
 //        the square comes out the grey the checker averages to.
 //     I  at (188.5, 316.5): a 4 x 4 image, LINEAR, opaque red in its 2 x 2 centre and TRANSPARENT
-//        around, with white written in the transparent texels. The library multiplies each colour
+//        around, with white written in the transparent texels. The framework multiplies each colour
 //        by its alpha, so the white never shows: the red fades into the background, no pale fringe.
 //     J1 at (272, 316): the white image of a plain 12 x 4 texture that holds a red, a white and a
 //        blue image side by side, LINEAR, drawn 16 times larger: its edge pixels blend in the red
@@ -62,11 +62,10 @@
 //   no argument: runs until the system asks to close the window, and exits 0;
 //   --frames N (1 to 1000000): stops by itself after N DRAWN frames, through the normal path of the
 //   loop. The scene is the same in every frame.
-// EXIT: 0 done; 1 a step of the library failed (the line says which) or a frame lost pieces; 2 bad
-// usage.
-// The command line, the ready line, the line of a failed step and the tally of the frames are the
-// ones every example shares to run without a person (examples/common/example_harness.hpp); this
-// file is the lesson.
+// EXIT: 0 done; 1 a step of the framework failed (the line says which) or a frame lost pieces; 2
+// bad usage. The command line, the ready line, the line of a failed step and the tally of the
+// frames are the ones every example shares to run without a person
+// (examples/common/example_harness.hpp); this file is the lesson.
 
 #include <array>
 #include <cstddef>
@@ -130,7 +129,7 @@ constexpr glintfx::gltfx_rgba8 k_black{.red = 0, .green = 0, .blue = 0, .alpha =
 // Transparent, with white written in it: what a paint program often leaves around a sprite.
 constexpr glintfx::gltfx_rgba8 k_clear_white{.red = 255, .green = 255, .blue = 255, .alpha = 0};
 
-// An image the example owns. view() lends it to a call of the library, which reads the bytes only
+// An image the example owns. view() lends it to a call of the framework, which reads the bytes only
 // during that call (core/image_view.hpp).
 struct image {
     std::uint32_t width = 0;

@@ -459,7 +459,8 @@ if ativo not in cfg["mapa"].get(nome, []):
     sys.exit(1)
 defeito = cfg.get("defeito", {}).get(nome, "normal")
 if defeito == "neto":
-    subprocess.Popen(["sh", "-c", "sleep 2; echo x > '" + os.path.join(cfg["dir"], "marca-neto") + "'"])
+    neto = subprocess.Popen(["sh", "-c", "sleep 2; echo x > '" + os.path.join(cfg["dir"], "marca-neto") + "'"])
+    open(os.path.join(cfg["dir"], "pid-neto"), "w").write(str(neto.pid))
     time.sleep(30)
     sys.exit(0)
 def sha(b):
@@ -509,7 +510,7 @@ def _servidor_falso():
 
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Manipulador)
     httpd.daemon_threads = True
-    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    threading.Thread(target=lambda: httpd.serve_forever(poll_interval=0.05), daemon=True).start()
     return httpd, f"http://127.0.0.1:{httpd.server_address[1]}"
 
 
@@ -529,6 +530,16 @@ def _ambiente_rede(tmp, base, modos):
     return str(apt), str(sources), str(dest)
 
 
+
+
+def _pid_vivo(pid):
+    """True se o processo existe e nao e zumbi (Linux: /proc/<pid>/stat, campo de estado)."""
+    try:
+        with open(f"/proc/{pid}/stat", encoding="utf-8") as arq:
+            estado = arq.read().rsplit(")", 1)[1].split()[0]
+    except FileNotFoundError:
+        return False
+    return estado != "Z"
 
 
 def _log_apt(cfg_dir):
@@ -871,7 +882,7 @@ def _autoteste(filho=False):
             try:
                 apt, src, dest = _ambiente_rede(tmp, base, {"lento": "pendura"})
                 ini = time.monotonic()
-                r = resolver_c1(["lento=1.0"], apt, dest, src, ONDA, espera=0, tentativas=2, tempo_limite=1)
+                r = resolver_c1(["lento=1.0"], apt, dest, src, ONDA, espera=0, tentativas=1, tempo_limite=1)
                 dur = time.monotonic() - ini
             finally:
                 httpd.shutdown()
@@ -956,8 +967,15 @@ def _autoteste(filho=False):
         with tempfile.TemporaryDirectory() as tmp:
             apt, src, dest = ambiente(tmp, {"n": [ONDA]}, defeito={"n": "neto"})
             r = resolver_c1(["n=1.0"], apt, dest, src, ONDA, espera=0, tentativas=1, tempo_limite=1)
-            time.sleep(3)
-            return r["falhas"] == ["n=1.0"] and not os.path.exists(os.path.join(tmp, "marca-neto"))
+            caminho_pid = os.path.join(tmp, "pid-neto")
+            if not os.path.exists(caminho_pid):  # controle positivo: sem neto criado o caso reprova, nunca passa vazio
+                return False
+            pid = int(open(caminho_pid, encoding="utf-8").read())
+            prazo = time.monotonic() + 2.0
+            while _pid_vivo(pid) and time.monotonic() < prazo:
+                time.sleep(0.05)
+            return r["falhas"] == ["n=1.0"] and not _pid_vivo(pid) \
+                and not os.path.exists(os.path.join(tmp, "marca-neto"))
 
     def t_so_no_arquivo_oficial():
         with tempfile.TemporaryDirectory() as tmp:

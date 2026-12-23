@@ -110,6 +110,37 @@ GLINTFX_TEST(fractional_scale_bounds_are_accepted_at_one_and_sixteen) {
     GLINTFX_CHECK(ceiling.pixel_size().height == 800);
 }
 
+GLINTFX_TEST(fractional_scale_returns_to_one_from_above) {
+    // 120 is the floor and the neutral value: it must be accepted as a
+    // real write, not ignored because it equals the default. 180 first,
+    // so a refused 120 would leave 150 behind and fail here.
+    window_state state;
+    state.apply_logical_size(100, 50);
+    state.apply_fractional_scale(180);
+    state.apply_fractional_scale(120);
+
+    GLINTFX_CHECK(state.pixel_size().width == 100);
+    GLINTFX_CHECK(state.pixel_size().height == 50);
+}
+
+GLINTFX_TEST(buffer_scale_bounds_are_accepted_at_one_and_sixteen) {
+    // 2 first, so a refused 1 or a refused 16 would leave 200 behind.
+    window_state back_to_one;
+    back_to_one.apply_logical_size(100, 50);
+    back_to_one.apply_buffer_scale(2);
+    back_to_one.apply_buffer_scale(1);
+    GLINTFX_CHECK(back_to_one.pixel_size().width == 100);
+    GLINTFX_CHECK(back_to_one.pixel_size().height == 50);
+
+    // 16 is the integer ceiling: 100x50 -> 1600x800.
+    window_state ceiling;
+    ceiling.apply_logical_size(100, 50);
+    ceiling.apply_buffer_scale(2);
+    ceiling.apply_buffer_scale(16);
+    GLINTFX_CHECK(ceiling.pixel_size().width == 1600);
+    GLINTFX_CHECK(ceiling.pixel_size().height == 800);
+}
+
 GLINTFX_TEST(out_of_range_fractional_scale_is_ignored_and_keeps_the_previous_value) {
     for (const std::uint32_t hostile : k_hostile_fractional) {
         window_state state;

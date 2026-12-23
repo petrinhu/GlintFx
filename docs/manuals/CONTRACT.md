@@ -364,7 +364,7 @@ A folha de estilo (`gfss`) e o desenho 2D (`draw2d`) não se conhecem. `draw2d` 
 - Names MUST reveal intent. No abbreviations unless universally known (`id`, `url`, `http`).
 - Functions: verb + noun (`buscarItem`, `salvarCache`, `renderizarLista`).
 - Booleans: `is`, `has`, `can`, `should` prefix (`isValido`, `hasCached`, `canRetry`).
-- Constants: ALL_CAPS with underscores (`MAX_TENTATIVAS`, `URL_BASE`).
+- Constants: `k_` prefix followed by `snake_case` (`k_max_tentativas`, `k_url_base`). Leader's decision of 23/12/2026 and [GL-21](../../GODS_LAWS.md#gl-21): code names are `snake_case`, and constants take the `k_` prefix. Preprocessor macros keep their own form and are not covered by this rule.
 - Private members: `m_` prefix (`m_cliente_http`, `m_cache`).
 - MUST NOT use single-letter names except loop counters (`i`, `j`) and lambda args.
 
@@ -427,11 +427,11 @@ if (tentativas > 3) retry();
 image_scale(img, 120, 160);
 
 // CORRECT
-constexpr int MAX_TENTATIVAS = 3;
-constexpr int MINIATURA_LARGURA = 120;
-constexpr int MINIATURA_ALTURA = 160;
-if (tentativas > MAX_TENTATIVAS) retry();
-image_scale(img, MINIATURA_LARGURA, MINIATURA_ALTURA);
+constexpr int k_max_tentativas = 3;
+constexpr int k_miniatura_largura = 120;
+constexpr int k_miniatura_altura = 160;
+if (tentativas > k_max_tentativas) retry();
+image_scale(img, k_miniatura_largura, k_miniatura_altura);
 ```
 
 ### 6.6 RAII and Resource Management

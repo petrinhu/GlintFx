@@ -58,7 +58,7 @@ public headers today. Interlaced PNG files are not decoded yet (see
   `gltfx_err` with a code and, most of the time, the name of what was wrong
   (see [API Reference: Core](API-Core)).
 - **Header-only**: a function written whole in a header file, so it is
-  compiled into your program, not into the library.
+  compiled into your program, not into the framework.
 - **Fuzzer**: a program that makes files automatically, a great many of them,
   and gives each one to the calls, looking for a file that makes a call do
   what it promises never to do, such as read outside the file. It can find
@@ -74,7 +74,7 @@ the headers.
   decoding into memory you give, and the bridge to a texture.
 - [`png_decode_owned.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/image/png_decode_owned.hpp):
   decoding in one call, with the memory asked for on your side of the
-  library.
+  framework.
 - [`png_info.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/image/png_info.hpp):
   what the file says about the image, the options and limits every call
   takes, and the refusals every call shares.
@@ -131,7 +131,7 @@ texture_from_png(glintfx::gltfx_renderer_2d &renderer, std::span<const std::byte
 }
 ```
 
-- **Step 1** asks for the memory of the pixels on your side of the library.
+- **Step 1** asks for the memory of the pixels on your side of the framework.
   That memory is given back when `decoded` is destroyed, here at the end of
   the function. Above the limits (see [Options and limits](#options-and-limits))
   it asks for nothing: the image is refused first.

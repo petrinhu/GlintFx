@@ -9,9 +9,9 @@ never read from the implementation.
 
 The command line is the same on every system:
 
-  Windows: the literal line '"<exe>" ação 日本 "" "a b" a\\"b' goes to CreateProcessW as a string,
+  Windows: the literal line '"<exe>" a\u00e7\u00e3o \u65e5\u672c "" "a b" a\\"b' goes to CreateProcessW as a string,
            so the system parses it. Python passes a str to CreateProcessW unchanged.
-  others:  the list [exe, "ação", "日本", "", "a b", 'a"b'] goes to execve as it is.
+  others:  the list [exe, "a\u00e7\u00e3o", "\u65e5\u672c", "", "a b", 'a"b'] goes to execve as it is.
 
 Usage:
   check_app_main_arguments.py --variant LABEL=EXE [--variant LABEL=EXE ...]
@@ -27,7 +27,7 @@ import os
 import subprocess
 import sys
 
-EXPECTED_ARGUMENTS = ["ação", "日本", "", "a b", 'a"b']
+EXPECTED_ARGUMENTS = ["a\u00e7\u00e3o", "\u65e5\u672c", "", "a b", 'a"b']
 REPORT_ENV = "GLINTFX_ARGS_REPORT"
 DEFAULT_TIMEOUT_SECONDS = 20
 
@@ -43,7 +43,7 @@ def expected_report_text():
 def command_for(exe):
     """Return the argument for subprocess.Popen: a command-line string on Windows, a list otherwise."""
     if os.name == "nt":
-        return '"%s" ação 日本 "" "a b" a\\"b' % exe
+        return '"%s" a\u00e7\u00e3o \u65e5\u672c "" "a b" a\\"b' % exe
     return [exe] + EXPECTED_ARGUMENTS
 
 

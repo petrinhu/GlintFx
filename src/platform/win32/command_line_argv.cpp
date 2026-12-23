@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "platform/win32/command_line_argv.hpp"
 
+#include "platform/system_arguments.hpp"
+
 #if defined(_WIN32)
 
 #include <cstddef>
@@ -53,6 +55,10 @@ gltfx_rslt<core::argument_list> command_line_argv_utf8() noexcept {
     const core::utf16_argument_source source{static_cast<const void *>(wide), &system_argument_at};
     return core::argument_list_from_utf16(typed, source);
 }
+
+// The Windows definition of system_arguments(): the same system command line, as UTF-8. The Linux
+// definition reads /proc/self/cmdline instead (platform/wayland/system_arguments.cpp).
+gltfx_rslt<core::argument_list> system_arguments() noexcept { return command_line_argv_utf8(); }
 
 } // namespace glintfx::platform
 

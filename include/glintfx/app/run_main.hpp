@@ -19,9 +19,16 @@
 // included). quit(1) also gives 1, and the stderr line tells the two apart: only an error run
 // writes it. With run = false, the code is exit_code and nothing else happens.
 //
-// ARGUMENTS: on Linux they come from argv, and argv == nullptr gives an empty list. On Windows the
-// arguments are not read from the system's command line yet: in this version gltfx_run_main gives
-// an empty list there. The views stay valid until gltfx_run_main returns (see command_line.hpp).
+// ARGUMENTS: a non-null argv is copied as it came, and argc is then the count of argv (argv[0] is
+// the program name and is not given to the program). A null argv means "read the arguments this
+// process got from the system": on Windows the system command line, converted to UTF-8; on Linux
+// /proc/self/cmdline, the bytes as the shell gave them. With a null argv, argc is ignored. The read
+// happens at the start of gltfx_run_main; an argv that the program rewrote before this call can
+// change what /proc/self/cmdline gives. A failed read is reported as the arguments step (exit 1,
+// and a stderr line that starts with "glintfx: arguments failed:"), never as an empty list.
+// On Windows, an argv that the C runtime passes to main is in the ANSI code page, not UTF-8: a
+// program that wants UTF-8 passes nullptr. The views stay valid until gltfx_run_main returns (see
+// command_line.hpp). PROVEN BY: app_main_arguments_test, on Linux.
 
 namespace glintfx {
 

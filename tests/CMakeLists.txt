@@ -1075,14 +1075,12 @@ foreach(child ${app_main_arguments_children})
         glintfx_copy_runtime_dlls_after_build(${child})
     endif()
 endforeach()
-# Linux in this commit: the entry variant only (its control is green: main() passes argv). The own
-# variant joins the Linux list when the library reads the system arguments (APP-MAIN, the next commit).
 set(app_main_arguments_variants
-    --variant entry=$<TARGET_FILE:app_main_arguments_entry_child>)
+    --variant entry=$<TARGET_FILE:app_main_arguments_entry_child>
+    --variant own=$<TARGET_FILE:app_main_arguments_own_child>)
 if(WIN32)
     list(APPEND app_main_arguments_variants
-        --variant window=$<TARGET_FILE:app_main_arguments_window_child>
-        --variant own=$<TARGET_FILE:app_main_arguments_own_child>)
+        --variant window=$<TARGET_FILE:app_main_arguments_window_child>)
 endif()
 add_test(
     NAME app_main_arguments_test
@@ -1093,6 +1091,23 @@ add_test(
         --timeout 20
 )
 set_tests_properties(app_main_arguments_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir)
+
+# APP-MAIN (arguments), pure atom: the NUL-separated block (the /proc/self/cmdline form) becomes an
+# argument list, on every system. The Linux reader of that block is tested apart, Linux only.
+glintfx_add_test(argument_list_nul_separated_test)
+target_include_directories(argument_list_nul_separated_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(argument_list_nul_separated_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+)
+
+if(NOT WIN32)
+    glintfx_add_test(linux_argument_file_test)
+    target_include_directories(linux_argument_file_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(linux_argument_file_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/system_arguments.cpp"
+    )
+endif()
 
 # GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO No 1): the minimal XML
 # pull reader tools/gl_registry_codegen/xml_reader.hpp/.cpp uses to walk

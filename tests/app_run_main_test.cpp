@@ -29,15 +29,48 @@ using glintfx::gltfx_rslt;
 using glintfx::core::argument_list;
 using glintfx::core::argument_list_from_raw;
 
+constexpr int k_system_argc = 2;
+constexpr const char *k_system_argv[] = {"prog", "sys-one"};
+
+// What make_app saw in the last case: how many arguments and the first one, as a view (no heap).
+int g_make_app_calls = 0;
+std::size_t g_seen_count = 0;
+std::string_view g_seen_first;
+
+gltfx_app_setup record_args_and_refuse(gltfx_command_line args) noexcept {
+    ++g_make_app_calls;
+    g_seen_count = args.size();
+    if (!args.empty()) {
+        g_seen_first = args.front();
+    }
+    gltfx_app_setup setup;
+    setup.run = false;
+    setup.exit_code = 0;
+    setup.show_error_box = false;
+    return setup;
+}
+
 // Fake ports: every call is counted or recorded, so a case reads what the body did.
 struct fake_ports {
     int engine_calls = 0;
     int box_calls = 0;
+    int read_arguments_calls = 0;
+    int read_system_calls = 0;
     std::string stderr_text;
     bool engine_fails = false;
+    bool system_fails = false;
 
     gltfx_rslt<argument_list> read_arguments(int argc, const char *const *argv) noexcept {
+        ++read_arguments_calls;
         return argument_list_from_raw(argc, argv);
+    }
+    // The system's list, faked: argv {"prog", "sys-one"} gives exactly {"sys-one"}.
+    gltfx_rslt<argument_list> read_system_arguments() noexcept {
+        ++read_system_calls;
+        if (system_fails) {
+            return gltfx_rslt<argument_list>::err(gltfx_err(gltfx_err_code::platform_failure));
+        }
+        return argument_list_from_raw(k_system_argc, k_system_argv);
     }
     void write_stderr(std::string_view text) noexcept { stderr_text.append(text); }
     void show_box(std::string_view) noexcept { ++box_calls; }
@@ -134,4 +167,52 @@ GLINTFX_TEST(clean_run_returns_the_engine_code_with_no_stderr) {
     GLINTFX_CHECK(code == 0);
     GLINTFX_CHECK(ports.engine_calls == 1);
     GLINTFX_CHECK(ports.stderr_text.empty());
+}
+
+// argv == nullptr: make_app gets the system's arguments, read once through read_system_arguments.
+GLINTFX_TEST(null_argv_hands_the_system_arguments_to_make_app) {
+    fake_ports ports;
+    g_make_app_calls = 0;
+    const int code = glintfx::app::run_main_with(ports, k_argc, nullptr, &record_args_and_refuse);
+    GLINTFX_CHECK(code == 0);
+    GLINTFX_CHECK(g_make_app_calls == 1);
+    GLINTFX_CHECK(g_seen_count == 1U);
+    GLINTFX_CHECK(g_seen_first == "sys-one");
+    GLINTFX_CHECK(ports.read_system_calls == 1);
+    GLINTFX_CHECK(ports.read_arguments_calls == 0);
+}
+
+// argv != nullptr: the argv path is taken, and the system is never asked.
+GLINTFX_TEST(non_null_argv_is_copied_and_the_system_is_not_read) {
+    fake_ports ports;
+    g_make_app_calls = 0;
+    const int code = glintfx::app::run_main_with(ports, k_argc, k_argv, &record_args_and_refuse);
+    GLINTFX_CHECK(code == 0);
+    GLINTFX_CHECK(g_seen_count == 1U);
+    GLINTFX_CHECK(g_seen_first == "one");
+    GLINTFX_CHECK(ports.read_arguments_calls == 1);
+    GLINTFX_CHECK(ports.read_system_calls == 0);
+}
+
+// A failed system read: make_app is not called, exit 1, and the stderr line names the step.
+GLINTFX_TEST(failed_system_read_gives_code_one_and_the_arguments_line) {
+    fake_ports ports;
+    ports.system_fails = true;
+    g_make_app_calls = 0;
+    const int code = glintfx::app::run_main_with(ports, k_argc, nullptr, &record_args_and_refuse);
+    GLINTFX_CHECK(code == 1);
+    GLINTFX_CHECK(g_make_app_calls == 0);
+    GLINTFX_CHECK(ports.stderr_text.rfind("glintfx: arguments failed:", 0) == 0);
+}
+
+// argc is ignored when argv is nullptr: a large argc still takes the system path.
+GLINTFX_TEST(null_argv_ignores_argc) {
+    fake_ports ports;
+    g_make_app_calls = 0;
+    const int code = glintfx::app::run_main_with(ports, 5, nullptr, &record_args_and_refuse);
+    GLINTFX_CHECK(code == 0);
+    GLINTFX_CHECK(g_seen_count == 1U);
+    GLINTFX_CHECK(g_seen_first == "sys-one");
+    GLINTFX_CHECK(ports.read_system_calls == 1);
+    GLINTFX_CHECK(ports.read_arguments_calls == 0);
 }

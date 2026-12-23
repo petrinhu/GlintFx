@@ -188,4 +188,4 @@ repository itself, and this wiki links to it rather than repeating it:
   for anyone packaging glintfx for a Linux distribution, or embedding it
   by source in their own build.
 - [`CHANGELOG.md`](https://github.com/petrinhu/GlintFx/blob/main/CHANGELOG.md) -
-  what changed, release by release, once releases exist.
+  what changed in each version tag.

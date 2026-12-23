@@ -52,16 +52,21 @@
 
 namespace {
 
-// RAII scratch XDG_RUNTIME_DIR - created fresh, torn down on scope
-// exit regardless of how the test case ends, so a failing case never
-// leaves a stray directory under /var/tmp behind for the next run to
-// trip over.
-class private_empty_runtime_dir {
+using permissions_setter_fn = void (*)(const std::filesystem::path &);
+
+void set_owner_only_permissions(const std::filesystem::path &dir) {
+    std::filesystem::permissions(dir, std::filesystem::perms::owner_all);
+}
+
+// Owns the mkdtemp directory and removes it on destruction. It is a
+// MEMBER of private_empty_runtime_dir, so when the owner's constructor
+// throws after this member is already built (the 0700 step below), the
+// member's destructor still runs and the directory does not leak.
+class owned_scratch_dir {
   public:
-    private_empty_runtime_dir() {
+    owned_scratch_dir() {
         const std::filesystem::path base = std::filesystem::temp_directory_path();
-        m_path = base / "glintfx-arch-ports-empty-runtime-XXXXXX";
-        std::string template_str = m_path.string();
+        std::string template_str = (base / "glintfx-arch-ports-empty-runtime-XXXXXX").string();
         // mkdtemp mutates its argument in place and returns the SAME
         // pointer on success - the standard, race-free way to create a
         // directory whose name is guaranteed not to collide with a
@@ -73,16 +78,12 @@ class private_empty_runtime_dir {
             std::abort();
         }
         m_path = created;
-        // 0700, same convention as tests/container/run_compositor.sh's
-        // own create_private_runtime_dir(): private to this process,
-        // never group/world-readable.
-        std::filesystem::permissions(m_path, std::filesystem::perms::owner_all);
     }
 
-    private_empty_runtime_dir(const private_empty_runtime_dir &) = delete;
-    private_empty_runtime_dir &operator=(const private_empty_runtime_dir &) = delete;
+    owned_scratch_dir(const owned_scratch_dir &) = delete;
+    owned_scratch_dir &operator=(const owned_scratch_dir &) = delete;
 
-    ~private_empty_runtime_dir() {
+    ~owned_scratch_dir() {
         std::error_code ec;
         std::filesystem::remove_all(m_path, ec);
     }
@@ -91,6 +92,32 @@ class private_empty_runtime_dir {
 
   private:
     std::filesystem::path m_path;
+};
+
+// RAII scratch XDG_RUNTIME_DIR - created fresh, torn down on scope
+// exit regardless of how the test case ends, so a failing case never
+// leaves a stray directory under /var/tmp behind for the next run to
+// trip over.
+class private_empty_runtime_dir {
+  public:
+    explicit private_empty_runtime_dir(
+        permissions_setter_fn set_permissions = set_owner_only_permissions)
+        : m_dir() {
+        // 0700, same convention as tests/container/run_compositor.sh's
+        // own create_private_runtime_dir(): private to this process,
+        // never group/world-readable. If this throws, m_dir (already
+        // fully constructed) is destroyed by the language and removes
+        // the directory.
+        set_permissions(m_dir.path());
+    }
+
+    private_empty_runtime_dir(const private_empty_runtime_dir &) = delete;
+    private_empty_runtime_dir &operator=(const private_empty_runtime_dir &) = delete;
+
+    [[nodiscard]] const std::filesystem::path &path() const noexcept { return m_dir.path(); }
+
+  private:
+    owned_scratch_dir m_dir;
 };
 
 // setenv/unsetenv are not reentrant-safe against a CONCURRENT test
@@ -127,6 +154,62 @@ class scoped_xdg_runtime_dir_override {
 };
 
 } // namespace
+
+namespace {
+
+// What throwing_permissions saw when it fired. The fault writes it; the
+// test reads it after the constructor has unwound.
+struct fault_observation {
+    std::filesystem::path dir;
+    bool existed_when_fault_fired = false;
+};
+
+fault_observation &observation() {
+    static fault_observation value;
+    return value;
+}
+
+// Test-only fault: the permissions step fails AFTER mkdtemp has already
+// created the scratch directory. Deterministic, no filesystem trickery.
+void throwing_permissions(const std::filesystem::path &dir) {
+    observation().dir = dir;
+    observation().existed_when_fault_fired = std::filesystem::exists(dir);
+    throw std::filesystem::filesystem_error("forced permissions failure (leak test)", dir,
+                                            std::make_error_code(std::errc::permission_denied));
+}
+
+// The one existence check both tests use, so a mutant that blinds it is
+// visible to the positive controls below.
+bool dir_exists(const std::filesystem::path &dir) { return std::filesystem::exists(dir); }
+
+} // namespace
+
+GLINTFX_TEST(permissions_failure_after_mkdtemp_leaves_no_scratch_dir) {
+    observation() = {};
+    bool threw = false;
+    try {
+        const private_empty_runtime_dir doomed(throwing_permissions);
+    } catch (const std::filesystem::filesystem_error &) {
+        threw = true;
+    }
+    GLINTFX_CHECK(threw);
+    // Positive control: the fault really captured a path, and that
+    // directory existed when the fault fired. Without it, "does not
+    // exist" would also hold for a path that was never created.
+    GLINTFX_CHECK(!observation().dir.empty());
+    GLINTFX_CHECK(observation().existed_when_fault_fired);
+    GLINTFX_CHECK(!dir_exists(observation().dir));
+}
+
+GLINTFX_TEST(scratch_dir_exists_while_owner_lives_and_is_removed_on_exit) {
+    std::filesystem::path seen;
+    {
+        const private_empty_runtime_dir alive;
+        seen = alive.path();
+        GLINTFX_CHECK(dir_exists(seen));
+    }
+    GLINTFX_CHECK(!dir_exists(seen));
+}
 
 GLINTFX_TEST(open_against_an_empty_private_runtime_dir_returns_platform_failure) {
     const private_empty_runtime_dir empty_dir;

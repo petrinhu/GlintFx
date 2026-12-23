@@ -1031,7 +1031,8 @@ void cell_textured_triangles_quarters(const cells_context &c) {
 }
 
 // TT2: the tint of each vertex multiplies the texel: an opaque white texel under one triangle
-// whose three vertices are white with alpha 0.5, over black, reads what the tint cell (TN) reads.
+// whose three vertices are white with alpha 0.5, over black, reads the same constant that the
+// tint cell (TN) checks: 128, or 188 with sRGB on, within 2.
 void cell_textured_triangles_tint(const cells_context &c) {
     const auto texture =
         make_texture(c, 1, 1, {k_px_white}, glintfx::gltfx_texture_filter::nearest);

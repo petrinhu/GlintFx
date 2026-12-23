@@ -11,6 +11,7 @@
 // section 3 rules 5 and 7): focus, keyboard and mouse are one thing on the runner.
 
 #include <chrono>
+#include <cstddef>
 #include <cstdio>
 
 #ifndef NOMINMAX
@@ -26,10 +27,17 @@ namespace glintfx::parity::win32_input {
 using clock_type = std::chrono::steady_clock;
 inline constexpr auto k_deadline = std::chrono::seconds(5);
 
+// How many WM_MOUSEMOVE the pump has taken from the queue in this process. A failing check reports
+// the difference, so a timeout shows whether the system delivered moves at all.
+inline std::size_t g_mouse_move_count = 0;
+
 // Dispatches every queued message, so the window procedure routes the events to window_input.
 inline void pump_messages() noexcept {
     MSG msg{};
     while (::PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE) != FALSE) {
+        if (msg.message == WM_MOUSEMOVE) {
+            ++g_mouse_move_count;
+        }
         ::TranslateMessage(&msg);
         ::DispatchMessageW(&msg);
     }

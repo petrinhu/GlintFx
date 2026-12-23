@@ -36,6 +36,8 @@
 #        check_layer_direction.py --selftest
 
 import collections
+import contextlib
+import io
 import os
 import re
 import shutil
@@ -326,11 +328,41 @@ def _judge_control(name, probe, expectation, problems, failures):
         failures.append(f"{name}: expected a problem containing {expectation!r} on {probe}, got {problems}")
 
 
+def _verdict_controls(scratch, failures):
+    """check_tree is the verdict main() hands to the CI: drive it on a whole tree, its printed lines
+    captured so a refusal line never reaches the selftest output. Plus a rule directory that is a
+    regular file. Returns the number of controls run."""
+    cases = (
+        ("verdict: clean tree passes check_tree", {}, True),
+        ("verdict: one R-A include fails check_tree",
+         {"src/platform/probe.cpp": "#include <glintfx/draw2d/texture_2d.hpp>\n"}, False),
+    )
+    for index, (name, extra_files, expected) in enumerate(cases):
+        root = os.path.join(scratch, f"verdict{index:03d}")
+        os.makedirs(root)
+        _write_tree(root, {**_BASE_TREE, **extra_files})
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            got = check_tree(root)
+        if got is not expected:
+            failures.append(f"{name}: check_tree returned {got}, expected {expected}")
+    root = os.path.join(scratch, "verdict-file-as-dir")
+    os.makedirs(root)
+    _write_tree(root, _BASE_TREE, omit=("src/core/",))
+    with open(os.path.join(root, "src", "core"), "w", encoding="utf-8") as handle:
+        handle.write("not a directory\n")
+    problems, _counts = evaluate(root, _rule_by_label("R-C1"))
+    if not any(p[1] == "src/core" and "is not a directory" in p[3] for p in problems):
+        failures.append(f"floor: R-C1 src/core as a regular file: expected 'is not a directory', got {problems}")
+    return len(cases) + 1
+
+
 def run_selftest():
     """Every control runs on a fresh tree, every expected refusal must name its rule and reason,
     and the floors must go red for an absent or empty directory."""
+    _selftest_entry_guard_control()
     scratch = tempfile.mkdtemp(prefix="glintfx-layer-direction-selftest-", dir=os.environ.get("TMPDIR"))
     failures = []
+    verdict_count = 0
     try:
         index = 0
         for name, label, probe, content, expectation in _CONTROLS:
@@ -342,6 +374,7 @@ def run_selftest():
             problems = _run_control(scratch, index, label, "src/core/unused_probe.cpp", "", extra)
             if not any(expectation in p[3] for p in problems):
                 failures.append(f"{name}: expected {expectation!r}, got {problems}")
+        verdict_count = _verdict_controls(scratch, failures)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
     if failures:
@@ -349,7 +382,7 @@ def run_selftest():
             print(f"{SCRIPT_NAME} --selftest: FAILED {line}", file=sys.stderr)
         print(f"{SCRIPT_NAME} --selftest: FALHOU ({len(failures)} controls red)", file=sys.stderr)
         return False
-    print(f"{SCRIPT_NAME} --selftest: {len(_CONTROLS) + len(_FLOOR_CONTROLS)} controls OK")
+    print(f"{SCRIPT_NAME} --selftest: {len(_CONTROLS) + len(_FLOOR_CONTROLS) + verdict_count} controls OK")
     return True
 
 
@@ -366,5 +399,106 @@ def main(argv):
     return 0
 
 
+# Set to True only by _selftest_entry_guard_control(), after its controls pass; it is the
+# first statement of the selftest entry. _check_selftest_ran() reads it once main() is done:
+# a --selftest that never reached the selftest entry exits 1, naming the missing dispatch.
+_SELFTEST_RAN = False
+
+# The __main__ block as it must stand in this file; the control compares its ast.dump with the real one.
+_MAIN_BLOCK_SOURCE = '''\
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+'''
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest entry (a dispatch
+    removed, or arguments refused) must not exit with the status of the refusal."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print(f"{SCRIPT_NAME}: FALHOU: --selftest não rodou o selftest "
+              "(o main não o despachou ou recusou os argumentos)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _wiring_mismatch():
+    """Reads this file with ast. Returns None when the wiring is the expected one, else the reason:
+    (1) exactly one top-level `if __name__ == "__main__"` block, equal to _MAIN_BLOCK_SOURCE, so the
+    guard is a direct statement on every exit path; (2) the selftest entry calls the control
+    as its first statement."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as own:
+        tree = ast.parse(own.read())
+    expected = ast.parse(_MAIN_BLOCK_SOURCE).body[0]
+    same_test = [node for node in tree.body
+                 if isinstance(node, ast.If) and ast.dump(node.test) == ast.dump(expected.test)]
+    if len(same_test) != 1:
+        return f"o __main__ tem {len(same_test)} blocos, esperado 1"
+    if ast.dump(same_test[0]) != ast.dump(expected):
+        return "o bloco __main__ não é o esperado: a guarda falta ou não é chamada em todos os ramos"
+    entries = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "run_selftest"]
+    if len(entries) != 1 or not entries[0].body:
+        return "a entrada do selftest está ausente ou vazia"
+    body = entries[0].body
+    if isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) and isinstance(body[0].value.value, str):
+        body = body[1:]
+    control_call = ast.dump(ast.parse("_selftest_entry_guard_control()").body[0])
+    if not body or ast.dump(body[0]) != control_call:
+        return "a entrada do selftest não chama o controle como primeira instrução"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """GUARDA DA ENTRADA, in process (no child process): the guard fires on the argv cases
+    below, and the wiring of this file is the expected one. Exits 1 naming the control."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", [SCRIPT_NAME, "--selftest"], False, 1,
+         f"{SCRIPT_NAME}: FALHOU: --selftest não rodou o selftest "
+         "(o main não o despachou ou recusou os argumentos)\n"),
+        ("rodou", [SCRIPT_NAME, "--selftest"], True, None, ""),
+        ("sem --selftest", [SCRIPT_NAME], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    expected_labels = ("não rodou", "rodou", "sem --selftest", "--selftest só no lugar do nome do script")
+    if failure is None and tuple(case[0] for case in cases) != expected_labels:
+        failure = f"lista de casos alterada: {[case[0] for case in cases]!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        failure = _wiring_mismatch()
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise

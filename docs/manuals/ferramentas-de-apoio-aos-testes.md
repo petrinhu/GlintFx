@@ -50,7 +50,7 @@ Fonte: `/var/tmp/ferramentas/docker.md`. Ambiente do daemon (FATO, `docker info`
 
 ### 2.1 Como o projeto usa
 
-Subcomandos (FATO, grep em `tools/`, `tests/`, `.github/`): `docker run` (preci, msvc, CI), `docker create` (controles negativos do CI), `docker exec` (fixtures), `docker inspect` (`tests/container/check_isolation.sh`), `docker build` (msvc), `docker rm -f`, `docker rmi`, `docker ps`. No CI: `docker/setup-buildx-action@v4` e `docker/build-push-action@v7` com `load: true`, `push: false`, `cache-from/cache-to: type=gha`. O projeto **não** usa compose. Flags de segurança do projeto: `--cap-drop=ALL --cap-add=SYS_NICE` (container real) e, só em controle negativo, `--security-opt systempaths=unconfined`, `--device=/dev/uinput`, `--pid=host`. Montagens com sufixo SELinux `:ro,z` (preci) e `:ro,Z`/`:Z` (msvc).
+Subcomandos (FATO, grep em `tools/`, `tests/`, `.github/`): `docker run` (preci, msvc, CI), `docker create` (controles negativos do CI), `docker exec` (fixtures), `docker inspect` (`tests/container/check_isolation.sh`), `docker build` (msvc), `docker rm -f`, `docker rmi`, `docker ps`. No CI: `docker/setup-buildx-action@v4` e `docker/build-push-action@v7` com `load: true`, `push: false`, `cache-from/cache-to: type=gha`. O projeto **não** usa compose. Flags de segurança do projeto: `--cap-drop=ALL --cap-add=SYS_NICE` (container real) e, só em controle negativo, `--security-opt systempaths=unconfined`, `--device=/dev/uinput`, `--pid=host`. Montagens com sufixo SELinux minúsculo, `:z` e `:ro,z` (preci e msvc); `:Z` é proibido em pasta compartilhada (decisão de 20/11/2026; regra e porquê em `docs/manuals/isolamento-de-teste.md`).
 
 ### 2.2 O que mudou (fonte: https://docs.docker.com/engine/release-notes/29/ e .../28/, lidas só em parte: 100 000 de 118 617 e de 108 792 caracteres)
 
@@ -71,7 +71,7 @@ Nenhuma flag do projeto aparece como depreciada nas notas lidas (FATO por leitur
 
 ### 2.4 Novos modos e parâmetros (oportunidade, nada adotado)
 
-- `--pids-limit N`: teto de processos por container, complementa a L-11. Hoje aparece só em plano (`docs/reviews/auditoria-plano-w7d.md:955`) e, segundo a memória do projeto, reprova o baseline até recapturá-lo.
+- `--pids-limit N`: teto de processos por container, complementa a L-11. Já está em uso no código: no `ps_container_create` de `tools/preci.sh`, em `tests/container/composed_photo.sh` e em `tests/tools/check_host_alerts.py`; os baselines `tests/container/hostconfig_baseline_gpu_geforce.txt` e `tests/container/hostconfig_baseline_gpu_integrated_photo.txt` gravam o campo `PidsLimit`.
 - `--memory`, `--cpus`, `--read-only` com `--tmpfs`: nenhum `docker run/create` do projeto os usa; mudariam `run_compositor.sh`, o CI e o baseline.
 - BuildKit: `RUN --mount=type=cache`, `COPY --link` e secrets reduziriam o tempo do Containerfile de mais de 1100 linhas (hoje só há cache de camada via `type=gha`).
 - `buildx build --call check`: lint nativo de Dockerfile; o repositório não tem hadolint (grep em `ci.yml` e `preci.sh`).

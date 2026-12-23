@@ -21,6 +21,10 @@
 #      sleep binaries. A zchunk error is retried (3 attempts, `dnf clean
 #      metadata` between them) and the last output stays visible. A
 #      missing-package error is NOT retried.
+#   4. --selftest also feeds check_structure three copies of the ci.yml it
+#      was given: the real text (must pass), the text with MARKER removed
+#      (must fail) and the text with its dnf steps neutralised (must fail
+#      on MIN_STEPS). So the --check verdict itself is seen rejecting.
 #
 # Usage:
 #   check_ci_dnf_retry.py --check <ci.yml>
@@ -245,6 +249,43 @@ def check_behaviour(ci_path):
     return 1 if failures else 0
 
 
+def structure_cases(ci_path):
+    """Return (label, ci text, expected rc) derived from the real ci.yml."""
+    with open(ci_path, encoding="utf-8") as handle:
+        text = handle.read()
+    no_marker = text.replace(MARKER, "CI-DNF-OFF")
+    no_steps = re.sub(r"(^|\s)dnf(?=\s)", r"\1dnx", text)
+    no_steps = no_steps.replace("aplicar_fedora_lock.sh", "aplicar_fedora_lok.sh")
+    no_steps = no_steps.replace("bash _bootstrap/tools/ci/env/", "bash _bootstrap/tools/ci/envx/")
+    return (("real", text, 0), ("sem-marcador", no_marker, 1), ("poucos-passos", no_steps, 1))
+
+
+def check_structure_selftest(ci_path):
+    """Feed the structure cases to check_structure; return the failure count."""
+    cases = structure_cases(ci_path)
+    failures = 0
+    with tempfile.TemporaryDirectory() as root:
+        for label, body, expected in cases:
+            path = os.path.join(root, label + ".yml")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(body)
+            rc = check_structure(path)
+            if rc != expected:
+                failures += 1
+                print(f"REPROVADO estrutura {label}: rc={rc} (esperado {expected})")
+    print(f"check_ci_dnf_retry selftest estrutura: {len(cases)} cenario(s) analisado(s), {failures} reprovado(s)")
+    return failures
+
+
+def selftest(ci_path):
+    global _SELFTEST_RAN
+    _selftest_entry_guard_control()
+    _SELFTEST_RAN = True
+    structure = check_structure_selftest(ci_path)
+    behaviour = check_behaviour(ci_path)
+    return 1 if (structure or behaviour) else 0
+
+
 # Default ci.yml for --selftest without a path: the blob runner (blob_selftests.py)
 # calls `python <script> --selftest` with no argument, from an extracted copy
 # of the index whose layout is the same as the repository.
@@ -255,12 +296,95 @@ DEFAULT_CI = os.path.normpath(os.path.join(
 def main(argv):
     usage = "uso: check_ci_dnf_retry.py --check <ci.yml> | --selftest [<ci.yml>]"
     if len(argv) >= 2 and argv[1] == "--selftest" and len(argv) in (2, 3):
-        return check_behaviour(argv[2] if len(argv) == 3 else DEFAULT_CI)
+        return selftest(argv[2] if len(argv) == 3 else DEFAULT_CI)
     if len(argv) == 3 and argv[1] == "--check":
         return check_structure(argv[2])
     print(usage, file=sys.stderr)
     return 2
 
 
+# Set to True by the selftest entry (selftest()) right after the entry-guard
+# control below passes; read by _check_selftest_ran() once main() is done.
+_SELFTEST_RAN = False
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest (a
+    dispatch removed, for example) must not exit 0."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_ci_dnf_retry.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
+
+
+EXPECTED_MAIN_BLOCK = 'try:\n    sys.exit(main(sys.argv))\nexcept SystemExit as exit_request:\n    if exit_request.code in (None, 0):\n        _check_selftest_ran(sys.argv)\n    raise\n_check_selftest_ran(sys.argv)\n'
+
+
+def _main_block_wiring_failure():
+    """Reads this file's own source with ast and compares the __main__ block,
+    statement by statement, with the expected wiring: the guard is a direct
+    statement after the main call and another one inside the SystemExit handler.
+    Returns None when the wiring matches, otherwise a short description."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as handle:
+        source = handle.read()
+    main_test = ast.dump(ast.parse('__name__ == "__main__"', mode="eval").body)
+    blocks = [node for node in ast.parse(source).body
+              if isinstance(node, ast.If) and ast.dump(node.test) == main_test]
+    if len(blocks) != 1:
+        return f"bloco __main__ encontrado {len(blocks)} vez(es), eram 1"
+    expected = ast.parse(EXPECTED_MAIN_BLOCK).body
+    if [ast.dump(node) for node in blocks[0].body] != [ast.dump(node) for node in expected]:
+        return "bloco __main__ difere da fiação esperada (guarda ausente ou em condição)"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """In-process control of the guard above: the sentinel is set to False,
+    then True, and restored in finally. Exits 1 naming the case on failure."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["check_ci_dnf_retry.py", "--selftest"], False, 1,
+         "check_ci_dnf_retry.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+        ("rodou", ["check_ci_dnf_retry.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_ci_dnf_retry.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    # Only the selftest entry may set it, and only after this control: here it must still be off.
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        failure = _main_block_wiring_failure()
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos)")
+
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    try:
+        sys.exit(main(sys.argv))
+    except SystemExit as exit_request:
+        # sys.exit(0) or sys.exit(None) inside main() must not skip the guard.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

@@ -66,6 +66,8 @@ image_output_or_fail() {
     label="$2"
     entrypoint="$3"
     shift 3
+    # The house ceiling of processes and memory is written on the docker run below (L-11 global, itens 4 e 5; the values
+    # are HOUSE_PIDS_LIMIT and HOUSE_MEMORY_BYTES of tests/tools/check_host_alerts.py:282-283).
     # The stdout is the value judged; the stderr is kept apart, because a docker that warns (a --memory-swap that a host
     # without the swap controller does not account for) must not change that value. The group sends its stderr into the
     # capture; the code and the stdout come after the last separator, a unit separator no output of these commands carries.

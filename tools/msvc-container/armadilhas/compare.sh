@@ -10,7 +10,7 @@
 #
 # Uso: tools/msvc-container/armadilhas/compare.sh
 set -u
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 
 if ! command -v x86_64-w64-mingw32-g++ >/dev/null 2>&1; then
     echo "ERRO: x86_64-w64-mingw32-g++ nao encontrado nesta maquina (compilador alternativo)." >&2
@@ -31,7 +31,9 @@ for arquivo in *.cpp; do
     echo "############################################################"
 
     echo "--- MinGW cruzado (alternativo, ja presente nesta maquina) ---"
-    x86_64-w64-mingw32-g++ -std=c++23 -Wall -Wextra -c "$arquivo" -o "/tmp/$(basename "$arquivo").mingw.o" 2>&1
+    # So a checagem de erro de compilacao importa aqui: o objeto nunca e lido depois, entao vai para /dev/null
+    # e nao fica no /tmp do host (GL-09: nada de /tmp).
+    x86_64-w64-mingw32-g++ -std=c++23 -Wall -Wextra -c "$arquivo" -o /dev/null 2>&1
     ec_mingw=$?
     echo "EXIT_CODE(mingw)=$ec_mingw"
     echo ""
@@ -42,7 +44,11 @@ for arquivo in *.cpp; do
     # ao Docker que relabele para a etiqueta compartilhada (minuscula,
     # decisao de 20/11/2026: nunca a privada, que tiraria o acesso de
     # quem mais usa a pasta), em vez de mexer na politica do sistema.
-    docker run --rm -v "$(pwd):/arm:ro,z" glintfx-msvc:latest \
+    # Teto da casa (L-11 global, itens 4 e 5): os valores de HOUSE_PIDS_LIMIT e HOUSE_MEMORY_BYTES de
+    # tests/tools/check_host_alerts.py:282-283, fixos aqui e nunca lidos do ambiente. Sem ele, o container
+    # pode esgotar a tabela de processos do host. --memory-swap igual a --memory nao deixa swap extra.
+    docker run --rm --pids-limit 128 --memory 2147483648 --memory-swap 2147483648 \
+        -v "$(pwd):/arm:ro,z" glintfx-msvc:latest \
         bash -c "cd /arm && cl /nologo /std:c++latest /Zc:__cplusplus /EHsc /W4 /c '$arquivo' /Fo/tmp/$(basename "$arquivo").obj" 2>&1
     ec_cl=$?
     echo "EXIT_CODE(cl)=$ec_cl"

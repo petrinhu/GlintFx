@@ -37,7 +37,8 @@
 # process (rc 128 or more, GODS_LAWS.md L-49), so it is checked, but in the
 # plantas where the message already covers the case it adds nothing. No
 # --selftest on purpose: this script registers nothing; the plantas and the
-# calibration fixtures are its fixtures.
+# calibration fixtures are its fixtures. Its one control of the codemodel's symlink
+# enumeration (examples_pass_codemodel.selftest_codemodel_links) runs at the start of main.
 #
 # Usage:
 #   check_examples_pass.py --cmake <cmake> --generator <gen> \
@@ -379,6 +380,11 @@ def main(argv):
     args = parse_args(argv)
     if absolute_selfcheck():
         print(SCRIPT_NAME + ": FALHOU - autoteste de absolute_matches")
+        return 1
+    # GATE-SYMLINK-ENUMERATION: os controles do vinculo simbolico do modelo rodam aqui, dentro do
+    # examples_pass_test que a suite ja executa (sem configure: sao ms).
+    if not examples_pass_codemodel.selftest_codemodel_links():
+        print(SCRIPT_NAME + ": FALHOU - autoteste de vinculo simbolico do modelo (ver acima)")
         return 1
     os.makedirs(args.work, exist_ok=True)
     n, checked, failures, tally = run_all(args)

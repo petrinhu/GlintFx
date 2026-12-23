@@ -230,7 +230,8 @@ OUR_AVC = {"MESSAGE": "avc:  denied { write } for pid=42 comm=\"sh\" "
 CEILING_FORMAT = "{{.HostConfig.PidsLimit}} {{.HostConfig.Memory}} {{.HostConfig.MemorySwap}}"
 CEILING = "128 2147483648 2147483648"
 CEILING_ARGS = ["--pids-limit", "128", "--memory", "2147483648", "--memory-swap", "2147483648"]
-SCENE = {"leaf": "", "dump_ts": "", "host_rc": 0, "create_rc": 0, "label": "system_u:system_r:container_t:" + OURS,
+SCENE = {"leaf": "", "dump_ts": "", "host_rc": 0, "create_rc": 0, "start_rc": 0, "start_err": "",
+         "label": "system_u:system_r:container_t:" + OURS,
          "ceiling": CEILING,
          "extra_mount": "", "raise": {}, "after": {}, "our_dump": False,
          "window": {"_TRANSPORT=audit": [AUDIT_BPF], "_TRANSPORT=kernel": [KERNEL_VETH]}}
@@ -255,7 +256,8 @@ class FakeHost:
         rc, out = self.answer(argv)
         if check and rc != 0:
             raise subprocess.CalledProcessError(rc, argv)
-        return types.SimpleNamespace(returncode=rc, stdout=out, stderr="")
+        err = self.scene["start_err"] if argv[:2] == ["docker", "start"] else ""
+        return types.SimpleNamespace(returncode=rc, stdout=out, stderr=err)
 
     def answer(self, argv):
         if argv[0] == "systemd-run" and "--unit" in argv:
@@ -272,6 +274,8 @@ class FakeHost:
     def docker(self, args):
         if args[0] == "create":
             return self.scene["create_rc"], CONTAINER + "\n"
+        if args[0] == "start":
+            return self.scene["start_rc"], ""
         if args[0] == "inspect" and args[2] == CEILING_FORMAT:
             return 0, self.scene["ceiling"] + "\n"
         if args[0] == "inspect" and args[2] == "{{.ProcessLabel}}":
@@ -372,6 +376,26 @@ def measure_cells():
             lambda: measured(extra_mount="/home/lider")[0] == 1)),
         ("55 o conteiner da casa nao sobe: reprova com a razao, sem traceback", safe(
             lambda: (lambda r: r[0] == 1 and "nao subiu" in r[1])(measured(create_rc=125)))),
+        # HOUSE-RC (ALERT-GATE-RC-CALADO, D-W8-1174): um fork recusado sob o teto faz o selftest
+        # dentro do conteiner sair com rc diferente de 0, e a causa vai ao stderr do `docker start -a`.
+        # Antes, o portao so imprimia o rc e passava (rc 0 na medicao); agora reprova, com a causa.
+        ("67 o conteiner da casa sai rc 2 com o fork recusado: reprova, e a causa aparece", safe(
+            lambda: (lambda r: r[0] == 1 and "rc=2" in r[1]
+                     and "Resource temporarily unavailable" in r[1])(measured(
+                         start_rc=2, start_err="fork: Resource temporarily unavailable\n")))),
+        # ALERT-GATE-RC-CALADO, cobertura (mutantes m4 a m6): rc negativo (sinal) reprova; o stderr
+        # None nao quebra; com rc diferente de 0, o docker rm da casa e chamado.
+        ("68 rc -9 (sinal) do conteiner da casa: reprova, com o rc impresso", safe(
+            lambda: (lambda r: r[0] == 1 and "rc=-9" in r[1])(measured(start_rc=-9)))),
+        ("69 rc 137 do conteiner da casa: reprova, com o rc impresso", safe(
+            lambda: (lambda r: r[0] == 1 and "rc=137" in r[1])(measured(start_rc=137)))),
+        ("70 stderr None com rc 2: reprova sem AttributeError", safe(
+            lambda: (lambda r: r[0] == 1 and "rc=2" in r[1])(measured(start_rc=2, start_err=None)))),
+        ("71 stderr None com rc 0: passa sem AttributeError", safe(
+            lambda: measured(start_err=None)[0] == 0)),
+        ("72 rc 2 da casa: o docker rm -f do conteiner e chamado no caminho de erro", safe(
+            lambda: (lambda r: r[0] == 1 and any(a[:3] == ["docker", "rm", "-f"]
+                                                 for a in r[2].argvs))(measured(start_rc=2)))),
     ] + ceiling_cells()
 
 
@@ -488,7 +512,7 @@ def cells():
          printed_counts(avcs, dumps, OURS, OWN_SCOPE, "abc") == [
              "avc: lidos=3 nossos=1 alheios=1 nao_atribuiveis=1",
              "coredump: lidos=3 nossos=1 alheios=2"]),
-    ] + fix1_cells() + fix2_cells() + measure_cells() + live_cells() + container_cells() + heranca_cells()
+    ] + fix1_cells() + fix2_cells() + measure_cells() + live_cells() + container_cells() + heranca_cells() + host_alert_json_cells()
 
 
 
@@ -584,6 +608,31 @@ def _heranca_cells():
     return cells_out
 
 
+def host_alert_json_cells():
+    """HOST-ALERT-JSON: a saida do journalctl que nao e JSON reprova (None), sem traceback; e o
+    core_pattern ilegivel presume o pipe do systemd-coredump, e a medicao segue exigida."""
+    def unreadable_pattern_facts():
+        # core_pattern como diretorio: read_text() sai com IsADirectoryError (um OSError), sem
+        # depender de permissao de arquivo. Sem SELinux: o medir vem so do pipe presumido, nao do AVC.
+        root = fake_root(None, PIPE)
+        try:
+            pattern = root / "proc/sys/kernel/core_pattern"
+            pattern.unlink()
+            pattern.mkdir()
+            return quiet(lambda: gate.host_facts(root, READABLE, ""))
+        finally:
+            shutil.rmtree(root)
+
+    return [
+        ("J1 journalctl que sai 0 com saida nao-JSON: None, reprova sem traceback", safe(
+            lambda: quiet(lambda: gate.journal(["x"], FakeRun({"journalctl": (0, "nao-json")})))
+            is None)),
+        ("J2 core_pattern ilegivel: presume o pipe e mede (medir), sem traceback", safe(
+            lambda: (lambda f: f.core_pipe_to_systemd is True
+                     and gate.plan(f)[0] == "medir")(unreadable_pattern_facts()))),
+    ]
+
+
 def main(argv: list[str]) -> int:
     if argv[1:] != ["--selftest"]:
         print("uso: check_host_alerts_selftest.py --selftest")
@@ -593,7 +642,7 @@ def main(argv: list[str]) -> int:
     for name in failed:
         print(f"check_host_alerts_selftest: FALHOU a celula {name}")
     print(f"check_host_alerts_selftest: celulas={len(table)} falhas={len(failed)}")
-    if len(table) < 66:
+    if len(table) < 81:
         print("check_host_alerts_selftest: menos celulas que o piso (varredura quebrada)")
         return 1
     return 1 if failed else 0

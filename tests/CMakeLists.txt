@@ -433,6 +433,18 @@ target_sources(gfss_specificity_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/specificity.cpp"
 )
 
+# ANIM-INTERPOLATE IN-2 (TODO.md, W9-B, GODS_LAWS.md GL-20/GL-40): scalar
+# interpolation of two gfss values with the same unit, and the named refusal
+# of mixed units. The implementation lives in src/gfss/ and is also part of
+# glintfx_library; the test links the library, as the other gfss value tests do.
+glintfx_add_test(gfss_value_blend_test)
+target_include_directories(gfss_value_blend_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# value_blend.cpp has no GLINTFX_API (internal, not an ABI symbol), so the
+# shared library does not export it; the test compiles it in, as gfss_selector_parse_test does.
+target_sources(gfss_value_blend_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_blend.cpp"
+)
+
 # GFSS-VALUE (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-27/GL-28/GL-40):
 # the closed value-nature/length-unit representation (public,
 # include/glintfx/gfss/value.hpp - [PMU], ratified by the project
@@ -7039,7 +7051,7 @@ if(UNIX AND BUILD_SHARED_LIBS)
     # compiler; it needs no .so, but it sits in the same block so it is registered with its control).
     add_test(
         NAME display_passkey_link_selftest
-        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_link_selftest.sh"
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_link_selftest.sh" --selftest
     )
     set_tests_properties(display_passkey_link_selftest PROPERTIES LABELS "selftest")
 endif()
@@ -7557,6 +7569,28 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_version_matches_tag.py" --selftest
 )
 set_tests_properties(version_matches_tag_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
+
+# Changelog-vs-tag gate (TODO.md item CHANGELOG-TAG-GATE, WM13; GODS_LAWS.md
+# do projeto GL-40 piso de varredura). O defeito medido: o CHANGELOG.md
+# ficou atras das marcas publicadas duas vezes (sete versoes depois de
+# 0.3.0.0, e 0.4.1.0 a 0.5.2.0). check_changelog_matches_tags.py exige uma
+# secao `## [X]` para cada etiqueta `vX` alcancavel de HEAD, os links de
+# comparacao do rodape conferidos, e piso nao vazio. Clone raso sem
+# etiqueta e pulo declarado, igual ao portao de versao acima.
+add_test(
+    NAME changelog_matches_tags_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_changelog_matches_tags.py"
+        --check "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(changelog_matches_tags_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME changelog_matches_tags_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_changelog_matches_tags.py" --selftest
+)
+set_tests_properties(changelog_matches_tags_selftest PROPERTIES LABELS selftest)
 
 # Rounding-order gate (TODO.md GATE-LLROUND-ORDER, GODS_LAWS.md GL-20/
 # L-36/GL-40): closed static check that every llround/lround/round/
@@ -9065,6 +9099,18 @@ add_test(
 )
 set_tests_properties(check_selftest_check_effect_selftest PROPERTIES LABELS selftest)
 
+# check_exit_code_sabotage_selftest - the selftest of the exit-code metagate (FAIL-EXIT-CODE-FAMILY F1,
+# tests/tools/check_exit_code_sabotage.py). Only the selftest is registered here: the real mode sweeps every
+# gate (about 3 min) and waits for its own class of time and CI, which is slice F2.
+add_test(
+    NAME check_exit_code_sabotage_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_exit_code_sabotage.py" --selftest
+)
+set_tests_properties(check_exit_code_sabotage_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
+
 # check_format_selftest - o autoteste do gate de formato que entrou em
 # be66fa6 (item LOOP-FMT-CLASS, cadeia de ganchos do commit) - registro
 # que faltava e que check_selftest_orphan_test (logo acima) reprovou
@@ -9469,7 +9515,7 @@ set_tests_properties(image_probe_selftest PROPERTIES LABELS selftest)
 add_test(
     NAME composed_photo_facts_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 38 controles OK"
+        "-DEXPECT_LINE=selftest: 40 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/composed_photo_facts.py" --selftest
@@ -9516,10 +9562,11 @@ set_tests_properties(capture_vs_readback_selftest PROPERTIES LABELS selftest)
 # system (the sh driver's selftest above is UNIX-only). The executor requires exit 0 and the exact line
 # with the control count: dropping a control is a visible change, never a silent one. The real run is registered with the fixture
 # (C2b-4); this is only the selftest.
+# glintfx-nested-build: heavy - o --selftest roda filhos aninhados (o pinado e o forjador, cada um re-executa o selftest inteiro) e mediu 49,7 s no Windows compartilhado (run 50574721810, 20/12/2026), acima da regua de 40 s do ctest_aggregate.py; trinco por medicao, como os demais pesados deste arquivo.
 add_test(
     NAME run_capture_known_color_win32_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 111 controles OK"
+        "-DEXPECT_LINE=selftest: 124 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_capture_known_color_win32.py" --selftest
@@ -9528,6 +9575,8 @@ add_test(
 # (anything but a letter, a digit or '_' after the word) live in tests/tools/measured_leak_filter.cmake (D-W8-200).
 set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES LABELS selftest
     FAIL_REGULAR_EXPRESSION "${GLINTFX_MEASURED_LEAK_FILTER}")
+# glintfx-nested-build trinco (CI-SELFTEST-DRIVER-TRINCO): chamada separada, a forma da linha LABELS acima e' guardada pelo measured_leak_filter.cmake.
+set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES RESOURCE_LOCK glintfx_nested_build)
 
 # QA-SCREEN-CAPTURE P3, revision of the adversarial review: the pure decisions of
 # the driver tests/container/run_capture_known_color.sh (stale output directory
@@ -9589,7 +9638,7 @@ if(UNIX)
     add_test(
         NAME check_image_freshness_selftest
         COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-            "-DEXPECT_LINE=selftest: 25 controles OK"
+            "-DEXPECT_LINE=selftest: 26 controles OK"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/check_image_freshness.sh" --selftest
     )
@@ -10670,12 +10719,13 @@ target_compile_definitions(renderer_2d_facade_atlas_test PRIVATE GLINTFX_LIBRARY
 # is the only place where apt exists. Declared absence on Windows, same pattern as
 # win32_runner_probe_test above; the configure log says so, and the Linux legs of ci.yml run it.
 if(UNIX)
+    # glintfx-nested-build: heavy - o selftest roda resolve_fontes.py com fake apt e copia; mediu 45,4 a 45,9 s no CI do servidor (20/12/2026), acima da regua de 40 s do ctest_aggregate.py; trinco por MEDICAO (MEASURED_HEAVY em check_ctest_parallel_policy.py)
     add_test(
         NAME resolve_fontes_selftest
         COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/resolve_fontes.py" --selftest
     )
-    set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
 else()
     message(STATUS "glintfx: resolve_fontes_selftest skipped (Linux-only: fake apt with shebang and os.killpg; runs in the ubuntu image, see tools/ci/imagem/ubuntu/resolve_fontes.py)")
 endif()
@@ -10908,6 +10958,25 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_dep_order.py" --selftest
 )
 set_tests_properties(todo_dep_order_selftest PROPERTIES LABELS selftest)
+
+# TODO-TABLE-SHAPE (TODO.md item TABELA-DE-PENDENCIAS-NAO-TEM-PORTAO-DE-FORMA,
+# wave WM13): every row of the "TABELA UNIFICADA" has exactly 10 cells when
+# split on UNESCAPED pipes ("\|" does not separate); one table only; no
+# blank line inside it; EOF right after its last row; floor of 500 data
+# rows. Pure python, no system guard: same on every platform.
+add_test(
+    NAME todo_table_shape_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_table_shape.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(todo_table_shape_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME todo_table_shape_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_table_shape.py" --selftest
+)
+set_tests_properties(todo_table_shape_selftest PROPERTIES LABELS selftest)
 
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio

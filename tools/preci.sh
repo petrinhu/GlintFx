@@ -2846,19 +2846,78 @@ stage_floor_real_expect() {
     echo "selftest: piso de varredura vazia no estagio real $_pfr_fn OK (rc=$_pfr_rc, '$_pfr_tool' nao chamada)"
 }
 
+# Controles dos estagios que contam TESTES com `ctest -N` antes do piso
+# (stage_clang_ctest, stage_ctest, stage_sanitizer, stage_debug). Como o
+# piso vem antes de qualquer execucao, basta um `ctest` dublê que imprime a
+# forma real de zero testes ("Total Tests: 0") e sai 0; nenhum teste roda.
+# Os estagios que chamam `cmake` ANTES do piso (sanitizer, debug) recebem um
+# `cmake` dublê que sai 0. clang_ctest precisa de um `clang++` no PATH
+# (clang_presence_or_skip). stage_debug conta assert() de produto ANTES do
+# seu piso de testes: a repo recebe um src/prova.cpp rastreado com assert(1),
+# senao o piso de asserts recusa primeiro e o piso de testes nunca roda.
+# Passa so se o estagio recusa (rc != 0) com a frase literal do proprio
+# `fail` do estagio. Sem a chamada do piso, o estagio segue para o ctest
+# real/isolado e sai com outra mensagem.
+stage_floor_real_stubs_expect() {
+    _pfr_fn="$1"; _pfr_expected="$2"; _pfr_seed="$3"
+    shift 3
+    _pfr_repo="$(mktemp -d "${TMPDIR}/glintfx-preci-piso-${_pfr_fn}.XXXXXX")" \
+        || fail "controle piso real ($_pfr_fn): mktemp falhou"
+    git init -q "$_pfr_repo" || fail "controle piso real ($_pfr_fn): git init falhou"
+    mkdir "$_pfr_repo/tools" "$_pfr_repo/stubs" \
+        || fail "controle piso real ($_pfr_fn): mkdir falhou"
+    if [ "$_pfr_seed" = "com-assert" ]; then
+        mkdir "$_pfr_repo/src" || fail "controle piso real ($_pfr_fn): mkdir src falhou"
+        printf 'void prova() { assert(1); }\n' > "$_pfr_repo/src/prova.cpp"
+        git -C "$_pfr_repo" add src/prova.cpp || fail "controle piso real ($_pfr_fn): git add falhou"
+    fi
+    cat > "$_pfr_repo/stubs/ctest" <<'STUB_EOF'
+#!/bin/sh
+echo 'Total Tests: 0'
+exit 0
+STUB_EOF
+    for _pfr_t in "$@"; do
+        printf '#!/bin/sh\nexit 0\n' > "$_pfr_repo/stubs/$_pfr_t"
+    done
+    chmod +x "$_pfr_repo"/stubs/*
+    _pfr_staged="$_pfr_repo/tools/preci-corpo.sh"
+    sed '$d' "$ROOT_DIR/tools/preci.sh" > "$_pfr_staged"
+    printf '%s\n' "$_pfr_fn" >> "$_pfr_staged"
+    _pfr_rc=0
+    _pfr_out="$(PRECI_JOBS=1 PATH="$_pfr_repo/stubs:$PATH" bash "$_pfr_staged" 2>&1)" || _pfr_rc=$?
+    if [ "$_pfr_rc" -eq 0 ]; then
+        printf '%s\n' "$_pfr_out" >&2
+        fail "controle piso real ($_pfr_fn) FALHOU: o estagio passou com zero testes (piso desligado?)"
+    fi
+    case "$_pfr_out" in
+        *"$_pfr_expected"*) ;;
+        *)
+            printf '%s\n' "$_pfr_out" >&2
+            fail "controle piso real ($_pfr_fn) FALHOU: o estagio recusou, mas nao pela frase literal do piso (esperava '$_pfr_expected')"
+            ;;
+    esac
+    rm -rf "$_pfr_repo"
+    _pfr_ran=$((_pfr_ran + 1))
+    echo "selftest: piso de varredura vazia no estagio real $_pfr_fn OK (rc=$_pfr_rc, ctest com zero testes)"
+}
+
 # Limite honesto: o piso do clang-tidy (stage_tidy, recusa de tidy_gate_decide
 # com 0 arquivos) NAO tem controle de selftest. Mutante conhecido: piso
 # removido + ramificacao 5 reescrita com a frase do piso passa neste
 # selftest (pendencia PRECI-REQUIRE-NONEMPTY-PISO). O piso em si continua
-# no estagio; so o controle ficou de fora.
+# no estagio; so o controle ficou de fora (decisao do lider de 19/12).
 run_selftest_stage_floor_real_controls() {
-    log "selftest: piso de varredura vazia nos estagios reais (format, cppcheck, sintaxe PowerShell)"
+    log "selftest: piso de varredura vazia nos estagios reais (format, cppcheck, sintaxe PowerShell, ctest, sanitizer, debug, ctest sob Clang)"
     _pfr_ran=0
     stage_floor_real_expect stage_format clang-format "estagio format recusado (varredura vazia)"
     stage_floor_real_expect stage_cppcheck cppcheck "estagio cppcheck recusado (varredura vazia)"
     stage_floor_real_expect stage_ps_syntax docker "estagio sintaxe PowerShell recusado (varredura vazia de *.ps1 rastreado - GATE-PS-SYNTAX, GODS_LAWS.md GL-40)"
-    [ "$_pfr_ran" -eq 3 ] || fail "selftest: controles do piso real rodaram $_pfr_ran de 3 (um controle foi removido ou quebrou)"
-    echo "selftest: 3 de 3 controles do piso real rodaram"
+    stage_floor_real_stubs_expect stage_ctest "estagio ctest recusado (varredura vazia de testes)" vazio
+    stage_floor_real_stubs_expect stage_sanitizer "estagio sanitizer recusado (varredura vazia de testes rotulados unit" vazio cmake
+    stage_floor_real_stubs_expect stage_debug "estagio debug recusado (varredura vazia de testes)" com-assert cmake
+    stage_floor_real_stubs_expect stage_clang_ctest "estagio 11 recusado (varredura vazia de testes no build Clang compartilhado" vazio clang++
+    [ "$_pfr_ran" -eq 7 ] || fail "selftest: controles do piso real rodaram $_pfr_ran de 7 (um controle foi removido ou quebrou)"
+    echo "selftest: 7 de 7 controles do piso real rodaram"
 }
 
 # --- selftest controls for stage_win32_link's strict/diagnostic

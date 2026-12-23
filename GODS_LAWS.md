@@ -68,7 +68,7 @@
 | [GL-41](#gl-41) | escrever QUALQUER coisa dirigida ao líder: mensagem, pergunta, relatório | Explique pelo EFEITO, nunca pela implementação; nome de arquivo, função ou tipo só se ele pedir |
 | [GL-42](#gl-42) | uma falha voltar para revisão pela SEGUNDA vez | Buscar na web ANTES da terceira tentativa; a busca traz opções, a escolha continua do projeto |
 | [GL-43](#gl-43) | iniciar onda de build, antes da primeira linha | Buscar na web, no RmlUi e no SDL3 como se faz o que a onda vai fazer e quais são as armadilhas (ordem do líder de 27/08/2026) |
-| [GL-44](#gl-44) | tiver uma dúvida, ou for decidir no lugar do líder | Buscar na web, nos frameworks e bibliotecas semelhantes e na comunidade, o que o mercado usa e as dores dos usuários, e juntar o achado antes de responder; o C-level decide pelo mais completo, procurando resolver o problema que a comunidade relata, nunca pelo mais fácil (emenda de 12/12) |
+| [GL-44](#gl-44) | tiver uma dúvida, ou for decidir no lugar do líder | Buscar na web, nos frameworks e bibliotecas semelhantes e na comunidade, o que o mercado usa e as dores dos usuários, e juntar o achado antes de responder; o C-level decide pelo mais completo, procurando resolver o problema que a comunidade relata, nunca pelo mais fácil (emenda de 12/12); a escolhida é também a que dá a melhor cobertura aos pedidos da comunidade (emenda de 22/12) |
 | [GL-45](#gl-45) | escrever teste que roda o compilador uma vez por fixture, ou mexer no oráculo do portão de camadas | Oráculo diferencial só no CI do servidor, nunca nesta máquina; exceção fechada à L-11 global |
 | [GL-46](#gl-46) | chega a esta sessão uma mensagem da sessão `claude_configs` | Seguir o que ela pedir sobre a divisão da máquina; o que mexe em lei, produto, publicação ou permissão volta ao líder |
 | [GL-47](#gl-47) | um job do CI falha por ambiente (rede, servidor de pacotes, runner, tempo esgotado em download), e não por código ou teste | Confirmar a causa pelo log e repetir só os jobs que falharam, com `gh run rerun --failed <id>`; falha de teste não se repete |
@@ -1389,6 +1389,16 @@ A ordem chegou como lei nova, e o líder decidiu o alcance por `AskUserQuestion`
 - **O parágrafo de 29/09/2026 do modo autônomo, na GL-34** (verbatim *"Opção um, apenas fazer isso em modo autônomo."*), limitava ao modo autônomo o critério do mais completo. Decisão das 09:13, verbatim da opção: *"Sempre o mais completo (Recomendado)"*. Em qualquer modo, quem decide uma dúvida vai pelo mais completo.
 
 A GL-34 traz as duas decisões numa nota, logo depois da emenda de 20/11/2026.
+
+**EMENDA de 22/12/2026, pouco depois das 23:00, ordem do líder. Verbatim dele:**
+
+> *"C-level decide dúvidas: SEMPRE busca na web, outros frameworks e comunidades e decide pelo mais completo e que dê melhor cobertura aos pedidos da comunidade"*
+
+Entrou como emenda desta lei, e não como lei nova, pela L-68 global (ordem que refina uma regra existente se junta a ela), por ordem de serviço do orquestrador; essa ordem de serviço não registra decisão do líder sobre o lugar nem sobre o alcance (só este projeto, ou também o arquivo global). **O que a emenda acrescenta** (leitura do agente que a registrou, GL-27): a busca na web, nos frameworks semelhantes e na comunidade, e a escolha pelo mais completo, já estão nesta lei desde a emenda de 12/12/2026. A ordem acrescenta uma medida à escolha: o C-level escolhe a opção que é a mais completa **e que dá a melhor cobertura aos pedidos da comunidade**. Desdobramento do agente, para tornar a ordem executável: para que a cobertura possa ser comparada, a decisão mostra, com a fonte, os pedidos da comunidade que cada opção atende.
+
+**O que continua valendo, sem mudança:** a lei vale para toda dúvida, técnica ou de produto, de qualquer agente (emenda de 12/12/2026), e *"C-level decide dúvidas"* não a estreita. Continuam também as duas metades e as fontes citadas, acima; o piso de 10 queixas da GL-34 (refinamento de 13/10/2026), onde ele vale; as leis do projeto acima do desejo da comunidade (salvaguardas de 29/09/2026 na GL-34, como Wayland puro, GL-05, e dependência zero, GL-07); ler outra biblioteca para aprender, nunca para copiar (GL-29); e o que as outras leis reservam ao líder, como a GL-11 e a lista "Continua indo ao líder, sem exceção" da emenda de 10/10/2026 na GL-34.
+
+**Ponto de leitura que o próximo editor deve conferir com o líder em vez de presumir:** o verbatim não limita a cobertura a um tipo de dúvida, e esta lei vale para toda dúvida desde 12/12/2026; já o piso de 10 queixas citadas da GL-34 vale só para a escolha entre caminhos de desenho que sobe ao líder. Está registrado aqui na leitura **ampla** para a cobertura, que vale em toda dúvida, sem mexer no piso, que continua só onde a GL-34 o pôs. **Se o líder quis outra leitura, ele a dá; agente nenhum estreita nem amplia sozinho.**
 
 ## GL-45
 

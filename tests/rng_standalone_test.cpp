@@ -25,7 +25,7 @@ void check(bool ok, const char *what) {
     ++g_checked;
     if (!ok) {
         ++g_failed;
-        std::fprintf(stderr, "FAIL: %s\n", what);
+        (void)std::fprintf(stderr, "FAIL: %s\n", what);
     }
 }
 

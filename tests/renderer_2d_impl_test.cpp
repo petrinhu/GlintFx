@@ -4073,6 +4073,50 @@ GLINTFX_TEST(renderer_2d_impl_a_shadow_dropped_for_lack_of_memory_is_counted_and
     renderer_2d_impl::destroy(renderer);
 }
 
+// S5C-SHAPE-OOM-COUNT: a line dropped for lack of memory is counted in
+// pieces_dropped_out_of_memory and is the error of the frame, as a shadow is. The line keeps its
+// triangles through keep_shape_triangles(), the counting the rectangle outlines and the ellipses
+// share. The line's area is fixed storage, but the triangle stores (vertex_store, index_store,
+// read_store) and the piece list both grow on add: the denial hits whichever grows first.
+GLINTFX_TEST(renderer_2d_impl_a_line_dropped_for_lack_of_memory_is_counted_and_is_the_error) {
+    reset();
+    deny_growth = false;
+    const gl_function_table table = fake_table();
+    auto created = renderer_2d_impl::create(
+        fake_host(), table,
+        renderer_2d_options{true, 1,
+                            glintfx::draw2d::batch_allocator{&denying_reallocate, &plain_release}});
+    GLINTFX_CHECK(created.has_value());
+    renderer_2d_impl *renderer = created.value();
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    // Without a warm-up, the triangle stores (vertex_store, index_store, read_store) start empty,
+    // with no default reserve (the rectangles' quads sit in the piece list, which create()
+    // reserves). Reserving a piece does not reach them. The first line grows vertex_store and
+    // index_store while growth is allowed; read_store grows only for textured pieces. From here
+    // the storage cannot grow: what fits is drawn, the rest is counted.
+    renderer->stroke_line(glintfx::gltfx_segment_world{{0.0, 10.0}, {40.0, 10.0}},
+                          line_style(4.0, glintfx::gltfx_line_cap::flat), k_red, k_layer_0);
+    deny_growth = true;
+    for (int i = 1; i < 100; ++i) {
+        const double x = static_cast<double>(i);
+        renderer->stroke_line(glintfx::gltfx_segment_world{{x, 10.0}, {x + 40.0, 10.0}},
+                              line_style(4.0, glintfx::gltfx_line_cap::flat), k_red, k_layer_0);
+    }
+    const auto report = renderer->finish_frame();
+    deny_growth = false;
+    GLINTFX_CHECK(report.has_error());
+    if (report.has_error()) {
+        GLINTFX_CHECK(report.err().code() == gltfx_err_code::out_of_memory);
+    }
+    const auto last = renderer->last_frame_report();
+    GLINTFX_CHECK_EQ(last.pieces_submitted, std::uint64_t{100});
+    GLINTFX_CHECK(last.pieces_dropped_out_of_memory > 0);
+    GLINTFX_CHECK(last.pieces_drawn > 0);
+    GLINTFX_CHECK_EQ(last.pieces_drawn + last.pieces_dropped_out_of_memory, std::uint64_t{100});
+    GLINTFX_CHECK(ends_add_up(last));
+    renderer_2d_impl::destroy(renderer);
+}
+
 // ---------------------------------------------------------------------------------------------------------
 // API-CONV-BORROWED-SPAN (docs/api-conventions.md R11): a list lent to a triangle call is read only
 // during the call. Each case overwrites its lists right after the call, while the frame is still

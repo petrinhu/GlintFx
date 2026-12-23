@@ -41,12 +41,17 @@
 # (`__throw_bad_alloc()` sem corpo visivel) - "chamada sem corpo" e
 # tratada como "desconhecida", nunca reportada, entao `push_back()`
 # dentro de `noexcept` produz ZERO avisos (medido, `clang-tidy 22.1.8`
-# contra este `.clang-tidy`). Na STL da Microsoft o mesmo lancador e
-# INLINE (`xmemory:107 _Throw_bad_array_new_length()`), e e por isso que
-# o job `Windows - Lint` real ja pegou um caso desta familia
-# (`WIN-NOEXCEPT-ESCAPE`, TODO.md) - mas aquele job so varre
-# `src/platform/win32/`, entao B7/B8 (codigo Wayland) nunca passariam
-# por ele. Familia A e invisivel ao check POR DESENHO: `vector()` e
+# contra este `.clang-tidy`). O `bugprone-exception-escape` (ligado pelo
+# `bugprone-*` deste `.clang-tidy`) so enxerga lancamento visivel no corpo
+# analisado. Na STL da Microsoft o lancador e INLINE
+# (`xmemory:107 _Throw_bad_array_new_length()`), entao fica visivel; um
+# `bad_alloc` vindo de dentro de `operator new`, cujo corpo nao entra na
+# unidade analisada, nao fica. O caso `WIN-NOEXCEPT-ESCAPE` (TODO.md,
+# consertado em 07/09/2026 e provado no run 34492002532 do job
+# `Windows - Lint`) e' desta familia. Naquela data esse job so varria
+# `src/platform/win32/`; hoje varre `src/*.cpp` (ci.yml, job
+# `Windows - Lint (clang-tidy sobre src/)`). Nao foi medido aqui se
+# B7/B8 (codigo Wayland) passam por ele. Familia A e invisivel ao check POR DESENHO: `vector()` e
 # `noexcept` por assinatura, entao "nada escapa" da NOSSA funcao aos
 # olhos do analisador - o processo morre dentro do construtor chamado,
 # nao na nossa fronteira. `-Wterminate`/cppcheck's own
@@ -67,6 +72,11 @@
 # propagacao transitiva (o fecho e por nome, nao por assinatura); corpo
 # de lambda anonima cuja alocacao mora fora do texto analisado por esta
 # chamada.
+#
+# O SCRIPT TAMBEM NAO DETECTA LANCAMENTO NENHUM: nao procura `throw` nem
+# lancamento de `bad_alloc`; so acha sitios de alocacao dentro de funcoes
+# `noexcept`. Por isso nao substitui `bugprone-exception-escape`, e o
+# clang-tidy tambem nao substitui este script.
 #
 # COPIA DE CONTENTOR POR ATRIBUICAO (`destino = origem;`) E INVISIVEL
 # INTEIRA, NAS DUAS FAMILIAS - NAO SO NA FAMILIA A (achado do time-lead,

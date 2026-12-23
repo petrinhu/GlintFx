@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // loading_screen.cpp - the loading screen example (APP-EXAMPLES, part 1): the one-call port. main()
-// hands a game to gltfx_run_app() and the library runs the loop. The game loads a part of its scene
-// per frame that is shown, so the loading screen stays on the screen while the parts come in.
+// hands a game to gltfx_run_app() and the framework runs the loop. The game loads a part of its
+// scene per frame that is shown, so the loading screen stays on the screen while the parts come in.
 //
 // THE LESSON: keep on_start short and load a part in each on_frame instead, drawing the progress in
 // on_render. The window is not on the screen when on_start runs, so a load in on_start shows a
@@ -12,7 +12,7 @@
 // part. When all eight parts are loaded, the bar is gone and eight pieces of 48 x 48 appear, each
 // one a texture made from pixels of a formula (piece i holds the bits of i as its colour).
 //
-// USAGE: loading_screen [--frames N]   Escape ends the run. EXIT: 0 done; 1 a step of the library
+// USAGE: loading_screen [--frames N]   Escape ends the run. EXIT: 0 done; 1 a step of the framework
 // failed; 2 bad usage. The lines the capture tools read: "loading_screen: first frame presented",
 // then "loading_screen: scene ready" when the scene is drawn, and one callbacks line at the end.
 
@@ -74,7 +74,7 @@ std::vector<std::byte> piece_pixels(std::uint32_t index) {
     return pixels;
 }
 
-// The game: its state, and the five callbacks the library calls on it (bound by name).
+// The game: its state, and the five callbacks the framework calls on it (bound by name).
 class loading_game {
   public:
     // The frame count to stop at, or nothing for "until the window is closed".

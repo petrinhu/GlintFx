@@ -4,7 +4,7 @@
 // that darkens the ground once even where two shadows cover each other (fill_shadow), and the
 // shadow of an image that takes the shape of the image (draw_shadow_texture), side by side, in
 // one fixed scene drawn in every frame. A living proof, not a product: it uses only the public
-// API, and nothing here becomes a rule of the library. Read examples/first_window/ first (the
+// API, and nothing here becomes a rule of the framework. Read examples/first_window/ first (the
 // window, the context and the loop), examples/shapes/ (the shapes of one colour) and
 // examples/textures/ (the images).
 //
@@ -46,7 +46,7 @@
 //   no argument: runs until the system asks to close the window, and exits 0;
 //   --frames N (1 to 1000000): stops by itself after N DRAWN frames, through the normal path of
 //   the loop. The scene is the same in every frame.
-// EXIT: 0 done; 1 a step of the library failed (the line says which) or a frame lost pieces; 2
+// EXIT: 0 done; 1 a step of the framework failed (the line says which) or a frame lost pieces; 2
 // bad usage.
 // The command line, the ready line, the line of a failed step and the tally of the frames are
 // the ones every example shares to run without a person (examples/common/example_harness.hpp);
@@ -95,7 +95,7 @@ constexpr glintfx::gltfx_window_desc k_window_desc{
 
 constexpr glintfx::gltfx_rgba k_background{.red = 1.0F, .green = 1.0F, .blue = 1.0F, .alpha = 1.0F};
 // The colour of every shadow: black, half transparent. The tint is a parameter you must give: the
-// look of a shadow belongs to the program that draws it, never to the library.
+// look of a shadow belongs to the program that draws it, never to the framework.
 constexpr glintfx::gltfx_rgba k_shadow_tint{
     .red = 0.0F, .green = 0.0F, .blue = 0.0F, .alpha = 0.5F};
 constexpr glintfx::gltfx_rgba k_blue{.red = 0.0F, .green = 0.0F, .blue = 1.0F, .alpha = 1.0F};

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // walk.cpp - the walk example: a square the keys move. The lesson is walker.hpp; this file opens
 // the
-// window and runs the library's loop, as first_window does.
+// window and runs the framework's loop, as first_window does.
 //
 // THE SCENE: a green square of 32 by 32 pixels, its centre at walker.x, walker.y, on the
 // background.
@@ -10,7 +10,7 @@
 // no keys, so its probes are fixed (tests/fixtures/walk_probes.txt).
 //
 // USAGE: walk [--frames N]   Escape ends the run. Without --frames it runs until the system asks to
-// close the window. EXIT: 0 done; 1 a step of the library failed; 2 bad usage.
+// close the window. EXIT: 0 done; 1 a step of the framework failed; 2 bad usage.
 
 #include <cstdint>
 #include <optional>

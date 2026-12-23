@@ -358,7 +358,8 @@ past the image is never decompressed.
   on many damaged files, not on all of them.
 - That the colors look right when the file declares a color space other
   than sRGB or linear light. glintfx does not convert color.
-- That `png_file.hpp` keeps its names. It is experimental.
+- That `include/glintfx/platform/asset/png_file.hpp` keeps its names. It is
+  experimental.
 - On Windows, in a Debug build that uses Microsoft's own C++ library with its
   iterator debugging on (the default of its Debug configuration): a refusal
   that runs out of memory while it builds its details can end the process.

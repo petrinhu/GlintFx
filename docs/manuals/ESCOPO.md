@@ -352,7 +352,7 @@ A parte pública de carregamento faz três coisas: lê o arquivo, resolve o cami
 
 | Componente | Sobe quando |
 |---|---|
-| **A** | quebra de API: código de consumidor que compilava deixa de compilar; e, depois da 1.0, também quebra só de binário: o jogo já compilado deixa de funcionar com o framework novo, mesmo que o código dele continue compilando (decisão do líder de 23/12/2026, verbatim *"O primeiro, depois da 1.0"*) |
+| **A** | quebra de API: código de consumidor que compilava deixa de compilar; e, depois da 1.0, também quebra só de binário: o jogo já compilado deixa de funcionar com o framework novo, mesmo que o código dele continue compilando (decisão do líder de 23/12/2026, verbatim *"O primeiro, depois da 1.0"*; texto confirmado no mesmo dia, verbatim *"Confirmo as três (Recomendado)"*) |
 | **B** | recurso novo, compatível para trás |
 | **C** | correção, sem recurso novo e sem quebra |
 | **D** | build ou revisão de empacotamento, **sem mudança de código** |

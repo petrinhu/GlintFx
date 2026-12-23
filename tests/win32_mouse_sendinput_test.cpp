@@ -105,12 +105,11 @@ struct pointer_sample {
 std::array<pointer_sample, 32> g_trace{};
 std::size_t g_trace_count = 0;
 
-// The last SetCursorPos of the case: the point before the call, the screen point asked, what the
-// call returned and GetLastError right after it. It separates "the call was refused" from "the
-// call was accepted and the position never came back" in a timeout.
+// The last SetCursorPos of the case: the screen point asked, what the call returned and, only when
+// the call returned FALSE, GetLastError right after it. It separates "the call was refused" from
+// "the call was accepted and the position never came back" in a timeout.
 struct set_cursor_record {
     bool valid = false;
-    POINT before{};
     POINT asked{};
     BOOL returned = FALSE;
     DWORD last_error = 0;
@@ -183,7 +182,8 @@ void report_pointer_cause(const char *what) noexcept {
                            static_cast<unsigned long long>(seen.lparam));
     }
     if (kept == 0) {
-        (void)std::fprintf(stderr, "  no mouse message reached the queue\n");
+        (void)std::fprintf(stderr, "  no activation, button or wheel message reached the queue "
+                                   "(WM_MOUSEMOVE is counted on its own line below)\n");
     }
     (void)std::fprintf(stderr,
                        "  WM_MOUSEMOVE taken from the queue in this case: %zu; last hwnd=%p "
@@ -199,13 +199,15 @@ void report_pointer_cause(const char *what) noexcept {
                            static_cast<unsigned long long>(sample.tick));
     }
     if (g_last_set.valid) {
-        (void)std::fprintf(
-            stderr,
-            "  SetCursorPos before=(%ld,%ld) asked=(%ld,%ld) returned=%d GetLastError=%lu\n",
-            static_cast<long>(g_last_set.before.x), static_cast<long>(g_last_set.before.y),
-            static_cast<long>(g_last_set.asked.x), static_cast<long>(g_last_set.asked.y),
-            static_cast<int>(g_last_set.returned),
-            static_cast<unsigned long>(g_last_set.last_error));
+        (void)std::fprintf(stderr, "  SetCursorPos asked=(%ld,%ld) returned=%d",
+                           static_cast<long>(g_last_set.asked.x),
+                           static_cast<long>(g_last_set.asked.y),
+                           static_cast<int>(g_last_set.returned));
+        if (g_last_set.returned == FALSE) {
+            (void)std::fprintf(stderr, " GetLastError=%lu",
+                               static_cast<unsigned long>(g_last_set.last_error));
+        }
+        (void)std::fprintf(stderr, "\n");
     }
     // Read-only on this path, after the case has already failed: none of these calls alters what
     // the next step of the test does. GetQueueStatus is the one that clears its "since the last
@@ -213,13 +215,10 @@ void report_pointer_cause(const char *what) noexcept {
     const DWORD queue = ::GetQueueStatus(QS_MOUSEMOVE | QS_MOUSEBUTTON);
     (void)std::fprintf(stderr,
                        "  GetQueueStatus(QS_MOUSEMOVE|QS_MOUSEBUTTON): in queue=0x%04lX "
-                       "since last call=0x%04lX\n",
+                       "since last PeekMessage/GetQueueStatus=0x%04lX\n",
                        static_cast<unsigned long>(HIWORD(queue)),
                        static_cast<unsigned long>(LOWORD(queue)));
-    const DWORD message_pos = ::GetMessagePos();
-    (void)std::fprintf(stderr, "  GetMessagePos=(%ld,%ld) GetCapture=%p\n",
-                       static_cast<long>(static_cast<short>(LOWORD(message_pos))),
-                       static_cast<long>(static_cast<short>(HIWORD(message_pos))),
+    (void)std::fprintf(stderr, "  GetCapture (this thread)=%p\n",
                        static_cast<void *>(::GetCapture()));
     RECT clip{};
     ::SetLastError(0);
@@ -312,12 +311,10 @@ bool set_pointer(HWND hwnd, LONG x, LONG y) {
     trace_pointer(true, x, y);
     g_last_set = set_cursor_record{};
     g_last_set.valid = true;
-    static_cast<void>(::GetCursorPos(&g_last_set.before));
     g_last_set.asked = point;
-    ::SetLastError(0);
     g_last_set.returned = ::SetCursorPos(point.x, point.y);
-    g_last_set.last_error = ::GetLastError();
     if (g_last_set.returned == FALSE) {
+        g_last_set.last_error = ::GetLastError();
         return false;
     }
     // The read may come back before SetCursorPos is visible to the caller: a read right after the

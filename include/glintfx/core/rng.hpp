@@ -18,9 +18,9 @@
 // https://www.pcg-random.org/paper.html; the generator is written from its description and
 // nothing is copied from the reference implementation (GL-29).
 //
-// WHAT THIS IS NOT. It is not a cryptographic generator (GL-29 forbids using it for anything
-// that an adversary may predict): do not use it for a secret, a token, or a multiplayer drop that
-// a client could forecast. Each game system (combat, loot, world generation, particles) owns its
+// WHAT THIS IS NOT. It is not a cryptographic generator, and its output is predictable once a
+// few values are seen: do not use it for a secret, a token, or a multiplayer drop that a client
+// could forecast. Each game system (combat, loot, world generation, particles) owns its
 // own instance, so one system's draws never shift another's sequence. The library has no global
 // generator and no singleton.
 //

@@ -13,8 +13,9 @@
 // rng_test.cpp - RNG-PCG32 (TODO.md W9-D, GL-20 red before green): the PCG-XSH-RR 64/32 slice of
 // the core random generators. The published round-one vector of the PCG author (seed 42, stream 54,
 // https://www.pcg-random.org/using-pcg-c-basic.html, read on 23/12/2026) is the external trap; the
-// remaining cases are invariants of the public contract. The stream-1 vector of the specification
-// (test 5) waits for an independent oracle and is NOT asserted here: no number is invented for it.
+// remaining cases are invariants of the public contract. The stream-1 vector (test 5 of the
+// specification) comes from an independent oracle, not from this implementation: its source, date
+// and file hash are recorded at the case that asserts it.
 
 namespace {
 
@@ -23,6 +24,15 @@ constexpr std::size_t k_seeded_values = 6;
 // Round-one output of the PCG author's demonstration program, seeded with (42, 54).
 constexpr std::array<std::uint32_t, k_seeded_values> k_published_seed42_stream54 = {
     0xa15c02b7u, 0x7b47f409u, 0xba1d3330u, 0x83d2f293u, 0xbfa4784bu, 0xcbed606eu};
+
+// Oracle vector for seed 42, stream 1: eight outputs of an independent oracle written in Python
+// from the PCG paper's description (https://www.pcg-random.org/paper.html, read on 23/12/2026),
+// calibrated before it served: it reproduces the published G1, G2 and G3 vectors (24 of 24). The
+// oracle script's sha256 is c13673819fef8e39a7a2bc7a6776896a3d16dcb463310eabcddd7ece328f327d.
+constexpr std::size_t k_oracle_values = 8;
+constexpr std::array<std::uint32_t, k_oracle_values> k_oracle_seed42_stream1 = {
+    0x4df1ccf9u, 0xe5838752u, 0x58ed9e10u, 0xf3e37b51u,
+    0xe7664374u, 0x6afde4a8u, 0x8712391eu, 0x738fc318u};
 
 } // namespace
 
@@ -51,6 +61,24 @@ GLINTFX_TEST(pcg32_seeded_reproduces_published_round_one) {
     std::println(
         "MEASURED rng_test.g1_pcg32_42_54={:#010x} {:#010x} {:#010x} {:#010x} {:#010x} {:#010x}",
         got[0], got[1], got[2], got[3], got[4], got[5]);
+}
+
+GLINTFX_TEST(pcg32_seeded_reproduces_oracle_stream_one) {
+    glintfx::gltfx_pcg32 gen = glintfx::gltfx_pcg32_seeded(42u, 1u);
+    std::array<std::uint32_t, k_oracle_values> got{};
+    for (std::size_t i = 0; i < got.size(); ++i) {
+        got[i] = glintfx::gltfx_pcg32_next(gen);
+    }
+    std::size_t checked = 0;
+    for (std::size_t i = 0; i < k_oracle_seed42_stream1.size(); ++i) {
+        GLINTFX_CHECK_EQ(got[i], k_oracle_seed42_stream1[i]);
+        ++checked;
+    }
+    GLINTFX_CHECK_EQ(checked, k_oracle_values);
+    std::println(
+        "MEASURED rng_test.pcg32_42_1={:#010x} {:#010x} {:#010x} {:#010x} {:#010x} {:#010x} "
+        "{:#010x} {:#010x}",
+        got[0], got[1], got[2], got[3], got[4], got[5], got[6], got[7]);
 }
 
 GLINTFX_TEST(pcg32_same_seed_and_stream_gives_the_same_sequence) {

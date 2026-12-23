@@ -36,9 +36,13 @@ constexpr double k_same = 1e-9;
 constexpr std::size_t k_fine_steps = 48;
 
 // The outline, counter-clockwise and without repeated points.
+// Every vertex is read relative to `origin` (the first outline point). The inset's line constants
+// are n . p, and far from the origin they lose the digits that the corners need; relative to a
+// nearby origin they keep them. The output is moved back to the outline's frame at the end.
 struct ring {
     std::span<const point> input;
     std::span<fringe_vertex> copy;
+    point origin{};
     bool reversed = false;
     bool copied = false;
     std::size_t count = 0;
@@ -48,7 +52,8 @@ struct ring {
         if (copied) {
             return copy[k].position;
         }
-        return input[reversed ? input.size() - 1 - k : k];
+        const point raw = input[reversed ? input.size() - 1 - k : k];
+        return point{raw.x - origin.x, raw.y - origin.y};
     }
 };
 
@@ -62,7 +67,7 @@ struct ring {
                              bool reversed) noexcept {
     const std::size_t n = outline.size();
     const auto read = [&](std::size_t t) { return outline[reversed ? n - 1 - t : t]; };
-    ring r{.input = outline, .copy = storage, .reversed = reversed};
+    ring r{.input = outline, .copy = storage, .origin = outline[0], .reversed = reversed};
     for (std::size_t t = 0; t < n; ++t) {
         r.count += same_exact(read(t), read((t + n - 1) % n)) ? 0U : 1U;
     }
@@ -73,7 +78,8 @@ struct ring {
     std::size_t c = 0;
     for (std::size_t t = 0; t < n; ++t) {
         if (!same_exact(read(t), read((t + n - 1) % n))) {
-            storage[c++] = fringe_vertex{read(t), 0.0};
+            const point p = read(t);
+            storage[c++] = fringe_vertex{point{p.x - r.origin.x, p.y - r.origin.y}, 0.0};
         }
     }
     return r;
@@ -403,6 +409,14 @@ void compact(const band &b, std::span<fringe_vertex> v, std::size_t exterior) no
     }
 }
 
+// Moves the first `count` written vertices from the ring's frame back to the outline's. O(count).
+void restore_origin(point origin, std::span<fringe_vertex> v, std::size_t count) noexcept {
+    for (std::size_t i = 0; i < count; ++i) {
+        v[i].position.x += origin.x;
+        v[i].position.y += origin.y;
+    }
+}
+
 // Twice the signed area, measured from the first vertex, as in convex_inset.cpp: the origin-based
 // shoelace sum cancels to zero far from the origin. O(n).
 [[nodiscard]] double twice_area_of(std::span<const point> outline) noexcept {
@@ -457,7 +471,9 @@ fringe_counts write_convex_fringe(std::span<const point> outline, std::span<frin
     write_edges(b, vertices, indices, at);
     write_chamfers(b, vertices, indices, at);
     compact(b, vertices, exterior);
-    return fringe_counts{b.clusters + exterior, at};
+    const std::size_t written = b.clusters + exterior;
+    restore_origin(b.poly.origin, vertices, written);
+    return fringe_counts{written, at};
 }
 
 } // namespace glintfx::draw2d

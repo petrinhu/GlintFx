@@ -41,7 +41,7 @@ bite you eventually.
 
 ## How glintfx numbers its versions
 
-Once glintfx starts tagging releases, each one gets a tag shaped
+Each glintfx version gets a tag shaped
 `vMAJOR.MINOR.PATCH.TWEAK` - four numbers, not the three you may know from
 other projects. Each position answers a different question about what
 changed:

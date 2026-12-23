@@ -459,7 +459,7 @@ if ativo not in cfg["mapa"].get(nome, []):
     sys.exit(1)
 defeito = cfg.get("defeito", {}).get(nome, "normal")
 if defeito == "neto":
-    neto = subprocess.Popen(["sh", "-c", "sleep 2; echo x > '" + os.path.join(cfg["dir"], "marca-neto") + "'"])
+    neto = subprocess.Popen(["sh", "-c", "sleep 10; echo x > '" + os.path.join(cfg["dir"], "marca-neto") + "'"])
     open(os.path.join(cfg["dir"], "pid-neto"), "w").write(str(neto.pid))
     time.sleep(30)
     sys.exit(0)
@@ -966,7 +966,7 @@ def _autoteste(filho=False):
     def t_neto_morto_no_limite():
         with tempfile.TemporaryDirectory() as tmp:
             apt, src, dest = ambiente(tmp, {"n": [ONDA]}, defeito={"n": "neto"})
-            r = resolver_c1(["n=1.0"], apt, dest, src, ONDA, espera=0, tentativas=1, tempo_limite=1)
+            r = resolver_c1(["n=1.0"], apt, dest, src, ONDA, espera=0, tentativas=1, tempo_limite=5)
             caminho_pid = os.path.join(tmp, "pid-neto")
             if not os.path.exists(caminho_pid):  # controle positivo: sem neto criado o caso reprova, nunca passa vazio
                 return False

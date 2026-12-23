@@ -91,8 +91,8 @@ public:
     bool salvar(const std::string& chave, std::span<const std::byte> dados);
     std::optional<std::vector<std::byte>> recuperar(const std::string& chave) const;
 private:
-    std::unordered_map<std::string, std::vector<std::byte>> m_cache;  // hidden
-    int m_tamanho_max{1000};             // hidden
+    std::unordered_map<std::string, std::vector<std::byte>> cache;  // hidden
+    int max_size{1000};             // hidden
 };
 
 // INCORRECT  -  exposes internals
@@ -210,15 +210,15 @@ class IExportador          { virtual void exportarCSV() = 0; ... };
 ```cpp
 // INCORRECT  -  high-level depends on concrete low-level
 class ServicoProdutos {
-    RepositorioApiA m_repo;  // concrete dependency
+    RepositorioApiA repo;  // concrete dependency
 };
 
 // CORRECT  -  depends on abstraction, injected via constructor
 class ServicoProdutos {
-    std::shared_ptr<IRepositorioProdutos> m_repo;
+    std::shared_ptr<IRepositorioProdutos> repo;
 public:
     explicit ServicoProdutos(std::shared_ptr<IRepositorioProdutos> repo)
-        : m_repo(std::move(repo)) {}
+        : repo(std::move(repo)) {}
 };
 ```
 
@@ -241,12 +241,12 @@ Apply patterns when they solve a real problem. MUST NOT apply patterns speculati
 ```cpp
 // Builder example
 class AtaqueBuilder {
-    Ataque m_ataque;
+    Ataque attack;
 public:
-    AtaqueBuilder& nome(const std::string& n)              { m_ataque.nome = n; return *this; }
-    AtaqueBuilder& dano(const std::string& d)               { m_ataque.dano = d; return *this; }
-    AtaqueBuilder& custo(std::vector<std::string> c)        { m_ataque.custo = std::move(c); return *this; }
-    Ataque build() { return std::move(m_ataque); }
+    AtaqueBuilder& nome(const std::string& n)              { attack.nome = n; return *this; }
+    AtaqueBuilder& dano(const std::string& d)               { attack.dano = d; return *this; }
+    AtaqueBuilder& custo(std::vector<std::string> c)        { attack.custo = std::move(c); return *this; }
+    Ataque build() { return std::move(attack); }
 };
 // Usage:
 auto ataque = AtaqueBuilder{}.nome("Tackle").dano("10").custo({"Colorless"}).build();
@@ -267,12 +267,12 @@ auto ataque = AtaqueBuilder{}.nome("Tackle").dano("10").custo({"Colorless"}).bui
 ```cpp
 // Composite: repository that tries primary then fallback
 class RepositorioComposto : public IRepositorioProdutos {
-    std::unique_ptr<IRepositorioProdutos> m_primario;
-    std::unique_ptr<IRepositorioProdutos> m_fallback;
+    std::unique_ptr<IRepositorioProdutos> primary;
+    std::unique_ptr<IRepositorioProdutos> fallback;
 public:
     Produto buscar(const std::string& id) override {
-        auto resultado = m_primario->buscar(id);
-        if (resultado.id.empty()) resultado = m_fallback->buscar(id);
+        auto resultado = primary->buscar(id);
+        if (resultado.id.empty()) resultado = fallback->buscar(id);
         return resultado;
     }
 };

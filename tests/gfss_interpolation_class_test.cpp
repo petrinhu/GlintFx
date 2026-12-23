@@ -55,7 +55,7 @@ constexpr interpolation_class R = interpolation_class::interpolable_ratio;
 
 struct expected_row {
     std::string_view sheet_name;
-    interpolation_class expected;
+    interpolation_class expected = NA;
 };
 
 // One row per registry property, in registry order, written from the

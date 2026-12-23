@@ -21,8 +21,7 @@
 //      the caller asks is_empty_stroke_path_call() first and does not count the call;
 //   1. more than 2^32 - 1 points: too_many_vertices, decided by the count alone;
 //   2. a NaN in a point, in the thickness, in the miter limit or in the colour: not_a_number; then
-//   an
-//      infinity in any of them: infinite;
+//      an infinity in any of them: infinite;
 //   3. a thickness or a miter limit below zero (-0.0 is zero): negative_size;
 //   4. a raw unit, cap or join outside its enumeration: unknown_option. The miter limit is read for
 //      every join, so a field that is wrong and unused is still refused.

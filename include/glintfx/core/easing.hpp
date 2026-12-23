@@ -8,8 +8,8 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/export.hpp>
 
-// core/easing.hpp - ANIM-EASING (design in
-// docs/auditoria-api-easing.md). Easing curves: a PURE function from a progress in time to a
+// core/easing.hpp - ANIM-EASING (design: the easing API review of
+// 05/12/2026). Easing curves: a PURE function from a progress in time to a
 // progress in value. No clock, no drawing, no operating system (GODS_LAWS.md GL-19). By
 // construction: the core layer includes no platform header, so the curves have no operating system
 // to call.
@@ -112,7 +112,7 @@ enum class gltfx_easing_jump : std::uint8_t {
 //
 // THE LAYOUT IS FROZEN FOR DISTRIBUTION: size 40 bytes and alignment 8, checked by the two
 // static_asserts below. The layout is frozen: changing either value is an ABI change, signalled by
-// the version (GL-19, docs/auditoria-api-easing.md). A consumer may rely on it.
+// the version (GL-19, the easing API review of 05/12/2026). A consumer may rely on it.
 class gltfx_easing {
   public:
     // The linear curve.

@@ -379,6 +379,12 @@ def run_cases(cases):
 
 
 def main(argv):
+    # A verdict must print whatever the console codec: a character outside it (a read-back row, a
+    # path) is shown escaped, never a UnicodeEncodeError that hides the FAIL lines (CI job 321).
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     parser.add_argument("--entry", required=True)
     parser.add_argument("--probe", required=True)

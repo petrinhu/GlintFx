@@ -560,6 +560,26 @@ def selftest_main():
             shutil.rmtree(saida_ok)
     finally:
         shutil.rmtree(saida_dir)
+    # ERRO-GRAVACAO (w9c-blob-saida-2212): uma pasta de saida inutilizavel NAO derruba o laco: a linha
+    # FALHOU diz a falha, e os selftests seguintes continuam rodando.
+    bloqueio = tempfile.mkdtemp(prefix="glintfx-blob-bloq-")
+    try:
+        arquivo_bloq = os.path.join(bloqueio, "arquivo")
+        with open(arquivo_bloq, "w", encoding="utf-8") as handle:
+            handle.write("nao e' pasta\n")
+        dir_ruim = os.path.join(arquivo_bloq, "saida")
+        try:
+            with _raiz_falsa({"f.py": (falha_py, True, None, "py"), "g.py": (falha_py, True, None, "py")}) as raiz_e:
+                rc_e, linhas_e = run_all(raiz_e, saida_dir=dir_ruim)
+            excecao_e = ""
+        except Exception as exc:  # reprova o controle, sem derrubar o restante da suite
+            rc_e, linhas_e, excecao_e = None, [], repr(exc)
+        controles.append(_check("ERRO-GRAVACAO: pasta de saida inutilizavel gera FALHOU com 'falha ao gravar o log em', rc 1, e o laco segue (g_selftest tambem reprova)",
+                                rc_e == 1 and any("FALHOU f_selftest" in l and "falha ao gravar o log em" in l for l in linhas_e)
+                                and any("FALHOU g_selftest" in l for l in linhas_e),
+                                f"rc={rc_e} excecao={excecao_e} linhas={linhas_e}"))
+    finally:
+        shutil.rmtree(bloqueio)
     if not all(controles):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)

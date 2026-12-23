@@ -118,7 +118,7 @@ enum class gltfx_gfx_option : std::uint16_t { // NOLINT(performance-enum-size) r
     // computed at the moment it is read - see the "SUGGESTED PRESET"
     // block below this enum for the full contract.
     suggested_preset = 8,
-    // GFX-POWER-SAVER (docs/auditoria-api-gfx-power-saver.md): `choice`,
+    // GFX-POWER-SAVER (D-WP1-0257): `choice`,
     // `read_only`. Whether the operating system reports energy saving as on.
     // On Linux that is the name of the platform profile, which a user or a
     // power daemon sets. On Windows it is the battery saver flag, which the
@@ -161,7 +161,7 @@ inline constexpr std::int64_t k_gltfx_auto_choice_reason_software_renderer = 2;
 inline constexpr std::int64_t k_gltfx_auto_choice_reason_shared_gpu = 3;
 inline constexpr std::int64_t k_gltfx_auto_choice_reason_dedicated_gpu = 4;
 inline constexpr std::int64_t k_gltfx_auto_choice_reason_unknown_gpu = 5;
-// GFX-POWER-SAVER (docs/auditoria-api-gfx-power-saver.md, D-WP1-0257,
+// GFX-POWER-SAVER (D-WP1-0257,
 // D-WP1-0286): the suggestion is power_saving because option(power_saver)
 // reads `on` and the machine is not on battery (option(power_source) reads
 // `mains` or `unknown`). On battery the reason stays on_battery.

@@ -10,7 +10,7 @@
 // tests/fixtures/manual_loop_probes.txt.
 //
 // USAGE: manual_loop [--frames N]   Escape ends the run. Without --frames it runs until Escape.
-// EXIT: 0 done; 1 a step of the library failed; 2 bad usage.
+// EXIT: 0 done; 1 a step of the framework failed; 2 bad usage.
 // The line at the end: "manual_loop: presents=N frames_drawn=N".
 
 #include <cstdint>

@@ -237,6 +237,21 @@ SCENE = {"leaf": "", "dump_ts": "", "host_rc": 0, "create_rc": 0, "start_rc": 0,
          "window": {"_TRANSPORT=audit": [AUDIT_BPF], "_TRANSPORT=kernel": [KERNEL_VETH]}}
 
 
+# ENTRYPOINT of tests/container/Containerfile: the image runs it, and its argv is the CMD unless
+# the create line overrides it with --entrypoint before the image.
+COMPOSITOR_ENTRYPOINT = "/usr/local/bin/run_compositor.sh"
+COMPOSITOR_USAGE = "usage: run_compositor.sh <socket-name>\n"
+
+
+def effective_argv(create_argv):
+    """The argv docker runs in the container: the entrypoint (--entrypoint before the image, if
+    any, else the image's own) plus what comes after the image."""
+    image = create_argv.index(gate.HOUSE_IMAGE)
+    before = create_argv[:image]
+    entry = [before[before.index("--entrypoint") + 1]] if "--entrypoint" in before else [COMPOSITOR_ENTRYPOINT]
+    return entry + create_argv[image + 1:]
+
+
 class FakeHost:
     """O hospedeiro de mentira da MEDICAO inteira (D-W8-427): responde como o systemd-run, o
     docker, o logger, o journalctl e o exec_fixture.sh, pelo cenario; check=True com rc
@@ -246,6 +261,7 @@ class FakeHost:
         self.repo, self.scene = str(repo), {**SCENE, **scene}
         self.calls, self.marker, self.unit = [], "", ""
         self.argvs = []
+        self.refused = False
 
     def __call__(self, argv, check=False, **_):
         self.calls.append(argv[0])
@@ -256,7 +272,9 @@ class FakeHost:
         rc, out = self.answer(argv)
         if check and rc != 0:
             raise subprocess.CalledProcessError(rc, argv)
-        err = self.scene["start_err"] if argv[:2] == ["docker", "start"] else ""
+        err = ""
+        if argv[:2] == ["docker", "start"]:
+            err = COMPOSITOR_USAGE if self.refused else self.scene["start_err"]
         return types.SimpleNamespace(returncode=rc, stdout=out, stderr=err)
 
     def answer(self, argv):
@@ -275,6 +293,10 @@ class FakeHost:
         if args[0] == "create":
             return self.scene["create_rc"], CONTAINER + "\n"
         if args[0] == "start":
+            created = [a for a in self.argvs if a[:2] == ["docker", "create"]][-1]
+            if effective_argv(created)[0] == COMPOSITOR_ENTRYPOINT:
+                self.refused = True  # the image's own ENTRYPOINT: usage, rc 1, nothing runs
+                return 1, ""
             return self.scene["start_rc"], ""
         if args[0] == "inspect" and args[2] == CEILING_FORMAT:
             return 0, self.scene["ceiling"] + "\n"
@@ -512,7 +534,7 @@ def cells():
          printed_counts(avcs, dumps, OURS, OWN_SCOPE, "abc") == [
              "avc: lidos=3 nossos=1 alheios=1 nao_atribuiveis=1",
              "coredump: lidos=3 nossos=1 alheios=2"]),
-    ] + fix1_cells() + fix2_cells() + measure_cells() + live_cells() + container_cells() + heranca_cells() + host_alert_json_cells()
+    ] + fix1_cells() + fix2_cells() + measure_cells() + live_cells() + container_cells() + heranca_cells() + host_alert_json_cells() + house_entrypoint_cells()
 
 
 
@@ -608,6 +630,27 @@ def _heranca_cells():
     return cells_out
 
 
+def house_entrypoint_cells():
+    """The house container runs its own command, not the image's ENTRYPOINT (run_compositor.sh,
+    which takes `sh -c` as a socket name and exits with usage): the create line overrides the
+    entrypoint with `--entrypoint sh` right before the image, and the argv after the image is
+    `-c ...` alone, so the effective argv is `sh -c ...`."""
+    def entrypoint_neutralized(result):
+        rc, _, host = result
+        created = [a for a in host.argvs if a[:2] == ["docker", "create"]]
+        if rc != 0 or len(created) != 1:
+            return False
+        argv = created[0]
+        image = argv.index(gate.HOUSE_IMAGE)
+        return (argv[image - 2:image] == ["--entrypoint", "sh"] and argv[image + 1:image + 2] == ["-c"]
+                and effective_argv(argv)[:2] == ["sh", "-c"])
+
+    return [
+        ("73 conteiner da casa: --entrypoint sh antes da imagem, e o argv efetivo e sh -c ...", safe(
+            lambda: entrypoint_neutralized(measured()))),
+    ]
+
+
 def host_alert_json_cells():
     """HOST-ALERT-JSON: a saida do journalctl que nao e JSON reprova (None), sem traceback; e o
     core_pattern ilegivel presume o pipe do systemd-coredump, e a medicao segue exigida."""
@@ -642,7 +685,9 @@ def main(argv: list[str]) -> int:
     for name in failed:
         print(f"check_host_alerts_selftest: FALHOU a celula {name}")
     print(f"check_host_alerts_selftest: celulas={len(table)} falhas={len(failed)}")
-    if len(table) < 81:
+    # The floor is the whole table: a cell dropped from cells() fails here, not only a broken
+    # sweep. Raise it with every new cell.
+    if len(table) < 82:
         print("check_host_alerts_selftest: menos celulas que o piso (varredura quebrada)")
         return 1
     return 1 if failed else 0

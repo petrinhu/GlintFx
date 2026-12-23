@@ -103,3 +103,47 @@ Arquivo só de acréscimo. Uma correção, ratificação ou revogação é uma n
 - **Escolha do líder (verbatim da opção):** "Chamada pelo recibo, fora da onda agora (Recomendado)".
 - **Efeito:** entra no `TODO.md` como linha nova, sem data e sem onda definida agora; a linha é acrescentada por agente em PR próprio (não no #280). Pesquisa: Godot, Unity, LÖVE e libGDX deixam o recorte solto; só o Skia checa geração por célula (código-fonte); nenhuma fonte achada para sombra.
 - **Fontes:** `.trabalho/cto-gus-sombra-2212-tmp/analise.md` (seção E) e `.trabalho/pesquisa-atlas-sombra-2212-tmp/pesquisa.md`.
+
+### 2026-12-22 19:43 -0300 | Próxima fatia de produto: GP-EVDEV (EV-2) no caminho principal e ANIM-INTERPOLATE (IN-1, IN-2) na trilha paralela | a ratificar
+- Pergunta: qual a próxima fatia de produto depois do lote 13, e o que despachar sem esperar o CI.
+- Opções: (a) GP-EVDEV EV-2 mais ANIM-INTERPOLATE IN-1 e IN-2, todos sem API pública e sem dependência do CI (escolhida); (b) EV-1 já (adiada: o main ainda não conferiu a colisão com a revisão pesada da INPUT-EVENTS); (c) WL-SCALE e WIN-SCALE (descartada por ora: provável porta de mão única e a que mais depende da fila e do contêiner).
+- Escolha: (a). EV-2 é o decodificador puro do fluxo evdev (portátil, fixture da documentação do kernel, ioctl por porta falsa); IN-1 é a tabela fechada de classe de interpolação; IN-2 interpola escalares na mesma unidade e recusa unidade mista. Implementadores haiku (regra do líder para "outros agentes"), um worktree cada, sem push; revisor separado por PR, até 2 rodadas (N1 pesada nos EV, leve nos IN).
+- Por quê: plano do CTO de 22/12 19:35 (.trabalho/cto-proxima-fatia-2212-tmp/plano.md), seção 3 e 5; ordem do líder de 10/12 pôs o controle "antes do mapa"; nada disso cria API pública.
+- Porta: de duas mãos (código interno até a GP-MAP e a GFSS-API).
+- Custo de reverter: baixo, ramos locais sem push.
+- Decidiu: CTO Caetano, conferido pelo main.
+- Fontes: plano.md acima; kernel.org input/event-codes e gamepad; MDN color-interpolation-method.
+
+### 2026-12-22 19:43 -0300 | Teto da GL-32, prova do evdev, forma pública do controle e Status do TODO | decidida pelo líder (não é classe R)
+- Respostas do líder por AskUserQuestion: "Valem até eu dizer o contrário (Recomendado)" (um caminho principal e uma trilha paralela, congelamento de escopo vigente); "Fixture da documentação do kernel (Recomendado)" (gravação real do Joy-Con fica como lacuna declarada); "Escrever o documento em paralelo, decidir depois (Recomendado)" (proposta de GP-MAP e WIN-GAMEPAD com fontes, nada publicado, decide quando houver as 10 queixas citadas); "Agentes não tocam o TODO, Status em segundo commit (Recomendado)" (leitura nova da L-63: um agente por vez grava o Status num segundo commit do mesmo ramo antes do envio).
+- Fontes: plano.md seção 4 (Q0, Q2, Q3) e lote-preparacao.md seção 4 (pergunta 1).
+
+### 2026-12-22 19:59 -0300 | IN-2: renomear a implementação (value_interpolate para value_blend) em vez de mexer no oráculo facade_export_boundary_selftest | a ratificar
+- Pergunta: o preci reprova o alvo gfss_value_interpolate_test porque o checker facade_export_boundary_selftest casa nomes de fonte por substring ("interpolate.cpp" está dentro de "value_interpolate.cpp") e vê a fonte de fronteira core/interpolate.cpp sem o link a glintfx::glintfx. O que fazer?
+- Opções: (a) renomear os arquivos da IN-2 para um nome que não contenha o da fonte de fronteira (escolhida); (b) corrigir o casamento do checker para token (toca tests/tools, fora do escopo da fatia e arquivo disputado pelos PRs do lote 13); (c) outra forma de compilar a implementação no teste.
+- Escolha: (a), nome value_blend. A causa-raiz (casamento por substring no oráculo) fica anotada como defeito para uma fatia própria de oráculo, depois do lote 13.
+- Por quê: reversível, não toca arquivo em disputa, destrava a fatia hoje; o defeito real do oráculo é família conhecida (critério largo edita o alvo errado).
+- Porta: de duas mãos (nome de arquivo interno).
+- Custo de reverter: um git mv.
+- Decidiu: main, sobre o relato do implementador IN-2.
+- Fontes: relatório do agente a28a2c8cfb3844caa de 22/12 às 20:0x.
+
+### 2026-12-22 21:00 -0300 | IN-1: oito propriedades CSS ficam DISCRETAS na tabela de classificação, porque o TODO não as enumera como interpoláveis | a ratificar
+- Pergunta: a tabela de classificação do ANIM-INTERPOLATE (IN-1) deve tratar como interpoláveis as propriedades que o CSS interpola mas o TODO não enumera (transform, filter, backdrop-filter, clip-path, transform-origin, background-position, aspect-ratio, animation-iteration-count)?
+- Opções: (a) discretas agora, enumerar depois por fatia própria se o líder quiser (escolhida pelo implementador, conferida pelo main); (b) interpoláveis já, com regra de lista para transform e filter.
+- Escolha: (a). Mais três pontos do relatório do IN-1: text-shadow entra como lista de sombra (emenda do TODO); gltfx-Chaos_Seed é inteiro e ficou interpolável por tipo (semanticamente discutível, a revisar); gltfx-Relief_Depth não existe no registro, nada feito.
+- Por quê: classificação discreta é o caminho que não promete o que o framework não implementa (GL-40); promover uma propriedade a interpolável depois é aditivo, e rebaixar depois seria quebra de comportamento publicado.
+- Porta: de duas mãos enquanto nada foi publicado (a tabela é interna, sem API pública nesta fatia).
+- Custo de reverter: editar uma linha da tabela e o teste que varre as 104 propriedades.
+- Decidiu: main, sobre o relatório parcial do implementador IN-1 (o preci dele ainda não terminou; a fatia só segue para revisão independente depois do rc 0).
+- Fontes: relatório do agente a7ccfbaafb319d600 de 22/12 às 20:5x; plano do CTO em .trabalho/cto-proxima-fatia-2212-tmp/plano.md.
+
+### 2026-12-22 21:06 -0300 | IN-2 segue para commit com o host_alert_gate_test vermelho, porque ele reprova igual no main desta máquina | a ratificar
+- Pergunta: o preci --changed da IN-2 terminou com rc 8 só em ctest (host_alert_gate_test). Commitar a fatia ou esperar o conserto desse teste?
+- Opções: (a) commitar e declarar a falha no corpo do PR, porque ela é preexistente (escolhida); (b) esperar o conserto do teste e repetir o preci; (c) mexer no teste dentro da fatia (fora de escopo).
+- Escolha: (a). Prova: rodei o mesmo comando do teste (check_host_alerts.py --live) num worktree limpo de origin/main e ele reprova igual: o contêiner da casa sai com rc=1 e o erro "run_compositor.sh: usage: run_compositor.sh <socket-name>"; o mesmo teste fica Skipped (exit 77) nos jobs Linux do CI, que rodam dentro de contêiner.
+- Por quê: o portão da fatia é o CI (GL-23); os estágios 0 a 5d do preci passaram e a falha não toca o código da fatia. Fica um defeito real do portão de alertas de hospedeiro nesta máquina (o teste vive de uma chamada ao run_compositor.sh sem o argumento), a consertar em fatia própria.
+- Porta: de duas mãos (só o commit local, ainda sem push).
+- Custo de reverter: um git reset do ramo local, nenhum.
+- Decidiu: main, sobre o relatório do agente a28a2c8cfb3844caa e a medição no main limpo.
+- Fontes: relatório da IN-2 de 22/12 às 21:0x; saída de .trabalho/../scratchpad/hostalert-main.out.

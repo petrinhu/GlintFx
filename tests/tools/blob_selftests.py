@@ -584,6 +584,21 @@ def selftest_main():
                                 f"rc={rc_e} excecao={excecao_e} linhas={linhas_e}"))
     finally:
         shutil.rmtree(bloqueio)
+    # NOME-DE-LOG (w9c-blob-saida-2212): nome com barra ou '..' nao grava fora da pasta de saida.
+    pasta_nomes = tempfile.mkdtemp(prefix="glintfx-blob-nomes-")
+    try:
+        saida_nomes = os.path.join(pasta_nomes, "saida")
+        os.makedirs(saida_nomes)
+        linhas_nome = [_linha_falha(n, "x.py", 0.0, "fim", saida_nomes) for n in ("../fuga", "sub/fuga", "ok-1_a.b")]
+        escapou = any(os.path.exists(p) for p in (
+            os.path.join(pasta_nomes, "fuga.log"), os.path.join(saida_nomes, "sub", "fuga.log"),
+            os.path.join(pasta_nomes, "sub", "fuga.log")))
+        controles.append(_check("NOME-DE-LOG: nome com '..' ou barra nao grava fora da pasta, a linha FALHOU diz 'nome de log invalido', e nome valido grava",
+                                not escapou and "nome de log invalido" in linhas_nome[0] and "nome de log invalido" in linhas_nome[1]
+                                and "saida completa" in linhas_nome[2] and os.path.isfile(os.path.join(saida_nomes, "ok-1_a.b.log")),
+                                str(linhas_nome)))
+    finally:
+        shutil.rmtree(pasta_nomes)
     if not all(controles):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)

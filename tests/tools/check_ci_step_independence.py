@@ -2732,6 +2732,9 @@ def selftest_artifact_path_named_ctest_is_not_a_test_step():
 
 
 def selftest_main():
+    global _SELFTEST_RAN
+    _selftest_entry_guard_control()
+    _SELFTEST_RAN = True
     controls = [
         selftest_positive_control(),
         selftest_missing_cancelled_reproves(),
@@ -2846,5 +2849,88 @@ def main():
         fail("usage: check_ci_step_independence.py --check <ci.yml> [--job <nome>]  |  --selftest")
 
 
+# Set to True by the selftest entry (selftest_main()) right after the entry-guard
+# control below passes; read by _check_selftest_ran() once main() is done.
+_SELFTEST_RAN = False
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest (a
+    dispatch removed, for example) must not exit 0."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_ci_step_independence.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
+
+
+EXPECTED_MAIN_BLOCK = 'try:\n    main()\nexcept SystemExit as exit_request:\n    if exit_request.code in (None, 0):\n        _check_selftest_ran(sys.argv)\n    raise\n_check_selftest_ran(sys.argv)\n'
+
+
+def _main_block_wiring_failure():
+    """Reads this file's own source with ast and compares the __main__ block,
+    statement by statement, with the expected wiring: the guard is a direct
+    statement after the main call and another one inside the SystemExit handler.
+    Returns None when the wiring matches, otherwise a short description."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as handle:
+        source = handle.read()
+    main_test = ast.dump(ast.parse('__name__ == "__main__"', mode="eval").body)
+    blocks = [node for node in ast.parse(source).body
+              if isinstance(node, ast.If) and ast.dump(node.test) == main_test]
+    if len(blocks) != 1:
+        return f"bloco __main__ encontrado {len(blocks)} vez(es), eram 1"
+    expected = ast.parse(EXPECTED_MAIN_BLOCK).body
+    if [ast.dump(node) for node in blocks[0].body] != [ast.dump(node) for node in expected]:
+        return "bloco __main__ difere da fiação esperada (guarda ausente ou em condição)"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """In-process control of the guard above: the sentinel is set to False,
+    then True, and restored in finally. Exits 1 naming the case on failure."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["check_ci_step_independence.py", "--selftest"], False, 1,
+         "check_ci_step_independence.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+        ("rodou", ["check_ci_step_independence.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_ci_step_independence.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    # Only the selftest entry may set it, and only after this control: here it must still be off.
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        failure = _main_block_wiring_failure()
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos)")
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as exit_request:
+        # sys.exit(0) or sys.exit(None) inside main() must not skip the guard.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

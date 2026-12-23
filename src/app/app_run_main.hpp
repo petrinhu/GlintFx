@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <algorithm>
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <string_view>
 
@@ -25,9 +28,14 @@ namespace glintfx::app {
 
 namespace detail_main {
 
+// The line and its newline go to the port in one write (DC-2): on Windows a process with no console
+// attaches to the parent's console once per write. Fixed buffer, no heap (GL-22).
 template <class Ports> void write_line(Ports &ports, std::string_view line) noexcept {
-    ports.write_stderr(line);
-    ports.write_stderr("\n");
+    std::array<char, failure_report::capacity + 1> text{};
+    const std::size_t length = std::min(line.size(), failure_report::capacity);
+    std::copy_n(line.begin(), length, text.begin());
+    text[length] = '\n';
+    ports.write_stderr(std::string_view(text.data(), length + 1));
 }
 
 template <class Ports> void show_box_sink(void *context, std::string_view text) noexcept {

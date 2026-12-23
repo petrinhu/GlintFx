@@ -178,13 +178,22 @@ gltfx_rslt<void> evdev_stream_reader::feed_event(const evdev_event &event,
             m_dropping = true;
             return gltfx_rslt<void>::ok();
         }
+        // A code past the table bounds is ignored before it reaches the sink or the state: it is
+        // never used as an index (threat review item 3). Valid codes are 0..767 for keys and
+        // 0..63 for axes. Ignoring is not a failure, so the stream goes on.
+        if (event.type == kEvdevEvKey && event.code >= kEvdevKeyBitBytes * 8) {
+            return gltfx_rslt<void>::ok();
+        }
+        if (event.type == kEvdevEvAbs && event.code >= kEvdevAbsCount) {
+            return gltfx_rslt<void>::ok();
+        }
         gltfx_rslt<void> emitted = emit_to(sink, event);
         if (emitted.has_error()) {
             return emitted;
         }
-        if (event.type == kEvdevEvKey && event.code < kEvdevKeyBitBytes * 8) {
+        if (event.type == kEvdevEvKey) {
             set_key_bit(m_keys, event.code, event.value != 0);
-        } else if (event.type == kEvdevEvAbs && event.code < kEvdevAbsCount) {
+        } else if (event.type == kEvdevEvAbs) {
             m_abs[event.code] = event.value;
         }
         return gltfx_rslt<void>::ok();

@@ -573,3 +573,86 @@ GLINTFX_TEST(sink_refusing_a_plain_key_is_not_recorded_as_held) {
     GLINTFX_CHECK(count_of(col.items, kEvKey, kKeyA, 0) == 0);
     GLINTFX_CHECK(count_of(col.items, kEvSyn, kSynReport, 0) == 1);
 }
+
+// ---------- (f) codes above the table bounds are ignored before the sink ----------
+
+namespace {
+
+// Counts every event of `type` and `code`, whatever its value.
+int count_code(const std::vector<evdev_event> &out, std::uint16_t type, std::uint16_t code) {
+    int n = 0;
+    for (const evdev_event &e : out) {
+        if (e.type == type && e.code == code) {
+            ++n;
+        }
+    }
+    return n;
+}
+
+} // namespace
+
+// The key table has 768 codes (kEvdevKeyBitBytes * 8). Code 767 is the last valid one; 768 is out
+// of range and must be ignored, never handed to the sink as an index (threat review item 3).
+GLINTFX_TEST(f1_key_code_at_the_last_valid_index_is_delivered) {
+    fake_device dev;
+    evdev_stream_reader reader;
+    collector col;
+    const std::vector<evdev_event> input = {ev(kEvKey, 767, 1)};
+    const gltfx_rslt<void> rslt = feed_all(reader, input, dev.port(), col);
+    GLINTFX_CHECK(rslt.has_value());
+    GLINTFX_CHECK(count_of(col.items, kEvKey, 767, 1) == 1);
+}
+
+GLINTFX_TEST(f2_key_code_768_is_ignored_before_the_sink) {
+    fake_device dev;
+    evdev_stream_reader reader;
+    collector col;
+    const std::vector<evdev_event> input = {ev(kEvKey, 768, 1), ev(kEvKey, 0xFFFF, 1)};
+    const gltfx_rslt<void> rslt = feed_all(reader, input, dev.port(), col);
+    GLINTFX_CHECK(rslt.has_value());
+    GLINTFX_CHECK(col.items.empty());
+    GLINTFX_CHECK(count_code(col.items, kEvKey, 768) == 0);
+    GLINTFX_CHECK(count_code(col.items, kEvKey, 0xFFFF) == 0);
+}
+
+// The axis table has 64 codes (kEvdevAbsCount). ABS 63 is the last valid one; ABS 64 is ignored.
+GLINTFX_TEST(f3_abs_code_at_the_last_valid_index_is_delivered) {
+    fake_device dev;
+    evdev_stream_reader reader;
+    collector col;
+    const std::vector<evdev_event> input = {ev(kEvAbs, 63, 42)};
+    const gltfx_rslt<void> rslt = feed_all(reader, input, dev.port(), col);
+    GLINTFX_CHECK(rslt.has_value());
+    GLINTFX_CHECK(count_of(col.items, kEvAbs, 63, 42) == 1);
+}
+
+GLINTFX_TEST(f4_abs_code_64_is_ignored_before_the_sink) {
+    fake_device dev;
+    evdev_stream_reader reader;
+    collector col;
+    const std::vector<evdev_event> input = {ev(kEvAbs, 64, 42), ev(kEvAbs, 0xFFFF, 42)};
+    const gltfx_rslt<void> rslt = feed_all(reader, input, dev.port(), col);
+    GLINTFX_CHECK(rslt.has_value());
+    GLINTFX_CHECK(col.items.empty());
+    GLINTFX_CHECK(count_code(col.items, kEvAbs, 64) == 0);
+    GLINTFX_CHECK(count_code(col.items, kEvAbs, 0xFFFF) == 0);
+}
+
+// An ignored out-of-range event is not a failure: the stream goes on, the valid neighbours are
+// delivered, and the reader is not left dropping.
+GLINTFX_TEST(f5_ignored_out_of_range_event_does_not_break_the_stream) {
+    fake_device dev;
+    evdev_stream_reader reader;
+    collector col;
+    const std::vector<evdev_event> input = {ev(kEvKey, kKeyA, 1), ev(kEvKey, 768, 1),
+                                            ev(kEvAbs, 64, 9), ev(kEvAbs, kAbsX, 5),
+                                            ev(kEvSyn, kSynReport, 0)};
+    const gltfx_rslt<void> rslt = feed_all(reader, input, dev.port(), col);
+    GLINTFX_CHECK(rslt.has_value());
+    GLINTFX_CHECK(!reader.dropping());
+    GLINTFX_CHECK(count_of(col.items, kEvKey, kKeyA, 1) == 1);
+    GLINTFX_CHECK(count_of(col.items, kEvAbs, kAbsX, 5) == 1);
+    GLINTFX_CHECK(count_code(col.items, kEvKey, 768) == 0);
+    GLINTFX_CHECK(count_code(col.items, kEvAbs, 64) == 0);
+    GLINTFX_CHECK(col.items.size() == 3);
+}

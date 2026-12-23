@@ -250,8 +250,14 @@ def _run_one(root, entrada):
     return ok, time.monotonic() - t0, saida.strip()
 
 
+_NOME_DE_LOG_RE = re.compile(r"[A-Za-z0-9_.-]+")
+
+
 def _grava_saida(saida_dir, nome, saida):
-    """Grava a saida INTEIRA de um selftest que falhou em <saida_dir>/<nome>.log e devolve o caminho."""
+    """Grava a saida INTEIRA de um selftest que falhou em <saida_dir>/<nome>.log e devolve o caminho.
+    Nome fora de [A-Za-z0-9_.-] ou com '..' nao grava nada (levanta ValueError): nunca sai da pasta."""
+    if not _NOME_DE_LOG_RE.fullmatch(nome) or ".." in nome:
+        raise ValueError(f"nome de log invalido {nome!r} (so' [A-Za-z0-9_.-], sem '..')")
     os.makedirs(saida_dir, exist_ok=True)
     caminho = os.path.join(saida_dir, f"{nome}.log")
     with open(caminho, "w", encoding="utf-8") as handle:
@@ -267,6 +273,8 @@ def _linha_falha(nome, script, seg, saida, saida_dir):
         return f"FALHOU {nome} ({script}, {seg:.1f} s): {cauda}"
     try:
         caminho = _grava_saida(saida_dir, nome, saida)
+    except ValueError as erro:
+        return f"FALHOU {nome} ({script}, {seg:.1f} s): {cauda} ({erro}; saida nao gravada)"
     except OSError as erro:
         # a falha de gravacao reprova o selftest pela linha FALHOU; nao derruba o laco (os seguintes rodam)
         return f"FALHOU {nome} ({script}, {seg:.1f} s): {cauda} (falha ao gravar o log em {saida_dir}: {erro})"

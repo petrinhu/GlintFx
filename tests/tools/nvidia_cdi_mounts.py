@@ -121,18 +121,20 @@ def spec_driver_version(text):
     return match.group(1) if match else "SEM_VERSAO"
 
 
-def choose_spec(driver_version, spec_paths):
+def choose_spec(driver_version, spec_paths, skipped=None):
     """Return the first spec whose --host-driver-version is the driver's. A spec that cannot be read does not match
-    (the boot clears /run/cdi, G4a-fix1); if none matches, name every spec with its version or its read error."""
+    (the boot clears /run/cdi, G4a-fix1); if none matches, name every spec with its version or its read error.
+    When skipped is a list, each unreadable spec passed over before the match is appended to it as (path, reason),
+    except a missing file, which is the normal case and stays silent."""
     seen = []
     for spec in spec_paths:
         try:
             version = spec_driver_version(read_text(spec))
-        except UnicodeDecodeError:
-            seen.append(f"{spec} ilegivel (UTF-8 invalido)")
-            continue
-        except OSError as error:
-            seen.append(f"{spec} ilegivel ({error.strerror or error})")
+        except (UnicodeDecodeError, OSError) as error:
+            reason = "UTF-8 invalido" if isinstance(error, UnicodeDecodeError) else (error.strerror or str(error))
+            seen.append(f"{spec} ilegivel ({reason})")
+            if skipped is not None and not isinstance(error, FileNotFoundError):
+                skipped.append((spec, reason))
             continue
         if version == driver_version:
             return spec
@@ -429,6 +431,38 @@ def selftest_only_utf8_invalid_spec_is_named():
         return named and rc == 1 and str(bad) in errout.getvalue() and "ilegivel" in errout.getvalue()
 
 
+def run_main(argv):
+    """Return (rc, stdout, stderr) of main(argv), with both streams captured."""
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        rc = main(argv)
+    return rc, out.getvalue(), err.getvalue()
+
+
+def selftest_skipped_utf8_spec_is_named_on_stderr():
+    """A spec that is not valid UTF-8 is skipped and the good one is used: rc 0, the skipped path and the reason go to
+    stderr, and stdout is the same as with the good specification alone (CT6)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        bad = pathlib.Path(tmp) / "invalida.yaml"
+        bad.write_bytes(b"\xff\xfe" + sample_text().encode("utf-8"))
+        good = pathlib.Path(tmp) / "boa.yaml"
+        good.write_text(sample_text(), encoding="utf-8")
+        alone_rc, alone_out, _ = run_main(["nvidia_cdi_mounts.py", SAMPLE_DRIVER, str(good)])
+        rc, out, err = run_main(["nvidia_cdi_mounts.py", SAMPLE_DRIVER, str(bad), str(good)])
+        return (alone_rc == 0 and rc == 0 and out == alone_out
+                and str(bad) in err and "UTF-8 invalido" in err)
+
+
+def selftest_missing_spec_skip_is_silent():
+    """A missing spec is the normal case (/run/cdi is cleared at boot): skipping it writes no skip warning (CT7)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        missing = str(pathlib.Path(tmp) / "nao-existe.yaml")
+        good = pathlib.Path(tmp) / "boa.yaml"
+        good.write_text(sample_text(), encoding="utf-8")
+        rc, _, err = run_main(["nvidia_cdi_mounts.py", SAMPLE_DRIVER, missing, str(good)])
+        return rc == 0 and missing not in err and "pulada" not in err
+
+
 def selftest():
     check("amostra: as 23 montagens esperadas, em ordem", selftest_sample_mounts())
     check("amostra: versao diferente da do driver e recusada pelo nome", selftest_driver_mismatch_is_refused())
@@ -450,6 +484,9 @@ def selftest():
           selftest_utf8_invalid_spec_is_skipped())
     check("so especificacao com UTF-8 invalido: recusa nomeando o caminho, rc 1, sem Traceback",
           selftest_only_utf8_invalid_spec_is_named())
+    check("especificacao com UTF-8 invalido pulada: aviso no stderr com o caminho, rc 0, stdout igual",
+          selftest_skipped_utf8_spec_is_named_on_stderr())
+    check("especificacao ausente pulada: nenhum aviso de pulo", selftest_missing_spec_skip_is_silent())
     print(f"selftest: {len(CHECKS)} controles OK")
     return 0
 
@@ -461,12 +498,15 @@ def main(argv):
         print("uso: nvidia_cdi_mounts.py <versao_do_driver> <especificacao> [...] | --selftest", file=sys.stderr)
         return 2
     driver, specs = argv[1], argv[2:]
+    skipped = []
     try:
-        spec = choose_spec(driver, specs)
+        spec = choose_spec(driver, specs, skipped)
         lines = build_mounts(read_text(spec), driver)
     except (MountError, OSError, UnicodeDecodeError) as error:
         print(f"nvidia_cdi_mounts.py: {error}", file=sys.stderr)
         return 1
+    for path, reason in skipped:
+        print(f"nvidia_cdi_mounts.py: aviso: especificacao {path} pulada ({reason}), usada {spec}", file=sys.stderr)
     print(f"nvidia_cdi_mounts.py: especificacao {spec} (driver {driver}), {len(lines)} montagens", file=sys.stderr)
     for line in lines:
         print("-v")

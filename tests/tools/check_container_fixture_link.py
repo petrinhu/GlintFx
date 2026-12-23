@@ -181,6 +181,12 @@ def extract_instructions(stage_lines):
                 if current.endswith("\\"):
                     parts.append(current[:-1].strip())
                     i += 1
+                    # Docker drops comment-only and empty lines inside a `\` continuation, so they do not end
+                    # the RUN (CONTAINER-BUILD-PER-FIXTURE-LAYERS, round 2): a `&&` after them is still this RUN.
+                    while i < n and (stage_lines[i].strip() == "" or stage_lines[i].strip().startswith("#")):
+                        i += 1
+                    if i >= n:
+                        break
                 else:
                     parts.append(current.strip())
                     i += 1
@@ -747,6 +753,134 @@ def run_stage_instructions(instructions, stage_dir, context_dir, staged_dir, sta
 # Returns (summary_dict, errors) - summary is printed UNCONDITIONALLY (GODS_LAWS.md GL-40: the count appears even when
 # the gate passes). Walks the build stages the collector reaches, dependencies first; each stage runs in its own
 # directory under build_dir, inheriting its FROM stage's filesystem when that FROM is a named stage.
+# CONTAINER-BUILD-PER-FIXTURE-LAYERS (slice 2): one compile output per RUN. The target stage gets one layer per
+# fixture, so touching one fixture rebuilds only its own layer and the ones after it. A RUN that builds two or more
+# outputs with `&&` (`-o /build/<x>` twice) is one cache unit that rebuilds all of them, and that is the shape this
+# rule reproves: the layers collapsed back into one. The link itself (the g++ runs) is checked by run_link_check.
+_OUTPUT_FLAG_RE = re.compile(r"-o\s+/build/\S+")
+
+
+_BUILD_PATH_RE = re.compile(r"/build/[^\s\"'`$()]+")
+_SOURCE_SUFFIXES = (".cpp", ".cc", ".c", ".hpp", ".h", ".xml", ".o", ".cmake")
+_QUOTED_INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"/]+)"', re.MULTILINE)
+_REDIRECT_RE = re.compile(r"(?:>|-o)\s*(/build/[^\s\"'`$()]+)")
+_BUILD_DIR_RE = re.compile(r"-B\s+(/build/[^\s\"'`$()]+)")
+_INSTALL_PREFIX_RE = re.compile(r"(?:CMAKE_INSTALL_PREFIX=|--prefix[= ])(/build/[^\s\"'`$()]+)")
+
+
+# What one RUN writes, as this rule reads it: -o targets, `> /build/...` redirections, every /build path of a
+# wayland-scanner line (it writes its output there), the build directory of `cmake -B` and the install prefix of
+# `cmake` (`CMAKE_INSTALL_PREFIX=`, `--prefix`). A path under one of those directories counts as produced.
+def _produced_by_run(text):
+    produced = set(_REDIRECT_RE.findall(text))
+    produced.update(match.split()[-1] for match in _OUTPUT_FLAG_RE.findall(text))
+    if "wayland-scanner" in text:
+        produced.update(_BUILD_PATH_RE.findall(text))
+    return produced, set(_BUILD_DIR_RE.findall(text)) | set(_INSTALL_PREFIX_RE.findall(text))
+
+
+def _is_produced(path, produced, dirs):
+    return path in produced or any(path.startswith(d.rstrip("/") + "/") for d in dirs)
+
+
+# CONTAINER-BUILD-PER-FIXTURE-LAYERS (rounds 2 and 3): every source a fixture target compiles from /build/ must reach the
+# stage by a COPY (or COPY --from) ABOVE the RUN that uses it, or be produced by an earlier RUN (see _produced_by_run).
+# The same holds for a quoted `#include "x"` of a .cpp that the stage copies from the context, when x is a file of the
+# context: its flat /build/x needs a COPY above the RUN that compiles that .cpp. Scope: direct includes of the copied
+# .cpp only (transitive includes are not read); production order inside one RUN is not checked; includes with a slash
+# (resolved through -I paths) are not read.
+def copy_order_errors(containerfile_text, context_dir=None):
+    stages = parse_stages(containerfile_text)
+    target = [stage for stage in stages if stage["name"] == TARGET_STAGE]
+    if len(target) != 1:
+        return []
+    errors = []
+    copies = []
+    produced = set()
+    produced_dirs = set()
+    sources = {}
+    file_cache = {}
+    for kind, payload in extract_instructions(target[0]["lines"]):
+        if kind == "COPY":
+            src, dest = payload
+            copies.append(dest)
+            if context_dir and src.endswith(".cpp") and dest.endswith(".cpp"):
+                path = os.path.join(context_dir, src)
+                if os.path.isfile(path):
+                    sources[dest] = path
+            continue
+        if kind == "COPY_FROM":
+            copies.append(payload[2])
+            continue
+        if kind != "RUN":
+            continue
+        text = payload
+        run_produced, run_dirs = _produced_by_run(text)
+        all_produced = produced | run_produced
+        all_dirs = produced_dirs | run_dirs
+
+        def available(path):
+            return any(path == d or path.startswith(d.rstrip("/") + "/") for d in copies) or _is_produced(
+                path, all_produced, all_dirs
+            )
+
+        outputs = [match.split()[-1] for match in _OUTPUT_FLAG_RE.findall(text)]
+        names = [os.path.basename(out) for out in outputs if "." not in os.path.basename(out)]
+        cited = list(dict.fromkeys(_BUILD_PATH_RE.findall(text)))
+        for name in names:
+            for token in cited:
+                if token.endswith(_SOURCE_SUFFIXES) and not available(token):
+                    errors.append(
+                        f"alvo {name}: fonte {token} sem COPY anterior no estagio {TARGET_STAGE} "
+                        "(nem RUN anterior que o gere)"
+                    )
+            for token in cited:
+                if token not in sources:
+                    continue
+                if token not in file_cache:
+                    with open(sources[token], encoding="utf-8", errors="replace") as handle:
+                        file_cache[token] = handle.read()
+                for header in _QUOTED_INCLUDE_RE.findall(file_cache[token]):
+                    if not os.path.isfile(os.path.join(context_dir, header)):
+                        continue
+                    if not available("/build/" + header):
+                        errors.append(
+                            f"alvo {name}: cabecalho {header} incluido por {token} sem COPY anterior no estagio "
+                            f"{TARGET_STAGE} (nem RUN anterior que o gere)"
+                        )
+        produced |= run_produced
+        produced_dirs |= run_dirs
+    return errors
+
+
+def layer_shape_errors(containerfile_text, context_dir=None):
+    stages = parse_stages(containerfile_text)
+    target = [stage for stage in stages if stage["name"] == TARGET_STAGE]
+    if len(target) != 1:
+        return [f"estagio {TARGET_STAGE} ausente ou repetido: a regra de camadas nao tem onde olhar"]
+    errors = []
+    compile_runs = 0
+    for kind, payload in extract_instructions(target[0]["lines"]):
+        if kind != "RUN":
+            continue
+        outputs = _OUTPUT_FLAG_RE.findall(payload)
+        if outputs:
+            compile_runs += 1
+        if len(outputs) > 1:
+            names = ", ".join(item.split()[-1] for item in outputs)
+            errors.append(
+                f"RUN com {len(outputs)} saidas de compilacao ({names}) no estagio {TARGET_STAGE}: uma camada "
+                "por fixture foi colapsada numa so RUN (CONTAINER-BUILD-PER-FIXTURE-LAYERS, GL-40)"
+            )
+    if compile_runs == 0:
+        errors.append(
+            f"varredura vazia: nenhuma RUN de compilacao com saida -o /build/ no estagio {TARGET_STAGE} "
+            "(GL-40: zero reprova)"
+        )
+    errors.extend(copy_order_errors(containerfile_text, context_dir))
+    return errors
+
+
 def run_link_check(containerfile_text, context_dir, staged_dir, build_dir):
     stages = parse_stages(containerfile_text)
     order, out_of_target, errors = plan_stage_walk(stages)
@@ -811,6 +945,7 @@ def run_link_check(containerfile_text, context_dir, staged_dir, build_dir):
         "out_of_target": out_of_target,
     }
 
+    errors.extend(layer_shape_errors(containerfile_text, context_dir))
     if counts["compile_total"] == 0:
         errors.append(
             "varredura vazia: nenhuma invocacao g++/gcc encontrada no estagio arch-ports-builder de "
@@ -2048,6 +2183,246 @@ _SELFTEST_COMPILER_CONTROLS = (
 )
 
 
+# CONTAINER-BUILD-PER-FIXTURE-LAYERS (slice 2): text-only controls for the layer rule, no compiler needed. The
+# positive shape is one output per RUN; the mutant joins two fixtures in one RUN with && (the collapse this rule
+# exists to catch) and must reprove.
+_LAYER_STAGE_HEAD = "FROM fedora:44 AS arch-ports-builder\n"
+_LAYER_OK = _LAYER_STAGE_HEAD + (
+    "COPY a.cpp /build/a.cpp\n"
+    "RUN g++ -o /build/alpha /build/a.cpp\n"
+    "COPY b.cpp /build/b.cpp\n"
+    "RUN g++ -o /build/beta /build/b.cpp\n"
+    "FROM fedora:44\n"
+)
+_LAYER_COLLAPSED = _LAYER_STAGE_HEAD + (
+    "COPY a.cpp /build/a.cpp\n"
+    "COPY b.cpp /build/b.cpp\n"
+    "RUN g++ -o /build/alpha /build/a.cpp \\\n"
+    "    && g++ -o /build/beta /build/b.cpp\n"
+    "FROM fedora:44\n"
+)
+
+
+def selftest_layer_shape_rule():
+    ok_errors = layer_shape_errors(_LAYER_OK)
+    collapsed_errors = layer_shape_errors(_LAYER_COLLAPSED)
+    empty_errors = layer_shape_errors(_LAYER_STAGE_HEAD + "FROM fedora:44\n")
+    ok = (not ok_errors) and bool(collapsed_errors) and bool(empty_errors)
+    print(
+        f"selftest: CAMADAS-FORMA {'OK' if ok else 'FALHOU'} (uma saida por RUN passa; "
+        f"RUN com duas saidas reprova: {len(collapsed_errors)} erro(s); estagio sem compilacao reprova)"
+    )
+    return ok
+
+
+def _real_containerfile_text():
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "..", "container", "Containerfile"), encoding="utf-8") as handle:
+        return handle.read()
+
+
+_LAYER_COMMENT_JOINED = _LAYER_STAGE_HEAD + (
+    "COPY a.cpp /build/a.cpp\n"
+    "COPY b.cpp /build/b.cpp\n"
+    "RUN g++ -o /build/alpha /build/a.cpp \\\n"
+    "    # comment inside the continuation\n"
+    "\n"
+    "    && g++ -o /build/beta /build/b.cpp\n"
+    "FROM fedora:44\n"
+)
+_WINDOW_COPY_LINE = "COPY window_smoke.cpp /build/window_smoke.cpp"
+_WINDOW_COPY_ERROR = (
+    f"alvo window_smoke: fonte /build/window_smoke.cpp sem COPY anterior no estagio {TARGET_STAGE} "
+    "(nem RUN anterior que o gere)"
+)
+
+
+def selftest_layer_comment_continuation():
+    errors = layer_shape_errors(_LAYER_COMMENT_JOINED)
+    expected = "RUN com 2 saidas de compilacao (/build/alpha, /build/beta)"
+    ok = len(errors) == 1 and expected in errors[0]
+    print(
+        f"selftest: CAMADAS-COMENTARIO {'OK' if ok else 'FALHOU'} (comentario e linha vazia dentro da continuacao "
+        f"nao quebram o RUN: duas saidas num RUN reprovam; esperado {expected!r}, veio {errors})"
+    )
+    return ok
+
+
+def selftest_copy_removed_reproves():
+    text = _real_containerfile_text()
+    if text.count(_WINDOW_COPY_LINE + "\n") != 1:
+        print("selftest: COPIA-REMOVIDA FALHOU (linha COPY de window_smoke nao achada no Containerfile real)")
+        return False
+    mutant = text.replace(_WINDOW_COPY_LINE + "\n", "", 1)
+    errors = layer_shape_errors(mutant)
+    ok = _WINDOW_COPY_ERROR in errors
+    print(
+        f"selftest: COPIA-REMOVIDA {'OK' if ok else 'FALHOU'} (COPY de window_smoke removido reprova citando o alvo "
+        f"e o fonte; veio {errors})"
+    )
+    return ok
+
+
+def selftest_copy_moved_below_run_reproves():
+    text = _real_containerfile_text()
+    lines = text.split("\n")
+    if lines.count(_WINDOW_COPY_LINE) != 1:
+        print("selftest: COPIA-DEPOIS-DO-RUN FALHOU (linha COPY de window_smoke nao achada no Containerfile real)")
+        return False
+    lines.remove(_WINDOW_COPY_LINE)
+    start = next(i for i, line in enumerate(lines) if "-o /build/window_smoke " in line)
+    end = start
+    while lines[end].rstrip().endswith("\\"):
+        end += 1
+    lines.insert(end + 1, _WINDOW_COPY_LINE)
+    errors = layer_shape_errors("\n".join(lines))
+    ok = _WINDOW_COPY_ERROR in errors
+    print(
+        f"selftest: COPIA-DEPOIS-DO-RUN {'OK' if ok else 'FALHOU'} (COPY de window_smoke movido para depois do RUN "
+        f"que o usa reprova citando o alvo e o fonte; veio {errors})"
+    )
+    return ok
+
+
+def _real_context_dir():
+    return os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "container"))
+
+
+_HEADER_COPY_LINE = "COPY checked_stdio.hpp /build/checked_stdio.hpp"
+_HEADER_COPY_ERROR = (
+    "alvo arch_ports_connect_smoke: cabecalho checked_stdio.hpp incluido por /build/connect_smoke.cpp "
+    f"sem COPY anterior no estagio {TARGET_STAGE} (nem RUN anterior que o gere)"
+)
+
+
+def selftest_header_copy_removed_reproves():
+    text = _real_containerfile_text()
+    if text.count(_HEADER_COPY_LINE + "\n") != 1:
+        print("selftest: CABECALHO-REMOVIDO FALHOU (linha COPY de checked_stdio.hpp nao achada no Containerfile real)")
+        return False
+    errors = layer_shape_errors(text.replace(_HEADER_COPY_LINE + "\n", "", 1), _real_context_dir())
+    ok = _HEADER_COPY_ERROR in errors
+    print(
+        f"selftest: CABECALHO-REMOVIDO {'OK' if ok else 'FALHOU'} (COPY de checked_stdio.hpp removido reprova "
+        f"nomeando o cabecalho, o fonte e o alvo; esperado {_HEADER_COPY_ERROR!r}; veio {errors})"
+    )
+    return ok
+
+
+def selftest_header_copy_moved_below_run_reproves():
+    lines = _real_containerfile_text().split("\n")
+    if lines.count(_HEADER_COPY_LINE) != 1:
+        print("selftest: CABECALHO-DEPOIS-DO-RUN FALHOU (linha COPY de checked_stdio.hpp nao achada)")
+        return False
+    lines.remove(_HEADER_COPY_LINE)
+    start = next(i for i, line in enumerate(lines) if "-o /build/arch_ports_connect_smoke " in line)
+    end = start
+    while lines[end].rstrip().endswith("\\"):
+        end += 1
+    lines.insert(end + 1, _HEADER_COPY_LINE)
+    errors = layer_shape_errors("\n".join(lines), _real_context_dir())
+    ok = _HEADER_COPY_ERROR in errors
+    print(
+        f"selftest: CABECALHO-DEPOIS-DO-RUN {'OK' if ok else 'FALHOU'} (COPY de checked_stdio.hpp movido para depois "
+        f"do RUN que compila o fonte reprova nomeando o cabecalho; esperado {_HEADER_COPY_ERROR!r}; veio {errors})"
+    )
+    return ok
+
+
+_FP_HEAD = "FROM fedora:44 AS arch-ports-builder"
+
+
+def _fp_stage(*lines):
+    return "\n".join([_FP_HEAD, *lines, "FROM fedora:44", ""])
+
+
+_FP_COMPILE = "RUN g++ -std=c++23 -o /build/alpha /build/a.cpp"
+
+
+def _fp_case(name, expected, *lines):
+    errors = layer_shape_errors(_fp_stage(*lines))
+    ok = errors == expected
+    print(
+        f"selftest: {name} {'OK' if ok else 'FALHOU'} (esperado {expected!r}, veio {errors})"
+    )
+    return ok
+
+
+def selftest_producer_redirect_accepted():
+    return _fp_case(
+        "PRODUTOR-REDIRECIONAMENTO", [],
+        "COPY a.cpp /build/a.cpp", "COPY tpl.h /build/tpl.h",
+        "RUN sed 's/x/y/' /build/tpl.h > /build/gen_out.hpp",
+        "RUN g++ -std=c++23 -include /build/gen_out.hpp -o /build/alpha /build/a.cpp",
+    )
+
+
+def selftest_producer_cmake_install_prefix_accepted():
+    return _fp_case(
+        "PRODUTOR-PREFIXO-CMAKE", [],
+        "COPY a.cpp /build/a.cpp",
+        "RUN cmake -S /build/lib -B /build/lib-build -DCMAKE_INSTALL_PREFIX=/build/lib-prefix \\",
+        "    && cmake --install /build/lib-build",
+        "RUN g++ -std=c++23 -include /build/lib-prefix/include/x.hpp -o /build/alpha /build/a.cpp",
+    )
+
+
+def selftest_producer_wayland_scanner_accepted():
+    return _fp_case(
+        "PRODUTOR-WAYLAND-SCANNER", [],
+        "COPY a.cpp /build/a.cpp", "COPY p.xml /build/p.xml",
+        "RUN wayland-scanner client-header /build/p.xml /build/gen-client.h",
+        "RUN g++ -std=c++23 -include /build/gen-client.h -o /build/alpha /build/a.cpp",
+    )
+
+
+def selftest_producer_cmake_build_dir_accepted():
+    return _fp_case(
+        "PRODUTOR-DIRETORIO-DE-BUILD", [],
+        "COPY a.cpp /build/a.cpp",
+        "RUN cmake -S /build/src -B /build/lib-build -G Ninja",
+        "RUN g++ -std=c++23 -include /build/lib-build/gen/config.h -o /build/alpha /build/a.cpp",
+    )
+
+
+def selftest_producer_copy_from_accepted():
+    return _fp_case(
+        "PRODUTOR-COPY-FROM", [],
+        "COPY --from=other /x/h.hpp /build/h.hpp",
+        "COPY a.cpp /build/a.cpp",
+        "RUN g++ -std=c++23 -include /build/h.hpp -o /build/alpha /build/a.cpp",
+    )
+
+
+_NEGATIVE_ERROR = (
+    f"alvo alpha: fonte /build/nobody/makes/this.hpp sem COPY anterior no estagio {TARGET_STAGE} "
+    "(nem RUN anterior que o gere)"
+)
+
+
+def selftest_unproduced_path_reproves():
+    errors = layer_shape_errors(_fp_stage(
+        "COPY a.cpp /build/a.cpp",
+        "RUN g++ -std=c++23 -include /build/nobody/makes/this.hpp -o /build/alpha /build/a.cpp",
+    ))
+    ok = errors == [_NEGATIVE_ERROR]
+    print(
+        f"selftest: CAMINHO-SEM-PRODUTOR {'OK' if ok else 'FALHOU'} (caminho que ninguem produz reprova nomeando "
+        f"alvo e fonte; esperado {_NEGATIVE_ERROR!r}; veio {errors})"
+    )
+    return ok
+
+
+def selftest_real_tree_copy_order_clean():
+    errors = layer_shape_errors(_real_containerfile_text(), _real_context_dir())
+    ok = errors == []
+    print(
+        f"selftest: CAMADAS-ARVORE-REAL {'OK' if ok else 'FALHOU'} (Containerfile real: regra de forma e de COPY "
+        f"sem erro; veio {errors})"
+    )
+    return ok
+
+
 def selftest_main(cli_compiler=None, cli_compiler_id=None):
     _SELFTEST_COMPILER_CONTROL_COUNT = len(_SELFTEST_COMPILER_CONTROLS)
     compiler, source = discover_selftest_compiler(cli_compiler, cli_compiler_id)
@@ -2086,6 +2461,19 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
         run("lib-linked", selftest_lib_linked_classification)
         run("cmake-executado", selftest_cmake_failure_reproves, scratch)
         run("relatorio-regra", selftest_report_rule)
+        run("camadas-forma", selftest_layer_shape_rule)
+        run("camadas-comentario", selftest_layer_comment_continuation)
+        run("copia-removida", selftest_copy_removed_reproves)
+        run("copia-depois-do-run", selftest_copy_moved_below_run_reproves)
+        run("camadas-arvore-real", selftest_real_tree_copy_order_clean)
+        run("cabecalho-copia-removida", selftest_header_copy_removed_reproves)
+        run("cabecalho-depois-do-run", selftest_header_copy_moved_below_run_reproves)
+        run("produtor-redirecionamento", selftest_producer_redirect_accepted)
+        run("produtor-prefixo-cmake", selftest_producer_cmake_install_prefix_accepted)
+        run("produtor-wayland-scanner", selftest_producer_wayland_scanner_accepted)
+        run("produtor-diretorio-build", selftest_producer_cmake_build_dir_accepted)
+        run("produtor-copy-from", selftest_producer_copy_from_accepted)
+        run("caminho-sem-produtor", selftest_unproduced_path_reproves)
         run("agregador-processo", selftest_aggregator_verdict_and_process_rc)
         run("dag-plano", selftest_dag_plan_shapes)
         # The body never reads `compiler` (only a fixture tree and the .exe rule), so it always runs,

@@ -426,7 +426,36 @@ def selftest_unknown_status_reproves(tmp_path):
     )
 
 
+# The control list of selftest_main(), by name and in order: the floor compares names, not only the
+# outcome, so a control removed, duplicated or swapped for another one is refused.
+_EXPECTED_CONTROL_NAMES = [
+    "selftest_conforming_wave_passes",
+    "selftest_violated_wave_reproves",
+    "selftest_empty_sweep_reproves",
+    "selftest_escaped_pipe_does_not_shift_columns",
+    "selftest_wave_without_closure_line_is_not_a_violation",
+    "selftest_unknown_status_reproves",
+]
+
+
+def _control_call_names():
+    """Reads this file with ast and returns the callee names of the `controls` list in selftest_main()."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as own:
+        tree = ast.parse(own.read())
+    entry = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "selftest_main"][0]
+    for node in ast.walk(entry):
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1
+                and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "controls"
+                and isinstance(node.value, ast.List)):
+            return [elt.func.id for elt in node.value.elts
+                    if isinstance(elt, ast.Call) and isinstance(elt.func, ast.Name)]
+    return None
+
+
 def selftest_main():
+    _selftest_entry_guard_control()
     import tempfile
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -439,6 +468,10 @@ def selftest_main():
             selftest_wave_without_closure_line_is_not_a_violation(tmp_path),
             selftest_unknown_status_reproves(tmp_path),
         ]
+    names = _control_call_names()
+    if names != _EXPECTED_CONTROL_NAMES:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU (piso por nome: a lista de controles difere: {names})", file=sys.stderr)
+        sys.exit(1)
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
@@ -453,5 +486,102 @@ def main():
         real_main(args)
 
 
+# Set to True only by _selftest_entry_guard_control(), once its cases pass, as the first
+# statement of the selftest entry. _check_selftest_ran() reads it after main() returns.
+_SELFTEST_RAN = False
+
+# The __main__ block as it must stand in this file; the control compares its ast.dump with the real one.
+_MAIN_BLOCK_SOURCE = '''\
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+_GUARD_MESSAGE = ("check_wave_closure_coherence.py: FALHOU: --selftest não rodou o selftest (o main não o despachou, "
+                  "ou o controle GUARDA DA ENTRADA não foi chamado no início do selftest)")
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest entry must not exit with the status of the refusal."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print(_GUARD_MESSAGE, file=sys.stderr)
+        sys.exit(1)
+
+
+def _wiring_mismatch():
+    """Reads this file with ast. Returns None when the wiring is the expected one, else the reason:
+    (1) exactly one top-level `if __name__ == "__main__"` block, equal to _MAIN_BLOCK_SOURCE, so the
+    guard is a direct statement on the normal exit and on the SystemExit handler; (2) the selftest
+    entry calls the control as its first statement."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as own:
+        tree = ast.parse(own.read())
+    expected = ast.parse(_MAIN_BLOCK_SOURCE).body[0]
+    same_test = [node for node in tree.body
+                 if isinstance(node, ast.If) and ast.dump(node.test) == ast.dump(expected.test)]
+    if len(same_test) != 1:
+        return f"o __main__ tem {len(same_test)} blocos, esperado 1"
+    if ast.dump(same_test[0]) != ast.dump(expected):
+        return "o bloco __main__ não é o esperado: a guarda falta ou não é chamada como instrução direta em todos os ramos"
+    entries = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "selftest_main"]
+    if len(entries) != 1 or not entries[0].body:
+        return "a entrada do selftest está ausente ou vazia"
+    control_call = ast.dump(ast.parse("_selftest_entry_guard_control()").body[0])
+    if ast.dump(entries[0].body[0]) != control_call:
+        return "a entrada do selftest não chama o controle GUARDA DA ENTRADA como primeira instrução"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """GUARDA DA ENTRADA, in process (no child process): the guard fires on the argv cases
+    below, and the wiring of this file is the expected one. Exits 1 naming the control."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["check_wave_closure_coherence.py", "--selftest"], False, 1, _GUARD_MESSAGE + "\n"),
+        ("rodou", ["check_wave_closure_coherence.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_wave_closure_coherence.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None and "GUARDA DA ENTRADA" not in _GUARD_MESSAGE:
+        failure = "a mensagem da guarda não nomeia o controle GUARDA DA ENTRADA"
+    if failure is None:
+        failure = _wiring_mismatch()
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

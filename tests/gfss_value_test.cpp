@@ -49,7 +49,7 @@ using glintfx::style::detail::value_parse_result;
 // parse_test.cpp's own helpers already apply one layer up.
 glintfx::style::gltfx_gfss_token first_value_token(std::string_view source) {
     for (const glintfx::style::gltfx_gfss_token &token :
-         glintfx::style::gltfx_gfss_tokenize(source)) {
+         glintfx::style::gltfx_gfss_tokenize(source).value()) {
         if (token.kind != glintfx::style::gltfx_gfss_token_kind::whitespace &&
             token.kind != glintfx::style::gltfx_gfss_token_kind::eof) {
             return token;

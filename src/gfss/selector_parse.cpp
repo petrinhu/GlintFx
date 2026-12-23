@@ -8,6 +8,8 @@
 
 #include <glintfx/gfss/tokenizer.hpp>
 
+#include "tokenize_unbounded.hpp"
+
 #include "anb_parse.hpp"
 #include "diagnostic_vocabulary.hpp"
 #include "escape_decode.hpp"
@@ -1016,7 +1018,7 @@ charge_combinator(const token_vector &tokens, std::size_t combinator_index, std:
 // NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_max_not_nesting_depth (see top comment).
 [[nodiscard]] selector_parse_result parse_selector_list_impl(std::string_view text,
                                                              const parse_context &context) {
-    const token_vector tokens = gltfx_gfss_tokenize(text);
+    const token_vector tokens = detail::tokenize_unbounded(text);
     std::size_t index = 0;
     skip_whitespace(tokens, index);
 

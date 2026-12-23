@@ -89,7 +89,7 @@ GLINTFX_TEST(gltfx_gfss_escape_decode_table_matches_the_css_syntax_norm) {
 // to exactly lexeme.size() with CR LF after hex as one whitespace.
 GLINTFX_TEST(gltfx_gfss_escape_end_consumes_exactly_the_tokenizer_lexeme) {
     const std::string_view source = "a\\31\r\n23";
-    const auto tokens = glintfx::style::gltfx_gfss_tokenize(source);
+    const auto tokens = glintfx::style::gltfx_gfss_tokenize(source).value();
     GLINTFX_CHECK(!tokens.empty());
     if (tokens.empty()) {
         return;
@@ -119,7 +119,7 @@ GLINTFX_TEST(gltfx_gfss_escape_end_agrees_with_the_tokenizer_on_every_spelling) 
     std::size_t counted = 0;
     for (const char *spelling : spellings) {
         const std::string source = std::string("a") + spelling + "z";
-        const auto tokens = glintfx::style::gltfx_gfss_tokenize(source);
+        const auto tokens = glintfx::style::gltfx_gfss_tokenize(source).value();
         GLINTFX_CHECK(!tokens.empty());
         if (tokens.empty()) {
             continue;

@@ -46,7 +46,7 @@ using namespace glintfx::style;
 using namespace glintfx::style::detail;
 
 std::vector<gltfx_gfss_token> tokenize_all(std::string_view source) {
-    return gltfx_gfss_tokenize(source);
+    return gltfx_gfss_tokenize(source).value();
 }
 
 } // namespace

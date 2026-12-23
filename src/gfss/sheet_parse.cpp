@@ -10,6 +10,8 @@
 
 #include <glintfx/gfss/tokenizer.hpp>
 
+#include "tokenize_unbounded.hpp"
+
 #include "at_rule_vocabulary.hpp"
 #include "declaration_list_parse.hpp"
 #include "diagnostic_vocabulary.hpp"
@@ -427,7 +429,7 @@ offset_diagnostic_to_sheet_position(gltfx_gfss_diagnostic diagnostic,
 } // namespace
 
 gfss_sheet_parse_result parse_sheet(std::string_view source) {
-    const token_vector tokens = gltfx_gfss_tokenize(source);
+    const token_vector tokens = detail::tokenize_unbounded(source);
     gfss_sheet_parse_result result;
     std::size_t index = 0;
 

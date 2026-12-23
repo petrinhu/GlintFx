@@ -22,7 +22,7 @@
 // (Wayland: surface-local units; Win32: the pixel size scaled back to
 // the 96-DPI baseline). pixel_size() is the size of the framebuffer a
 // consumer must actually paint into (Wayland: logical times the
-// compositor's preferred_buffer_scale; Win32: the raw GetClientRect
+// compositor's buffer scale, integer or fractional; Win32: the raw GetClientRect
 // pixel rectangle). A query that returns "the size" with no unit in
 // its name does not exist here - SDL needed a full major version
 // (2.0.1 to 3.0, see the plan's own prior-art note) to correct exactly
@@ -106,6 +106,10 @@ class window_state {
     // Win32's GetDpiForWindow()/WM_DPICHANGED (D-W6a-20); the neutral
     // value (96, Win32's own unscaled baseline) until a backend ever
     // calls this.
+    // Values outside [48, 960] are ignored here. KNOWN GAP, pending the
+    // WIN-SCALE adapter slice: src/platform/win32/window_adapter.cpp keeps
+    // its own m_dpi copy (used by MulDiv against 96), which this check does
+    // not reach, so a WM_DPICHANGED with 0 still reaches the adapter's copy.
     void apply_dpi(std::uint32_t dpi) noexcept;
 
     void set_state(window_state_bit bit, bool on) noexcept;

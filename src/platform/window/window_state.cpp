@@ -16,10 +16,11 @@ constexpr std::uint32_t MAX_INTEGER_BUFFER_SCALE = 16;
 constexpr std::uint32_t MIN_FRACTIONAL_SCALE_120THS = 120;
 constexpr std::uint32_t MAX_FRACTIONAL_SCALE_120THS = 1920;
 
-// Win32's DPI range, 0.5x to 10x of the 96 baseline. Not from a spec: the
-// ceiling is set so the pixel product below fits in uint64 with room to
-// spare, and the floor is the smallest display scale Windows ships. Zero
-// is never a real DPI, so it is always refused.
+// Win32's DPI range, 0.5x to 10x of the 96 baseline. These bounds are a
+// choice of this slice, not taken from the Win32 documentation: they keep the
+// product below (at most 2^32 - 1 * 1920 * 960, about 7.9e15) well inside
+// uint64, with a margin of roughly 2000 times. Zero is never a real DPI, so
+// it is always refused.
 constexpr std::uint32_t MIN_DPI = 48;
 constexpr std::uint32_t MAX_DPI = 960;
 
@@ -28,9 +29,8 @@ constexpr std::uint64_t PIXEL_DENOMINATOR = 120ULL * 96ULL;
 
 // logical * (scale_120ths * dpi) / (120 * 96), rounded half away from zero
 // (for a non-negative value, that is "add half the divisor, then divide").
-// One division only: rounding in two steps would turn 1.25x of a 50 px edge
-// (62.5) into 62 or 63 depending on the order. Saturates at UINT32_MAX so a
-// hostile logical size cannot wrap into a small pixel size.
+// One division only: dividing twice would round twice. Saturates at
+// UINT32_MAX so a hostile logical size cannot wrap into a small pixel size.
 [[nodiscard]] std::uint32_t scale_dimension(std::uint32_t logical,
                                             std::uint64_t scale_120ths_times_dpi) noexcept {
     const std::uint64_t product = static_cast<std::uint64_t>(logical) * scale_120ths_times_dpi;

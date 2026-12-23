@@ -11,13 +11,23 @@
 // upright piece on the ground plane, as a quadrilateral. Pure geometry, like core/quad.hpp: no
 // drawing, no GL, no operating system.
 //
-// DETERMINISM, as promised: the same inputs give the same bits on the same
-// binary. Between systems each component agrees within 4 ULP of the scale of
-// the account: at most 4 * ulp(M) from the expected value, M being the largest
-// absolute value among the inputs and the outputs of that projection
-// (coordinates, heights and result). The same rule covers a component that
-// must be zero; no absolute floor is used.
-// Proved by: projected_shadow_test.
+// DETERMINISM. Repeated calls with the same inputs in the same process give
+// bit-identical results. Proved by: projected_shadow_test.
+// Between different computers or systems, the same bits are not promised.
+// The rule of the project (decisions D-W8-27 and D-W8-323) is that each
+// component agrees within 4 ULP of the scale of the account: at most
+// 4 * ulp(M) from the expected value, M being the largest absolute value
+// among the inputs and the outputs of that projection (coordinates, heights
+// and result). The same rule covers a component that must be zero; no
+// absolute floor is used. projected_shadow_test checks this rule against
+// fixed expected values, on the machine where it runs.
+// gltfx_project_directional_shadow calls sin, cos and tan of the C library,
+// which are transcendental functions. Microsoft documents that on x64
+// Windows its C runtime, by default, picks an FMA3 or a non-FMA3
+// implementation of the transcendental math functions at start-up, depending
+// on the processor, and that results may differ between computers that do or
+// do not support FMA3:
+// https://learn.microsoft.com/cpp/c-runtime-library/reference/get-fma3-enable-set-fma3-enable
 //
 // THE PIECE. A standing piece has its base segment on the ground and stands
 // `height` above it. Each base point is a ground point; its top is the same

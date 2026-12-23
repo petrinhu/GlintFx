@@ -43,12 +43,15 @@
 # dentro de `noexcept` produz ZERO avisos (medido, `clang-tidy 22.1.8`
 # contra este `.clang-tidy`). O `bugprone-exception-escape` (ligado pelo
 # `bugprone-*` deste `.clang-tidy`) so enxerga lancamento visivel no corpo
-# analisado. Na STL da Microsoft o lancador e INLINE
-# (`xmemory:107 _Throw_bad_array_new_length()`), entao fica visivel; um
-# `bad_alloc` vindo de dentro de `operator new`, cujo corpo nao entra na
-# unidade analisada, nao fica. O caso `WIN-NOEXCEPT-ESCAPE` (TODO.md,
-# consertado em 07/09/2026 e provado no run 34492002532 do job
-# `Windows - Lint`) e' desta familia. Naquela data esse job so varria
+# analisado. Na STL da Microsoft o lancador seria INLINE
+# (`xmemory:107 _Throw_bad_array_new_length()`), e por isso ficaria visivel;
+# um `bad_alloc` vindo de dentro de `operator new`, cujo corpo nao entra na
+# unidade analisada, nao ficaria. NADA DISSO FOI MEDIDO AQUI: nao ha
+# clang-tidy nem STL da Microsoft nesta maquina. O caso `WIN-NOEXCEPT-ESCAPE`
+# (TODO.md, consertado em 07/09/2026) e' classificado como desta familia POR
+# INFERENCIA. O run 34492002532 do job `Windows - Lint` prova so que o job
+# ficou verde com `bugprone-*` ligado; NAO prova que o caso foi pego por ele.
+# Naquela data esse job so varria
 # `src/platform/win32/`; hoje varre `src/*.cpp` (ci.yml, job
 # `Windows - Lint (clang-tidy sobre src/)`). Nao foi medido aqui se
 # B7/B8 (codigo Wayland) passam por ele. Familia A e invisivel ao check POR DESENHO: `vector()` e

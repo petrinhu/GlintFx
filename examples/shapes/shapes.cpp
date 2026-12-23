@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// shapes.cpp - the GlintFx example of the 2D shapes (R2D-SHAPES): every shape the 2D renderer
-// fills or outlines with a plain colour, side by side, in one fixed scene drawn in every frame.
-// Drawing with a texture (draw_texture, draw_texture_quad, fill_textured_triangles and
-// fill_indexed_textured_triangles) is not in this example: it needs a texture made first, with
-// create_texture(). A living proof, not a product: it uses only the public API, and nothing here
-// becomes a rule of the framework. Read examples/first_window/ first: it explains the window, the
-// context and the loop, which this example repeats with less comment.
+// shapes.cpp - the GlintFx example of the 2D shapes (R2D-SHAPES): the plain-colour shapes the 2D
+// renderer fills or outlines that this example draws, side by side, in one fixed scene drawn in
+// every frame. Not every plain-colour shape is here: fill_polygon and fill_shadow are not drawn.
+// Drawing with a texture (draw_texture, draw_texture_quad, draw_nine_patch, draw_atlas_*,
+// fill_*textured_triangles and fill_*atlas_triangles) is not in this example: it needs a texture
+// made first, with create_texture(). A living proof, not a product: it uses only the public API,
+// and nothing here becomes a rule of the framework. Read examples/first_window/ first: it explains
+// the window, the context and the loop, which this example repeats with less comment.
 //
 // THE SCENE, in pixels of the buffer (origin at the top-left corner, y grows DOWN; a rectangle is
 // its corner and its size). The shapes are on layer 0 and none covers another; the black path

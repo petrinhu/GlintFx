@@ -247,10 +247,41 @@ def _run_one(root, entrada):
         ok, saida = r.returncode == 0, (r.stdout + r.stderr)
     except subprocess.TimeoutExpired:
         ok, saida = False, f"timeout de {PER_SCRIPT_TIMEOUT_S} s"
-    return ok, time.monotonic() - t0, saida.strip()[-300:]
+    return ok, time.monotonic() - t0, saida.strip()
 
 
-def run_all(root, ctest_json=None):
+_NOME_DE_LOG_RE = re.compile(r"[A-Za-z0-9_.-]+")
+
+
+def _grava_saida(saida_dir, nome, saida):
+    """Grava a saida INTEIRA de um selftest que falhou em <saida_dir>/<nome>.log e devolve o caminho.
+    Nome fora de [A-Za-z0-9_.-] ou com '..' nao grava nada (levanta ValueError): nunca sai da pasta."""
+    if not _NOME_DE_LOG_RE.fullmatch(nome) or ".." in nome:
+        raise ValueError(f"nome de log invalido {nome!r} (so' [A-Za-z0-9_.-], sem '..')")
+    os.makedirs(saida_dir, exist_ok=True)
+    caminho = os.path.join(saida_dir, f"{nome}.log")
+    with open(caminho, "w", encoding="utf-8") as handle:
+        handle.write(saida + "\n")
+    return caminho
+
+
+def _linha_falha(nome, script, seg, saida, saida_dir):
+    """A linha FALHOU leva so' o fim da saida (bordo de 300 caracteres). Com saida_dir, a saida
+    inteira vai ao log e a linha cita o caminho dele, para a assercao que reprovou nao se perder."""
+    cauda = saida[-300:]
+    if saida_dir is None:
+        return f"FALHOU {nome} ({script}, {seg:.1f} s): {cauda}"
+    try:
+        caminho = _grava_saida(saida_dir, nome, saida)
+    except ValueError as erro:
+        return f"FALHOU {nome} ({script}, {seg:.1f} s): {cauda} ({erro}; saida nao gravada)"
+    except OSError as erro:
+        # a falha de gravacao reprova o selftest pela linha FALHOU; nao derruba o laco (os seguintes rodam)
+        return f"FALHOU {nome} ({script}, {seg:.1f} s): {cauda} (falha ao gravar o log em {saida_dir}: {erro})"
+    return f"FALHOU {nome} ({script}, {seg:.1f} s): {cauda} (saida completa: {caminho})"
+
+
+def run_all(root, ctest_json=None, saida_dir=None):
     """(rc, linhas). Todo selftest registrado RODA, a menos que o add_test traga logo acima
     `# glintfx-blob: fora - <motivo>` (declaracao fail-closed: sem motivo reprova; forma nao
     rodavel sem declaracao reprova). Conta: rodados + fora == registrados (registrados =
@@ -307,7 +338,7 @@ def run_all(root, ctest_json=None):
         ok, seg, saida = _run_one(root, e)
         if not ok:
             falharam.append(nome)
-            linhas.append(f"FALHOU {nome} ({e['script']}, {seg:.1f} s): {saida}")
+            linhas.append(_linha_falha(nome, e["script"], seg, saida, saida_dir))
     total_s = time.monotonic() - inicio
     registrados = len(por_label)
     if rodados == 0:
@@ -513,6 +544,69 @@ def selftest_main():
     fora = 'run_full_pipeline() {\n    stage_format\n}\nrun_lint_only() {\n    timed_stage "x" stage_blob\n}\n'
     controles.append(_check("preci: stage_blob embrulhado fora de run_full_pipeline reprova", bool(preci_blob_errors(fora)), str(preci_blob_errors(fora))))
     controles.append(_check("preci: sem run_full_pipeline reprova (varredura vazia)", bool(preci_blob_errors("nada\n"))))
+    # SAIDA-INTEIRA (w9c-blob-saida): a saida de um selftest que falha nao pode ser cortada antes da assercao.
+    falha_py = (
+        "import sys\n"
+        "print('SENTINELA-INICIO-42')\n"
+        f"print('{'x' * 5000}')\n"
+        "print('selftest: caso_x FALHOU - detalhe-42')\n"
+        "sys.exit(1)\n"
+    )
+    saida_dir = tempfile.mkdtemp(prefix="glintfx-blob-saida-")
+    try:
+        with _raiz_falsa({"f.py": (falha_py, True, None, "py")}) as raiz_s:
+            rc_s, linhas_s = run_all(raiz_s, saida_dir=saida_dir)
+        log_s = os.path.join(saida_dir, "f_selftest.log")
+        conteudo_s = open(log_s, "r", encoding="utf-8").read() if os.path.isfile(log_s) else ""
+        controles.append(_check("SAIDA-INTEIRA: run_all grava <nome>.log com a sentinela e o detalhe-42, e a linha FALHOU cita o caminho",
+                                rc_s == 1 and "SENTINELA-INICIO-42" in conteudo_s and "detalhe-42" in conteudo_s
+                                and any("FALHOU f_selftest" in l and log_s in l for l in linhas_s),
+                                f"log={os.path.isfile(log_s)} linhas={len(linhas_s)}"))
+        saida_ok = tempfile.mkdtemp(prefix="glintfx-blob-saida-ok-")
+        try:
+            with _raiz_falsa({"a.py": (ok_py, True, None, "py")}) as raiz_ok:
+                run_all(raiz_ok, saida_dir=saida_ok)
+            controles.append(_check("SAIDA-INTEIRA: selftest que passa nao grava nada (delta 0 na pasta de saida)",
+                                    not os.listdir(saida_ok), str(os.listdir(saida_ok))))
+        finally:
+            shutil.rmtree(saida_ok)
+    finally:
+        shutil.rmtree(saida_dir)
+    # ERRO-GRAVACAO (w9c-blob-saida-2212): uma pasta de saida inutilizavel NAO derruba o laco: a linha
+    # FALHOU diz a falha, e os selftests seguintes continuam rodando.
+    bloqueio = tempfile.mkdtemp(prefix="glintfx-blob-bloq-")
+    try:
+        arquivo_bloq = os.path.join(bloqueio, "arquivo")
+        with open(arquivo_bloq, "w", encoding="utf-8") as handle:
+            handle.write("nao e' pasta\n")
+        dir_ruim = os.path.join(arquivo_bloq, "saida")
+        try:
+            with _raiz_falsa({"f.py": (falha_py, True, None, "py"), "g.py": (falha_py, True, None, "py")}) as raiz_e:
+                rc_e, linhas_e = run_all(raiz_e, saida_dir=dir_ruim)
+            excecao_e = ""
+        except Exception as exc:  # reprova o controle, sem derrubar o restante da suite
+            rc_e, linhas_e, excecao_e = None, [], repr(exc)
+        controles.append(_check("ERRO-GRAVACAO: pasta de saida inutilizavel gera FALHOU com 'falha ao gravar o log em', rc 1, e o laco segue (g_selftest tambem reprova)",
+                                rc_e == 1 and any("FALHOU f_selftest" in l and "falha ao gravar o log em" in l for l in linhas_e)
+                                and any("FALHOU g_selftest" in l for l in linhas_e),
+                                f"rc={rc_e} excecao={excecao_e} linhas={linhas_e}"))
+    finally:
+        shutil.rmtree(bloqueio)
+    # NOME-DE-LOG (w9c-blob-saida-2212): nome com barra ou '..' nao grava fora da pasta de saida.
+    pasta_nomes = tempfile.mkdtemp(prefix="glintfx-blob-nomes-")
+    try:
+        saida_nomes = os.path.join(pasta_nomes, "saida")
+        os.makedirs(saida_nomes)
+        linhas_nome = [_linha_falha(n, "x.py", 0.0, "fim", saida_nomes) for n in ("../fuga", "sub/fuga", "ok-1_a.b")]
+        escapou = any(os.path.exists(p) for p in (
+            os.path.join(pasta_nomes, "fuga.log"), os.path.join(saida_nomes, "sub", "fuga.log"),
+            os.path.join(pasta_nomes, "sub", "fuga.log")))
+        controles.append(_check("NOME-DE-LOG: nome com '..' ou barra nao grava fora da pasta, a linha FALHOU diz 'nome de log invalido', e nome valido grava",
+                                not escapou and "nome de log invalido" in linhas_nome[0] and "nome de log invalido" in linhas_nome[1]
+                                and "saida completa" in linhas_nome[2] and os.path.isfile(os.path.join(saida_nomes, "ok-1_a.b.log")),
+                                str(linhas_nome)))
+    finally:
+        shutil.rmtree(pasta_nomes)
     if not all(controles):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
@@ -521,6 +615,9 @@ def selftest_main():
 
 def main():
     args = sys.argv[1:]
+    saida_dir = None
+    if len(args) >= 2 and args[-2] == "--saida-dir":
+        saida_dir, args = args[-1], args[:-2]
     if args and args[0] == "--selftest":
         selftest_main()
         return
@@ -533,10 +630,10 @@ def main():
         sys.exit(1 if erros else 0)
     if len(args) in (2, 4) and args[0] == "--root":
         ctest_json = args[3] if len(args) == 4 and args[2] == "--ctest-json" else None
-        rc, linhas = run_all(args[1], ctest_json)
+        rc, linhas = run_all(args[1], ctest_json, saida_dir)
         print("\n".join(linhas))
         sys.exit(rc)
-    print("usage: blob_selftests.py --root <raiz> [--ctest-json <json>]  |  --check-preci <preci.sh>  |  --selftest", file=sys.stderr)
+    print("usage: blob_selftests.py --root <raiz> [--ctest-json <json>] [--saida-dir <dir>]  |  --check-preci <preci.sh>  |  --selftest", file=sys.stderr)
     sys.exit(2)
 
 

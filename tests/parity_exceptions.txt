@@ -1100,6 +1100,9 @@ key_state_reader_test|linux|nenhum|SEM-PENDENCIA
 # Quais mensagens do Win32 são de entrada, e o caminho delas do procedimento da janela até nós.
 win32_input_route_test|linux|nenhum|SEM-PENDENCIA
 win32_input_route_window_test|linux|nenhum|SEM-PENDENCIA
+# Quais janelas aceitam mensagem de roteamento: so as que a propria criacao marcou. O Wayland nao tem
+# essa superficie: so o compositor fala com o cliente, e nenhum programa de fora entrega mensagem a objeto interno.
+win32_window_mark_test|linux|nenhum|SEM-PENDENCIA
 # Tecla de sistema (Alt+F4, Alt+Espaço) é repassada ao DefWindowProc. No Wayland o compositor trata o
 # atalho antes de nós, e não há o que repassar.
 window_input_test|linux|nenhum|SEM-PENDENCIA

@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <exception>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -18,6 +19,11 @@
 #include <glintfx/platform/loop/loop_context_mark.hpp>
 #include <glintfx/platform/window/display.hpp>
 #include <glintfx/platform/window/window.hpp>
+
+#include "harness/checked_stdio.hpp"
+
+using glintfx::test::checked_fprintf;
+using glintfx::test::checked_setvbuf;
 
 // loop_parity_test.cpp - LOOP-RUN fatia 8, sub-fatia S4 (docs/plano-
 // loop-callbacks.md / docs/plano-loop-callbacks.md sec. S4.4-
@@ -156,8 +162,8 @@ void check(const char *key, bool condition, const char *criterion, const std::st
     if (!condition) {
         ++g_assertions_failed;
     }
-    std::fprintf(stdout, "loop_parity_test: %s=%s (criterio %s) %s\n", key, observed.c_str(),
-                 criterion, condition ? "OK" : "FALHOU");
+    checked_fprintf(stdout, "loop_parity_test: %s=%s (criterio %s) %s\n", key, observed.c_str(),
+                    criterion, condition ? "OK" : "FALHOU");
 }
 
 // The scope line MUST survive every exit path, including the early
@@ -170,8 +176,8 @@ void check(const char *key, bool condition, const char *criterion, const std::st
 // reproved (measured).
 struct scope_reporter {
     ~scope_reporter() noexcept {
-        std::fprintf(stdout, "loop_parity_test: assercoes %d de %d avaliadas\n",
-                     g_assertions_evaluated, k_planned_assertions);
+        checked_fprintf(stdout, "loop_parity_test: assercoes %d de %d avaliadas\n",
+                        g_assertions_evaluated, k_planned_assertions);
     }
 };
 
@@ -234,19 +240,19 @@ struct app : glintfx::gltfx_loop_context_mark {
 
 } // namespace
 
-int main() {
+static int run_loop_parity() {
     // Unbuffer stdout explicitly - same fix, same reason, applied to
     // every fixture of this family (window_parity_test.cpp's own
     // header comment on this exact line: `_IOLBF` with size 0 crashed
     // the Windows CI job with 0xC0000409, `_IONBF` is the one mode
     // MSVC's own docs confirm actually disables buffering on Win32).
-    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    checked_setvbuf(stdout, nullptr, _IONBF, 0);
     const scope_reporter reporter;
 
     glintfx::gltfx_rslt<glintfx::gltfx_display> display_opened = glintfx::gltfx_display::open();
     if (display_opened.has_error()) {
-        std::fprintf(stderr, "loop_parity_test: gltfx_display::open() failed: %s\n",
-                     err_text(display_opened.err()).c_str());
+        checked_fprintf(stderr, "loop_parity_test: gltfx_display::open() failed: %s\n",
+                        err_text(display_opened.err()).c_str());
         return EXIT_FAILURE;
     }
     glintfx::gltfx_display display = std::move(display_opened.value());
@@ -259,8 +265,8 @@ int main() {
     glintfx::gltfx_rslt<glintfx::gltfx_window> window_opened =
         glintfx::gltfx_window::open(display, desc);
     if (window_opened.has_error()) {
-        std::fprintf(stderr, "loop_parity_test: gltfx_window::open() failed: %s\n",
-                     err_text(window_opened.err()).c_str());
+        checked_fprintf(stderr, "loop_parity_test: gltfx_window::open() failed: %s\n",
+                        err_text(window_opened.err()).c_str());
         return EXIT_FAILURE;
     }
     glintfx::gltfx_window window = std::move(window_opened.value());
@@ -308,14 +314,14 @@ int main() {
         glintfx::gltfx_rslt<glintfx::gltfx_gl_context> probe_opened =
             glintfx::gltfx_gl_context::open(window, probe_desc);
         if (probe_opened.has_error()) {
-            std::fprintf(stderr, "loop_parity_test: contexto da sonda P10 falhou ao abrir: %s\n",
-                         err_text(probe_opened.err()).c_str());
+            checked_fprintf(stderr, "loop_parity_test: contexto da sonda P10 falhou ao abrir: %s\n",
+                            err_text(probe_opened.err()).c_str());
             return EXIT_FAILURE;
         }
         glintfx::gltfx_gl_context probe_context = std::move(probe_opened.value());
-        glintfx::gltfx_gl_context alive_context = std::move(probe_context);
+        const glintfx::gltfx_gl_context alive_context = std::move(probe_context);
 
-        glintfx::gltfx_rslt<glintfx::gltfx_loop> refused =
+        const glintfx::gltfx_rslt<glintfx::gltfx_loop> refused =
             glintfx::gltfx_loop::open(display, window, probe_context);
         const bool refused_by_name =
             refused.has_error() &&
@@ -326,25 +332,25 @@ int main() {
 
         // Cell (a): window moved out, display still open -> "window".
         glintfx::gltfx_window window_held = std::move(window);
-        glintfx::gltfx_rslt<glintfx::gltfx_loop> refused_window =
+        const glintfx::gltfx_rslt<glintfx::gltfx_loop> refused_window =
             glintfx::gltfx_loop::open(display, window, probe_context);
         window = std::move(window_held);
 
         // Cell (b): display moved out, window open -> "display".
         glintfx::gltfx_display display_held = std::move(display);
-        glintfx::gltfx_rslt<glintfx::gltfx_loop> refused_display =
+        const glintfx::gltfx_rslt<glintfx::gltfx_loop> refused_display =
             glintfx::gltfx_loop::open(display, window, probe_context);
 
         // Cell (c): display AND window moved out -> "display", which
         // proves display is checked before window.
         glintfx::gltfx_window window_held_both = std::move(window);
-        glintfx::gltfx_rslt<glintfx::gltfx_loop> refused_both =
+        const glintfx::gltfx_rslt<glintfx::gltfx_loop> refused_both =
             glintfx::gltfx_loop::open(display, window, probe_context);
         window = std::move(window_held_both);
         display = std::move(display_held);
 
         if (!display.is_open() || !window.is_open()) {
-            std::fprintf(stderr, "loop_parity_test: restauracao das alcas P10 falhou\n");
+            checked_fprintf(stderr, "loop_parity_test: restauracao das alcas P10 falhou\n");
             return EXIT_FAILURE;
         }
 
@@ -378,22 +384,23 @@ int main() {
     glintfx::gltfx_rslt<glintfx::gltfx_gl_context> context_opened =
         glintfx::gltfx_gl_context::open(window, empty_desc);
     if (context_opened.has_error()) {
-        std::fprintf(stderr, "loop_parity_test: gltfx_gl_context::open() failed: %s\n",
-                     err_text(context_opened.err()).c_str());
+        checked_fprintf(stderr, "loop_parity_test: gltfx_gl_context::open() failed: %s\n",
+                        err_text(context_opened.err()).c_str());
         return EXIT_FAILURE;
     }
     glintfx::gltfx_gl_context context = std::move(context_opened.value());
-    if (glintfx::gltfx_rslt<void> current = context.make_current(); current.has_error()) {
-        std::fprintf(stderr, "loop_parity_test: make_current() failed: %s\n",
-                     err_text(current.err()).c_str());
+    if (const glintfx::gltfx_rslt<void> current = context.make_current(); current.has_error()) {
+        checked_fprintf(stderr, "loop_parity_test: make_current() failed: %s\n",
+                        err_text(current.err()).c_str());
         return EXIT_FAILURE;
     }
 
     void *clear_color_addr = context.proc_address("glClearColor");
     void *clear_addr = context.proc_address("glClear");
     if (clear_color_addr == nullptr || clear_addr == nullptr) {
-        std::fprintf(stderr, "loop_parity_test: proc_address falhou - glClearColor=%d glClear=%d\n",
-                     clear_color_addr != nullptr, clear_addr != nullptr);
+        checked_fprintf(stderr,
+                        "loop_parity_test: proc_address falhou - glClearColor=%d glClear=%d\n",
+                        clear_color_addr != nullptr, clear_addr != nullptr);
         return EXIT_FAILURE;
     }
     // NOLINTBEGIN(cppcoreguidelines-pro-type-reinterpret-cast) reason: the universal dlsym-style
@@ -406,8 +413,8 @@ int main() {
     glintfx::gltfx_rslt<glintfx::gltfx_loop> loop_opened =
         glintfx::gltfx_loop::open(display, window, context);
     if (loop_opened.has_error()) {
-        std::fprintf(stderr, "loop_parity_test: gltfx_loop::open() failed: %s\n",
-                     err_text(loop_opened.err()).c_str());
+        checked_fprintf(stderr, "loop_parity_test: gltfx_loop::open() failed: %s\n",
+                        err_text(loop_opened.err()).c_str());
         return EXIT_FAILURE;
     }
     glintfx::gltfx_loop loop = std::move(loop_opened.value());
@@ -463,8 +470,8 @@ int main() {
         glintfx::gltfx_rslt<glintfx::gltfx_frame_tick> ticked = loop.step();
         const auto step_end = std::chrono::steady_clock::now();
         if (ticked.has_error()) {
-            std::fprintf(stderr, "loop_parity_test: step() #%d falhou: %s\n", i + 1,
-                         err_text(ticked.err()).c_str());
+            checked_fprintf(stderr, "loop_parity_test: step() #%d falhou: %s\n", i + 1,
+                            err_text(ticked.err()).c_str());
             return EXIT_FAILURE;
         }
         const glintfx::gltfx_frame_tick tick = ticked.value();
@@ -521,7 +528,7 @@ int main() {
         // file's own header comment for why this is NOT an assertion
         // about the ORDER inside step().
         if (i == k_manual_ticks / 2) {
-            if (glintfx::gltfx_rslt<void> titled = window.set_title("laco em execucao");
+            if (const glintfx::gltfx_rslt<void> titled = window.set_title("laco em execucao");
                 titled.has_error()) {
                 set_title_ok = false;
             }
@@ -535,10 +542,10 @@ int main() {
             glintfx::gltfx_rslt<glintfx::gltfx_present_outcome> presented = loop.present();
             if (presented.has_error()) {
                 swap_failure_seen = true;
-                std::fprintf(stderr,
-                             "loop_parity_test: present() #%d falhou: %s (os_error_code=%lld)\n",
-                             i + 1, err_text(presented.err()).c_str(),
-                             static_cast<long long>(presented.err().os_error_code()));
+                checked_fprintf(stderr,
+                                "loop_parity_test: present() #%d falhou: %s (os_error_code=%lld)\n",
+                                i + 1, err_text(presented.err()).c_str(),
+                                static_cast<long long>(presented.err().os_error_code()));
                 continue;
             }
             if (presented.value() == glintfx::gltfx_present_outcome::presented) {
@@ -557,17 +564,17 @@ int main() {
         }
     }
 
-    std::fprintf(stdout,
-                 "loop_parity_test: diagnostico: tiques_sem_desenho=%d de %d, "
-                 "trocas_respondidas_skipped_hidden=%d\n",
-                 ticks_without_render, k_manual_ticks, skipped_hidden_outcomes);
+    checked_fprintf(stdout,
+                    "loop_parity_test: diagnostico: tiques_sem_desenho=%d de %d, "
+                    "trocas_respondidas_skipped_hidden=%d\n",
+                    ticks_without_render, k_manual_ticks, skipped_hidden_outcomes);
 
     const std::int64_t mean_step_ns = total_step_ns / k_manual_ticks;
-    std::fprintf(stdout, "MEASURED loop_parity_test.mean_step_ns=%lld\n",
-                 static_cast<long long>(mean_step_ns));
-    std::fprintf(stdout, "MEASURED loop_parity_test.max_step_ns=%lld\n",
-                 static_cast<long long>(max_step_ns));
-    std::fprintf(stdout, "MEASURED loop_parity_test.rendered_frames=%d\n", rendered_frames);
+    checked_fprintf(stdout, "MEASURED loop_parity_test.mean_step_ns=%lld\n",
+                    static_cast<long long>(mean_step_ns));
+    checked_fprintf(stdout, "MEASURED loop_parity_test.max_step_ns=%lld\n",
+                    static_cast<long long>(max_step_ns));
+    checked_fprintf(stdout, "MEASURED loop_parity_test.rendered_frames=%d\n", rendered_frames);
 
     check("frame_index_contiguo", frame_index_contiguous, "1..30 sem lacuna",
           frame_index_contiguous ? std::string("contiguo")
@@ -605,7 +612,7 @@ int main() {
     // ===============================================================
     {
         const glintfx::gltfx_loop_callbacks empty_callbacks{};
-        glintfx::gltfx_rslt<void> refused = loop.run(empty_callbacks);
+        const glintfx::gltfx_rslt<void> refused = loop.run(empty_callbacks);
         const bool refused_by_name =
             refused.has_error() &&
             refused.err().code() == glintfx::gltfx_err_code::invalid_argument &&
@@ -624,7 +631,7 @@ int main() {
         app bound_app;
         bound_app.id = 1;
         bound_app.stop_every = 5;
-        glintfx::gltfx_rslt<void> ran =
+        const glintfx::gltfx_rslt<void> ran =
             loop.run(glintfx::gltfx_bind_loop_callbacks<&app::frame, &app::render>(bound_app));
         const bool five_ticks = !ran.has_error() && bound_app.ticks == 5;
         check("run_bind_encerra_em_5_tiques", five_ticks, "ok() com exatamente 5 tiques",
@@ -648,18 +655,18 @@ int main() {
     // before any data existed.
     // ===============================================================
     {
-        if (glintfx::gltfx_rslt<void> off =
+        if (const glintfx::gltfx_rslt<void> off =
                 context.set_option({.id = glintfx::gltfx_gfx_option::vsync, .value = 0});
             off.has_error()) {
-            std::fprintf(stderr, "loop_parity_test: set_option(vsync=off) falhou: %s\n",
-                         err_text(off.err()).c_str());
+            checked_fprintf(stderr, "loop_parity_test: set_option(vsync=off) falhou: %s\n",
+                            err_text(off.err()).c_str());
             return EXIT_FAILURE;
         }
-        if (glintfx::gltfx_rslt<void> capped =
+        if (const glintfx::gltfx_rslt<void> capped =
                 context.set_option({.id = glintfx::gltfx_gfx_option::frame_rate_cap, .value = 30});
             capped.has_error()) {
-            std::fprintf(stderr, "loop_parity_test: set_option(frame_rate_cap=30) falhou: %s\n",
-                         err_text(capped.err()).c_str());
+            checked_fprintf(stderr, "loop_parity_test: set_option(frame_rate_cap=30) falhou: %s\n",
+                            err_text(capped.err()).c_str());
             return EXIT_FAILURE;
         }
 
@@ -674,8 +681,8 @@ int main() {
             context.option(glintfx::gltfx_gfx_option::frame_rate_cap);
         const std::int64_t cap30_opcao_lida =
             cap_read_back.has_value() ? cap_read_back.value() : -1;
-        std::fprintf(stdout, "MEASURED loop_parity_test.cap30_opcao_lida=%lld\n",
-                     static_cast<long long>(cap30_opcao_lida));
+        checked_fprintf(stdout, "MEASURED loop_parity_test.cap30_opcao_lida=%lld\n",
+                        static_cast<long long>(cap30_opcao_lida));
         check("cap30_opcao_lida", !cap_read_back.has_error() && cap30_opcao_lida == 30, "== 30",
               cap_read_back.has_error() ? err_text(cap_read_back.err())
                                         : to_text(cap30_opcao_lida));
@@ -702,8 +709,8 @@ int main() {
             glintfx::gltfx_rslt<glintfx::gltfx_frame_tick> ticked = loop.step();
             const auto cap_step_end = std::chrono::steady_clock::now();
             if (ticked.has_error()) {
-                std::fprintf(stderr, "loop_parity_test: step() com teto #%d falhou: %s\n", i + 1,
-                             err_text(ticked.err()).c_str());
+                checked_fprintf(stderr, "loop_parity_test: step() com teto #%d falhou: %s\n", i + 1,
+                                err_text(ticked.err()).c_str());
                 return EXIT_FAILURE;
             }
             const std::int64_t cap_step_ns =
@@ -724,29 +731,30 @@ int main() {
             const glintfx::gltfx_rslt<glintfx::gltfx_present_outcome> presented = loop.present();
             if (presented.has_error()) {
                 swap_failure_seen = true;
-                std::fprintf(stderr, "loop_parity_test: present() com teto #%d falhou: %s\n", i + 1,
-                             err_text(presented.err()).c_str());
+                checked_fprintf(stderr, "loop_parity_test: present() com teto #%d falhou: %s\n",
+                                i + 1, err_text(presented.err()).c_str());
                 continue;
             }
         }
         const auto cap_end = std::chrono::steady_clock::now();
         const std::int64_t cap30_wall_ms =
             std::chrono::duration_cast<std::chrono::milliseconds>(cap_end - cap_start).count();
-        std::fprintf(stdout, "MEASURED loop_parity_test.cap30_wall_ms=%lld\n",
-                     static_cast<long long>(cap30_wall_ms));
+        checked_fprintf(stdout, "MEASURED loop_parity_test.cap30_wall_ms=%lld\n",
+                        static_cast<long long>(cap30_wall_ms));
         const std::int64_t cap_step_ns_mean = cap_step_ns_total / k_cap_ticks;
-        std::fprintf(stdout, "MEASURED loop_parity_test.cap30_step_ns_min=%lld\n",
-                     static_cast<long long>(cap_step_ns_min));
-        std::fprintf(stdout, "MEASURED loop_parity_test.cap30_step_ns_mean=%lld\n",
-                     static_cast<long long>(cap_step_ns_mean));
-        std::fprintf(stdout, "MEASURED loop_parity_test.cap30_step_ns_max=%lld\n",
-                     static_cast<long long>(cap_step_ns_max));
+        checked_fprintf(stdout, "MEASURED loop_parity_test.cap30_step_ns_min=%lld\n",
+                        static_cast<long long>(cap_step_ns_min));
+        checked_fprintf(stdout, "MEASURED loop_parity_test.cap30_step_ns_mean=%lld\n",
+                        static_cast<long long>(cap_step_ns_mean));
+        checked_fprintf(stdout, "MEASURED loop_parity_test.cap30_step_ns_max=%lld\n",
+                        static_cast<long long>(cap_step_ns_max));
         // DIAGNOSTICO, nunca assercao: um tique que recusa desenhar paga
         // a espera de janela escondida (100 ms) EM VEZ da espera do teto
         // de quadros, entao este numero e' o que separa "o teto nao
         // morde" de "este executor reporta a janela como escondida".
-        std::fprintf(stdout, "loop_parity_test: diagnostico: cap30_tiques_sem_desenho=%d de %d\n",
-                     cap_ticks_without_render, k_cap_ticks);
+        checked_fprintf(stdout,
+                        "loop_parity_test: diagnostico: cap30_tiques_sem_desenho=%d de %d\n",
+                        cap_ticks_without_render, k_cap_ticks);
         // CONDICIONADA, no mesmo molde de hidden_detected/restored do
         // fixture irmao (loop_hidden_test): a chave sai impressa SEMPRE,
         // e a faixa so deixa de reprovar quando o diagnostico irmao
@@ -786,11 +794,11 @@ int main() {
         // The cap is left OFF for everything below: the ownership cells
         // that follow count destructors, never milliseconds, and a
         // 30 Hz cap would make each of them cost a real second.
-        if (glintfx::gltfx_rslt<void> uncapped =
+        if (const glintfx::gltfx_rslt<void> uncapped =
                 context.set_option({.id = glintfx::gltfx_gfx_option::frame_rate_cap, .value = 0});
             uncapped.has_error()) {
-            std::fprintf(stderr, "loop_parity_test: set_option(frame_rate_cap=0) falhou: %s\n",
-                         err_text(uncapped.err()).c_str());
+            checked_fprintf(stderr, "loop_parity_test: set_option(frame_rate_cap=0) falhou: %s\n",
+                            err_text(uncapped.err()).c_str());
             return EXIT_FAILURE;
         }
     }
@@ -808,20 +816,21 @@ int main() {
     // one that bites in that executor.
     // ===============================================================
     {
-        if (glintfx::gltfx_rslt<void> applied =
+        if (const glintfx::gltfx_rslt<void> applied =
                 context.set_option({.id = glintfx::gltfx_gfx_option::preset,
                                     .value = glintfx::k_gltfx_preset_power_saving});
             applied.has_error()) {
-            std::fprintf(stderr, "loop_parity_test: set_option(preset=power_saving) falhou: %s\n",
-                         err_text(applied.err()).c_str());
+            checked_fprintf(stderr,
+                            "loop_parity_test: set_option(preset=power_saving) falhou: %s\n",
+                            err_text(applied.err()).c_str());
             return EXIT_FAILURE;
         }
-        if (glintfx::gltfx_rslt<void> off =
+        if (const glintfx::gltfx_rslt<void> off =
                 context.set_option({.id = glintfx::gltfx_gfx_option::vsync, .value = 0});
             off.has_error()) {
-            std::fprintf(stderr,
-                         "loop_parity_test: set_option(vsync=off) apos o preset falhou: %s\n",
-                         err_text(off.err()).c_str());
+            checked_fprintf(stderr,
+                            "loop_parity_test: set_option(vsync=off) apos o preset falhou: %s\n",
+                            err_text(off.err()).c_str());
             return EXIT_FAILURE;
         }
         const glintfx::gltfx_rslt<std::int64_t> preset_cap_read =
@@ -840,8 +849,9 @@ int main() {
         for (int i = 0; i < k_preset_cap_ticks; ++i) {
             glintfx::gltfx_rslt<glintfx::gltfx_frame_tick> ticked = loop.step();
             if (ticked.has_error()) {
-                std::fprintf(stderr, "loop_parity_test: step() com teto do preset #%d falhou: %s\n",
-                             i + 1, err_text(ticked.err()).c_str());
+                checked_fprintf(stderr,
+                                "loop_parity_test: step() com teto do preset #%d falhou: %s\n",
+                                i + 1, err_text(ticked.err()).c_str());
                 return EXIT_FAILURE;
             }
             if (!ticked.value().should_render) {
@@ -852,9 +862,9 @@ int main() {
             const glintfx::gltfx_rslt<glintfx::gltfx_present_outcome> presented = loop.present();
             if (presented.has_error()) {
                 swap_failure_seen = true;
-                std::fprintf(stderr,
-                             "loop_parity_test: present() com teto do preset #%d falhou: %s\n",
-                             i + 1, err_text(presented.err()).c_str());
+                checked_fprintf(stderr,
+                                "loop_parity_test: present() com teto do preset #%d falhou: %s\n",
+                                i + 1, err_text(presented.err()).c_str());
                 continue;
             }
         }
@@ -862,11 +872,11 @@ int main() {
             std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() -
                                                                   preset_cap_start)
                 .count();
-        std::fprintf(stdout,
-                     "loop_parity_test: diagnostico: preset_cap30_wall_ms=%lld, "
-                     "preset_cap30_tiques_sem_desenho=%d de %d\n",
-                     static_cast<long long>(preset_cap30_wall_ms), preset_ticks_without_render,
-                     k_preset_cap_ticks);
+        checked_fprintf(stdout,
+                        "loop_parity_test: diagnostico: preset_cap30_wall_ms=%lld, "
+                        "preset_cap30_tiques_sem_desenho=%d de %d\n",
+                        static_cast<long long>(preset_cap30_wall_ms), preset_ticks_without_render,
+                        k_preset_cap_ticks);
         check("preset_cap30_wall_ms",
               preset_ticks_without_render == k_preset_cap_ticks ||
                   (preset_cap30_wall_ms >= 900 && preset_cap30_wall_ms <= 1500),
@@ -876,10 +886,10 @@ int main() {
                   " de " + to_text(k_preset_cap_ticks) + " tiques sem desenho");
 
         // Back to the state the cells below expect: cap off (the label stays power_saving).
-        if (glintfx::gltfx_rslt<void> uncapped =
+        if (const glintfx::gltfx_rslt<void> uncapped =
                 context.set_option({.id = glintfx::gltfx_gfx_option::frame_rate_cap, .value = 0});
             uncapped.has_error()) {
-            std::fprintf(
+            checked_fprintf(
                 stderr, "loop_parity_test: set_option(frame_rate_cap=0) apos o preset falhou: %s\n",
                 err_text(uncapped.err()).c_str());
             return EXIT_FAILURE;
@@ -901,7 +911,7 @@ int main() {
         app *owned = new app;
         owned->id = 11;
         owned->stop_every = 3;
-        glintfx::gltfx_rslt<void> ran =
+        const glintfx::gltfx_rslt<void> ran =
             loop.run(glintfx::gltfx_adopt_loop_callbacks<&app::frame, &app::render>(owned));
         const int destroyed = g_app_destructions - before;
         const bool cell_ok = destroyed == 1 && g_destructions_seen_inside_callback == before &&
@@ -919,7 +929,7 @@ int main() {
         app *owned = new app;
         owned->id = 12;
         owned->stop_every = 1;
-        glintfx::gltfx_rslt<void> ran =
+        const glintfx::gltfx_rslt<void> ran =
             loop.run(glintfx::gltfx_adopt_loop_callbacks<&app::frame, &app::render>(owned));
         const int destroyed = g_app_destructions - before;
         const bool cell_ok = destroyed == 1 && !ran.has_error() && g_ticks_of_last_app == 1;
@@ -940,10 +950,10 @@ int main() {
         app *stored = new app;
         stored->id = 21;
         stored->stop_every = 5;
-        glintfx::gltfx_rslt<void> set = loop.set_callbacks(
+        const glintfx::gltfx_rslt<void> set = loop.set_callbacks(
             glintfx::gltfx_adopt_loop_callbacks<&app::frame, &app::render>(stored));
-        glintfx::gltfx_rslt<void> first_run = set.has_error() ? set : loop.run();
-        glintfx::gltfx_rslt<void> second_run = first_run.has_error() ? first_run : loop.run();
+        const glintfx::gltfx_rslt<void> first_run = set.has_error() ? set : loop.run();
+        const glintfx::gltfx_rslt<void> second_run = first_run.has_error() ? first_run : loop.run();
         const int destroyed = g_app_destructions - before;
         const bool cell_ok = !second_run.has_error() && destroyed == 0 && g_ticks_of_last_app == 10;
         check("posse_forma2_mesmo_objeto_em_dois_run", cell_ok,
@@ -967,7 +977,7 @@ int main() {
                 app *stored = new app;
                 stored->id = 22;
                 stored->stop_every = 5;
-                glintfx::gltfx_rslt<void> set = scoped.set_callbacks(
+                const glintfx::gltfx_rslt<void> set = scoped.set_callbacks(
                     glintfx::gltfx_adopt_loop_callbacks<&app::frame, &app::render>(stored));
                 if (set.has_error()) {
                     opened_ok = false;
@@ -1000,9 +1010,9 @@ int main() {
                 a_app->id = 31;
                 app *b_app = new app;
                 b_app->id = 32;
-                glintfx::gltfx_rslt<void> set_a = a.set_callbacks(
+                const glintfx::gltfx_rslt<void> set_a = a.set_callbacks(
                     glintfx::gltfx_adopt_loop_callbacks<&app::frame, &app::render>(a_app));
-                glintfx::gltfx_rslt<void> set_b = b.set_callbacks(
+                const glintfx::gltfx_rslt<void> set_b = b.set_callbacks(
                     glintfx::gltfx_adopt_loop_callbacks<&app::frame, &app::render>(b_app));
                 setup_ok = !set_a.has_error() && !set_b.has_error();
                 if (setup_ok) {
@@ -1023,15 +1033,16 @@ int main() {
     }
 
     if (g_assertions_evaluated != k_planned_assertions) {
-        std::fprintf(stderr,
-                     "loop_parity_test: FAIL - %d assercoes avaliadas, %d planejadas (GODS_LAWS.md "
-                     "GL-40: piso de varredura nao-vazia)\n",
-                     g_assertions_evaluated, k_planned_assertions);
+        checked_fprintf(
+            stderr,
+            "loop_parity_test: FAIL - %d assercoes avaliadas, %d planejadas (GODS_LAWS.md "
+            "GL-40: piso de varredura nao-vazia)\n",
+            g_assertions_evaluated, k_planned_assertions);
         return EXIT_FAILURE;
     }
     if (g_assertions_failed > 0) {
-        std::fprintf(stderr, "loop_parity_test: FAIL - %d de %d assercoes reprovaram\n",
-                     g_assertions_failed, g_assertions_evaluated);
+        checked_fprintf(stderr, "loop_parity_test: FAIL - %d de %d assercoes reprovaram\n",
+                        g_assertions_failed, g_assertions_evaluated);
         return EXIT_FAILURE;
     }
 
@@ -1040,4 +1051,16 @@ int main() {
     // exit (GODS_LAWS.md GL-22's own RAII shape, the same teardown
     // window_parity_test.cpp's own final comment already proves).
     return EXIT_SUCCESS;
+}
+
+int main() {
+    try {
+        return run_loop_parity();
+    } catch (const std::exception &error) {
+        checked_fprintf(stderr, "loop_parity_test: excecao fora do laco: %s\n", error.what());
+        return EXIT_FAILURE;
+    } catch (...) {
+        checked_fprintf(stderr, "loop_parity_test: excecao desconhecida fora do laco\n");
+        return EXIT_FAILURE;
+    }
 }

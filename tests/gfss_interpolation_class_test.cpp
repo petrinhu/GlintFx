@@ -217,9 +217,11 @@ GLINTFX_TEST(gfss_interpolation_class_discrete_swaps_at_the_midpoint) {
 }
 
 GLINTFX_TEST(gfss_interpolation_class_property_outside_registry_is_discrete) {
-    // A volatile read keeps the value out of the compiler's constant
-    // folding, so the cast is not an out-of-range constant expression.
-    volatile std::uint16_t raw_value = 9999;
-    const auto property = static_cast<gltfx_gfss_property>(raw_value);
+    // 110 is past the last enumerator (103, so 104 properties) and still
+    // inside the value range clang-tidy accepts for this enum (0..127).
+    // A larger constant is rejected by the static analyser, not by the
+    // classifier under test.
+    const auto property = static_cast<gltfx_gfss_property>(110);
+    GLINTFX_CHECK(static_cast<std::size_t>(property) >= gltfx_gfss_property_count);
     GLINTFX_CHECK(interpolation_class_of(property) == D);
 }

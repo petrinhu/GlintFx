@@ -228,7 +228,7 @@ Esquema v1 (as colunas que o portão de escopo lê), com os caminhos reais. **Um
 - Ferramental novo: zero.
 
 **Avisos no fechamento (continuam do plano de 23/09, §6 item 7):**
-- ao Gus Dragon quando `R2D-BATCH` fechar (GL-37), em linguagem para 11 anos e sem prometer data;
+- ao Gus Dragon quando `R2D-BATCH` fechar (GL-37), em linguagem para criança e sem prometer data;
 - ao `gusworld` pelo barramento, sobre onde os três requisitos de entrada foram parar;
 - ao `mapeditor`, sobre `MAP-STEP-RESOLVE` (GL-33).
 

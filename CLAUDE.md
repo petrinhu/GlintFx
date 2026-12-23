@@ -20,7 +20,7 @@ Framework 2D completo e reutilizável em C++23, sob AGPL-3.0. O entregável é a
 | GL-01 | procurar prior art, base de código ou "como era antes" | projeto do zero, sem herdar do glintfx antigo |
 | GL-02 | desenhar API, escopo ou entregável | é framework 2D, não biblioteca nem jogo pronto |
 | GL-03 | criar build, escolher padrão de linguagem | C++23 e CMake |
-| GL-04 | escrever CI, declarar suporte de plataforma, fechar qualquer fatia, escrever ramo condicional por sistema, ou trocar a imagem ou uma ferramenta do CI | comportamento igual em todo sistema, provado em cada um; modo estático provado só no Fedora (12/12); CachyOS próprio; imagem e ferramentas do CI fixas na onda; pedido só de documento: um trabalho leve, o completo no envio ao main (11/12) |
+| GL-04 | escrever CI, declarar suporte de plataforma, fechar qualquer fatia, escrever ramo condicional por sistema, ou trocar a imagem ou uma ferramenta do CI | comportamento igual em todo sistema, provado em cada um; modo estático provado no Fedora e no Windows (12/12 e 23/12); CachyOS próprio; imagem e ferramentas do CI fixas na onda; pedido só de documento: um trabalho leve, o completo no envio ao main (11/12) |
 | GL-05 | tocar janela, input, display, ou copiar exemplo de internet | Wayland puro, sem X11 |
 | GL-06 | implementar teclado, keymap ou texto digitado | parser XKB próprio, sem `libxkbcommon` |
 | GL-07 | adicionar dependência, `FetchContent`, vendorizar | dependência zero |
@@ -48,7 +48,7 @@ Framework 2D completo e reutilizável em C++23, sob AGPL-3.0. O entregável é a
 | GL-29 | não saber como implementar algo, ou querer ver prior art | ler e estudar pode; ligar, clonar e copiar, não |
 | GL-30 | tocar mapa, grade, colisão, rota ou visibilidade | mecanismo é da lib, conteúdo de jogo fica fora |
 | GL-31 | tocar contexto gráfico, shader ou carregador de GL | OpenGL 3.3 core |
-| GL-32 | escolher a próxima fatia, antes de a demo rodar, ou pôr item novo numa onda | caminho principal e no máximo uma trilha paralela; W9-I e W9 só produto, salvo as exceções da lei |
+| GL-32 | escolher a próxima fatia, ou pôr item novo numa onda | caminho principal e no máximo uma trilha paralela, também depois da demo (23/12); W9-I e W9 só produto, salvo as exceções da lei; manutenção em cadência com teto (23/12) |
 | GL-33 | tocar qualquer coisa de mapa | avisar o `mapeditor`; fora do ar, pelo bus |
 | GL-34 | começar QUALQUER fatia ou onda | brainstorm com o líder, plano do C-level, conferência do main, agentes implementam |
 | GL-34 | operar em modo autônomo, ou sair dele | o C-level decide no lugar do líder; o main anota ao vivo, fora do repositório |

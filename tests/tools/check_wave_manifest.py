@@ -134,12 +134,16 @@ def _selftest_conferir():
         sabotada.write_text("cmake 4.2.4\nninja 1.13\n", encoding="utf-8")
         so_comentario = raiz / "so_comentario.txt"
         so_comentario.write_text("# nada\n\n", encoding="utf-8")
-        casos = [
-            ("verde", 0, _conferir("ubuntu", str(manifesto), str(igual))),
-            ("versao sabotada", 1, _conferir("ubuntu", str(manifesto), str(sabotada))),
-            ("manifesto so comentario", 1, _conferir("ubuntu", str(so_comentario), str(igual))),
-            ("slug fora de SLUGS", 1, _conferir("nao-existe", str(manifesto), str(igual))),
-        ]
+        import contextlib
+        import io
+
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            casos = [
+                ("verde", 0, _conferir("ubuntu", str(manifesto), str(igual))),
+                ("versao sabotada", 1, _conferir("ubuntu", str(manifesto), str(sabotada))),
+                ("manifesto so comentario", 1, _conferir("ubuntu", str(so_comentario), str(igual))),
+                ("slug fora de SLUGS", 1, _conferir("nao-existe", str(manifesto), str(igual))),
+            ]
     for nome, esperado, obtido in casos:
         ok = obtido == esperado
         print(f"selftest conferir {nome}: {'ok' if ok else 'FALHOU'} (rc {obtido})")
@@ -149,6 +153,7 @@ def _selftest_conferir():
 
 
 def _autoteste():
+    _selftest_entry_guard_control()
     casos = [
         ("verde", {"cmake": "4.2.3", "ninja": "1.13"}, {"cmake": "4.2.3", "ninja": "1.13"}, 0),
         ("versao sabotada", {"cmake": "4.2.3"}, {"cmake": "4.2.4"}, 1),
@@ -284,5 +289,104 @@ def main(argv=None):
     return _conferir(args.slug, args.manifesto, args.instalado_fixture)
 
 
+# Set to True only by _selftest_entry_guard_control(), once its cases and the __main__ wiring
+# pass, as the first statement of the selftest entry. _check_selftest_ran() reads it after main().
+_SELFTEST_RAN = False
+
+# The __main__ block as it must stand in this file; the control compares its ast.dump with the real one.
+_MAIN_BLOCK_SOURCE = '''\
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(), also on the SystemExit path: a --selftest that never reached the selftest
+    entry (a dispatch removed, for example) must not exit with the status of the refusal."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_wave_manifest.py: FALHOU: --selftest não rodou o selftest (o main não o despachou, "
+              "ou o controle GUARDA DA ENTRADA não foi chamado no início do selftest)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _wiring_mismatch():
+    """Reads this file with ast. Returns None when the wiring is the expected one, else the reason:
+    (1) exactly one top-level `if __name__ == "__main__"` block, equal to _MAIN_BLOCK_SOURCE, so the
+    guard is a direct statement on the normal exit and on the SystemExit handler; (2) the selftest
+    entry calls the control as its first statement."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as own:
+        tree = ast.parse(own.read())
+    expected = ast.parse(_MAIN_BLOCK_SOURCE).body[0]
+    same_test = [node for node in tree.body
+                 if isinstance(node, ast.If) and ast.dump(node.test) == ast.dump(expected.test)]
+    if len(same_test) != 1:
+        return f"o __main__ tem {len(same_test)} blocos, esperado 1"
+    if ast.dump(same_test[0]) != ast.dump(expected):
+        return "o bloco __main__ não é o esperado: a guarda falta ou não é chamada como instrução direta em todos os ramos"
+    entries = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "_autoteste"]
+    if len(entries) != 1 or not entries[0].body:
+        return "a entrada do selftest está ausente ou vazia"
+    control_call = ast.dump(ast.parse("_selftest_entry_guard_control()").body[0])
+    if ast.dump(entries[0].body[0]) != control_call:
+        return "a entrada do selftest não chama o controle GUARDA DA ENTRADA como primeira instrução"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """GUARDA DA ENTRADA, in process (no child process): the guard fires on the argv cases below, and
+    the wiring of this file is the expected one. Exits 1 naming the control on any failure."""
+    import contextlib
+    import io
+
+    script = "check_wave_manifest.py"
+    cases = (
+        ("não rodou", [script, "--selftest"], False, 1,
+         "check_wave_manifest.py: FALHOU: --selftest não rodou o selftest (o main não o despachou, "
+         "ou o controle GUARDA DA ENTRADA não foi chamado no início do selftest)\n"),
+        ("rodou", [script, "--selftest"], True, None, ""),
+        ("sem --selftest", [script], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        failure = _wiring_mismatch()
+    if failure:
+        # os._exit, not sys.exit: the SystemExit handler after main() must not replace this status.
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.stderr.flush()
+        os._exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

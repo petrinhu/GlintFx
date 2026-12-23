@@ -66,13 +66,19 @@ image_output_or_fail() {
     label="$2"
     entrypoint="$3"
     shift 3
-    # The house ceiling of processes and memory, fixed here and never read from the environment (L-11 global, itens 4 e 5).
-    # The values are HOUSE_PIDS_LIMIT and HOUSE_MEMORY_BYTES of tests/tools/check_host_alerts.py:282-283; swap equal to
-    # memory asks for no swap on top. A container without it can exhaust the host's process table.
-    output="$(docker run --rm --pull never --network none --cap-drop=ALL \
-        --pids-limit 128 --memory 2147483648 --memory-swap 2147483648 \
-        --entrypoint "$entrypoint" "$image" "$@" 2>&1)" \
-        || fail "$label falhou na imagem '$image': $output"
+    # The house ceiling of processes and memory is written on the docker run below (L-11 global, itens 4 e 5; the values
+    # are HOUSE_PIDS_LIMIT and HOUSE_MEMORY_BYTES of tests/tools/check_host_alerts.py:282-283).
+    # The stdout is the value judged; the stderr is kept apart, because a docker that warns (a --memory-swap that a host
+    # without the swap controller does not account for) must not change that value. The group sends its stderr into the
+    # capture; the code and the stdout come after the last separator, a unit separator no output of these commands carries.
+    captured="$( { if value="$(docker run --rm --pull never --network none --cap-drop=ALL --pids-limit 128 --memory 2147483648 --memory-swap 2147483648 --entrypoint "$entrypoint" "$image" "$@")"; then code=0; else code=$?; fi; } 2>&1; printf '\037%s\037%s' "$code" "$value")"
+    sep="$(printf '\037')"
+    output="${captured##*"$sep"}"
+    head="${captured%"$sep"*}"
+    rc="${head##*"$sep"}"
+    errs="${head%"$sep"*}"
+    [ "$rc" -eq 0 ] || fail "$label falhou na imagem '$image': $errs $output"
+    [ -z "$errs" ] || printf '%s\n' "check_image_freshness.sh: aviso do docker (nao entra no valor julgado): $errs" >&2
     printf '%s' "$output"
 }
 

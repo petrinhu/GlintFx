@@ -6,11 +6,12 @@ ellipses. For each call it says what appears on the screen, what you pass
 in, and which values are refused. It builds on [Draw 2D](API-Draw-2D), which
 explains the frame, the renderer and the frame report.
 
-This page describes the shape calls that paint a flat color. To paint a
+This page describes the shape calls that paint with colors. To paint a
 picture onto triangles, use `fill_textured_triangles()` and
-`fill_indexed_textured_triangles()`, described in [Draw 2D](API-Draw-2D), or
-`fill_atlas_triangles()` and `fill_indexed_atlas_triangles()`, described in
-[Texture Atlas](API-Texture-Atlas).
+`fill_indexed_textured_triangles()`, described in [Draw 2D](API-Draw-2D). The
+calls `fill_atlas_triangles()` and `fill_indexed_atlas_triangles()` are
+declared in [`renderer_2d.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/renderer_2d.hpp);
+this wiki has no page that describes them yet.
 
 ## Words used on this page
 
@@ -387,8 +388,11 @@ becomes a rule of glintfx.
   clipped by the surface.
 - Drawing from more than one thread at a time.
 - Surviving the loss of the graphics context by the driver.
-- Pictures drawn onto shapes. Those calls are described on [Draw 2D](API-Draw-2D)
-  and [Texture Atlas](API-Texture-Atlas), not on this page.
+- Pictures drawn onto shapes. The textured calls are described on
+  [Draw 2D](API-Draw-2D). The atlas calls `fill_atlas_triangles()` and
+  `fill_indexed_atlas_triangles()` are declared in
+  [`renderer_2d.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/renderer_2d.hpp);
+  this wiki has no page that describes them yet.
 
 ## Related
 

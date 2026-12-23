@@ -25,6 +25,8 @@ void window_state::apply_logical_size(std::uint32_t width, std::uint32_t height)
 
 void window_state::apply_buffer_scale(std::uint32_t scale) noexcept { m_buffer_scale = scale; }
 
+void window_state::apply_fractional_scale(std::uint32_t /*numerator_120ths*/) noexcept {}
+
 void window_state::apply_dpi(std::uint32_t dpi) noexcept { m_dpi = dpi; }
 
 void window_state::set_state(window_state_bit bit, bool on) noexcept {

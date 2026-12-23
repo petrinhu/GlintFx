@@ -95,6 +95,10 @@ class window_state {
     // neutral value (1) until a backend ever calls this.
     void apply_buffer_scale(std::uint32_t scale) noexcept;
 
+    // WL-SCALE (TODO 3.33): preferred_scale of wp_fractional_scale_v1,
+    // as numerator over 120 (180 = 1.5x). Internal, not exported.
+    void apply_fractional_scale(std::uint32_t numerator_120ths) noexcept;
+
     // Win32's GetDpiForWindow()/WM_DPICHANGED (D-W6a-20); the neutral
     // value (96, Win32's own unscaled baseline) until a backend ever
     // calls this.

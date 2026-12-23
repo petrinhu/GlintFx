@@ -523,6 +523,24 @@ target_sources(gfss_property_registry_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/property_status.cpp"
 )
 
+# ANIM-INTERPOLATE IN-1 (TODO.md wave W9-B; CTO plan section 3.B): the
+# closed classification of the 104 registry properties into four kinds:
+# not_animatable (never becomes an animated value: the transition-* and
+# animation-* properties, CSS Transitions 1 and CSS Animations 1),
+# discrete (criterion I5: midpoint swap), discrete_shown_wins (criterion
+# I6: visibility and display, a shown end holds for 0 < t < 1), and the
+# interpolable kinds, chosen by value type. Criterion I1 is the closed
+# enumeration: every property has exactly one class - see
+# gfss_interpolation_class_test.cpp's own header comment. Internal only
+# (src/gfss/interpolation_class.hpp, no include/ promise). The .cpp is
+# recompiled here, the SAME reason gfss_property_registry_test above
+# recompiles property_status.cpp: its functions carry no GLINTFX_API.
+glintfx_add_test(gfss_interpolation_class_test)
+target_include_directories(gfss_interpolation_class_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(gfss_interpolation_class_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/interpolation_class.cpp"
+)
+
 # GFSS-DECL-PARSE (TODO.md wave W5, GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/
 # GL-27/GL-28/GL-40, plan /var/tmp/glintfx-plan/gfss-decl-parse.md): the
 # declaration block - parse, recovery by declaration, validation against

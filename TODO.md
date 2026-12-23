@@ -384,6 +384,8 @@ A revisão adversarial da mesma rodada acrescentou e fechou mais quatro: os dois
 
 - FACADE-EXPORT-ORACULO-SEM-DEFEITO-REGISTRADO: nenhum defeito conhecido em aberto no oráculo `tests/tools/check_facade_export_boundary.py` está registrado no repositório. Registros encontrados: (1) E1c, já fechado, que fazia o oráculo consumir E0 e dava vermelho e verde falsos; (2) `CI-HEAVY-WATCH-WIN` (tabela): o selftest leva 36,05 s no Windows, perto da régua de 40 s, e a natureza da lentidão não foi medida. Isso é risco de tempo, não defeito conhecido.
 
+- WIN32-ARGS-VAZIOS: no Windows, o main pronto entrega lista de argumentos vazia. `include/glintfx/app/main.hpp` chama `gltfx_run_main(0, nullptr, ...)` no `WinMain` e no `main` do MSVC; `include/glintfx/app/run_main.hpp` diz que lá a lista chega vazia; `include/glintfx/app/command_line.hpp` diz que a linha de comando do sistema é convertida para UTF-8. `command_line_argv_utf8()` (`src/platform/win32/command_line_argv.cpp`) não tem chamador fora do teste `tests/win32_command_line_argv_test.cpp`. Contradição entre o contrato escrito e o comportamento: fechar ligando a leitura da linha de comando ao `gltfx_run_main`, ou corrigindo o comentário do contrato, com teste vermelho antes.
+
 ## TABELA UNIFICADA
 
 | WSJF | ID | Onda | Grupo | Descrição Técnica | Prioridade | Pré-requisito | Dificuldade | Status | Estado Auditado |

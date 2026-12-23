@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // example_harness.hpp - what every GlintFx example shares to run WITHOUT a person (the CI, a
 // replay): the command line (--frames N), the ready line a capture tool waits for, the line of a
-// failed step, and the tally of what each frame reported. It is not part of the library and it is
+// failed step, and the tally of what each frame reported. It is not part of the framework and it is
 // not installed; a program of your own needs none of it. Each example keeps its own lesson (the
 // scene and the calls that draw it) in its own file, and reads this one only for the run.
 //
@@ -9,14 +9,14 @@
 // example and the capture drivers (tests/container/run_example_capture.sh on Linux,
 // tests/tools/run_example_capture_win32.py on Windows). The drivers start "<example> --frames N",
 // wait for the line "<example>: first frame presented", read "<example>: <step> failed: ..." when
-// a step of the library fails, and read the exit code below.
+// a step of the framework fails, and read the exit code below.
 //
 // USAGE of an example: <example> [--frames N]
 //   no argument: runs until the system asks to close the window, and exits 0;
 //   --frames N (1 to 1000000): stops by itself after N DRAWN frames, through the normal path of the
 //   loop.
-// EXIT: 0 done; 1 a step of the library failed (the line says which) or a frame lost pieces; 2 bad
-// usage.
+// EXIT: 0 done; 1 a step of the framework failed (the line says which) or a frame lost pieces; 2
+// bad usage.
 #pragma once
 
 #include <charconv>
@@ -70,7 +70,7 @@ inline int print_usage(std::string_view example) {
     return k_exit_usage;
 }
 
-// One failed step of the library, in the form the capture drivers read; the example then exits 1.
+// One failed step of the framework, in the form the capture drivers read; the example then exits 1.
 inline int fail(std::string_view example, std::string_view step, const glintfx::gltfx_err &error) {
     const std::string_view code = glintfx::gltfx_err_code_name(error.code());
     const std::string_view rejected = error.rejected_value();

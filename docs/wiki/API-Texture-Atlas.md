@@ -294,8 +294,12 @@ for the other textured calls of [`renderer_2d.hpp`](https://github.com/petrinhu/
 such as `draw_texture_quad()`, `fill_textured_triangles()` and
 `fill_indexed_textured_triangles()`. For triangles whose texels are in one image
 of the atlas, use `fill_atlas_triangles()` or `fill_indexed_atlas_triangles()`,
-which take the slot of the image, not a region. This wiki has no page for those
-calls yet.
+which take the slot of the image, not a region. The atlas calls
+`fill_atlas_triangles()` and `fill_indexed_atlas_triangles()` are named in
+[API Reference: Draw 2D](API-Draw-2D#other-calls-that-take-a-texture),
+under "Other calls that take a texture", and declared in
+[`renderer_2d.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/renderer_2d.hpp).
+Neither call has a page of its own in this wiki.
 
 `draw_atlas_image()`, `draw_atlas_quad()` and `draw_atlas_nine_patch()` return
 nothing and never throw. A piece one of them refuses inside a frame is not

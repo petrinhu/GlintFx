@@ -42,7 +42,7 @@ enum class interpolation_class : std::uint8_t {
 // Discrete rule (I5): the start value holds for t < 0.5, the end value
 // from t >= 0.5, as the ANIM-INTERPOLATE line declares.
 template <typename T>
-[[nodiscard]] constexpr const T &discrete_value_at(const T &from, const T &to, double t) noexcept {
+[[nodiscard]] constexpr T discrete_value_at(const T &from, const T &to, double t) noexcept {
     return t < 0.5 ? from : to;
 }
 

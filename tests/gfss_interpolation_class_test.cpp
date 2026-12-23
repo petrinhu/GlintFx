@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <print>
 #include <string_view>
@@ -216,5 +217,9 @@ GLINTFX_TEST(gfss_interpolation_class_discrete_swaps_at_the_midpoint) {
 }
 
 GLINTFX_TEST(gfss_interpolation_class_property_outside_registry_is_discrete) {
-    GLINTFX_CHECK(interpolation_class_of(static_cast<gltfx_gfss_property>(9999)) == D);
+    // A volatile read keeps the value out of the compiler's constant
+    // folding, so the cast is not an out-of-range constant expression.
+    volatile std::uint16_t raw_value = 9999;
+    const auto property = static_cast<gltfx_gfss_property>(raw_value);
+    GLINTFX_CHECK(interpolation_class_of(property) == D);
 }

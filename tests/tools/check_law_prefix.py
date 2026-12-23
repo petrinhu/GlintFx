@@ -80,10 +80,11 @@ def is_text(path):
 
 
 def tracked_texts(root):
-    """Return (texts, links). GATE-SYMLINK-ENUMERATION (slice 3, refinement):
+    """Return (texts, links, broken). GATE-SYMLINK-ENUMERATION (slice 3, refinement):
     only a symbolic link to a DIRECTORY leaves the scan and is only counted,
     never opened (reading it raised IsADirectoryError). A link to a file is
-    kept and read through the link; a broken link is kept as before."""
+    kept and read through the link; a broken link (or a cycle) leaves the scan
+    and is only counted, never read."""
     out = subprocess.run(["git", "-C", root, "ls-files", "-z"], capture_output=True, check=False)
     if out.returncode != 0:
         raise SystemExit("check_law_prefix.py: git ls-files falhou em " + root)

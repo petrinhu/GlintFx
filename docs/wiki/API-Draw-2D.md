@@ -307,9 +307,10 @@ the bound texture is a cost the frame report counts in `texture_switches`
   ([`nine_patch.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/nine_patch.hpp)).
 - `draw_shadow_texture()` uses the alpha of a texture as the shape of a
   shadow (see `renderer_2d.hpp`).
-- `draw_atlas_image()`, `draw_atlas_quad()`, `fill_atlas_triangles()` and
-  `fill_indexed_atlas_triangles()` draw a picture of a texture atlas, named
-  by the receipt `add_image()` returned: see
+- `draw_atlas_image()`, `draw_atlas_quad()`, `draw_atlas_nine_patch()`,
+  `fill_atlas_triangles()` and `fill_indexed_atlas_triangles()` draw a
+  picture of a texture atlas, named by the receipt `add_image()` returned
+  (`draw_atlas_nine_patch()` cuts its frame from that picture): see
   [API Reference: Texture atlas](API-Texture-Atlas).
 
 ## The frame report

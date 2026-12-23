@@ -13,6 +13,7 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 
+#include "core/easing_access.hpp"
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
@@ -713,6 +714,19 @@ GLINTFX_TEST(non_finite_input_gives_nan_for_every_curve) {
         GLINTFX_CHECK(std::isnan(glintfx::gltfx_easing_progress(curve, k_inf)));
         GLINTFX_CHECK(std::isnan(glintfx::gltfx_easing_progress(curve, -k_inf)));
     }
+}
+
+// R4 (docs/api-conventions.md): a kind this build does not know, read from a newer version's value,
+// gives NaN at every input, the ends included, and never aborts. The value is built through the
+// internal door, with the number the count reports: the first number past the last known curve.
+GLINTFX_TEST(unknown_kind_gives_nan_at_every_input_in_every_build) {
+    const auto unknown = static_cast<gltfx_easing_kind>(gltfx_easing_kind_count());
+    const gltfx_easing curve = glintfx::easing_access::make_fixed(unknown, {});
+    // The interior first: it goes through the dispatch, which must not abort in a debug build.
+    GLINTFX_CHECK(std::isnan(glintfx::gltfx_easing_progress(curve, 0.5)));
+    GLINTFX_CHECK(std::isnan(glintfx::gltfx_easing_progress(curve, k_nan)));
+    GLINTFX_CHECK(std::isnan(glintfx::gltfx_easing_progress(curve, 0.0)));
+    GLINTFX_CHECK(std::isnan(glintfx::gltfx_easing_progress(curve, 1.0)));
 }
 
 // The Penner curves: every kind that is neither a named CSS curve nor cubic-bezier() nor steps().

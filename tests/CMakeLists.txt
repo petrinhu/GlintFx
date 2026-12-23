@@ -270,6 +270,8 @@ glintfx_add_test(math2d_test)
 # ANIM-EASING (TODO.md; docs/auditoria-api-easing.md): the easing curves of core/easing.hpp, their
 # references and tolerances, and the closed enumeration (GL-40). No if(UNIX) guard: pure core.
 glintfx_add_test(easing_test)
+# The R4 check builds an unknown kind through the internal door core/easing_access.hpp (src/).
+target_include_directories(easing_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
 # RNG-PCG32 (TODO.md W9-D, GL-19/GL-20/GL-40): PCG-XSH-RR 64/32 of core/rng.hpp - the published
 # round-one vector, the stream and copy invariants, and the frozen layout - see rng_test.cpp's

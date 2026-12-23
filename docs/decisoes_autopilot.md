@@ -2,6 +2,8 @@
 
 Arquivo só de acréscimo. Uma correção, ratificação ou revogação é uma nova entrada que cita o título da original. Formato e regras: `protocolo.md` do plugin bigtech, seção 6.
 
+**Sobre as referências locais.** Este registro cita dois tipos de fonte que ficam fora do git: `.trabalho/...` é a pasta de trabalho local de cada sessão (gitignorada, uma por agente ou ramo), e `scratchpad/...` é a pasta temporária local da sessão que orquestrou a decisão. Nenhum desses arquivos é versionado, então quem lê o repositório público não os alcança; a entrada diz de onde veio a informação para quem tiver a pasta local, e o conteúdo que importa vive no próprio registro ou no ramo citado.
+
 ### 2026-12-22 13:01 -0300 | Onde mora o registro de decisões do autopilot | ratificada pelo líder
 - Pergunta: o protocolo manda registrar no arquivo do campo `decisoes` da bandeira (`docs/decisoes_autopilot.md`, dentro do repositório); a regra do projeto diz que o orquestrador não escreve no repositório e que registro de decisão vai por ramo, nunca direto ao `main`. Qual vale?
 - Opções: (1) seguir o protocolo e anotar neste arquivo; (2) manter o registro só no scratchpad, fora do repositório.
@@ -295,7 +297,7 @@ Arquivo só de acréscimo. Uma correção, ratificação ou revogação é uma n
 - Pergunta: como entregar o #90 (ramo `w9b-lint-entrega`), que reprova o lint do Windows com 455 achados em 29 arquivos de teste, sem passar do teto de duas rodadas de revisão (GL-12) e sem afrouxar o portão?
 - Opções: (1) consertar os 455 antes do merge; (2) fatiar por lote, sem catraca, o que deixa os arquivos não consertados fora do universo (lista de exclusão disfarçada); (3) catraca com lista-base primeiro e conserto por lote até a lista zerar. As saídas que afrouxam o portão (lint só nas linhas tocadas, tirar `tests/parity` do lint, desligar `cert-err33-c`) ficaram fora do alcance do CTO pela decisão de 22/12 23:30.
 - Escolha: (3). A fatia 0 é o #230, dependência dura. A fatia 1 é um PR novo, com o portão-catraca estreando vermelho contra a árvore real e com a lista-base gerada pelo próprio portão. As fatias 2 a 6 são lotes em fila (A a E, pela paridade primeiro). A fatia 7 abre `tests/` inteiro. Regras da catraca: chave por arquivo, checagem e contagem, sem número de linha; igualdade exata nas duas direções; a lista nunca cresce, com uma única exceção, o primeiro congelamento; só classes de estilo numa lista fechada (`cert-err33-c`, `misc-const-correctness`, `misc-misplaced-const`, `performance-enum-size`, `misc-use-internal-linkage`, `misc-unused-using-decls`, `performance-no-automatic-move`), e qualquer `bugprone-*`, `clang-analyzer-*`, `performance-no-int-to-ptr` ou `clang-diagnostic-*` reprova; só caminho de `tests/`; lista-base separada da lista de exclusões; lista vazia não é varredura vazia; quebra do clang-tidy reprova; quem tocar um arquivo da lista por outro motivo zera as chaves dele no mesmo PR.
-- Ratificar 1: a catraca em si, uma catraca nova do mecanismo que o líder já escolheu na Decisão 13 (família A do `ESCOPO.md`, D-WP1-0177).
+- Ratificar 1: a catraca em si, uma catraca nova do mecanismo que o líder já escolheu na Decisão 13 do `ESCOPO.md` (família A).
 - Ratificar 2: a mudança, só para o caso do #90, da regra de 22/12 23:30 ("quem leva um arquivo ao lint pela primeira vez limpa o arquivo inteiro"). Em qualquer outro PR que leve arquivo ao lint pela primeira vez, a regra segue como está. O que ela protege continua de pé: o defeito possível se conserta antes de a lista congelar, cada arquivo vai a zero num lote com dono e data, e a regra 9 obriga quem tocar o arquivo depois a zerá-lo.
 - Limite declarado (GL-40): a chave por contagem não vê a troca. Se um PR conserta um achado e cria outro igual (mesmo arquivo e mesma checagem), passa calado. A família A escapa disso porque a chave inclui função e forma. O risco é baixo, porque a lista só traz estilo e o defeito possível nunca entra, mas existe até a lista zerar. ESLint e PHPStan têm a mesma fraqueza.
 - Piso de 10 queixas (GL-34) não cumprido: a pesquisa achou 6 relatos ou lições (ESLint, PHPStan, habr, Ruff #1149, passt e a palestra da Apple na LLVM de 2026, ainda não publicada). Nenhum é queixa de usuário do GlintFx, e não houve segunda opinião de revisor separado. Por isso a entrada fica "a ratificar", e não como decisão fechada.
@@ -304,3 +306,48 @@ Arquivo só de acréscimo. Uma correção, ratificação ou revogação é uma n
 - Porta: mão dupla. Custo de reverter: um commit por fatia.
 - Decidiu: Caetano (CTO), no lugar do líder, pela ordem de 22/12 ("C-level decide dúvidas") e pela GL-44 (emenda de 12/12).
 - Fontes: relatório do CTO sobre o #90 (23/12/2026 00:53, seções 0 a 5); D-WP1-0506 e D-WP1-0509; `ESCOPO.md`, Decisões 13 e 15; entrada "PR #230: quem leva um arquivo ao lint pela primeira vez limpa o arquivo inteiro" deste arquivo; links da pesquisa: https://eslint.org/docs/latest/use/suppressions , https://phpstan.org/user-guide/baseline , https://github.com/charliermarsh/ruff/issues/1149 , https://clang.llvm.org/extra/clang-tidy/checks/cert/err33-c.html .
+### 23/12/2026 11:23 -0300 | D-WP1-0537, APP-MAIN (argumentos): argv nulo em gltfx_run_main lê os argumentos do sistema, igual nos dois sistemas | a ratificar
+- Pergunta: o que `argv == nullptr` em `gltfx_run_main` deve querer dizer? Hoje entrega lista vazia no Windows e no Linux, e o cabeçalho público de `command_line.hpp` promete o contrário para o Windows.
+- Opções: (1) argv nulo = "o framework lê do sistema os argumentos do processo", igual nos dois sistemas, com argc ignorado; (2) ler do sistema só no Windows e manter lista vazia no Linux, como a SDL3; (3) no Windows, ignorar sempre o argv e ler do sistema, como a SDL2; (4) uma função pública nova `gltfx_run_main_system`.
+- Escolha: (1). Windows por `GetCommandLineW` e `CommandLineToArgvW`, em UTF-8; Linux por `/proc/self/cmdline`, com os bytes como vieram. Nos dois, o nome do programa fica de fora. Um argv não nulo é copiado como veio. Falha de leitura dá o passo `arguments`, código 1 e a linha `glintfx: arguments failed:`.
+- Por quê: é a única opção que dá a mesma chamada pública o mesmo resultado nos dois sistemas (GL-04). A (2) e a (3) quebram essa paridade. A (4) aumenta a superfície pública sem necessidade, e o nulo já é o idioma que a SDL3 usa.
+- Fontes (GL-44, pesquisa de 23/12/2026, plano de 23/12/2026 seção 2): SDL3, reescrita do `SDL_RunApp` no Windows (discourse.libsdl.org/t/sdl-main-rewrite-the-windows-implementation-of-sdl-runapp/64912); SDL PR #14502; SDL bug 3452; SDL `SDL_sysmain_runapp.c` (zlib, lido na fonte); Rust issue #105999; nullprogram, "The wild west of Windows command line parsing", 2022-02-18. Das 15 queixas da pesquisa, 13 são atendidas, 1 parcialmente e 1 não é atendida (surrogate sozinho, recusado com `invalid_argument`, como já estava em `command_line.hpp`).
+- Porta: mão única de comportamento a partir da primeira marca que traga a porta (ainda não publicada, hoje v0.9.0.0 não a tem). O ABI e o nome exportado não mudam.
+- Custo de reverter: baixo até a primeira marca com a porta. Depois, reverter é mudança de comportamento público.
+- Decidiu: Caetano (CTO), por delegação do main, pela GL-44 (emenda de 12/12) e pela ordem de 22/12 ("C-level decide dúvidas"). Sobe ao líder para ratificação, porque muda uma promessa pública (PMU); a revisão de API da porta fica com a `APP-API`.
+- Sem push nesta rodada. O lado Windows ainda não foi observado em CI; o C1 ainda não tem o vermelho do Windows registrado.
+- Fontes da implementação: commit C1 `ced527a7` (testes), commit C2 `a72471b6` (conserto), ramo `w9c-winargs-2312`, plano `scratchpad/plano-winargs.md` seções 3 a 5.
+
+### 23/12/2026 ~10:35 a 11:30 -0300 | D-WP1-0538, PR #222 (CHECK-LAW-PREFIX-LINK-QUEBRADO): mesclar | decidida pelo líder (não é classe R)
+- Pergunta: o que fazer com o PR #222 (ramo `w9c-law-prefix-broken-link-2112`)? O texto exato da pergunta e as demais opções não foram copiados para este registro.
+- Escolha: mesclar o #222 (ordem do líder, por AskUserQuestion).
+- Estado na conferência: `gh pr view 222` mostrava o PR como MERGED, então a ordem já está cumprida.
+- Porta: mão dupla. **Custo de reverter:** um PR de reversão.
+- Decidiu: o líder.
+- Fontes: resposta do líder por AskUserQuestion (23/12, entre 10:35 e 11:30); `gh pr view 222` na data desta entrada.
+
+### 23/12/2026 ~10:35 a 11:30 -0300 | D-WP1-0539, CI: manter "Não mudar o CI" (Windows completo só em PR pronto não entra) | decidida pelo líder (não é classe R)
+- Pergunta: o CTO mediu o CI. A escolha "Windows completo só em PR pronto" poupa zero como está (hoje nenhum PR abre em rascunho) e no máximo 4% se bem feita; feita do jeito natural, gasta mais. Das 13 execuções de PR que falharam, 9 envolviam o Windows. O que fazer?
+- Opções: a lista completa do AskUserQuestion não foi copiada para este registro; a recomendada foi a escolhida.
+- Escolha: "Não mudar o CI (Recomendado)" (verbatim da opção).
+- Por quê: o ganho medido é zero como está e no máximo 4% se bem feita; o caminho natural gasta mais que o atual.
+- Porta: mão dupla (a escolha pode ser revista depois de nova medição). **Custo de reverter:** nenhum commit feito; a mudança de CI, se vier, é uma fatia própria.
+- Decidiu: o líder.
+- Fontes: medição do CTO sobre as execuções de PR (contagens 13 e 9 não reconferidas neste registro); resposta do líder por AskUserQuestion (23/12, entre 10:35 e 11:30).
+
+### 23/12/2026 ~10:35 a 11:30 -0300 | D-WP1-0540, leitura do controle no Linux, parte 2: entra agora | decidida pelo líder (não é classe R)
+- Pergunta: a leitura do controle no Linux, parte 2, entra agora ou fica para depois? O texto exato da pergunta e as demais opções não foram copiados para este registro.
+- Escolha: "Entra agora" (verbatim da opção).
+- Efeito: a parte 2 entra no trabalho já, sem esperar outra fatia.
+- Porta e custo de reverter: não classificados neste registro; o líder confirma se quiser a classificação.
+- Decidiu: o líder.
+- Fontes: resposta do líder por AskUserQuestion (23/12, entre 10:35 e 11:30).
+
+### 23/12/2026 ~10:35 a 11:30 -0300 | D-WP1-0541, forma pública do controle (GP-MAP): pacote recomendado ratificado | ratificada pelo líder
+- Pergunta: a forma pública do controle, proposta na entrada "Gamepad A: forma pública do controle (GP-MAP)" de 22/12 23:30, acima neste arquivo.
+- Escolha: "Ratificar". O que fica ratificado: botões por posição; analógico cru e limpo; identidade fixa na sessão; par de Joy-Con como um controle.
+- Em aberto: o número padrão da zona morta não entra aqui; fica para a implementação, medido (conforme a entrada de origem, seção "Escolha").
+- Efeito: a condição da entrada de origem ("a ratificação do líder vem antes de a fatia GP-MAP abrir") está cumprida. O texto da entrada de 22/12 23:30 não foi reescrito; o status dela é este.
+- Porta: mão única (PMU), como na entrada de origem. **Custo de reverter:** barato antes de a GP-MAP abrir; depois de publicada, quebra quem usa.
+- Decidiu: o líder.
+- Fontes: resposta do líder por AskUserQuestion (23/12, entre 10:35 e 11:30); entrada "Gamepad A: forma pública do controle (GP-MAP)" de 22/12 23:30.

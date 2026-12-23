@@ -449,6 +449,24 @@ target_sources(gfss_specificity_test PRIVATE
 # interpolation of two gfss values with the same unit, and the named refusal
 # of mixed units. The implementation lives in src/gfss/ and is also part of
 # glintfx_library; the test links the library, as the other gfss value tests do.
+# ANIM-INTERPOLATE IN-3 (TODO.md, W9-B; cto-interp-in3.md, rows C1-C9): Oklab
+# colour mix with premultiplied alpha. The unit is internal (src/gfss/).
+glintfx_add_test(gfss_color_interp_test)
+target_include_directories(gfss_color_interp_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(gfss_color_interp_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/color_interp.cpp"
+)
+
+# ANIM-INTERPOLATE IN-3 (TODO.md, W9-B; cto-interp-in3.md, rows C10 and P1-P9):
+# the classification layer above value_blend (IN-2, unchanged).
+glintfx_add_test(gfss_value_interp_test)
+target_include_directories(gfss_value_interp_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(gfss_value_interp_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_blend.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/color_interp.cpp"
+)
+
 glintfx_add_test(gfss_value_blend_test)
 target_include_directories(gfss_value_blend_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 # value_blend.cpp has no GLINTFX_API (internal, not an ABI symbol), so the

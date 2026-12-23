@@ -49,4 +49,6 @@ target_sources(glintfx_library PRIVATE
     sheet_parse.cpp
     image_value_read.cpp
     value_blend.cpp
+    color_interp.cpp
+    value_interp.cpp
 )

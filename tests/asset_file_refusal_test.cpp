@@ -173,7 +173,7 @@ GLINTFX_TEST(network_folders_are_not_named_pipe_channels) {
 // itself, but the classifier must not depend on that.
 GLINTFX_TEST(control_byte_does_not_spell_the_verbatim_marker) {
     using asset::detail::path_names_named_pipe_channel;
-    GLINTFX_CHECK(path_names_named_pipe_channel("\\\x1F\\pipe\\x"));
+    GLINTFX_CHECK(path_names_named_pipe_channel("\\\\\x1F\\pipe\\x"));
 }
 
 // A directory is not a file: refused as invalid_argument on every system. On Windows the open

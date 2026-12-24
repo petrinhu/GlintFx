@@ -323,14 +323,18 @@ struct path_segment {
     return {path.size(), path.size(), path.size(), false};
 }
 
-// True when the segment is a name spelled `name` in any case.
+// True when the segment is a name spelled `name` in any case. Only A-Z fold to a-z: the | 0x20 fold
+// alone also maps control bytes onto punctuation (0x1F | 0x20 == 0x3F, the byte of '?').
 [[nodiscard]] inline bool segment_spells(std::string_view path, const path_segment &seg,
                                          std::string_view name) noexcept {
     if (!seg.found || seg.end - seg.begin != name.size()) {
         return false;
     }
     for (std::size_t k = 0; k < name.size(); ++k) {
-        if (static_cast<char>(static_cast<unsigned char>(path[seg.begin + k]) | 0x20U) != name[k]) {
+        const auto byte = static_cast<unsigned char>(path[seg.begin + k]);
+        const bool is_upper = byte >= 'A' && byte <= 'Z';
+        const auto folded = static_cast<char>(is_upper ? (byte | 0x20U) : byte);
+        if (folded != name[k]) {
             return false;
         }
     }

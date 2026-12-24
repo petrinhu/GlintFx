@@ -11236,6 +11236,24 @@ add_test(
 )
 set_tests_properties(todo_table_shape_selftest PROPERTIES LABELS selftest)
 
+# R2D-CLIP-RECT, C1 (GL-20, GL-17): the pixel atoms of a rectangular clip - the half-pixel rule,
+# the clamp, the empty and refused cases, the y flip of the GL box (src/draw2d/clip_rect.cpp).
+glintfx_add_test(clip_rect_test)
+target_include_directories(clip_rect_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_rect_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
+)
+
+# R2D-CLIP-RECT, C2 (GL-20, GL-17): the clip stack of a frame (nested intersection, depth ceiling,
+# balanced invalid pushes, counted misuse) and the index table of a segment
+# (src/draw2d/clip_stack.cpp, with the pixel atoms of clip_rect.cpp it uses).
+glintfx_add_test(clip_stack_test)
+target_include_directories(clip_stack_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_stack_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -
@@ -11254,4 +11272,3 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
-

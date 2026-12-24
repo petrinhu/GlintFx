@@ -74,8 +74,8 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) 
         // Install an owner only for a birth record with the matching label
         // (window_message.hpp). Any other create parameter, including nullptr,
         // leaves the mark and GWLP_USERDATA at 0, so the route never sees the window.
-        // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: CREATESTRUCTW carries the pointer as
-        // void*
+        // CREATESTRUCTW carries the pointer as void*, so this is a static_cast
+        // (not an int-to-ptr cast) and performance-no-int-to-ptr does not fire here.
         const auto *birth = static_cast<const win32_window_birth *>(create->lpCreateParams);
         if (birth != nullptr && birth->label == k_input_mark) {
             ::SetWindowLongPtrW(hwnd, k_input_mark_slot, k_input_mark);

@@ -59,6 +59,24 @@ GLINTFX_TEST(windows_device_namespace_paths_are_recognised) {
         path_names_device_namespace(R"(\\?\Volume{6e1d0c7a-0000-0000-0000-100000000000}\x)"));
 }
 
+// Windows normalises "/" and mixed separators in the verbatim prefix, and "..", so only the exact
+// backslash prefix may be exempt; every other spelling of the verbatim or NT object prefix is
+// refused.
+GLINTFX_TEST(forward_slash_and_mixed_verbatim_variants_are_device_namespace) {
+    using asset::detail::path_names_device_namespace;
+    GLINTFX_CHECK(path_names_device_namespace("//?/C:/../GLOBALROOT/Device/x"));
+    GLINTFX_CHECK(path_names_device_namespace("//?/UNC/../PhysicalDrive0"));
+    GLINTFX_CHECK(path_names_device_namespace("\\/?\\C:\\x"));
+    GLINTFX_CHECK(path_names_device_namespace("/\\?/C:/x"));
+}
+
+GLINTFX_TEST(nt_object_prefix_is_device_namespace_with_any_separator) {
+    using asset::detail::path_names_device_namespace;
+    GLINTFX_CHECK(path_names_device_namespace(R"(\??\PhysicalDrive0)"));
+    GLINTFX_CHECK(path_names_device_namespace("/??/C:/x"));
+    GLINTFX_CHECK(path_names_device_namespace("\\??/C:/x"));
+}
+
 GLINTFX_TEST(drive_unc_and_relative_paths_are_not_device_namespace) {
     using asset::detail::path_names_device_namespace;
     GLINTFX_CHECK(!path_names_device_namespace(R"(C:\assets\model.gltf)"));

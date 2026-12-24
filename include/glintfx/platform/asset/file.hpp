@@ -254,20 +254,35 @@ struct utf8_sequence_shape {
            is_path_separator(path[at + 3]);
 }
 
-// Pure classification of the path text, no system call: true when the path
-// names the Windows device namespace, which reaches volumes, physical drives
-// and other devices rather than a file. Every
-// "\\.\" path is refused. A verbatim "\\?\" path is refused unless it names a
-// drive or a UNC share (its long-path form of an ordinary file). Any other
-// shape is not a device namespace path.
+// True when the text opens with the NT object prefix "\??\" spelled with any separators.
+[[nodiscard]] inline bool is_nt_object_prefix(std::string_view path) noexcept {
+    return path.size() >= 4 && is_path_separator(path[0]) && path[1] == '?' && path[2] == '?' &&
+           is_path_separator(path[3]);
+}
+
+// True only for the exact backslash spelling "\\?\", the one verbatim prefix that may be exempt.
+[[nodiscard]] inline bool is_exact_verbatim_prefix(std::string_view path) noexcept {
+    return path.size() >= 4 && path[0] == '\\' && path[1] == '\\' && path[2] == '?' &&
+           path[3] == '\\';
+}
+
+// Pure classification of the path text, no system call: true when the path names the Windows device
+// namespace, which reaches volumes, physical drives and other devices rather than a file. Refused:
+// the NT prefix "\??\" with any separators; every "\\.\" path; every verbatim-looking "\\?\"
+// spelling except the exact backslash one naming a drive or a UNC share. Windows normalises "/" and
+// mixed separators, so "//?/" and "/\?/" are refused as well. Any other shape is not a device
+// namespace path.
 [[nodiscard]] inline bool path_names_device_namespace(std::string_view path) noexcept {
-    const bool verbatim_prefix = path.size() >= 4 && is_path_separator(path[0]) &&
-                                 is_path_separator(path[1]) && (path[2] == '.' || path[2] == '?') &&
-                                 is_path_separator(path[3]);
-    if (!verbatim_prefix) {
+    if (is_nt_object_prefix(path)) {
+        return true;
+    }
+    const bool verbatim_shape = path.size() >= 4 && is_path_separator(path[0]) &&
+                                is_path_separator(path[1]) && (path[2] == '.' || path[2] == '?') &&
+                                is_path_separator(path[3]);
+    if (!verbatim_shape) {
         return false;
     }
-    if (path[2] == '.') {
+    if (path[2] == '.' || !is_exact_verbatim_prefix(path)) {
         return true;
     }
     return !(drive_at(path, 4) || verbatim_unc_at(path, 4));

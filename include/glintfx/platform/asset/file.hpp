@@ -241,9 +241,11 @@ struct utf8_sequence_shape {
     if (path.size() < at + 4) {
         return false;
     }
-    const char upper_or_lower_u = static_cast<char>(path[at] | 0x20);
-    const char upper_or_lower_n = static_cast<char>(path[at + 1] | 0x20);
-    const char upper_or_lower_c = static_cast<char>(path[at + 2] | 0x20);
+    const char upper_or_lower_u = static_cast<char>(static_cast<unsigned char>(path[at]) | 0x20U);
+    const char upper_or_lower_n =
+        static_cast<char>(static_cast<unsigned char>(path[at + 1]) | 0x20U);
+    const char upper_or_lower_c =
+        static_cast<char>(static_cast<unsigned char>(path[at + 2]) | 0x20U);
     return upper_or_lower_u == 'u' && upper_or_lower_n == 'n' && upper_or_lower_c == 'c' &&
            is_path_separator(path[at + 3]);
 }
@@ -322,13 +324,13 @@ struct path_segment {
 }
 
 // True when the segment is a name spelled `name` in any case.
-[[nodiscard]] inline bool segment_spells(std::string_view path, path_segment seg,
+[[nodiscard]] inline bool segment_spells(std::string_view path, const path_segment &seg,
                                          std::string_view name) noexcept {
     if (!seg.found || seg.end - seg.begin != name.size()) {
         return false;
     }
     for (std::size_t k = 0; k < name.size(); ++k) {
-        if (static_cast<char>(path[seg.begin + k] | 0x20) != name[k]) {
+        if (static_cast<char>(static_cast<unsigned char>(path[seg.begin + k]) | 0x20U) != name[k]) {
             return false;
         }
     }
@@ -336,7 +338,7 @@ struct path_segment {
 }
 
 // True when the segment is missing or has no name left (for example "..").
-[[nodiscard]] inline bool segment_is_empty(path_segment seg) noexcept {
+[[nodiscard]] inline bool segment_is_empty(const path_segment &seg) noexcept {
     return !seg.found || seg.begin == seg.end;
 }
 

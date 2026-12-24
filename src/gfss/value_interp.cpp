@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 #include <glintfx/core/interpolate.hpp>
 
@@ -22,9 +23,33 @@ using glintfx::style::gltfx_gfss_value_kind;
 // Integers (CSS Values 4): the real interpolation, rounded to the nearest
 // integer with the exact half going to +infinity. std::floor(x + 0.5), not
 // std::round, which sends -1.5 to -2 (the standard says -1).
+//
+// The endpoints are answered from the integers themselves: a double cannot
+// hold every long long above 2^53, so lerp of the converted endpoints would
+// return a neighbour of `from` or `to`. NaN t falls through the comparisons
+// to `from`, and so does an infinite t (gltfx_lerp answers NaN for it).
+// A rounded result outside long long saturates at the bound: the cast is
+// undefined behaviour when the value does not fit.
 long long interpolate_integer(long long from, long long to, double t) noexcept {
+    constexpr double k_two_pow_63 = 9223372036854775808.0; // exact in double
+    if (t == 0.0) {
+        return from;
+    }
+    if (t == 1.0) {
+        return to;
+    }
     const double real = gltfx_lerp(static_cast<double>(from), static_cast<double>(to), t);
-    return static_cast<long long>(std::floor(real + 0.5));
+    if (std::isnan(real)) {
+        return from;
+    }
+    const double rounded = std::floor(real + 0.5);
+    if (rounded >= k_two_pow_63) {
+        return std::numeric_limits<long long>::max();
+    }
+    if (rounded < -k_two_pow_63) {
+        return std::numeric_limits<long long>::min();
+    }
+    return static_cast<long long>(rounded);
 }
 
 gltfx_gfss_value integer_result(long long value) noexcept {

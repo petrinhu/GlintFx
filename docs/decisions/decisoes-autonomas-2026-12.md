@@ -2640,3 +2640,11 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 ### 24/12/2026 19:17 | Trocar cores da interface por área, com o jogo aberto | inferência do main, não decidida pelo líder
 - Pedido do GusWorld pelo bus, aceito pela ordem do líder de 19:17. Linha nova `UI-THEME-SWAP`.
 - Fase antes da 1.0: por INFERÊNCIA, porque a linha depende só de `GFSS-RESOLVE`, que já é antes da 1.0. O líder não disse essa fase.
+
+### 24/12/2026 20:01 | Correção da entrada de 19:17 sobre a recusa do TPM na proteção do save | correção do main, sem editar a entrada antiga
+- A entrada anterior, de 19:17, dizia que a recusa do TPM "não se confirma" e que a citação "ESCOPO ~:803" não existe. Essa afirmação estava errada, e a entrada antiga não é editada.
+- Fato conferido agora: a recusa existe em `.trabalho/revisao-2312/save-protecao.md:54` (arquivo local, não versionado). Ela recusa o TPM como **contador contra cópia antiga** (exige permissão, é lento e se gasta, pode ser voltado no fTPM, e cria diferença entre sistemas, GL-04). Não é recusa de prender o save ao computador.
+- O GusWorld recebeu o mesmo texto em `.trabalho/revisao-2312/gusworld-mensagem-save.md:27`.
+- A frase do ESCOPO próxima do tema está em `docs/manuals/ESCOPO.md:834` ("A lib não guarda, não gera política, não deriva de identidade, não embarca chave"). A linha 803 não contém a frase; a citação anterior estava errada.
+- Linha `SAVE-TPM-REVIEW` corrigida no mesmo commit. `CRYPTO-SEALED-ENVELOPE` passa a citar `ESCOPO.md:834`.
+- Autor: main, após conferir os arquivos citados.

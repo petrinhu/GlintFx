@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 ### Added
 
 - **`power_saver` in `gltfx_gfx_option`** (`include/glintfx/platform/gl/gfx_option.hpp`, id 9, `read_only`): reports whether the operating system reports energy saving as on, with `unknown`, `off` and `on` as its values. This is a compatible change (type B): a program that compiles today still compiles and runs the same way. The one case that changes is a `switch` over `gltfx_gfx_option` with no `default`: it now gets a `-Wswitch` warning for the missing `power_saver` case, and the warning becomes an error under `-Werror` or `-Werror=switch`. Add that case, or a `default`, to such a `switch`.
+- **Pseudorandom generators for game rules** (the new header `include/glintfx/core/rng.hpp`, which brings the headers under `include/glintfx/core/rng/`): `gltfx_pcg32` for game, loot and combat rolls, `gltfx_xoshiro256ss` with a jump for high volume, `gltfx_splitmix64` and `gltfx_seed_derive()` to seed them, draws below a bound without modulo bias (`gltfx_rng_u32_below`, `gltfx_rng_u64_below`), unit floats and a Bernoulli draw, and the `to_bytes`/`from_bytes` pair of each state for a saved game or a replay. Everything is inline in the headers, so a program that includes them does not need to link glintfx. The header promises that a seed gives the same numbers only on the supported platforms, which are all 64-bit. It is not a cryptographic generator. This is a compatible change (type B): nothing that existed before changed.
 
 ## [0.14.0.0] - 2026-12-12
 

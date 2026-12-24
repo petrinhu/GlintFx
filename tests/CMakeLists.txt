@@ -1607,6 +1607,10 @@ target_sources(window_scale_test PRIVATE
 )
 
 glintfx_add_test(utf8_validation_test)
+
+# PUBLIC-UTF8-CHECK (W9): the public check glintfx::gltfx_utf8_is_valid / gltfx_utf8_validate,
+# proved against the RFC 3629 table by an encoder written in the test.
+glintfx_add_test(utf8_public_api_test)
 target_include_directories(utf8_validation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(utf8_validation_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"

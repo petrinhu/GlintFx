@@ -2619,3 +2619,13 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Ficou de fora: a função só de posição, sem bool (foge da forma que Qt, Go e simdutf oferecem); a tag desta fatia (fica para o fechamento da onda, com OK do líder).
 - Se o líder reverter 1a: o cabeçalho volta para `platform/asset/`, e a trilha de teclado precisa mover o átomo depois, quebrando um cabeçalho já publicado. Se reverter 3: a lógica fica em `platform/`, e `core/` não pode chamá-la. Se reverter 4: os auxiliares vão para um `detail` no cabeçalho, sem símbolo, e uma correção passa a exigir recompilação do consumidor.
 - Autor: Caetano (CTO), registrado pelo main. Plano-fonte: `decisao-utf8.md` no scratchpad da sessão.
+
+### 24/12/2026 19:12 | D-Bus conta como interface do sistema, na dependência zero, falado com código próprio | decisão do líder
+- Pergunta: o D-Bus é interface do sistema que a dependência zero (GL-07) aceita, como o `libwayland-client`?
+- Resposta do líder, 24/12/2026, ~19:12, por AskUserQuestion: "Conta (Recomendado)".
+- Efeito: o D-Bus conta como API do sistema. O framework fala o protocolo com código próprio, sem biblioteca. Linhas que o usam: `SCREEN-KEEP-AWAKE` (tela acesa, quando o Wayland não tiver o protocolo próprio), `UI-A11Y-NAME-ROLE` (leitor de tela), `SYS-OPEN-URL` (abrir endereço, depois da 1.0), `FILE-OPEN-SAVE-DIALOG` (janela de abrir e salvar, depois da 1.0).
+- Se o líder reverter: essas linhas perdem o caminho pelo D-Bus e ficam sem interface do sistema para o caso sem protocolo do Wayland.
+- Dúvida de editor e jogo, mesma data, ~19:12: "Nenhum (Recomendado)" (Tiled e LDtk, Aseprite e encaixe automático ficam fora do framework). Nada a registrar nas linhas.
+- Publicação e depuração, mesma data, ~19:12: idioma e acesso antes da 1.0 (número, data e dinheiro por idioma; preferências de acessibilidade); o resto da publicação e a depuração ficam depois da 1.0; câmera, notificação, MIDI, download, atualização sozinha e envio de relatório não entram. Registrado nas linhas `I18N-NUMBERS-DATES`, `A11Y-PREFS-READ`, `SYS-CAMERA`, `SYS-NOTIFY-TRAY`, `AUDIO-MIDI`, `NET-DOWNLOAD-SAFE`, `UPDATE-SELF`, `NET-SEND-REPORT`.
+- Conflito anotado: MIDI aparece nos dois grupos, "depois" (áudio) e "não entra" (confirmo). Registrado como não entra em `AUDIO-MIDI`, a confirmar.
+- Autor: registrado pelo main, a partir das respostas do líder via coordenação. Os textos dos grupos chegaram sem verbatim anexado.

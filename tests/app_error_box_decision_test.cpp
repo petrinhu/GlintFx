@@ -133,3 +133,23 @@ GLINTFX_TEST(unasked_box_is_never_called) {
         &record_text, &box);
     GLINTFX_CHECK(box.calls == 0);
 }
+
+// DC-4 (plan "caixa de erro A"): a window station that is not visible (a service, a CI session
+// without a desktop) never gets the box, because a modal box there would block its caller forever.
+// Every other row that asks for the box is switched off by this one fact alone.
+GLINTFX_TEST(invisible_desktop_never_asks_for_the_box) {
+    for (const auto console : {console_state::none, console_state::alone, console_state::shared}) {
+        for (const auto dest : {stderr_target::console, stderr_target::none}) {
+            GLINTFX_CHECK(
+                !glintfx::app::wants_error_box({host_system::windows, console, dest, true, false}));
+        }
+    }
+}
+
+// DC-4: the visible desktop keeps the rows of the table as they were: a console alone still asks.
+GLINTFX_TEST(visible_desktop_keeps_the_table_rows) {
+    GLINTFX_CHECK(glintfx::app::wants_error_box(
+        {host_system::windows, console_state::alone, stderr_target::console, true, true}));
+    GLINTFX_CHECK(glintfx::app::wants_error_box(
+        {host_system::windows, console_state::none, stderr_target::none, true, true}));
+}

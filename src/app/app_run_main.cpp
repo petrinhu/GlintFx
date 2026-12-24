@@ -2,11 +2,11 @@
 
 #include "app/app_run_main.hpp"
 
-#include <cstdio>
 #include <string_view>
 
 #include "app/app_real_ports.hpp"
 #include "app/app_run.hpp"
+#include "platform/error_report.hpp"
 #include "platform/system_arguments.hpp"
 
 // gltfx_run_main: the real ports over the engine. The Windows console and stderr facts are not read
@@ -28,8 +28,9 @@ class real_main_ports {
         return platform::system_arguments();
     }
     void write_stderr(std::string_view text) noexcept {
-        // A failed write to stderr leaves no channel to report it on: the exit code still says it.
-        static_cast<void>(std::fwrite(text.data(), 1, text.size(), stderr));
+        // The platform writes the bytes: UTF-16 to a console on Windows, raw elsewhere (DC-1,
+        // DC-2).
+        platform::write_error_text(text);
     }
     void show_box(std::string_view) noexcept {}
     error_box_facts box_facts(bool show) const noexcept {

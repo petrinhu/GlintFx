@@ -20,6 +20,11 @@
 # today) is conditional.
 add_subdirectory(port)
 
+# APP-MAIN 2 error report: the pure console and stderr rules (error_report_rules.hpp), compiled on
+# every platform so the rule is tested everywhere (GODS_LAWS.md GL-04). The backend (error_report.hpp)
+# is one file per branch below.
+target_sources(glintfx_library PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/error_report_rules.cpp")
+
 # window/ is added unconditionally too, same reasoning as port/ above:
 # window_state/window_desc_validation/utf8_validation (W-C', docs/
 # plano-w6a-janela.md fatia 4) touch no operating-system header either -

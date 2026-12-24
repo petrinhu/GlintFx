@@ -6129,24 +6129,9 @@ void push_and_pop_without_a_piece_leave_no_clip() {
     renderer_2d_impl::destroy(renderer);
 }
 
-// The textures the draw_kind cases hand to the renderer. The renderer draws them but never frees
-// them, so the case owns them and releases them after its checks (LSan would count each one).
-std::vector<glintfx::texture_2d_impl *> clip_case_textures;
-
-[[nodiscard]] glintfx::texture_2d_impl *clip_case_texture(renderer_2d_impl *renderer, GLuint name) {
-    glintfx::texture_2d_impl *texture = texture_of(renderer, name);
-    clip_case_textures.push_back(texture);
-    return texture;
-}
-
-// Each drawing call kind reaches the card under the clip. The report must count one piece drawn,
-// so a call that was refused by a check would show as an empty sweep (GL-40), not as a pass.
-void draw_kind_under_a_clip_is_clipped(const std::function<void(renderer_2d_impl *)> &draw) {
-    reset();
-    clip_case_textures.clear();
-    renderer_2d_impl *renderer = make_with_textures();
-    start_clipped_frame(renderer);
-    draw(renderer);
+// The checks every clipped draw must pass: one piece drawn, the scissor set and the clip on each
+// draw.
+void expect_one_clipped_piece(renderer_2d_impl *renderer) {
     renderer->flush();
     const auto report = renderer->finish_frame();
     GLINTFX_CHECK(report.has_value());
@@ -6156,10 +6141,32 @@ void draw_kind_under_a_clip_is_clipped(const std::function<void(renderer_2d_impl
     GLINTFX_CHECK(count_entries('S') >= 1);
     GLINTFX_CHECK(count_entries('W') >= 1);
     GLINTFX_CHECK(every_draw_is_clipped_to_a());
-    for (glintfx::texture_2d_impl *texture : clip_case_textures) {
-        glintfx::draw2d::release_texture_object(texture);
-    }
-    clip_case_textures.clear();
+}
+
+// Each drawing call kind reaches the card under the clip. The report must count one piece drawn,
+// so a call that was refused by a check would show as an empty sweep (GL-40), not as a pass.
+void draw_kind_under_a_clip_is_clipped(const std::function<void(renderer_2d_impl *)> &draw) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    start_clipped_frame(renderer);
+    draw(renderer);
+    expect_one_clipped_piece(renderer);
+    renderer_2d_impl::destroy(renderer);
+}
+
+// The textured kinds: the record comes from texture_of() and belongs to the test, which frees it
+// while the renderer is still alive (release_texture_object() hands the release to the renderer,
+// as the older texture tests do), after the frame is flushed and finished. Without the release,
+// LeakSanitizer reports one 128-byte record per case (C3a, job Sanitizer).
+void draw_textured_kind_under_a_clip_is_clipped(
+    const std::function<void(renderer_2d_impl *, const glintfx::texture_2d_impl *)> &draw) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    glintfx::texture_2d_impl *texture = texture_of(renderer, 77U);
+    start_clipped_frame(renderer);
+    draw(renderer, texture);
+    expect_one_clipped_piece(renderer);
+    glintfx::draw2d::release_texture_object(texture);
     renderer_2d_impl::destroy(renderer);
 }
 
@@ -6227,37 +6234,38 @@ GLINTFX_TEST(renderer_2d_impl_fill_polygon_under_a_clip_is_clipped) {
     });
 }
 GLINTFX_TEST(renderer_2d_impl_draw_texture_under_a_clip_is_clipped) {
-    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
-        r->draw_texture(clip_case_texture(r, 77U), paint_of(whole()), rect(0, 0, 40, 40),
-                        k_layer_0);
-    });
+    draw_textured_kind_under_a_clip_is_clipped(
+        [](renderer_2d_impl *r, const glintfx::texture_2d_impl *t) {
+            r->draw_texture(t, paint_of(whole()), rect(0, 0, 40, 40), k_layer_0);
+        });
 }
 GLINTFX_TEST(renderer_2d_impl_draw_texture_quad_under_a_clip_is_clipped) {
-    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
-        r->draw_texture_quad(clip_case_texture(r, 77U), paint_of(whole()),
-                             glintfx::gltfx_quad_world{{0, 0}, {40, 0}, {40, 40}, {0, 40}},
-                             k_layer_0);
-    });
+    draw_textured_kind_under_a_clip_is_clipped(
+        [](renderer_2d_impl *r, const glintfx::texture_2d_impl *t) {
+            r->draw_texture_quad(t, paint_of(whole()),
+                                 glintfx::gltfx_quad_world{{0, 0}, {40, 0}, {40, 40}, {0, 40}},
+                                 k_layer_0);
+        });
 }
 GLINTFX_TEST(renderer_2d_impl_draw_atlas_image_under_a_clip_is_clipped) {
-    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
-        const glintfx::texture_2d_impl *owner = clip_case_texture(r, 77U);
-        r->draw_atlas_image({owner, paint_of(whole()), gltfx_draw_2d_refusal::none},
-                            rect(0, 0, 40, 40), k_layer_0);
-    });
+    draw_textured_kind_under_a_clip_is_clipped(
+        [](renderer_2d_impl *r, const glintfx::texture_2d_impl *t) {
+            r->draw_atlas_image({t, paint_of(whole()), gltfx_draw_2d_refusal::none},
+                                rect(0, 0, 40, 40), k_layer_0);
+        });
 }
 GLINTFX_TEST(renderer_2d_impl_draw_atlas_quad_under_a_clip_is_clipped) {
-    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
-        const glintfx::texture_2d_impl *owner = clip_case_texture(r, 77U);
-        r->draw_atlas_quad({owner, paint_of(whole()), gltfx_draw_2d_refusal::none},
-                           glintfx::gltfx_quad_world{{0, 0}, {40, 0}, {40, 40}, {0, 40}},
-                           k_layer_0);
-    });
+    draw_textured_kind_under_a_clip_is_clipped(
+        [](renderer_2d_impl *r, const glintfx::texture_2d_impl *t) {
+            r->draw_atlas_quad({t, paint_of(whole()), gltfx_draw_2d_refusal::none},
+                               glintfx::gltfx_quad_world{{0, 0}, {40, 0}, {40, 40}, {0, 40}},
+                               k_layer_0);
+        });
 }
 GLINTFX_TEST(renderer_2d_impl_draw_nine_patch_under_a_clip_is_clipped) {
-    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
-        r->draw_nine_patch(clip_case_texture(r, 77U), frame_paint(whole(), base_patch()),
-                           rect(0, 0, 40, 40), k_layer_0);
+    draw_textured_kind_under_a_clip_is_clipped([](renderer_2d_impl *r,
+                                                  const glintfx::texture_2d_impl *t) {
+        r->draw_nine_patch(t, frame_paint(whole(), base_patch()), rect(0, 0, 40, 40), k_layer_0);
     });
 }
 // The atlas nine-patch needs the atlas geometry of the cell, so it opens the two owners of the
@@ -6297,10 +6305,10 @@ GLINTFX_TEST(renderer_2d_impl_fill_shadow_under_a_clip_is_clipped) {
         [](renderer_2d_impl *r) { r->fill_shadow(shadow_square(2.0), k_shade, k_layer_0); });
 }
 GLINTFX_TEST(renderer_2d_impl_draw_shadow_texture_under_a_clip_is_clipped) {
-    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
-        r->draw_shadow_texture(clip_case_texture(r, 77U), paint_of(whole()), shadow_square(2.0),
-                               k_layer_0);
-    });
+    draw_textured_kind_under_a_clip_is_clipped(
+        [](renderer_2d_impl *r, const glintfx::texture_2d_impl *t) {
+            r->draw_shadow_texture(t, paint_of(whole()), shadow_square(2.0), k_layer_0);
+        });
 }
 
 // The colour clear that begin_frame() makes sits outside the clip: a frame that ended with a clip

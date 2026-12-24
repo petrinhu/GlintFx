@@ -307,6 +307,14 @@ set_tests_properties(rng_standalone_test PROPERTIES LABELS unit TIMEOUT 30)
 # exactly like version_test above.
 glintfx_add_test(asset_load_test)
 
+# ASSET-FILE-TETO (TODO.md, revisao 0 T-10): the declared size ceiling of gltfx_load_file_bytes(),
+# enforced while the file is read. See asset_file_ceiling_test.cpp's own header comment.
+glintfx_add_test(asset_file_ceiling_test)
+
+# ASSET-FILE-TETO review (23/12/2026): paths refused before a read - Windows device namespace
+# (classified on every system) and POSIX character devices and FIFOs. See the file's own header.
+glintfx_add_test(asset_file_refusal_test)
+
 # GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28): the gfss tokenizer's
 # closed token-class vocabulary and its two value types - see
 # gfss_token_test.cpp's own header comment.
@@ -440,6 +448,15 @@ target_include_directories(gfss_anb_parse_no_alloc_test PRIVATE "${PROJECT_SOURC
 target_sources(gfss_anb_parse_no_alloc_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/anb_parse.cpp"
 )
+
+# GFSS-TOKENIZE-TETO (TODO.md): gltfx_gfss_tokenize() refuses a text above its
+# byte or token ceiling as limit_exceeded, with no source beyond the public
+# header itself, so the test links the library and nothing else.
+glintfx_add_test(gfss_tokenize_ceiling_test)
+
+# GFSS-TOKENIZE-TETO follow-up: the ceilings bound the MEMORY of the tokenizer,
+# counted as operator new requests around one call (gfss_tokenize_alloc_test.cpp).
+glintfx_add_test(gfss_tokenize_alloc_test)
 
 # GFSS-SPECIFICITY (docs/plano-w6-folha-de-estilo.md fatia S-1,
 # GODS_LAWS.md GL-19): specificity_of_simple()/specificity_of_compound()/

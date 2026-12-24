@@ -23,7 +23,8 @@
 // READ BACK AS PIXELS from a real surface. Like its sister fixtures (draw2d_shadow_parity_test) it
 // runs in both values of srgb_framebuffer, and a mode the driver refuses is declared and counted.
 //
-// THE CRITERIA ARE FIXED BEFORE THE DATA EXISTS (GODS_LAWS.md L-43). The surface starts white.
+// THE CRITERIA ARE FIXED BEFORE THE DATA EXISTS (lei global L-43 of ~/.claude/GODS_LAWS.md). The
+// surface starts white.
 // Each case probes a grid of pixels (every 8th, at 4 + 8k, so no probe sits on a clip edge, which
 // are all multiples of 8). A probe INSIDE the case's region must show the expected colour, and a
 // probe OUTSIDE it must show the expected colour too. Every case prints its inside and outside

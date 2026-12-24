@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <limits>
 #include <print>
 #include <string_view>
 #include <vector>
@@ -523,6 +524,43 @@ GLINTFX_TEST(gltfx_value_interp_p6_integers_round_half_toward_plus_infinity) {
     const auto past_end =
         interpolate_value(gltfx_gfss_property::order, integer_of(0), integer_of(10), 1.25);
     GLINTFX_CHECK(past_end.has_value() && past_end.value().integer_value == 13);
+}
+
+// P6b: an integer result that leaves long long's range saturates at the
+// bound instead of converting out of range (undefined behaviour in C++).
+// The endpoints are exact: t == 0 gives `from` and t == 1 gives `to` even
+// above 2^53, where a double cannot hold the integer. NaN t gives `from`.
+GLINTFX_TEST(gltfx_value_interp_p6b_integers_saturate_and_endpoints_are_exact) {
+    constexpr long long k_max = std::numeric_limits<long long>::max();
+    constexpr long long k_min = std::numeric_limits<long long>::min();
+    constexpr long long k_past_2_53 = (1LL << 53) + 1LL;
+    const auto z = glintfx::style::gltfx_gfss_property::z_index;
+
+    const auto nan_t = interpolate_value(z, integer_of(5), integer_of(9),
+                                         std::numeric_limits<double>::quiet_NaN());
+    GLINTFX_CHECK(nan_t.has_value() && nan_t.value().integer_value == 5);
+
+    const auto extrapolated_up = interpolate_value(z, integer_of(0), integer_of(k_max), 2.0);
+    GLINTFX_CHECK(extrapolated_up.has_value() && extrapolated_up.value().integer_value == k_max);
+    const auto extrapolated_down = interpolate_value(z, integer_of(k_min), integer_of(0), -2.0);
+    GLINTFX_CHECK(extrapolated_down.has_value() &&
+                  extrapolated_down.value().integer_value == k_min);
+
+    const auto max_half = interpolate_value(z, integer_of(k_max), integer_of(k_max), 0.5);
+    GLINTFX_CHECK(max_half.has_value() && max_half.value().integer_value == k_max);
+    const auto min_half = interpolate_value(z, integer_of(k_min), integer_of(k_min), 0.5);
+    GLINTFX_CHECK(min_half.has_value() && min_half.value().integer_value == k_min);
+
+    const auto max_at_zero = interpolate_value(z, integer_of(k_max), integer_of(0), 0.0);
+    GLINTFX_CHECK(max_at_zero.has_value() && max_at_zero.value().integer_value == k_max);
+    const auto min_at_one = interpolate_value(z, integer_of(0), integer_of(k_min), 1.0);
+    GLINTFX_CHECK(min_at_one.has_value() && min_at_one.value().integer_value == k_min);
+
+    const auto past_2_53_from = interpolate_value(z, integer_of(k_past_2_53), integer_of(0), 0.0);
+    GLINTFX_CHECK(past_2_53_from.has_value() &&
+                  past_2_53_from.value().integer_value == k_past_2_53);
+    const auto past_2_53_to = interpolate_value(z, integer_of(0), integer_of(k_past_2_53), 1.0);
+    GLINTFX_CHECK(past_2_53_to.has_value() && past_2_53_to.value().integer_value == k_past_2_53);
 }
 
 // P7: the result is clamped to the contract's range, never refused, both

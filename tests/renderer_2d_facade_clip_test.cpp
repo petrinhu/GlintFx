@@ -436,7 +436,7 @@ gltfx_display &gltfx_display::operator=(gltfx_display &&other) noexcept {
     m_impl = other.m_impl;
     return *this;
 }
-gltfx_display::~gltfx_display() = default;
+gltfx_display::~gltfx_display() {}
 
 gltfx_rslt<gltfx_window> gltfx_window::open(gltfx_display &, const gltfx_window_desc &) noexcept {
     return gltfx_rslt<gltfx_window>::ok(gltfx_window(nullptr));
@@ -446,7 +446,7 @@ gltfx_window &gltfx_window::operator=(gltfx_window &&other) noexcept {
     m_impl = other.m_impl;
     return *this;
 }
-gltfx_window::~gltfx_window() = default;
+gltfx_window::~gltfx_window() {}
 
 gltfx_rslt<gltfx_gl_context> gltfx_gl_context::open(gltfx_window &,
                                                     const gltfx_gl_context_desc &) noexcept {
@@ -457,7 +457,7 @@ gltfx_gl_context &gltfx_gl_context::operator=(gltfx_gl_context &&other) noexcept
     m_impl = other.m_impl;
     return *this;
 }
-gltfx_gl_context::~gltfx_gl_context() = default;
+gltfx_gl_context::~gltfx_gl_context() {}
 
 bool gltfx_gl_context::is_open() const noexcept { return true; }
 

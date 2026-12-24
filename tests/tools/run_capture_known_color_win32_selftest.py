@@ -871,12 +871,20 @@ def process_alive(pid):
     return state != "Z"
 
 
-def grandchild_fate(grandchild, alive):
+def grandchild_fate(grandchild, alive, since_kill=None):
     """Which way the tree check came out, so a failed run names its cause: the grandchild never wrote its
-    PID (the parent died before starting it), or the grandchild outlived the deadline."""
+    PID (the parent died before starting it), or the grandchild outlived the deadline. When it survives,
+    the message carries the kernel state from /proc/<pid>/stat and the seconds since the tree kill."""
     if grandchild == 0:
         return "o neto nunca gravou o PID"
-    return "o neto ficou vivo" if alive else "o neto morreu"
+    if not alive:
+        return "o neto morreu"
+    try:
+        state = Path(f"/proc/{grandchild}/stat").read_text().split(") ")[-1].split()[0]
+    except OSError:
+        state = "sem /proc/<pid>/stat"
+    since = f", {since_kill:.1f} s depois do corte" if since_kill is not None else ""
+    return f"o neto ficou vivo: pid {grandchild}, estado /proc {state}{since}"
 
 
 SLEEPER = "import time; time.sleep(20)"
@@ -902,12 +910,14 @@ def selftest_run_process():
         elapsed = time.monotonic() - started
         check(f"run_process: neto que segura o tubo nao pendura o executor (124 em {elapsed:.1f} s, teto 12 s)",
               code == 124 and elapsed < 12)
+        kill_returned = time.monotonic()
         grandchild = int(pid_file.read_text()) if pid_file.is_file() else 0
         deadline = time.monotonic() + 5
         while grandchild and process_alive(grandchild) and time.monotonic() < deadline:
             time.sleep(0.1)
         alive = grandchild != 0 and process_alive(grandchild)
-        check(f"run_process: o prazo estourado mata a ARVORE ({grandchild_fate(grandchild, alive)})",
+        check("run_process: o prazo estourado mata a ARVORE "
+              f"({grandchild_fate(grandchild, alive, time.monotonic() - kill_returned)})",
               grandchild != 0 and not alive)
 
 

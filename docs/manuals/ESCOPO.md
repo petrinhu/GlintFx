@@ -337,6 +337,23 @@ A parte pública de carregamento faz três coisas: lê o arquivo, resolve o cami
 
 **A prova de que a receita funciona, e não é só texto:** o pipeline inteiro foi rodado dentro de um Ubuntu real — instalar dependências, baixar a ferramenta oficial, configurar, compilar, e a suíte completa — **com todos os testes verdes**. A receita do Windows **não pôde ser provada aqui** (não há máquina Windows), e isso está declarado como tal, não vendido como verificado.
 
+### O gerador de sorteio do núcleo (`core/rng.hpp`) — as decisões do RNG
+
+**Origem:** especificação do líder de 25/09/2026, verbatim em `docs/decisions/decisoes-rng-especificacao-do-lider.md`, e as decisões dele do mesmo dia, 15:55, por `AskUserQuestion`, em `docs/plans/plano-rng.md` §2. Esta seção registra só o que o cabeçalho `include/glintfx/core/rng.hpp` e os de `include/glintfx/core/rng/` mostram hoje.
+
+**O que o módulo é:** geradores pseudoaleatórios para regra de jogo, inteiros em cabeçalho, sem nada a ligar: quem inclui não liga o GlintFx. Não é gerador criptográfico, e não há gerador global nem singleton; cada sistema do jogo tem a própria instância.
+
+**As peças públicas:**
+
+- `gltfx_pcg32` (PCG-XSH-RR 64/32) é o padrão para jogo, RPG, UI, saque e combate. O layout (estado de 64 bits e incremento de 64 bits) e as assinaturas de semear e sortear são o contrato. O layout é travado por `static_assert` de tamanho e alinhamento; as assinaturas não têm trava de compilação. `gltfx_pcg32_seeded(semente, sequência)` é a única forma de semear com a sequência de aquecimento (decisão P1); a struct é um agregado e também pode ser preenchida campo a campo, como faz a restauração de um estado salvo.
+- `gltfx_xoshiro256ss` serve para volume: 256 bits de estado e um salto de 2^128 passos (`gltfx_xoshiro256ss_jump`).
+- `gltfx_splitmix64` só semeia; `gltfx_seed_derive(pai, id)` dá a semente de cada filho.
+- Distribuições próprias, e não as da biblioteca padrão: inteiro abaixo de um limite pelo método de Lemire, sem reduzir a saída do gerador por módulo (decisão P2); float e double unitários pelos bits altos de uma saída; e sorteio de Bernoulli.
+- Estado salvo: `to_bytes`/`from_bytes` de cada família, palavra de 64 bits com o byte menos significativo primeiro, em qualquer máquina. O formato e a sequência ficam estáveis enquanto o primeiro número da versão não muda.
+- Pré-condição (limite zero, probabilidade NaN ou fora de [0, 1]) é guarda `inline` no cabeçalho, com `assert()` no build de depuração do consumidor (decisão P6).
+
+**Determinismo só nos alvos suportados (decisão P3, verbatim: *"Só nos alvos suportados (Recomendado)"*).** O cabeçalho promete a mesma sequência para a mesma semente só nos alvos suportados da GL-04, todos de 64 bits, e declara que os geradores e os sorteios inteiros usam apenas inteiros de largura fixa (`std::uint32_t` e `std::uint64_t`), sem tipo de 128 bits nem ramo por compilador. Não promete alvo de 32 bits.
+
 
 ## §3 — Versionamento e ABI
 

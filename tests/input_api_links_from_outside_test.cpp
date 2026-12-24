@@ -18,6 +18,14 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
+namespace {
+
+// A concept, not a bare requires-expression: outside a template a missing member is a hard error.
+template <typename T>
+concept has_mouse_button_count = requires(const T &i) { i.mouse_button_count(); };
+
+} // namespace
+
 GLINTFX_TEST(every_new_public_input_function_links_from_outside) {
     // The addresses are kept in a volatile array so the compiler cannot drop them.
     const volatile auto key_name = &glintfx::gltfx_physical_key_name;
@@ -33,7 +41,6 @@ GLINTFX_TEST(every_new_public_input_function_links_from_outside) {
     const volatile auto button_releases = &glintfx::gltfx_input::mouse_button_releases_this_step;
     const volatile auto button_canceled =
         &glintfx::gltfx_input::mouse_button_canceled_releases_this_step;
-    const volatile auto button_count = &glintfx::gltfx_input::mouse_button_count;
     const volatile auto inside = &glintfx::gltfx_input::mouse_is_inside_window;
     const volatile auto pixel = &glintfx::gltfx_input::mouse_pixel_position;
     const volatile auto logical = &glintfx::gltfx_input::mouse_logical_position;
@@ -47,7 +54,10 @@ GLINTFX_TEST(every_new_public_input_function_links_from_outside) {
     GLINTFX_CHECK(key_canceled != nullptr && held_modifiers != nullptr);
     GLINTFX_CHECK(button_is_down != nullptr && button_presses != nullptr);
     GLINTFX_CHECK(button_releases != nullptr && button_canceled != nullptr);
-    GLINTFX_CHECK(button_count != nullptr && inside != nullptr && pixel != nullptr);
+    // mouse_button_count is removed before 1.0: it must not be callable from outside.
+    constexpr bool has_button_count = has_mouse_button_count<glintfx::gltfx_input>;
+    GLINTFX_CHECK(!has_button_count);
+    GLINTFX_CHECK(inside != nullptr && pixel != nullptr);
     GLINTFX_CHECK(logical != nullptr && wheel != nullptr && events != nullptr);
     GLINTFX_CHECK(window_input != nullptr && pump != nullptr);
 }

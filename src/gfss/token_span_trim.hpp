@@ -2,7 +2,7 @@
 #pragma once
 
 #include <cstddef>
-#include <vector>
+#include <span>
 
 #include <glintfx/gfss/token.hpp>
 
@@ -23,7 +23,7 @@ struct trimmed_token_span {
 };
 
 [[nodiscard]] constexpr trimmed_token_span
-trim_whitespace_tokens(const std::vector<gltfx_gfss_token> &tokens, std::size_t begin,
+trim_whitespace_tokens(std::span<const gltfx_gfss_token> tokens, std::size_t begin,
                        std::size_t end) noexcept {
     std::size_t first = begin;
     while (first < end && tokens[first].kind == gltfx_gfss_token_kind::whitespace) {

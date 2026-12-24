@@ -51,10 +51,6 @@ gltfx_input::mouse_button_canceled_releases_this_step(gltfx_mouse_button button)
     return m_impl->step->button_canceled_releases(button);
 }
 
-gltfx_rslt<std::uint32_t> gltfx_input::mouse_button_count() const noexcept {
-    return m_impl->button_count();
-}
-
 bool gltfx_input::mouse_is_inside_window() const noexcept {
     return m_impl->step->mouse_is_inside_window();
 }

@@ -320,7 +320,7 @@ GLINTFX_TEST(gfss_tokenizer_header_survives_hostile_system_headers) {
 // of which are call-shaped expressions this case exercises (CE-8 way).
 GLINTFX_TEST(gfss_token_list_header_survives_hostile_system_headers) {
     glintfx::style::gltfx_gfss_token_list list;
-    glintfx::style::gltfx_gfss_token_list moved(std::move(list));
+    const glintfx::style::gltfx_gfss_token_list moved(std::move(list));
     GLINTFX_CHECK(moved.empty());
     GLINTFX_CHECK(moved.tokens().empty());
 }

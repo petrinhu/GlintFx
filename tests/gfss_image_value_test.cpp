@@ -29,7 +29,6 @@ using glintfx::style::test_support::gfss_tokens_as_vector;
 
 namespace {
 
-using glintfx::style::gltfx_gfss_tokenize;
 using glintfx::style::detail::image_value_kind;
 using glintfx::style::detail::read_image_value;
 

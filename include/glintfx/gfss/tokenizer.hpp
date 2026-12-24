@@ -35,7 +35,7 @@
 // or a scalar - see token.hpp's own comment).
 //
 // WHY gltfx_gfss_tokenize() DOES, AND WHAT IT RETURNS (GFSS-TOKENIZE-TETO,
-// TODO.md; leader's approval of the ceilings, 23/12/2026): it stores every
+// leader's approval of the ceilings, 23/12/2026): it stores every
 // token in ONE block of exactly the number the text needs, owned by a
 // gltfx_gfss_token_list (token_list.hpp). That block is what the ceilings
 // bound. A text is therefore never allocated beyond its own token count, and
@@ -55,7 +55,7 @@
 // it is limit_exceeded and not parse_failure (GL-22: the refusal goes out as
 // a value, never as an exception).
 //
-// THE COST OF TWO PASSES (measured in the design, not in a run): the text is
+// THE COST OF TWO PASSES (argued in the design, not run): the text is
 // scanned twice, once to count and once to fill, so the scan costs about two
 // times a single scan. The cost stays linear in the text (the test
 // gltfx_gfss_tokenize_cost_is_linear_in_the_text still holds).
@@ -138,7 +138,7 @@ struct gltfx_gfss_cursor {
                                                      gltfx_gfss_token &out_token) noexcept;
 
 // Default ceiling on the text's size, in bytes: 16 MiB (leader's approval,
-// 23/12/2026, TODO.md GFSS-TOKENIZE-TETO). A text of exactly this size passes.
+// 23/12/2026, GFSS-TOKENIZE-TETO). A text of exactly this size passes.
 inline constexpr std::size_t gltfx_gfss_default_max_bytes =
     static_cast<std::size_t>(16) * 1024 * 1024;
 

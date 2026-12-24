@@ -104,7 +104,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_refusal_carries_no_partial_tokens) {
 GLINTFX_TEST(gltfx_gfss_tokenize_cost_is_linear_in_the_text) {
     constexpr std::size_t n = 20000;
     std::string base;
-    base.reserve(2 * 4 * n);
+    base.reserve(std::size_t{8} * n);
     std::size_t counts[3] = {0, 0, 0};
     const std::size_t multipliers[3] = {1, 2, 4};
     std::size_t built = 0;

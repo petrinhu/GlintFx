@@ -30,7 +30,6 @@ namespace {
 
 using glintfx::style::gltfx_gfss_token;
 using glintfx::style::gltfx_gfss_token_kind;
-using glintfx::style::gltfx_gfss_tokenize;
 using glintfx::style::detail::count_owned_by;
 using glintfx::style::detail::gfss_diagnostic_producer;
 

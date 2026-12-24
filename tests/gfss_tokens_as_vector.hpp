@@ -28,7 +28,12 @@ namespace glintfx::style::test_support {
         return {};
     }
     const gltfx_gfss_token_list &tokens = listed.value();
-    return {tokens.begin(), tokens.end()};
+    std::vector<gltfx_gfss_token> copied;
+    copied.reserve(tokens.size());
+    for (const gltfx_gfss_token &token : tokens) {
+        copied.push_back(token);
+    }
+    return copied;
 }
 
 } // namespace glintfx::style::test_support

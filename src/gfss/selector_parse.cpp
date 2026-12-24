@@ -968,8 +968,8 @@ charge_combinator(const token_span tokens, std::size_t combinator_index, std::si
 // NOT noexcept anymore - complex_selector.rest.push_back() below can
 // throw std::bad_alloc, and this function's own caller, parse_
 // selector_list_impl() below, was never noexcept in the first place.
-// NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_max_not_nesting_depth (see top comment).
 [[nodiscard]] complex_parse_outcome
+// NOLINTNEXTLINE(misc-no-recursion) reason: bounded by k_max_not_nesting_depth (see top comment).
 parse_complex_selector(const token_span tokens, std::size_t &index, const parse_context &context) {
     auto head = parse_compound_selector(tokens, index, context);
     if (!head.ok) {

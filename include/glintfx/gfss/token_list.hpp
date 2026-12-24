@@ -13,7 +13,7 @@
 // owned, read-only list of tokens that gltfx_gfss_tokenize() returns, in place
 // of a std::vector. The type owns ONE block of exactly as many tokens as the
 // text needs, so its memory is the number the ceilings bound (ESCOPO Decisao 13,
-// TODO.md GFSS-TOKENIZE-TETO), and it can be moved without allocating.
+// GFSS-TOKENIZE-TETO), and it can be moved without allocating.
 //
 // WHY A HAND-WRITTEN MOVE: the defaulted move would zero the pointer but keep
 // token_count, leaving a moved-from list that reports N tokens over a null block.

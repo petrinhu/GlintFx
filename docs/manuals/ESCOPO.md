@@ -345,7 +345,7 @@ A parte pública de carregamento faz três coisas: lê o arquivo, resolve o cami
 
 **As peças públicas:**
 
-- `gltfx_pcg32` (PCG-XSH-RR 64/32) é o padrão para jogo, RPG, UI, saque e combate. O layout (estado de 64 bits e incremento de 64 bits) e as assinaturas de semear e sortear são o contrato, travados por `static_assert` de tamanho e alinhamento. A semente entra por `gltfx_pcg32_seeded(semente, sequência)`, a única forma (decisão P1).
+- `gltfx_pcg32` (PCG-XSH-RR 64/32) é o padrão para jogo, RPG, UI, saque e combate. O layout (estado de 64 bits e incremento de 64 bits) e as assinaturas de semear e sortear são o contrato. O layout é travado por `static_assert` de tamanho e alinhamento; as assinaturas não têm trava de compilação. `gltfx_pcg32_seeded(semente, sequência)` é a única forma de semear com a sequência de aquecimento (decisão P1); a struct é um agregado e também pode ser preenchida campo a campo, como faz a restauração de um estado salvo.
 - `gltfx_xoshiro256ss` serve para volume: 256 bits de estado e um salto de 2^128 passos (`gltfx_xoshiro256ss_jump`).
 - `gltfx_splitmix64` só semeia; `gltfx_seed_derive(pai, id)` dá a semente de cada filho.
 - Distribuições próprias, e não as da biblioteca padrão: inteiro abaixo de um limite pelo método de Lemire, sem reduzir a saída do gerador por módulo (decisão P2); float e double unitários pelos bits altos de uma saída; e sorteio de Bernoulli.

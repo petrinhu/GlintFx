@@ -70,7 +70,8 @@
 // README, and all of them are 64-bit; nothing here promises a 32-bit target. The
 // generators, the seed derivation and the integer draws use only the fixed-width
 // types std::uint32_t and std::uint64_t, with no 128-bit type and no branch per
-// compiler; other integer types appear only as shift counts and loop indices. The
+// compiler; in those parts, other integer types appear only as shift counts and
+// loop indices (the saved state, under core/rng/, also uses bytes). The
 // unit float and double take at most 24 or 53 bits of one output and scale them
 // by a power of two, and the Bernoulli draw compares that float with the
 // probability. The fields in memory are in the host byte order; use the byte

@@ -256,9 +256,20 @@ def split_into_target_blocks(text):
     return blocks
 
 
-def block_lists_source(block_text, cpp_path, src_dir):
+def block_lists_source(block_text, cpp_path, src_dir, root=None):
+    # Casa o caminho do vinculo (sob src/), o nome dele e, quando root (resolvido) e' dado, o caminho REAL
+    # resolvido relativo a raiz. Vinculo para fora do repo nao tem caminho relativo: casa so' pelo nome,
+    # e nunca estoura ValueError (PORTAO-LINK-CAMINHO-RELATIVO, reproduzido em repro_vinculo).
     rel = str(cpp_path.relative_to(Path(src_dir).parent))
-    return rel in block_text or cpp_path.name in block_text
+    if rel in block_text or cpp_path.name in block_text:
+        return True
+    if root is None:
+        return False
+    try:
+        real_rel = cpp_path.resolve().relative_to(root).as_posix()
+    except (ValueError, OSError):
+        return False
+    return real_rel in block_text
 
 
 def block_is_exempt(block_text):
@@ -277,6 +288,7 @@ def check_facade_export_boundary(repo_root):
     # precisa saber disso.
     include_dir = (Path(repo_root) / "include" / "glintfx").resolve()
     src_dir = (Path(repo_root) / "src").resolve()
+    root_resolved = Path(repo_root).resolve()
     cmake_file = Path(repo_root) / "tests" / "CMakeLists.txt"
 
     if not include_dir.is_dir():
@@ -318,7 +330,7 @@ def check_facade_export_boundary(repo_root):
         if block_is_exempt(block_text):
             continue
         for cpp_path in boundary_files:
-            if block_lists_source(block_text, cpp_path, src_dir):
+            if block_lists_source(block_text, cpp_path, src_dir, root_resolved):
                 violations.append((target_name, cpp_path.name))
 
     if violations:
@@ -474,7 +486,38 @@ def selftest_symlinked_boundary_source_no_crash(tmp_dir):
     return ok
 
 
-# PORTAO-LINK-CAMINHO-RELATIVO (L-17 gemeo): a mesma resposta com caminho relativo ao cwd e absoluto.
+# Vinculo em src/ para arquivo do repo FORA de src/: o alvo que compila o caminho REAL (fora de src/) tem de
+# reprovar, tanto quanto o alvo que compila o nome do vinculo. Antes, a varredura so' casava o nome do vinculo.
+def selftest_link_to_outside_target_reproves(tmp_dir):
+    repo = Path(tmp_dir) / "repo_link_to_outside_target"
+    for sub in ("include/glintfx", "src/platform", "tests", "elsewhere"):
+        (repo / sub).mkdir(parents=True, exist_ok=True)
+    (repo / "include" / "glintfx" / "thing.hpp").write_text(
+        "class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n",
+        encoding="utf-8",
+    )
+    (repo / "elsewhere" / "real_def.cpp").write_text(
+        "gltfx_thing gltfx_thing::open() noexcept { return {}; }\n", encoding="utf-8"
+    )
+    (repo / "src" / "platform" / "thing_facade.cpp").symlink_to(repo / "elsewhere" / "real_def.cpp")
+    (repo / "tests" / "CMakeLists.txt").write_text(
+        'add_executable(bad_real "x.cpp"\n    "${PROJECT_SOURCE_DIR}/elsewhere/real_def.cpp"\n)\n',
+        encoding="utf-8",
+    )
+    try:
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            ok = check_facade_export_boundary(repo) is False
+    except Exception as error:
+        print(f"selftest: controle LINK-TO-OUTSIDE-TARGET-REPROVES FALHOU (estourou {type(error).__name__}: {error})",
+              file=sys.stderr)
+        return False
+    print(f"selftest: controle LINK-TO-OUTSIDE-TARGET-REPROVES {'OK' if ok else 'FALHOU'} "
+          "(alvo que compila o caminho real de um vinculo de src/ reprova)")
+    return ok
+
+
+# GUARDA DE PARIDADE (nao e' conserto): a mesma resposta com caminho relativo ao cwd e absoluto.
+# Ja' passava com o resolve() da correcao anterior; fica para travar a paridade, sem rotulo de conserto.
 # O cwd volta ao original no finally; so' o caminho relativo muda, nunca o veredito.
 def selftest_relative_root_same_verdict(tmp_dir):
     repo = Path(tmp_dir) / "repo_relative_root"
@@ -503,7 +546,7 @@ def selftest_relative_root_same_verdict(tmp_dir):
     finally:
         os.chdir(cwd_before)
     ok = absolute_verdict is False and relative_verdict is False
-    print(f"selftest: controle RELATIVE-ROOT-SAME-VERDICT {'OK' if ok else 'FALHOU'} "
+    print(f"selftest: controle RELATIVE-ROOT-SAME-VERDICT (guarda de paridade) {'OK' if ok else 'FALHOU'} "
           f"(absoluto={absolute_verdict}, relativo={relative_verdict}, ambos devem ser False)")
     return ok
 
@@ -965,6 +1008,7 @@ def selftest_main():
             selftest_violation_detected(tmp_dir),
             selftest_empty_boundary_reproves(tmp_dir),
             selftest_symlinked_boundary_source_no_crash(tmp_dir),
+            selftest_link_to_outside_target_reproves(tmp_dir),
             selftest_relative_root_same_verdict(tmp_dir),
             selftest_bracket_commented_target_never_a_phantom(tmp_dir),
             selftest_exempt_by_link_passes(tmp_dir),

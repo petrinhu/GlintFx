@@ -1666,6 +1666,37 @@ def selftest_exec_relative_paths_link_like_absolute():
     return ok
 
 
+# PORTAO-LINK-CAMINHO-RELATIVO (fiacao, L-17 gemeo): o controle acima chama prepare_exec_paths() direto, entao
+# tirar a chamada de real_main() deixava tudo verde. Este controle le o proprio arquivo com ast e exige que o
+# corpo de real_main() comece por "... = prepare_exec_paths(*args)". Sem compilador (GL-45).
+def _exec_wiring_through_prepare(path):
+    import ast
+
+    with open(path, encoding="utf-8") as source:
+        tree = ast.parse(source.read())
+    real_main_defs = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "real_main"]
+    if len(real_main_defs) != 1:
+        return False
+    for statement in real_main_defs[0].body:
+        if (
+            isinstance(statement, ast.Assign)
+            and isinstance(statement.value, ast.Call)
+            and isinstance(statement.value.func, ast.Name)
+            and statement.value.func.id == "prepare_exec_paths"
+        ):
+            return True
+    return False
+
+
+def selftest_exec_wiring_through_real_main():
+    ok = _exec_wiring_through_prepare(os.path.abspath(__file__))
+    print(
+        "selftest: EXEC-FIACAO-REAL-MAIN "
+        f"{'OK' if ok else 'FALHOU'} (real_main() passa os argumentos de --exec por prepare_exec_paths())"
+    )
+    return ok
+
+
 # R2D-BATCH B5: a `cmake` subcommand of the stage is EXECUTED (never skipped) and a failure of it reproves,
 # naming cmake. Needs cmake on the host: without it the control is skipped, declared and counted.
 def selftest_cmake_failure_reproves(scratch):
@@ -2132,6 +2163,7 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
         run("cmake-executado", selftest_cmake_failure_reproves, scratch)
         run("relatorio-regra", selftest_report_rule)
         run("exec-caminho-relativo", selftest_exec_relative_paths_link_like_absolute)
+        run("exec-fiacao-real-main", selftest_exec_wiring_through_real_main)
         run("agregador-processo", selftest_aggregator_verdict_and_process_rc)
         run("dag-plano", selftest_dag_plan_shapes)
         # The body never reads `compiler` (only a fixture tree and the .exe rule), so it always runs,

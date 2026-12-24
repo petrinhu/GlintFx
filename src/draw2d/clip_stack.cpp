@@ -17,6 +17,13 @@ bool same_box(const clip_box &a, const clip_box &b) noexcept {
     return a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h;
 }
 
+// The first refusal of the frame, in time: the earliest one keeps its name.
+void note_first(gltfx_clip_refusal &first, gltfx_clip_refusal reason) noexcept {
+    if (first == gltfx_clip_refusal::none) {
+        first = reason;
+    }
+}
+
 // The index of a box already in the table, or 0 when it is not there. Slot s has index s + 1, and
 // slot 0 (the reserved empty clip) is never searched: an empty box never reaches the table.
 // Linear, no allocation: the table is bounded by clip_index_capacity.
@@ -39,6 +46,8 @@ void clip_stack::reset_frame(std::int32_t width, std::int32_t height) noexcept {
     overflow = 0;
     misuse_counts = clip_misuse{};
     refused = 0;
+    first_in_frame = gltfx_clip_refusal::none;
+    refused_open = 0;
     begin_segment();
 }
 
@@ -55,6 +64,9 @@ void clip_stack::push(const gltfx_rect_screen &rect) noexcept {
     const bool beyond_ceiling = depth == clip_stack_depth_ceiling;
     if (invalid) {
         ++misuse_counts.invalid[static_cast<std::size_t>(snap.refusal)];
+        note_first(first_in_frame, gltfx_clip_refusal::invalid_value);
+    } else if (beyond_ceiling) {
+        note_first(first_in_frame, gltfx_clip_refusal::too_deep);
     }
     if (invalid || beyond_ceiling) {
         ++refused; // one CALL, even when it is both invalid and beyond the ceiling
@@ -66,6 +78,10 @@ void clip_stack::push(const gltfx_rect_screen &rect) noexcept {
         return;
     }
     frames[depth] = intersect_clip(current(), snap.box);
+    refused_entry[depth] = invalid;
+    if (invalid) {
+        ++refused_open;
+    }
     ++depth;
 }
 
@@ -77,10 +93,15 @@ void clip_stack::pop() noexcept {
     }
     if (depth > 0) {
         --depth;
+        if (refused_entry[depth]) {
+            refused_entry[depth] = false;
+            --refused_open;
+        }
         return;
     }
     ++misuse_counts.pop_on_empty;
     ++refused;
+    note_first(first_in_frame, gltfx_clip_refusal::pop_on_empty);
 }
 
 clip_box clip_stack::box_of(std::uint32_t index) const noexcept {
@@ -115,6 +136,11 @@ std::uint32_t clip_stack::current_index() noexcept {
 }
 
 std::uint32_t clip_stack::intern_current() noexcept {
+    // A push already refused (invalid, or without a slot earlier) stays under the empty clip, in
+    // this segment or a later one: its pieces add nothing to the counts.
+    if (depth > 0 && refused_entry[depth - 1]) {
+        return k_empty_index;
+    }
     const clip_box box = current();
     if (is_empty_clip(box)) {
         return k_empty_index;
@@ -128,12 +154,30 @@ std::uint32_t clip_stack::intern_current() noexcept {
         ++entry_count;
         return entry_count;
     }
-    ++misuse_counts.table_full;
+    // The first piece of this push that finds no slot: one count for the push (contract of
+    // table_full), and the push is marked so that the later pieces under it count nothing.
+    if (depth > 0) {
+        refused_entry[depth - 1] = true;
+        ++refused_open;
+        ++misuse_counts.table_full;
+        note_first(first_in_frame, gltfx_clip_refusal::table_full);
+    }
     return k_empty_index;
 }
 
 std::uint32_t clip_stack::unbalanced() const noexcept { return depth + overflow; }
 
 const clip_misuse &clip_stack::misuse() const noexcept { return misuse_counts; }
+
+std::uint32_t clip_stack::refusals_in_frame() const noexcept {
+    return refused + misuse_counts.table_full + (depth - refused_open);
+}
+
+gltfx_clip_refusal clip_stack::first_refusal() const noexcept {
+    if (first_in_frame != gltfx_clip_refusal::none) {
+        return first_in_frame;
+    }
+    return depth > refused_open ? gltfx_clip_refusal::left_open : gltfx_clip_refusal::none;
+}
 
 } // namespace glintfx::draw2d

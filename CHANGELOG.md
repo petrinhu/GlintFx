@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ### Added
 
+- **Clip rectangle: `push_clip_rect()` and `pop_clip()` on `gltfx_renderer_2d`** (`include/glintfx/draw2d/renderer_2d.hpp`). Drawing after a push is painted only inside an axis-aligned rectangle in screen pixels, pushes nest by intersection, and a pop returns to the parent clip. The report grew at its end by two fields, `clip_calls_refused` and `first_clip_refusal` (type `gltfx_clip_refusal`, with `gltfx_clip_refusal_name()`). **This is a layout change of `gltfx_frame_2d_report`: a program built against the previous release must be rebuilt.**
+
 - **`power_saver` in `gltfx_gfx_option`** (`include/glintfx/platform/gl/gfx_option.hpp`, id 9, `read_only`): reports whether the operating system reports energy saving as on, with `unknown`, `off` and `on` as its values. This is a compatible change (type B): a program that compiles today still compiles and runs the same way. The one case that changes is a `switch` over `gltfx_gfx_option` with no `default`: it now gets a `-Wswitch` warning for the missing `power_saver` case, and the warning becomes an error under `-Werror` or `-Werror=switch`. Add that case, or a `default`, to such a `switch`.
 
 ## [0.14.0.0] - 2026-12-12

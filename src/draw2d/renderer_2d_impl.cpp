@@ -435,6 +435,9 @@ gltfx_rslt<gltfx_frame_2d_report> renderer_2d_impl::finish_frame() noexcept {
     gl_ready = context_current() && gl_ready;
     send_pending(false);
     held_textures.release_held(); // D-W8-288: after the last draw of the frame
+    // R2D-CLIP-RECT C3b: the clip calls of this frame, read after its last draw, before the report
+    // closes.
+    tally.clip_frame_closed(clips.refusals_in_frame(), clips.first_refusal());
     const draw2d::finish_status status = tally.finish();
     frame_open = false;
     const gltfx_frame_2d_report report = tally.last_report();

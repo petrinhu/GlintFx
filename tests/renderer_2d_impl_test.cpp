@@ -6308,3 +6308,116 @@ GLINTFX_TEST(renderer_2d_impl_colour_clear_runs_unscissored_after_an_open_clip) 
     GLINTFX_CHECK_EQ(clears, std::size_t{1});
     renderer_2d_impl::destroy(renderer);
 }
+
+// ---- R2D-CLIP-RECT C3b: the clip calls of a frame reach the report, one count per call ---------
+namespace {
+
+glintfx::gltfx_rect_screen screen_rect(float x, float y, float w, float h) {
+    return glintfx::gltfx_rect_screen{glintfx::gltfx_vec2_screen{x, y},
+                                      glintfx::gltfx_vec2_screen{w, h}};
+}
+
+// A refused push (negative width), a pop of that push, and a pop with nothing to undo: two calls,
+// the first named invalid_value. The refused push is not counted again when popped.
+void refused_clip_calls_reach_the_report() {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    context.width = 100;
+    context.height = 60;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->push_clip(screen_rect(0.0F, 0.0F, -1.0F, 5.0F));
+    renderer->pop_clip();
+    renderer->pop_clip();
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().clip_calls_refused, std::uint64_t{2});
+        GLINTFX_CHECK_EQ(static_cast<int>(report.value().first_clip_refusal),
+                         static_cast<int>(glintfx::gltfx_clip_refusal::invalid_value));
+    }
+    renderer_2d_impl::destroy(renderer);
+}
+
+// A clip call made with no frame open is counted in the NEXT report, and it names the first.
+void clip_call_outside_a_frame_reaches_the_next_report() {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    renderer->pop_clip();
+    renderer->push_clip(screen_rect(0.0F, 0.0F, 10.0F, 10.0F));
+    context.width = 100;
+    context.height = 60;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().clip_calls_refused, std::uint64_t{2});
+        GLINTFX_CHECK_EQ(static_cast<int>(report.value().first_clip_refusal),
+                         static_cast<int>(glintfx::gltfx_clip_refusal::outside_frame));
+    }
+    renderer_2d_impl::destroy(renderer);
+}
+
+// A push still open at finish_frame() is counted once, as left_open; a balanced frame counts none.
+void a_push_left_open_is_counted_at_the_close() {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    context.width = 100;
+    context.height = 60;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->push_clip(screen_rect(0.0F, 0.0F, 50.0F, 50.0F));
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().clip_calls_refused, std::uint64_t{1});
+        GLINTFX_CHECK_EQ(static_cast<int>(report.value().first_clip_refusal),
+                         static_cast<int>(glintfx::gltfx_clip_refusal::left_open));
+    }
+    renderer_2d_impl::destroy(renderer);
+}
+
+// Table full, through the report: 1023 distinct clips fill the segment's table, one piece each.
+// Then A and B (new clips) each find no slot and count once; A is still open at the close, and
+// it is not counted a second time as left_open. The report says 2, named table_full.
+void a_full_clip_table_is_counted_once_per_push_in_the_report() {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    context.width = 100;
+    context.height = 60;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    for (std::uint32_t i = 0; i < 1023; ++i) {
+        const float column = static_cast<float>(i % 100);
+        const float band = static_cast<float>(i / 100);
+        renderer->push_clip(screen_rect(column, 0.0F, 1.0F, 1.0F + band));
+        renderer->fill_rect(rect(0, 0, 1, 1), k_red, k_layer_0);
+        renderer->pop_clip();
+    }
+    renderer->push_clip(screen_rect(0.0F, 0.0F, 7.0F, 7.0F)); // A
+    renderer->fill_rect(rect(0, 0, 1, 1), k_red, k_layer_0);
+    renderer->push_clip(screen_rect(0.0F, 0.0F, 8.0F, 8.0F)); // B
+    renderer->fill_rect(rect(0, 0, 1, 1), k_red, k_layer_0);
+    renderer->pop_clip();
+    renderer->fill_rect(rect(0, 0, 1, 1), k_red, k_layer_0); // under A again
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().clip_calls_refused, std::uint64_t{2});
+        GLINTFX_CHECK_EQ(static_cast<int>(report.value().first_clip_refusal),
+                         static_cast<int>(glintfx::gltfx_clip_refusal::table_full));
+    }
+    renderer_2d_impl::destroy(renderer);
+}
+
+} // namespace
+
+GLINTFX_TEST(renderer_2d_impl_clip_refused_calls_reach_the_report) {
+    refused_clip_calls_reach_the_report();
+}
+GLINTFX_TEST(renderer_2d_impl_clip_call_outside_a_frame_reaches_the_next_report) {
+    clip_call_outside_a_frame_reaches_the_next_report();
+}
+GLINTFX_TEST(renderer_2d_impl_clip_a_push_left_open_is_counted_once) {
+    a_push_left_open_is_counted_at_the_close();
+}
+GLINTFX_TEST(renderer_2d_impl_clip_a_full_table_is_counted_once_per_push) {
+    a_full_clip_table_is_counted_once_per_push_in_the_report();
+}

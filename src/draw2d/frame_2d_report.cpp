@@ -45,4 +45,21 @@ std::string_view gltfx_draw_2d_refusal_name(gltfx_draw_2d_refusal reason) noexce
     return kRefusalNames[index];
 }
 
+namespace {
+
+// One name per gltfx_clip_refusal value, in value order (the same rule as the refusal names above).
+constexpr std::array<std::string_view, 7> kClipRefusalNames = {
+    "none", "invalid_value", "too_deep", "pop_on_empty", "table_full", "left_open", "outside_frame",
+};
+
+} // namespace
+
+std::string_view gltfx_clip_refusal_name(gltfx_clip_refusal reason) noexcept {
+    const auto index = static_cast<std::size_t>(reason);
+    if (index >= kClipRefusalNames.size()) {
+        return "unknown";
+    }
+    return kClipRefusalNames[index];
+}
+
 } // namespace glintfx

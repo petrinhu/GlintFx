@@ -118,6 +118,7 @@ target_sources(glintfx_library PRIVATE
     renderer_2d_impl_ellipses.cpp
     renderer_2d_impl_shadows.cpp
     renderer_2d_facade_shadows.cpp
+    renderer_2d_facade_clip.cpp
     surface_stencil.cpp
     nine_patch_geometry.cpp
     nine_patch_tiles.cpp

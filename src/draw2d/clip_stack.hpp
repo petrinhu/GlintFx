@@ -6,6 +6,8 @@
 
 #include <glintfx/core/rect.hpp>
 
+#include <glintfx/draw2d/frame_2d_report.hpp>
+
 #include "draw2d/clip_rect.hpp"
 
 // draw2d/clip_stack.hpp - R2D-CLIP-RECT, slice C2: the clip stack of a frame and the index table
@@ -28,8 +30,9 @@
 //   - begin_segment() clears the table (indices of the previous segment are void) and KEEPS the
 //     stack: a clip carries across a flush, as the batch transform does.
 //   - The table holds clip_index_capacity entries, the reserved empty one included. When it is
-//     full, a new clip gets index 1 (the empty clip, fail closed), and table_full is counted.
-//     The limit is declared, not hidden: C3 surfaces it.
+//     full, a new clip gets index 1 (the empty clip, fail closed). table_full is counted once per
+//     push, at its first piece without a slot; that push then draws under the empty clip until its
+//     pop. The limit is declared, not hidden: C3 surfaces it.
 //
 // MISUSE is counted here, per frame, and cleared by reset_frame(). Mapping the counts onto the
 // frame report is C3's job; the names below are the internal ones.
@@ -76,6 +79,13 @@ class clip_stack {
 
     [[nodiscard]] const clip_misuse &misuse() const noexcept;
 
+    // R2D-CLIP-RECT C3b: the calls of the frame that the report counts, and the first of them in
+    // time. The refusals of the call sites (refused_calls()), the clip table full at intern time
+    // and the pushes left open at the close, together; first_refusal() is `left_open` when none
+    // came earlier and a valid push is still open.
+    [[nodiscard]] std::uint32_t refusals_in_frame() const noexcept;
+    [[nodiscard]] gltfx_clip_refusal first_refusal() const noexcept;
+
     // The calls the frame refused, one each: an invalid push, a push beyond the ceiling (an invalid
     // one that is also beyond it counts ONCE), a pop on an empty stack. Cleared by reset_frame().
     [[nodiscard]] std::uint32_t refused_calls() const noexcept;
@@ -92,6 +102,13 @@ class clip_stack {
     std::uint32_t refused = 0;
     std::uint32_t cached_index = 0;
     bool cache_valid = false;
+    gltfx_clip_refusal first_in_frame = gltfx_clip_refusal::none;
+    // Per stack entry: whether it is already counted as a refusal and draws under the empty clip.
+    // That is an invalid push (counted at the call) or a push that found no table slot (counted at
+    // its first piece). refused_open counts those still in the stack, so the close counts only the
+    // accepted pushes as left_open, and no push is counted twice.
+    std::array<bool, clip_stack_depth_ceiling> refused_entry{};
+    std::uint32_t refused_open = 0;
 
     [[nodiscard]] std::uint32_t intern_current() noexcept;
 };

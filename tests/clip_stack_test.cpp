@@ -4,6 +4,7 @@
 #include <limits>
 
 #include <glintfx/core/rect.hpp>
+#include <glintfx/draw2d/frame_2d_report.hpp>
 
 #include "draw2d/clip_rect.hpp"
 #include "draw2d/clip_stack.hpp"
@@ -315,6 +316,107 @@ void refused_calls_count_each_call_once() {
     GLINTFX_CHECK_EQ(stack.refused_calls(), std::uint32_t{0});
 }
 
+// R2D-CLIP-RECT C3b (L3 a; L2 A): the calls of a frame that the report counts, one per call. A
+// push refused (invalid, or beyond the depth) is counted once, at the call. A push still open at
+// the close counts only when it was accepted: its call was not refused, so it is not counted twice.
+void invalid_push_then_pop_counts_one_and_names_the_value() {
+    clip_stack stack;
+    stack.reset_frame(k_width, k_height);
+    stack.push(rect(0.0f, 0.0f, -1.0f, 5.0f));
+    GLINTFX_CHECK_EQ(stack.refusals_in_frame(), std::uint32_t{1});
+    GLINTFX_CHECK(stack.first_refusal() == glintfx::gltfx_clip_refusal::invalid_value);
+    stack.pop();
+    GLINTFX_CHECK_EQ(stack.refusals_in_frame(), std::uint32_t{1});
+    GLINTFX_CHECK(stack.first_refusal() == glintfx::gltfx_clip_refusal::invalid_value);
+}
+
+void valid_push_left_open_counts_one_at_close() {
+    clip_stack stack;
+    stack.reset_frame(k_width, k_height);
+    stack.push(rect(0.0f, 0.0f, 50.0f, 50.0f));
+    stack.push(rect(0.0f, 0.0f, 20.0f, 20.0f));
+    GLINTFX_CHECK_EQ(stack.refusals_in_frame(), std::uint32_t{2});
+    GLINTFX_CHECK(stack.first_refusal() == glintfx::gltfx_clip_refusal::left_open);
+}
+
+void pop_on_empty_names_pop_on_empty() {
+    clip_stack stack;
+    stack.reset_frame(k_width, k_height);
+    stack.pop();
+    GLINTFX_CHECK_EQ(stack.refusals_in_frame(), std::uint32_t{1});
+    GLINTFX_CHECK(stack.first_refusal() == glintfx::gltfx_clip_refusal::pop_on_empty);
+}
+
+void invalid_push_beyond_the_ceiling_counts_once_and_names_the_value() {
+    clip_stack stack;
+    stack.reset_frame(k_width, k_height);
+    for (std::uint32_t i = 0; i < clip_stack_depth_ceiling; ++i) {
+        stack.push(rect(0.0f, 0.0f, 50.0f, 50.0f));
+    }
+    GLINTFX_CHECK_EQ(stack.refusals_in_frame(), std::uint32_t{64});
+    GLINTFX_CHECK(stack.first_refusal() == glintfx::gltfx_clip_refusal::left_open);
+    stack.push(rect(0.0f, 0.0f, -1.0f, 5.0f));
+    // 64 valid pushes still open (each counted once, at the close) + the one refused call, which is
+    // counted once even though it is invalid AND beyond the ceiling.
+    GLINTFX_CHECK_EQ(stack.refusals_in_frame(), std::uint32_t{65});
+    stack.reset_frame(k_width, k_height);
+    GLINTFX_CHECK_EQ(stack.refusals_in_frame(), std::uint32_t{0});
+    GLINTFX_CHECK(stack.first_refusal() == glintfx::gltfx_clip_refusal::none);
+}
+
+void a_full_table_is_counted_per_clip_without_a_slot() {
+    clip_stack stack;
+    stack.reset_frame(k_width, k_height);
+    // 1023 usable slots (index 1 is the empty clip); 1100 distinct clips, one at a time: 77 find no
+    // slot, and each is counted once.
+    for (std::uint32_t i = 0; i < 1100; ++i) {
+        const float w = 1.0f + static_cast<float>(i % 97);
+        const float h = 1.0f + static_cast<float>(i / 97);
+        stack.push(rect(0.0f, 0.0f, w, h));
+        (void)stack.current_index();
+        stack.pop();
+    }
+    GLINTFX_CHECK_EQ(stack.misuse().table_full, std::uint32_t{77});
+    GLINTFX_CHECK_EQ(stack.refusals_in_frame(), std::uint32_t{77});
+    GLINTFX_CHECK(stack.first_refusal() == glintfx::gltfx_clip_refusal::table_full);
+}
+
+// Fills the segment's table with 1023 distinct clips (width 1, distinct height and column), one
+// push and one pop each: afterwards the table is full and no clip of it counts as a refusal.
+void fill_table_to_capacity(clip_stack &stack) {
+    for (std::uint32_t i = 0; i < 1023; ++i) {
+        const std::uint32_t column = i % 100;
+        const std::uint32_t band = i / 100;
+        stack.push(rect(static_cast<float>(column), 0.0f, 1.0f, static_cast<float>(1 + band)));
+        (void)stack.current_index();
+        stack.pop();
+    }
+}
+
+// The contract of table_full: one count per PUSH, not per lookup. A and B are new clips, so each
+// finds no slot and counts once; a pop back to A and a flush do not count them again.
+void table_full_counts_once_per_push() {
+    clip_stack stack;
+    stack.reset_frame(k_width, k_height);
+    fill_table_to_capacity(stack);
+    GLINTFX_CHECK_EQ(stack.misuse().table_full, 0u);
+
+    stack.push(rect(0.0f, 0.0f, 7.0f, 7.0f)); // A
+    GLINTFX_CHECK_EQ(stack.current_index(), 1u);
+    stack.push(rect(0.0f, 0.0f, 8.0f, 8.0f)); // B
+    GLINTFX_CHECK_EQ(stack.current_index(), 1u);
+    stack.pop(); // back to A
+    GLINTFX_CHECK_EQ(stack.current_index(), 1u);
+    GLINTFX_CHECK_EQ(stack.misuse().table_full, 2u);
+    GLINTFX_CHECK_EQ(stack.refusals_in_frame(), 2u); // A is still open: it is not left_open again
+
+    stack.begin_segment(); // a flush between two draws under the same push
+    GLINTFX_CHECK_EQ(stack.current_index(), 1u);
+    GLINTFX_CHECK_EQ(stack.misuse().table_full, 2u);
+    GLINTFX_CHECK_EQ(stack.refusals_in_frame(), 2u);
+    GLINTFX_CHECK(stack.first_refusal() == glintfx::gltfx_clip_refusal::table_full);
+}
+
 } // namespace
 
 GLINTFX_TEST(clip_stack_box_of_gives_back_the_interned_box) {
@@ -324,3 +426,18 @@ GLINTFX_TEST(clip_stack_box_of_past_the_segment_is_empty) { box_of_past_the_segm
 GLINTFX_TEST(clip_stack_refused_calls_count_each_call_once) {
     refused_calls_count_each_call_once();
 }
+
+GLINTFX_TEST(clip_stack_invalid_push_then_pop_counts_one) {
+    invalid_push_then_pop_counts_one_and_names_the_value();
+}
+GLINTFX_TEST(clip_stack_valid_push_left_open_counts_one_at_close) {
+    valid_push_left_open_counts_one_at_close();
+}
+GLINTFX_TEST(clip_stack_pop_on_empty_names_it) { pop_on_empty_names_pop_on_empty(); }
+GLINTFX_TEST(clip_stack_invalid_push_beyond_the_ceiling_counts_once) {
+    invalid_push_beyond_the_ceiling_counts_once_and_names_the_value();
+}
+GLINTFX_TEST(clip_stack_a_full_table_is_counted_per_clip) {
+    a_full_table_is_counted_per_clip_without_a_slot();
+}
+GLINTFX_TEST(clip_stack_table_full_counts_once_per_push) { table_full_counts_once_per_push(); }

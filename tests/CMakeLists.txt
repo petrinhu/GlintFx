@@ -4930,6 +4930,20 @@ if(WIN32)
     set_tests_properties(draw2d_shadow_parity_test PROPERTIES LABELS consume)
 endif()
 
+# R2D-CLIP-RECT C3b: draw2d_clip_parity_test.cpp (tests/parity/) is the clip cell of the same family (P1-P10, pixels
+# read back). Built on Linux ONLY when GLINTFX_BUILD_PARITY_FIXTURES is ON (default OFF: the CI and the default ctest do
+# not see it); the run happens inside the container, never on the live session (GODS_LAWS.md GL-09). On Windows it is
+# an ordinary ctest target, as the shadow cell.
+option(GLINTFX_BUILD_PARITY_FIXTURES "Build the parity fixtures on Linux for a container run (GL-09)" OFF)
+if(WIN32 OR GLINTFX_BUILD_PARITY_FIXTURES)
+    add_executable(draw2d_clip_parity_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/draw2d_clip_parity_test.cpp")
+    target_link_libraries(draw2d_clip_parity_test PRIVATE glintfx::glintfx)
+    glintfx_apply_compile_options(draw2d_clip_parity_test)
+    glintfx_copy_runtime_dlls_after_build(draw2d_clip_parity_test)
+    add_test(NAME draw2d_clip_parity_test COMMAND draw2d_clip_parity_test)
+    set_tests_properties(draw2d_clip_parity_test PROPERTIES LABELS consume)
+endif()
+
 # R2D-TEXTURE T4b-B2 (D-W8-475 a 480): draw2d_texture_parity_test.cpp (tests/parity/) is the textured cell of the same
 # family: the filter of D-W8-305, the projective trapezoid, the attribute of q, the order of textures, the mirrors and
 # the tint, in both values of srgb_framebuffer. ONE file, only the public API, no #if. The Linux side is the container

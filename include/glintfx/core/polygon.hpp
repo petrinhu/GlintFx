@@ -6,7 +6,7 @@
 
 #include <glintfx/core/vec2.hpp>
 
-// core/polygon.hpp - R2D-FILL-POLYGON. The outlines of one polygon in WORLD space: one list of
+// core/polygon.hpp. The outlines of one polygon in WORLD space: one list of
 // points, and the place where each outline ends in that list. A value type, like
 // gltfx_segment_world: its layout is the contract (GODS_LAWS.md GL-19, GL-26). It only borrows
 // its points: fill_polygon() reads both spans only during the call, under docs/api-conventions.md

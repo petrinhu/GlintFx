@@ -2670,3 +2670,9 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Efeitos registrados: GL-08 emendada com nota e verbatim; ESCOPO §1 com nota (a linha 107, verbatim de 21/08/2026, fica como está); `LICENCA-TEXTO-PUBLICO` recebe a exigência; `STEAM-HELPER-OWNER` perde o efeito "não pode distribuir", que deixa de valer.
 - Pendente: o arquivo com o texto da permissão ainda não existe, porque o CLO está redigindo. Não entra neste commit.
 - Autor: main, a partir da confirmação do líder via coordenação.
+
+### 24/12/2026 20:26 | Saída de texto que avisa falha de escrita | decisão do líder, por AskUserQuestion, verbatim "Escrever e avisar (Recomendado)"
+- Pedido do mapeditor, 24/12/2026, 20:24: o framework escreve na saída de texto do programa e avisa quando a escrita falha. Hoje, com disco cheio, o texto some e o programa diz que deu certo.
+- Resposta do líder, ~20:26, por AskUserQuestion: "Escrever e avisar (Recomendado)". Efeito: a função escreve, descarrega na hora e devolve se falhou; saída padrão e de erro; igual no Linux e no Windows; antes da 1.0, cedo.
+- Linha TEXTO-SAIDA-AVISA-FALHA, sem onda (GL-32), prioridade alta, sem pontuação de WSJF.
+- Autor: main, a partir da resposta do líder via coordenação.

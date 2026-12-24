@@ -4232,6 +4232,26 @@ if(WIN32)
     target_link_libraries(win32_input_route_window_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_input_route_window_test PROPERTIES RUN_SERIAL TRUE)
 
+    # Route gate for the four window messages: a window reaches the route only
+    # through the birth record its creation carried (window_message.hpp). Real
+    # windows and two message-only windows, so it runs serially.
+    glintfx_add_test(win32_window_mark_test)
+    target_include_directories(win32_window_mark_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_window_mark_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/seat_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/device_change_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(win32_window_mark_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(win32_window_mark_test PROPERTIES RUN_SERIAL TRUE)
+
     # WIN-INPUT commit 2 (ordem-win-input.md §1.1 atoms 2-3, §1.2 atom 4): pure
     # tests with injected fakes; they need no window, so no RUN_SERIAL.
     foreach(input_atom_test IN ITEMS key_state_reader_test modifier_virtual_key_test key_message_test)

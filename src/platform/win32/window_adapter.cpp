@@ -164,27 +164,24 @@ gltfx_rslt<void> win32_window_adapter::open(const win32_display_adapter &display
         }
     }
 
-    // lpParam = this: display_adapter.cpp's own shared window_proc
-    // installs it into GWLP_USERDATA during WM_NCCREATE - the FIRST
-    // message this window ever receives, strictly before the WM_SIZE
-    // window_message_route.hpp's own header comment explains arrives
-    // next, during this SAME CreateWindowExW call.
+    // The birth record (window_message.hpp): display_adapter.cpp's window_proc
+    // installs this adapter as the route owner and writes the mark during
+    // WM_NCCREATE, the FIRST message this window receives, strictly before the
+    // WM_SIZE that window_message_route.hpp's header comment explains can arrive
+    // during this SAME CreateWindowExW call. The record lives on this frame, which
+    // outlives the synchronous call.
+    win32_window_birth birth{k_input_mark, this};
     ::SetLastError(0);
     HWND window =
         ::CreateWindowExW(ex_style, display.window_class_name(), wide_title.c_str(), style,
                           CW_USEDEFAULT, CW_USEDEFAULT, create_width, create_height, nullptr,
-                          nullptr, ::GetModuleHandleW(nullptr), this);
+                          nullptr, ::GetModuleHandleW(nullptr), &birth);
     if (window == nullptr) {
         return gltfx_rslt<void>::err(
             gltfx_err(gltfx_err_code::platform_failure).with_os_error_code(::GetLastError()));
     }
 
     m_window = window;
-
-    // WIN-INPUT mark (window_message.hpp): written only here, after the window
-    // exists, so an input message can reach this window's route only if open()
-    // created it.
-    ::SetWindowLongPtrW(window, k_input_mark_slot, k_input_mark);
 
     // WIN-SIZE-AT-OPEN (docs/plano-w6a-janela.md, achado do time-lead
     // 06/09/2026, PARITY-JOB-NOT-CANCELLED's own sibling finding): the

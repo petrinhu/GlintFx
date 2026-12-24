@@ -71,25 +71,30 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) 
         // GWLP_USERDATA cast a few lines below.
         // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: see comment above
         const auto *create = reinterpret_cast<const CREATESTRUCTW *>(lparam);
-        ::SetWindowLongPtrW(hwnd, GWLP_USERDATA,
-                            reinterpret_cast<LONG_PTR>(create->lpCreateParams));
+        // Install an owner only for a birth record with the matching label
+        // (window_message.hpp). Any other create parameter, including nullptr,
+        // leaves the mark and GWLP_USERDATA at 0, so the route never sees the window.
+        // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: CREATESTRUCTW carries the pointer as
+        // void*
+        const auto *birth = static_cast<const win32_window_birth *>(create->lpCreateParams);
+        if (birth != nullptr && birth->label == k_input_mark) {
+            ::SetWindowLongPtrW(hwnd, k_input_mark_slot, k_input_mark);
+            ::SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(birth->owner));
+        }
         return ::DefWindowProcW(hwnd, msg, wparam, lparam);
     }
 
     // X-2 (docs/plano-w6a-janela.md fatia 9, TODO.md WIN-WINDOW,
     // window_message_route.hpp's own header comment - read that
-    // header's comment IN FULL before touching this branch): WM_SIZE,
-    // WM_CLOSE, WM_ACTIVATE and WM_DPICHANGED are never delivered to a
-    // message-only window (HWND_MESSAGE parent - this adapter's own
-    // window above, and win32_seat_adapter's own, both are). win32_
-    // window_adapter::open() (fatia 9) is the ONLY caller anywhere in
-    // this project that ever creates a REAL (non-message-only) window
-    // under this shared class, so whatever GWLP_USERDATA holds for an
-    // hwnd that reaches one of these four message types is, by
-    // construction, that adapter's own `this` - routed through a
-    // type-erased free function so THIS file never gains a compile-time
-    // dependency on window_adapter.hpp (GODS_LAWS.md GL-19: WIN-DISPLAY,
-    // the lower fatia, does not depend on WIN-WINDOW, the higher one).
+    // header's comment IN FULL before touching this branch): the four
+    // message types reach this branch for every window of the class.
+    // Only a window whose creation carried a birth record has a route
+    // owner (WM_NCCREATE above), and win32_window_adapter_route_message()
+    // checks the mark in the window's extra slot before any cast. The
+    // message-only windows of this class have GWLP_USERDATA 0 and never
+    // reach the route. The function is type-erased so THIS file never
+    // gains a compile-time dependency on window_adapter.hpp (GODS_LAWS.md
+    // GL-19: WIN-DISPLAY, the lower fatia, does not depend on WIN-WINDOW).
     // WHY THIS ROUTING PATH EXISTS AT ALL, MEASURED, NOT ASSUMED
     // (corrected 06/09/2026, achado do time-lead na fatia de
     // fechamento - the earlier version of this comment asserted, citing
@@ -218,18 +223,13 @@ gltfx_rslt<void> win32_display_adapter::open() noexcept {
     // and a nominal size are passed only because CreateWindowExW
     // requires SOME values there.
     //
-    // lpParam = this (was nullptr before this fatia): WM_NCCREATE's
-    // own CREATESTRUCTW::lpCreateParams carries it straight to
-    // window_proc above, BEFORE CreateWindowExW itself returns - the
-    // "Managing Application State" sequence this file's window_proc
-    // comment cites. This window has nothing of its own to route into
-    // yet, but wiring the pointer through here now means fatia 9's
-    // window_adapter, sharing this same class/wndproc, inherits a
-    // routing mechanism already proven correct instead of writing a
-    // second one from scratch.
+    // lpParam = nullptr: this window has no route owner. WM_NCCREATE
+    // installs an owner only for a birth record (window_proc above), so
+    // this window's GWLP_USERDATA stays 0 and the shared route never
+    // converts anything for it.
     ::SetLastError(0);
     HWND window = ::CreateWindowExW(0, class_name.data(), L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr,
-                                    ::GetModuleHandleW(nullptr), this);
+                                    ::GetModuleHandleW(nullptr), nullptr);
     if (window == nullptr) {
         const DWORD create_error = ::GetLastError();
         ::UnregisterClassW(class_name.data(), ::GetModuleHandleW(nullptr));

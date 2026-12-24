@@ -40,25 +40,15 @@
 // extends, through this one free function, rather than teaching win32_
 // window_adapter to subclass its own instance the way the seat does.
 //
-// SAFE ONLY BECAUSE OF WHAT THE FOUR MESSAGE TYPES THEMSELVES MEAN
-// (learn.microsoft.com/windows/win32/winmsg/window-features#window-
-// types, "Message-Only Windows": "It is not visible, has no z-order,
-// cannot be enumerated, and does not receive broadcast messages"):
-// WM_SIZE, WM_CLOSE, WM_ACTIVATE and WM_DPICHANGED are never delivered
-// to a message-only window (HWND_MESSAGE parent) - both win32_display_
-// adapter's own window and win32_seat_adapter's own window
-// (src/platform/win32/seat_adapter.hpp) are message-only. win32_
-// window_adapter::open() (this fatia) is the ONLY caller anywhere in
-// this project that ever creates a REAL (non-message-only) window
-// under this shared class, so whatever GWLP_USERDATA holds for an hwnd
-// that DOES receive one of these four messages is, by construction,
-// the win32_window_adapter instance that created it - never win32_
-// display_adapter's or win32_seat_adapter's own `this`. This is the
-// entire safety argument for the two reinterpret_cast/static_cast
-// pairs this coupling relies on (display_adapter.cpp's own call site,
-// window_adapter.cpp's own definition of the function below) - it is
-// NOT a general-purpose type-erased callback, and must never be routed
-// for any other message type without re-checking this same argument.
+// SAFE BECAUSE OF TWO BARRIERS, NOT BECAUSE OF A MESSAGE TYPE: (1) the
+// message-only windows of this class (win32_display_adapter's and
+// win32_seat_adapter's own) are created with no create parameter that the
+// window procedure would install as an owner, so their GWLP_USERDATA is 0;
+// (2) an owner is installed only for a window whose creation carried a birth
+// record with the matching label (window_message.hpp), and the mark in the
+// window's extra slot is checked here BEFORE any cast, for every message this
+// function answers. A window without the mark is never converted, whatever
+// GWLP_USERDATA holds. This is NOT a general-purpose type-erased callback.
 namespace glintfx::platform {
 
 // Defined in window_adapter.cpp. `self` is the raw GWLP_USERDATA value

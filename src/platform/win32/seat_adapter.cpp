@@ -84,20 +84,33 @@ std::uint32_t query_keyboard_key_count(HANDLE device) noexcept {
     return info.keyboard.dwNumberOfKeysTotal;
 }
 
+// Name of the window property that carries the owning win32_seat_adapter
+// pointer. A property, not GWLP_USERDATA, so the seat window never carries a
+// route owner and the shared route ignores it.
+constexpr wchar_t k_seat_property[] = L"GlintfxSeatAdapter";
+
+win32_seat_adapter *seat_of(HWND hwnd) noexcept {
+    return static_cast<win32_seat_adapter *>(::GetPropW(hwnd, k_seat_property));
+}
+
+// Undoes the property before the window goes away: a failed open() and close()
+// both use it, so no path destroys a window that still carries the pointer.
+void discard_seat_window(HWND window) noexcept {
+    ::RemovePropW(window, k_seat_property);
+    ::DestroyWindow(window);
+}
+
 // seat_window_proc - the instance-level subclass open() installs via
-// GWLP_WNDPROC (SetWindowLongPtrW) AFTER CreateWindowExW returns, on
-// top of the display's own class-level window_proc that already
-// installed GWLP_USERDATA during WM_NCCREATE (display_adapter.cpp,
-// anonymous namespace) - see seat_adapter.hpp's own "WHY A SECOND
-// HWND" paragraph for why this ordering means GWLP_USERDATA is always
-// already valid by the time THIS function ever runs.
+// GWLP_WNDPROC (SetWindowLongPtrW) AFTER CreateWindowExW returns. Every
+// message that is not a device change goes to the class-level window_proc
+// (display_adapter.cpp, anonymous namespace), which finds no route owner on
+// this window and falls through to DefWindowProcW. The adapter pointer is
+// read from the window property set in open(), so this function does not
+// depend on GWLP_USERDATA. See seat_adapter.hpp's "WHY A SECOND HWND" paragraph.
 LRESULT CALLBACK seat_window_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) noexcept {
-    // GetWindowLongPtrW returns the GWLP_USERDATA slot as a LONG_PTR by
-    // Win32's own design - it holds a genuine win32_seat_adapter*
-    // (open() below is the only writer, lpParam = this).
-    auto *adapter =
-        // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: see comment above
-        reinterpret_cast<win32_seat_adapter *>(::GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+    // The adapter pointer comes from this window's own property (open() below
+    // is the only writer), not from GWLP_USERDATA, which stays 0 for this window.
+    auto *adapter = seat_of(hwnd);
 
     if (msg == WM_DEVICECHANGE && adapter != nullptr) {
         // WM_DEVICECHANGE's lParam carries a pointer to a DEV_BROADCAST_
@@ -117,6 +130,13 @@ LRESULT CALLBACK seat_window_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lpa
         // is not itself part of the raw input family this fatia's
         // whole redesign moved away from.
         return TRUE;
+    }
+
+    // The seat window is message-only and no one closes it. Its default
+    // WM_CLOSE would reach DefWindowProcW, which destroys the window; the close
+    // is swallowed here so the window keeps handling device changes.
+    if (msg == WM_CLOSE && adapter != nullptr) {
+        return 0;
     }
 
     if (adapter != nullptr && adapter->previous_wndproc() != nullptr) {
@@ -265,17 +285,27 @@ gltfx_rslt<void> win32_seat_adapter::open(const win32_display_adapter &display) 
 
     ::SetLastError(0);
     HWND window = ::CreateWindowExW(0, display.window_class_name(), L"", 0, 0, 0, 0, 0,
-                                    HWND_MESSAGE, nullptr, ::GetModuleHandleW(nullptr), this);
+                                    HWND_MESSAGE, nullptr, ::GetModuleHandleW(nullptr), nullptr);
     if (window == nullptr) {
         return gltfx_rslt<void>::err(
             gltfx_err(gltfx_err_code::platform_failure).with_os_error_code(::GetLastError()));
     }
 
+    // The owner pointer goes into a property, never into GWLP_USERDATA: see
+    // seat_of(). A refused SetPropW is a platform failure, reported with its code.
+    ::SetLastError(0);
+    if (::SetPropW(window, k_seat_property, static_cast<HANDLE>(this)) == 0) {
+        const DWORD property_error = ::GetLastError();
+        ::DestroyWindow(window);
+        return gltfx_rslt<void>::err(
+            gltfx_err(gltfx_err_code::platform_failure).with_os_error_code(property_error));
+    }
+
     // Instance subclass (seat_adapter.hpp's own "MECHANISM" paragraph):
     // WM_NCCREATE already ran, through the class's OWN window_proc,
-    // during the CreateWindowExW call above - GWLP_USERDATA is already
-    // `this`. From here on, THIS window's messages go through seat_
-    // window_proc instead.
+    // during the CreateWindowExW call above, with no route owner; the
+    // property holding `this` was set just before this line. From here on, THIS window's messages
+    // go through seat_ window_proc instead.
     ::SetLastError(0);
     // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: see seat_window_proc's own comment
     const auto previous = reinterpret_cast<WNDPROC>(
@@ -283,7 +313,7 @@ gltfx_rslt<void> win32_seat_adapter::open(const win32_display_adapter &display) 
     if (previous == nullptr) {
         const DWORD subclass_error = ::GetLastError();
         if (subclass_error != 0) {
-            ::DestroyWindow(window);
+            discard_seat_window(window);
             return gltfx_rslt<void>::err(
                 gltfx_err(gltfx_err_code::platform_failure).with_os_error_code(subclass_error));
         }
@@ -307,7 +337,7 @@ gltfx_rslt<void> win32_seat_adapter::open(const win32_display_adapter &display) 
         ::RegisterDeviceNotificationW(window, &keyboard_filter, DEVICE_NOTIFY_WINDOW_HANDLE);
     if (keyboard_notification == nullptr) {
         const DWORD register_error = ::GetLastError();
-        ::DestroyWindow(window);
+        discard_seat_window(window);
         return gltfx_rslt<void>::err(
             gltfx_err(gltfx_err_code::platform_failure).with_os_error_code(register_error));
     }
@@ -324,7 +354,7 @@ gltfx_rslt<void> win32_seat_adapter::open(const win32_display_adapter &display) 
         // partial open()" shape this project's other adapters already
         // document.
         ::UnregisterDeviceNotification(keyboard_notification);
-        ::DestroyWindow(window);
+        discard_seat_window(window);
         return gltfx_rslt<void>::err(
             gltfx_err(gltfx_err_code::platform_failure).with_os_error_code(register_error));
     }
@@ -353,7 +383,7 @@ void win32_seat_adapter::close() noexcept {
             m_mouse_notification = nullptr;
         }
 
-        ::DestroyWindow(m_window);
+        discard_seat_window(m_window);
         m_window = nullptr;
         m_previous_wndproc = nullptr;
     }

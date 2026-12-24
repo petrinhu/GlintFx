@@ -79,7 +79,7 @@ GLINTFX_TEST(window_gwlp_userdata_points_at_the_live_adapter) {
     GLINTFX_CHECK(user_data == static_cast<const void *>(&w_impl->adapter));
 }
 
-GLINTFX_TEST(display_message_only_window_gwlp_userdata_points_at_the_live_adapter) {
+GLINTFX_TEST(display_message_only_window_is_born_without_a_route_owner) {
     // T0's own #1/#8 pair, reproduced here through the display's own
     // message-only window (win32_display_adapter::native_handle(),
     // display_adapter.hpp:174 in this plan's own citation) - the FIRST
@@ -95,7 +95,11 @@ GLINTFX_TEST(display_message_only_window_gwlp_userdata_points_at_the_live_adapte
     const void *user_data = reinterpret_cast<const void *>(
         ::GetWindowLongPtrW(d_impl->connection.adapter().native_handle(), GWLP_USERDATA));
 
-    GLINTFX_CHECK(user_data == static_cast<const void *>(&d_impl->connection.adapter()));
+    // The display's message-only window is born with no route owner: the
+    // shared route never converts anything for it (win32_window_mark_test).
+    // The pin this case used to assert is now the absence of a pointer, so
+    // a stale owner on this window would fail here.
+    GLINTFX_CHECK(user_data == nullptr);
 }
 
 #endif // defined(_WIN32)

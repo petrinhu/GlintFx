@@ -56,8 +56,10 @@
 // a value, never as an exception).
 //
 // THE COST OF TWO PASSES (measured, not argued): the text is scanned twice,
-// once to count and once to fill. Each pass takes one gltfx_gfss_next_token()
-// step per token, the <EOF-token> included, so the total is 2 x tokens steps.
+// once to count and once to fill (Proved by:
+// `gltfx_gfss_tokenize_cost_is_linear_in_the_text`). Each pass takes one
+// gltfx_gfss_next_token() step per token, the <EOF-token> included, so the
+// total is 2 x tokens steps.
 // The cost stays linear in the text: the test
 // gltfx_gfss_tokenize_cost_is_linear_in_the_text counts those steps through
 // the seam (detail::count_tokens_up_to / detail::fill_token_block) and

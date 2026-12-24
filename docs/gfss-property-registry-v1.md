@@ -371,7 +371,7 @@ Tabela fechada, pelas propriedades do registro:
 
 ### 11.3 Lacunas declaradas
 
-- **`border-image-slice` com a marca `fill`.** O tipo `gltfx_gfss_value` não tem campo para a marca `fill` junto com o número. Enquanto a forma não existir, o par não tem representação e não é testado (linha P5 da decisão).
+- **`border-image-slice` com a marca `fill`.** A marca não é um campo de `gltfx_gfss_value`: ela é um item da lista de valores da declaração. Na interpolação, a marca sai de cada lado, os quatro lados se pareiam pela distribuição do CSS, e a marca volta no fim do resultado, se os dois lados a tinham. Se só um lado a tem, o par é discreto. Um componente com a marca, tratado sozinho, é recusado com o motivo `needs_value_list`, nunca trocado calado.
 - **Animar até `auto` e tamanhos intrínsecos** (`interpolate-size: allow-keywords`, `calc-size()`). Precisa do layout resolvido; fica discreto até a trilha de layout.
 - **Escolha do espaço na folha** (`in oklch`, `in srgb`) fica como desenho para a revisão de API da GFSS-API. A IN-3 implementa só Oklab.
 - **Comprimentos que não podem ser negativos** (`width`, `padding-*`, larguras de borda) não são marcados no registro. Uma curva que passa do alvo pode produzir largura negativa; quem prende é a GFSS-RESOLVE.

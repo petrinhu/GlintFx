@@ -31,6 +31,9 @@ enum class pair_reason : std::uint8_t {
     length_against_percentage,
     mixed_natures,
     current_color,
+    needs_value_list,
+    outside_arity,
+    not_a_color_property,
 };
 
 struct pair_outcome {
@@ -55,5 +58,11 @@ interpolate_value(gltfx_gfss_property property, const gltfx_gfss_value &from,
 
 [[nodiscard]] std::expected<gltfx_rgba, pair_outcome>
 interpolate_color_value(const color_endpoint &from, const color_endpoint &to, double t) noexcept;
+
+// Same as interpolate_color_value, but first asks the property: a property
+// whose contract is not a colour is refused (not_a_color_property).
+[[nodiscard]] std::expected<gltfx_rgba, pair_outcome>
+interpolate_color_property(gltfx_gfss_property property, const color_endpoint &from,
+                           const color_endpoint &to, double t) noexcept;
 
 } // namespace glintfx::style::detail

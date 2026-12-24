@@ -3,6 +3,7 @@
 
 #include "gfss/keyword_length.hpp"
 #include "gfss/value_blend.hpp"
+#include "gfss/value_list_interp.hpp"
 
 // ANIM-INTERPOLATE IN-3 (cto-interp-in3.md, section 2): the classification
 // of a pair of values. It answers BEFORE value_blend (IN-2, unchanged) is
@@ -88,6 +89,11 @@ pair_outcome classify_numeric_pair(const gltfx_gfss_value &from,
 
 pair_outcome classify_value_pair(gltfx_gfss_property property, const gltfx_gfss_value &from,
                                  const gltfx_gfss_value &to) noexcept {
+    // A mark is not a value: a single component that is one cannot be blended
+    // here, only the whole list can (value_list_interp.hpp). Named, never silent.
+    if (is_list_mark(property, from) || is_list_mark(property, to)) {
+        return pending_outcome(pair_reason::needs_value_list);
+    }
     if (from.kind == gltfx_gfss_value_kind::keyword || to.kind == gltfx_gfss_value_kind::keyword) {
         return classify_keyword_pair(property, from, to);
     }

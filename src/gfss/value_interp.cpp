@@ -97,4 +97,15 @@ interpolate_color_value(const color_endpoint &from, const color_endpoint &to, do
     return interpolate_color_oklab(from.value, to.value, t);
 }
 
+std::expected<gltfx_rgba, pair_outcome> interpolate_color_property(gltfx_gfss_property property,
+                                                                   const color_endpoint &from,
+                                                                   const color_endpoint &to,
+                                                                   double t) noexcept {
+    if (!property_value_contract_for(property).is_color) {
+        return std::unexpected(
+            pair_outcome{pair_verdict::refused_pending, pair_reason::not_a_color_property});
+    }
+    return interpolate_color_value(from, to, t);
+}
+
 } // namespace glintfx::style::detail

@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <print>
 #include <string_view>
+#include <vector>
 
+#include "gfss/declaration_list_parse.hpp"
+#include "gfss/interpolation_class.hpp"
 #include "gfss/property_value_contract.hpp"
 #include "gfss/value_interp.hpp"
+#include "gfss/value_list_interp.hpp"
 #include <glintfx/gfss/keyword.hpp>
 #include <glintfx/gfss/property.hpp>
 #include <glintfx/gfss/value.hpp>
@@ -15,17 +21,18 @@
 #include "harness/test_registry.hpp"
 
 // gfss_value_interp_test.cpp - ANIM-INTERPOLATE IN-3 (TODO.md, W9-B;
-// cto-interp-in3.md, section 2 and section 5, rows C10 and P1 to P9).
-// Written before the implementation (GL-20).
+// cto-interp-in3.md, sections 2, 5 and 8). Written before the implementation
+// (GL-20). Round 1 correction: P1 and P8 rewritten, P5 added (section 8.3).
 //
-// The pair table is read from the registry (k_property_value_contracts),
-// never from a copy of it in this file (GL-40: the sweep counts what it
-// visits and fails at zero). Expected numbers are worked out by hand from
-// the rules of the decision, never from the implementation's output.
+// The sweeps read the registry (k_property_value_contracts), never a copy of
+// it. The pair table of P1 and the colour list of P8 are transcribed here from
+// the decision, so a registry row without a line here fails, and a line here
+// without a registry row fails too. Expected numbers are worked out by hand.
 
 namespace {
 
 using glintfx::style::gltfx_gfss_angle_unit;
+using glintfx::style::gltfx_gfss_cursor;
 using glintfx::style::gltfx_gfss_length_unit;
 using glintfx::style::gltfx_gfss_property;
 using glintfx::style::gltfx_gfss_time_unit;
@@ -33,12 +40,19 @@ using glintfx::style::gltfx_gfss_value;
 using glintfx::style::gltfx_gfss_value_kind;
 using glintfx::style::detail::classify_value_pair;
 using glintfx::style::detail::color_endpoint;
+using glintfx::style::detail::gfss_declaration_value_form;
+using glintfx::style::detail::interpolate_color_property;
 using glintfx::style::detail::interpolate_color_value;
 using glintfx::style::detail::interpolate_value;
+using glintfx::style::detail::interpolate_value_list;
+using glintfx::style::detail::interpolation_class;
+using glintfx::style::detail::interpolation_class_of;
 using glintfx::style::detail::pair_outcome;
 using glintfx::style::detail::pair_reason;
 using glintfx::style::detail::pair_verdict;
+using glintfx::style::detail::parse_declaration_list;
 using glintfx::style::detail::property_value_contract;
+using glintfx::style::detail::value_list_result;
 
 constexpr double k_tolerance = 1e-9;
 
@@ -120,29 +134,186 @@ gltfx_gfss_value representative_of(unsigned nature_bit) {
     return number_of(0.0);
 }
 
-// The three words of cto-interp-in3.md section 2 A that stand for a length.
-bool is_length_word(std::string_view word) {
-    return word == "thin" || word == "medium" || word == "thick";
-}
-
-bool is_border_or_outline_width(gltfx_gfss_property property) {
-    return property == gltfx_gfss_property::border_top_width ||
-           property == gltfx_gfss_property::border_right_width ||
-           property == gltfx_gfss_property::border_bottom_width ||
-           property == gltfx_gfss_property::border_left_width ||
-           property == gltfx_gfss_property::outline_width;
-}
-
-// Table A (section 2 A): the pair of a keyword and a length that resolves.
-bool is_table_a_pair(gltfx_gfss_property property, std::string_view word) {
-    if (is_border_or_outline_width(property) && is_length_word(word)) {
-        return true;
-    }
-    return property == gltfx_gfss_property::letter_spacing && word == "normal";
-}
-
 color_endpoint colour_of(float red, float green, float blue, float alpha) {
     return color_endpoint{false, glintfx::gltfx_rgba{red, green, blue, alpha}};
+}
+
+// The row classes of cto-interp-in3.md section 2: A resolves to a length,
+// B is discrete by the standard, C is the border-image-slice mark.
+enum class row_class : std::uint8_t {
+    length_value,
+    discrete,
+    marked,
+};
+
+struct table_row {
+    gltfx_gfss_property property;
+    std::string_view word;
+    row_class cls;
+};
+
+using pair_table = std::array<table_row, 38>;
+using P = gltfx_gfss_property;
+using R = row_class;
+
+// The 38 (property, keyword) pairs of the numeric contracts of the registry,
+// transcribed from section 2 (A, B and C) and fact 4 of section 0. Data, not
+// code: a namespace-scope constant, so no function holds the whole table.
+constexpr pair_table k_pair_rows{{
+    {P::border_top_width, "thin", R::length_value},
+    {P::border_top_width, "medium", R::length_value},
+    {P::border_top_width, "thick", R::length_value},
+    {P::border_right_width, "thin", R::length_value},
+    {P::border_right_width, "medium", R::length_value},
+    {P::border_right_width, "thick", R::length_value},
+    {P::border_bottom_width, "thin", R::length_value},
+    {P::border_bottom_width, "medium", R::length_value},
+    {P::border_bottom_width, "thick", R::length_value},
+    {P::border_left_width, "thin", R::length_value},
+    {P::border_left_width, "medium", R::length_value},
+    {P::border_left_width, "thick", R::length_value},
+    {P::outline_width, "thin", R::length_value},
+    {P::outline_width, "medium", R::length_value},
+    {P::outline_width, "thick", R::length_value},
+    {P::letter_spacing, "normal", R::length_value},
+    {P::width, "auto", R::discrete},
+    {P::height, "auto", R::discrete},
+    {P::min_width, "auto", R::discrete},
+    {P::min_height, "auto", R::discrete},
+    {P::max_width, "none", R::discrete},
+    {P::max_height, "none", R::discrete},
+    {P::margin_top, "auto", R::discrete},
+    {P::margin_right, "auto", R::discrete},
+    {P::margin_bottom, "auto", R::discrete},
+    {P::margin_left, "auto", R::discrete},
+    {P::top, "auto", R::discrete},
+    {P::right, "auto", R::discrete},
+    {P::bottom, "auto", R::discrete},
+    {P::left, "auto", R::discrete},
+    {P::z_index, "auto", R::discrete},
+    {P::flex_basis, "auto", R::discrete},
+    {P::background_size, "auto", R::discrete},
+    {P::background_size, "contain", R::discrete},
+    {P::background_size, "cover", R::discrete},
+    {P::border_image_width, "auto", R::discrete},
+    {P::line_height, "normal", R::discrete},
+    {P::border_image_slice, "fill", R::marked},
+}};
+
+// Index of the row for (property, word), or the table size when the registry
+// pair has no row.
+std::size_t find_row(gltfx_gfss_property property, std::string_view word) {
+    for (std::size_t i = 0; i < k_pair_rows.size(); ++i) {
+        if (k_pair_rows[i].property == property && k_pair_rows[i].word == word) {
+            return i;
+        }
+    }
+    return k_pair_rows.size();
+}
+
+using visit_flags = std::array<bool, 38>;
+
+struct sweep_tally {
+    std::size_t pairs = 0;
+    std::size_t comparisons = 0;
+    std::size_t unmatched = 0;
+};
+
+// One (keyword, nature) comparison. The expectation is written from the row
+// class, never from the classifier's output.
+void check_pair_against_row(const table_row &row, const gltfx_gfss_value &keyword, unsigned bit,
+                            sweep_tally &tally) {
+    using glintfx::style::detail::k_nature_length;
+    const pair_outcome got = classify_value_pair(row.property, keyword, representative_of(bit));
+    ++tally.comparisons;
+    if (row.cls == row_class::marked) {
+        GLINTFX_CHECK(got.verdict == pair_verdict::refused_pending);
+        GLINTFX_CHECK(got.reason == pair_reason::needs_value_list);
+        return;
+    }
+    const bool interpolates = row.cls == row_class::length_value && bit == k_nature_length;
+    GLINTFX_CHECK(got.verdict ==
+                  (interpolates ? pair_verdict::interpolable : pair_verdict::discrete));
+}
+
+void sweep_contract(const property_value_contract &c, visit_flags &visited, sweep_tally &tally) {
+    for (std::uint8_t k = 0; k < c.keyword_count; ++k) {
+        const std::string_view word = glintfx::style::gltfx_gfss_keyword_name(c.keywords[k]);
+        const std::size_t index = find_row(c.id, word);
+        if (index == k_pair_rows.size()) {
+            ++tally.unmatched;
+            continue;
+        }
+        visited[index] = true;
+        ++tally.pairs;
+        for (unsigned bit = 1U; bit <= 64U; bit <<= 1U) {
+            if ((c.accepted_natures & bit) != 0U) {
+                check_pair_against_row(k_pair_rows[index], keyword_of(word), bit, tally);
+            }
+        }
+    }
+}
+
+std::size_t count_unvisited(const visit_flags &visited) {
+    std::size_t unvisited = 0;
+    for (const bool seen : visited) {
+        if (!seen) {
+            ++unvisited;
+        }
+    }
+    return unvisited;
+}
+
+template <class T>
+bool refused_with(const std::expected<T, pair_outcome> &got, pair_verdict verdict,
+                  pair_reason reason) {
+    return !got.has_value() && got.error().verdict == verdict && got.error().reason == reason;
+}
+
+// The fill mark is the last value of a result, and the four sides carry `want`.
+void check_four_sides_with_mark(const std::expected<value_list_result, pair_outcome> &got,
+                                double want) {
+    GLINTFX_CHECK(got.has_value());
+    if (!got.has_value()) {
+        return;
+    }
+    const value_list_result &list = got.value();
+    GLINTFX_CHECK(list.count == 5);
+    for (std::size_t side = 0; side < 4 && side < list.count; ++side) {
+        GLINTFX_CHECK(std::abs(list.values[side].number - want) < k_tolerance);
+    }
+    GLINTFX_CHECK(list.values[4].kind == gltfx_gfss_value_kind::keyword);
+    GLINTFX_CHECK(list.values[4].keyword_text == "fill");
+}
+
+// The colour properties of the registry, by sheet name (registry section 6,
+// the `cor` rows: 8 of them).
+constexpr std::array<std::string_view, 8> k_colour_sheet_names{{
+    "color",
+    "border-top-color",
+    "border-right-color",
+    "border-bottom-color",
+    "border-left-color",
+    "background-color",
+    "outline-color",
+    "gltfx-Text_Outline_Color",
+}};
+
+std::size_t colour_name_index(std::string_view name) {
+    for (std::size_t i = 0; i < k_colour_sheet_names.size(); ++i) {
+        if (k_colour_sheet_names[i] == name) {
+            return i;
+        }
+    }
+    return k_colour_sheet_names.size();
+}
+
+void check_red_to_blue_midpoint(const std::expected<glintfx::gltfx_rgba, pair_outcome> &got) {
+    GLINTFX_CHECK(got.has_value());
+    if (got.has_value()) {
+        GLINTFX_CHECK(std::abs(static_cast<double>(got.value().red) - 0.263734) < 1e-4);
+        GLINTFX_CHECK(std::abs(static_cast<double>(got.value().blue) - 0.362824) < 1e-4);
+    }
 }
 
 } // namespace
@@ -174,42 +345,25 @@ GLINTFX_TEST(gltfx_value_interp_c10_current_color_is_a_named_refusal) {
     GLINTFX_CHECK(counted == 3);
 }
 
-// P1: every keyword of every NUMERIC contract, against a number of each
-// nature the contract accepts. Table A pairs interpolate (checked against
-// the value of the word); every other pair is discrete by default. The
-// fill mark of border-image-slice is not counted here: gltfx_gfss_value
-// has no field for it, so the pair cannot be represented (see the report).
+// P1: the 38 (property, keyword) pairs of the numeric contracts, read from the
+// registry, each checked against a number of every nature the contract
+// accepts. The pair count is printed and must be exactly 38; a registry pair
+// without a table row, or a table row the registry never visits, fails.
 GLINTFX_TEST(gltfx_value_interp_p1_keyword_pairs_sweep_the_registry) {
-    std::size_t swept = 0;
-    std::size_t skipped_unrepresentable = 0;
+    visit_flags visited{};
+    sweep_tally tally;
     for (const property_value_contract &c : glintfx::style::detail::k_property_value_contracts) {
-        if (c.is_color || c.keyword_count == 0 || c.accepted_natures == 0) {
-            continue;
-        }
-        for (std::uint8_t k = 0; k < c.keyword_count; ++k) {
-            const std::string_view word = glintfx::style::gltfx_gfss_keyword_name(c.keywords[k]);
-            if (word == "fill") {
-                ++skipped_unrepresentable;
-                continue;
-            }
-            for (unsigned bit = 1U; bit <= 64U; bit <<= 1U) {
-                if ((c.accepted_natures & bit) == 0U) {
-                    continue;
-                }
-                const gltfx_gfss_value number = representative_of(bit);
-                const pair_outcome got = classify_value_pair(c.id, keyword_of(word), number);
-                if (is_table_a_pair(c.id, word) && bit == glintfx::style::detail::k_nature_length) {
-                    GLINTFX_CHECK(got.verdict == pair_verdict::interpolable);
-                } else {
-                    GLINTFX_CHECK(got.verdict == pair_verdict::discrete);
-                }
-                ++swept;
-            }
+        if (interpolation_class_of(c.id) == interpolation_class::interpolable_number) {
+            sweep_contract(c, visited, tally);
         }
     }
-    std::println("value_interp P1 keyword pairs swept: {} (fill skipped: {})", swept,
-                 skipped_unrepresentable);
-    GLINTFX_CHECK(swept > 0);
+    const std::size_t unvisited = count_unvisited(visited);
+    std::println("value_interp P1 pairs: {}, comparisons: {}, unmatched: {}, unvisited rows: {}",
+                 tally.pairs, tally.comparisons, tally.unmatched, unvisited);
+    GLINTFX_CHECK(tally.pairs == 38);
+    GLINTFX_CHECK(tally.unmatched == 0);
+    GLINTFX_CHECK(unvisited == 0);
+    GLINTFX_CHECK(tally.comparisons > 0);
 }
 
 // P2: table A resolves to the number the word stands for (thin = 1px,
@@ -259,6 +413,104 @@ GLINTFX_TEST(gltfx_value_interp_p4_length_against_percentage_is_pending_not_disc
     GLINTFX_CHECK(got.reason == pair_reason::length_against_percentage);
 }
 
+// P5a: the fill mark of border-image-slice is a list marker, not a value. It
+// is taken out of each side wherever it stands, and the four sides interpolate
+// with it kept last. A mark on one side only is discrete.
+GLINTFX_TEST(gltfx_value_interp_p5_slice_mark_is_a_list_marker) {
+    const auto slice = gltfx_gfss_property::border_image_slice;
+    const std::vector<gltfx_gfss_value> ten_fill{number_of(10.0), keyword_of("fill")};
+    const std::vector<gltfx_gfss_value> fill_ten{keyword_of("fill"), number_of(10.0)};
+    const std::vector<gltfx_gfss_value> twenty_fill{number_of(20.0), keyword_of("fill")};
+    const std::vector<gltfx_gfss_value> twenty{number_of(20.0)};
+    check_four_sides_with_mark(interpolate_value_list(slice, ten_fill, twenty_fill, 0.5), 15.0);
+    check_four_sides_with_mark(interpolate_value_list(slice, fill_ten, twenty_fill, 0.5), 15.0);
+    const auto one_side = interpolate_value_list(slice, ten_fill, twenty, 0.5);
+    GLINTFX_CHECK(refused_with(one_side, pair_verdict::discrete, pair_reason::none));
+    const auto other_side = interpolate_value_list(slice, twenty, ten_fill, 0.5);
+    GLINTFX_CHECK(refused_with(other_side, pair_verdict::discrete, pair_reason::none));
+}
+
+// P5b: a second mark is not silent. It stays a component, and the component
+// classifier refuses it (needs_value_list). Five plain numbers are outside the
+// 1 to 4 arity, and the mark does not count towards the four.
+GLINTFX_TEST(gltfx_value_interp_p5_second_mark_and_arity_are_named_refusals) {
+    const auto slice = gltfx_gfss_property::border_image_slice;
+    const std::vector<gltfx_gfss_value> ten_fill_fill{number_of(10.0), keyword_of("fill"),
+                                                      keyword_of("fill")};
+    const std::vector<gltfx_gfss_value> twenty_fill{number_of(20.0), keyword_of("fill")};
+    GLINTFX_CHECK(refused_with(interpolate_value_list(slice, ten_fill_fill, twenty_fill, 0.5),
+                               pair_verdict::refused_pending, pair_reason::needs_value_list));
+    const std::vector<gltfx_gfss_value> four_and_mark{
+        number_of(10.0), number_of(20.0), number_of(30.0), number_of(40.0), keyword_of("fill")};
+    const auto four = interpolate_value_list(slice, four_and_mark, four_and_mark, 0.5);
+    GLINTFX_CHECK(four.has_value());
+    if (four.has_value()) {
+        GLINTFX_CHECK(four.value().count == 5);
+        GLINTFX_CHECK(std::abs(four.value().values[0].number - 10.0) < k_tolerance);
+        GLINTFX_CHECK(std::abs(four.value().values[3].number - 40.0) < k_tolerance);
+    }
+    const std::vector<gltfx_gfss_value> five{number_of(10.0), number_of(20.0), number_of(30.0),
+                                             number_of(40.0), number_of(50.0)};
+    GLINTFX_CHECK(refused_with(interpolate_value_list(slice, five, five, 0.5),
+                               pair_verdict::refused_pending, pair_reason::outside_arity));
+    const std::vector<gltfx_gfss_value> only_mark{keyword_of("fill")};
+    GLINTFX_CHECK(refused_with(interpolate_value_list(slice, only_mark, only_mark, 0.5),
+                               pair_verdict::refused_pending, pair_reason::outside_arity));
+}
+
+// P5c: the four sides follow the CSS distribution (one value: all four; two:
+// top/bottom then right/left; and so on). [10] against [20 30] at t = 0.5
+// gives (15, 20, 15, 20): top 15, right 20, bottom 15, left 20.
+GLINTFX_TEST(gltfx_value_interp_p5_four_sides_follow_the_css_distribution) {
+    const auto slice = gltfx_gfss_property::border_image_slice;
+    const std::vector<gltfx_gfss_value> one{number_of(10.0)};
+    const std::vector<gltfx_gfss_value> two{number_of(20.0), number_of(30.0)};
+    const auto got = interpolate_value_list(slice, one, two, 0.5);
+    GLINTFX_CHECK(got.has_value());
+    if (got.has_value()) {
+        const value_list_result &list = got.value();
+        GLINTFX_CHECK(list.count == 4);
+        GLINTFX_CHECK(std::abs(list.values[0].number - 15.0) < k_tolerance);
+        GLINTFX_CHECK(std::abs(list.values[1].number - 20.0) < k_tolerance);
+        GLINTFX_CHECK(std::abs(list.values[2].number - 15.0) < k_tolerance);
+        GLINTFX_CHECK(std::abs(list.values[3].number - 20.0) < k_tolerance);
+    }
+}
+
+// P5d: a real declaration, read by parse_declaration_list. Its values vector
+// is the input of the list layer, and the mark survives the whole path.
+GLINTFX_TEST(gltfx_value_interp_p5_real_declaration_reaches_the_list_layer) {
+    const auto parsed =
+        parse_declaration_list(gltfx_gfss_cursor{.source = "border-image-slice: 10 fill"});
+    GLINTFX_CHECK(parsed.declarations.size() == 1);
+    if (parsed.declarations.size() != 1) {
+        return;
+    }
+    const auto &decl = parsed.declarations.front();
+    GLINTFX_CHECK(decl.property == gltfx_gfss_property::border_image_slice);
+    GLINTFX_CHECK(decl.form == gfss_declaration_value_form::values);
+    const std::vector<gltfx_gfss_value> twenty_fill{number_of(20.0), keyword_of("fill")};
+    check_four_sides_with_mark(interpolate_value_list(gltfx_gfss_property::border_image_slice,
+                                                      decl.values, twenty_fill, 0.5),
+                               15.0);
+}
+
+// P5e: a one-value contract with two components, and a comma-separated
+// contract, are outside arity (named, never interpolated).
+GLINTFX_TEST(gltfx_value_interp_p5_single_value_and_comma_contracts_refuse_arity) {
+    const std::vector<gltfx_gfss_value> two_lengths{length_of(10.0, gltfx_gfss_length_unit::px),
+                                                    length_of(20.0, gltfx_gfss_length_unit::px)};
+    const std::vector<gltfx_gfss_value> one_length{length_of(30.0, gltfx_gfss_length_unit::px)};
+    GLINTFX_CHECK(refused_with(
+        interpolate_value_list(gltfx_gfss_property::width, two_lengths, one_length, 0.5),
+        pair_verdict::refused_pending, pair_reason::outside_arity));
+    const std::vector<gltfx_gfss_value> one_time{time_of(1.0, gltfx_gfss_time_unit::s)};
+    const std::vector<gltfx_gfss_value> other_time{time_of(2.0, gltfx_gfss_time_unit::s)};
+    GLINTFX_CHECK(refused_with(
+        interpolate_value_list(gltfx_gfss_property::transition_duration, one_time, other_time, 0.5),
+        pair_verdict::refused_pending, pair_reason::outside_arity));
+}
+
 // P6: integers (z-index and order) interpolate as reals and round to the
 // nearest integer, with the exact half going to +infinity (CSS Values 4).
 GLINTFX_TEST(gltfx_value_interp_p6_integers_round_half_toward_plus_infinity) {
@@ -285,25 +537,48 @@ GLINTFX_TEST(gltfx_value_interp_p7_results_are_clamped_to_the_range) {
     GLINTFX_CHECK(velocity.has_value() && std::abs(velocity.value().number - 0.0) < k_tolerance);
 }
 
-// P8: all eight colour properties go through the same colour function. The
-// count is printed and zero fails the run (GL-40). Red to blue at t = 0.5
-// gives the Appendix A value of cto-interp-in3.md C3.
+// P8: the eight colour properties of the registry, read by property, each
+// going through the colour function of D1 (red to blue at t = 0.5, the
+// Appendix A value of C3). The list is the eight sheet names, and it is
+// compared both ways against the registry; zero swept fails (GL-40).
 GLINTFX_TEST(gltfx_value_interp_p8_every_colour_property_uses_the_oklab_mix) {
+    std::array<bool, 8> listed{};
     std::size_t swept = 0;
+    std::size_t unlisted = 0;
     for (const property_value_contract &c : glintfx::style::detail::k_property_value_contracts) {
         if (!c.is_color) {
             continue;
         }
-        const auto got = interpolate_color_value(colour_of(1, 0, 0, 1), colour_of(0, 0, 1, 1), 0.5);
-        GLINTFX_CHECK(got.has_value());
-        if (got.has_value()) {
-            GLINTFX_CHECK(std::abs(static_cast<double>(got.value().red) - 0.263734) < 1e-4);
-            GLINTFX_CHECK(std::abs(static_cast<double>(got.value().blue) - 0.362824) < 1e-4);
+        const std::size_t index = colour_name_index(glintfx::style::gltfx_gfss_property_name(c.id));
+        if (index == k_colour_sheet_names.size()) {
+            ++unlisted;
+            continue;
         }
+        listed[index] = true;
+        check_red_to_blue_midpoint(
+            interpolate_color_property(c.id, colour_of(1, 0, 0, 1), colour_of(0, 0, 1, 1), 0.5));
         ++swept;
     }
-    std::println("value_interp P8 colour properties swept: {}", swept);
-    GLINTFX_CHECK(swept > 0);
+    std::size_t listed_without_contract = 0;
+    for (const bool seen : listed) {
+        if (!seen) {
+            ++listed_without_contract;
+        }
+    }
+    std::println(
+        "value_interp P8 colour properties swept: {}, unlisted: {}, listed without contract: {}",
+        swept, unlisted, listed_without_contract);
+    GLINTFX_CHECK(swept == 8);
+    GLINTFX_CHECK(unlisted == 0);
+    GLINTFX_CHECK(listed_without_contract == 0);
+}
+
+// P8 negative: a width is not a colour, and the colour entry says so by name.
+GLINTFX_TEST(gltfx_value_interp_p8_a_non_colour_property_is_a_named_refusal) {
+    const auto got = interpolate_color_property(gltfx_gfss_property::width, colour_of(1, 0, 0, 1),
+                                                colour_of(0, 0, 1, 1), 0.5);
+    GLINTFX_CHECK(
+        refused_with(got, pair_verdict::refused_pending, pair_reason::not_a_color_property));
 }
 
 // P9: for every numeric contract, every pair of DIFFERENT natures it

@@ -463,13 +463,41 @@ target_sources(gfss_color_interp_test PRIVATE
 # the classification layer above value_blend (IN-2, unchanged).
 glintfx_add_test(gfss_value_interp_test)
 target_include_directories(gfss_value_interp_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# Round 1 correction (cto-interp-in3.md, section 8): the list layer needs the
+# parse chain for its real-declaration case (P5) and the property/keyword names.
 target_sources(gfss_value_interp_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/value_interp.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/value_blend.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_interp.cpp"
-    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/keyword_length.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/value_pair_class.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_list_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/interpolation_class.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/property.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/keyword_kind.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_split.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/important_flag.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/property_name_lookup.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_value_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_color_value.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_list_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/property_status.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_four_sides.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_four_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_axis_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_border_parts.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_flex_flow.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_expand.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_reset_notice.cpp"
 )
 
 glintfx_add_test(gfss_value_blend_test)

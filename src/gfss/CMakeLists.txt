@@ -53,5 +53,6 @@ target_sources(glintfx_library PRIVATE
     color_interp.cpp
     value_interp.cpp
     value_pair_class.cpp
+    value_list_interp.cpp
     keyword_length.cpp
 )

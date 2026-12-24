@@ -2648,3 +2648,10 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - A frase do ESCOPO próxima do tema está em `docs/manuals/ESCOPO.md:834` ("A lib não guarda, não gera política, não deriva de identidade, não embarca chave"). A linha 803 não contém a frase; a citação anterior estava errada.
 - Linha `SAVE-TPM-REVIEW` corrigida no mesmo commit. `CRYPTO-SEALED-ENVELOPE` passa a citar `ESCOPO.md:834`.
 - Autor: main, após conferir os arquivos citados.
+
+### 24/12/2026 20:02 | Recusa do chip de segurança (TPM) na proteção do save: mantida, nos dois usos | decisão do líder
+- Pergunta (por AskUserQuestion, com a pesquisa do main): o jogo pediu rever a recusa do TPM. Pesquisa: no Fedora um jogador comum não tem acesso ao chip; no Windows tem; atualizar a placa ou limpar o chip apaga a chave para sempre. O save já é preso por um valor que o jogo entrega.
+- Resposta do líder, 24/12/2026, ~20:02, verbatim: "Manter sem o chip (Recomendado)".
+- Texto da opção: o save do modo difícil copiado para outro computador é recusado; ao reinstalar ou trocar peça, o jogo avisa antes; igual no Linux e no Windows; devolver cópia antiga no mesmo computador continua passando.
+- Efeito: a recusa do TPM fica nos dois usos, como contador contra cópia antiga e como prender o save ao computador. A linha `SAVE-TPM-REVIEW` fecha como `🚫 Cancelado` (decidida, nada a fazer). O valor que o jogo entrega (`CRYPTO-SEALED-ENVELOPE`) continua sendo o único vínculo ao computador.
+- Autor: main, a partir da resposta do líder via coordenação.

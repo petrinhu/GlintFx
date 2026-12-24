@@ -435,12 +435,22 @@ void apply_clip(const render::gl_function_table &gl, scissor_cursor &cursor, std
     }
 }
 
+// Everything draw_batch() carries from one run to the next: the texture, the stencil, the scissor
+// and the buffer GL is set for. One struct, so the helpers take it as one argument (GL-17).
+struct run_state {
+    texture_cursor texture; // as if none: u_textured is 0 until a run binds its own
+    stencil_cursor stencil; // one batch is one segment: no shadow has come yet
+    scissor_cursor scissor; // off, box unknown: set_gl_state_for_drawing() left it so
+    draw_buffer current = draw_buffer::common;
+};
+
 // Draws `run` with the passes shadow_group.hpp gives it, one draw call per pass, and says how many
 // were issued.
 [[nodiscard]] std::uint64_t draw_run_passes(const render::gl_function_table &gl,
                                             const draw_run &run, std::int32_t discard_location,
-                                            stencil_cursor &cursor,
-                                            const scissor_cursor &scissor) noexcept {
+                                            run_state &state) noexcept {
+    stencil_cursor &cursor = state.stencil;
+    const scissor_cursor &scissor = state.scissor;
     const run_passes passes = passes_of_run(run.state.stencil, cursor.shadow_came);
     if (passes.clear_stencil_first) {
         // The stencil clear obeys the scissor (glClear is clipped by it): the test is taken off
@@ -481,40 +491,48 @@ void bind_buffer_objects(const render::gl_function_table &gl, draw_buffer buffer
 
 } // namespace
 
+namespace {
+
+// A switch of buffer is a switch of program: the array and the program of the new buffer are bound,
+// and each program's uniforms are read anew.
+void enter_buffer(const render::gl_function_table &gl, draw_buffer buffer,
+                  const batch_uniforms &uniforms, run_state &state) noexcept {
+    if (buffer == state.current) {
+        return;
+    }
+    bind_buffer_objects(gl, buffer, uniforms);
+    state.current = buffer;
+    state.texture.textured = -1;
+    state.stencil.discard_known = false;
+}
+
+} // namespace
+
 gltfx_rslt<batch_draw_counts> draw_batch(const render::gl_function_table &gl,
                                          const triangle_batch &batch,
                                          const batch_uniforms &uniforms) noexcept {
     batch_draw_counts counts;
-    texture_cursor texture; // as if none: u_textured is 0 until a run binds its own
-    stencil_cursor cursor;  // one batch is one segment: no shadow has come yet
-    scissor_cursor scissor; // off, box unknown: set_gl_state_for_drawing() left it so
-    draw_buffer current = draw_buffer::common;
+    run_state state; // one batch is one segment, and every cursor starts as the batch found GL
     for (const draw_run &run : batch.runs()) {
-        if (run.buffer != current) {
-            // A switch of buffer is a switch of program: each program's uniforms are read anew.
-            bind_buffer_objects(gl, run.buffer, uniforms);
-            current = run.buffer;
-            texture.textured = -1;
-            cursor.discard_known = false;
-        }
+        enter_buffer(gl, run.buffer, uniforms, state);
         const bool frame = run.buffer == draw_buffer::frame;
         const std::int32_t textured_location =
             frame ? uniforms.frame_textured_location : uniforms.textured_location;
-        const std::int32_t discard_location =
-            frame ? uniforms.frame_stencil_discard_location : uniforms.stencil_discard_location;
-        if (bind_run_texture(gl, textured_location, run.state, texture)) {
+        if (bind_run_texture(gl, textured_location, run.state, state.texture)) {
             ++counts.texture_switches;
         }
-        apply_clip(gl, scissor, run.state.clip, uniforms);
-        counts.calls += draw_run_passes(gl, run, discard_location, cursor, scissor);
+        apply_clip(gl, state.scissor, run.state.clip, uniforms);
+        const std::int32_t discard_location =
+            frame ? uniforms.frame_stencil_discard_location : uniforms.stencil_discard_location;
+        counts.calls += draw_run_passes(gl, run, discard_location, state);
     }
-    if (scissor.enabled) {
+    if (state.scissor.enabled) {
         gl.glDisable(k_gl_scissor_test); // the batch leaves the test off, as it found it
     }
-    if (current != draw_buffer::common) {
+    if (state.current != draw_buffer::common) {
         bind_buffer_objects(gl, draw_buffer::common, uniforms); // leave GL as the common state
     }
-    counts.shadow_segments = cursor.shadow_came ? 1U : 0U;
+    counts.shadow_segments = state.stencil.shadow_came ? 1U : 0U;
     if (counts.calls == 0) {
         return gltfx_rslt<batch_draw_counts>::ok(counts);
     }

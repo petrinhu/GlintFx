@@ -449,19 +449,6 @@ gltfx_rslt<gltfx_frame_2d_report> renderer_2d_impl::finish_frame() noexcept {
     return gltfx_rslt<gltfx_frame_2d_report>::ok(report);
 }
 
-// R2D-CLIP-RECT C3a: the stack moves only inside an open frame (C3b counts the calls that do not).
-void renderer_2d_impl::push_clip(const gltfx_rect_screen &rect) noexcept {
-    if (frame_open) {
-        clips.push(rect);
-    }
-}
-
-void renderer_2d_impl::pop_clip() noexcept {
-    if (frame_open) {
-        clips.pop();
-    }
-}
-
 gltfx_frame_2d_report renderer_2d_impl::last_frame_report() const noexcept {
     return tally.last_report();
 }

@@ -70,7 +70,8 @@ class clip_stack {
     // one of an earlier segment) is the empty clip: it fails closed.
     [[nodiscard]] clip_box box_of(std::uint32_t index) const noexcept;
 
-    // Entries still open: the depth plus the pushes held back by the ceiling.
+    // Entries still open: the depth plus the pushes held back by the ceiling. Only C3b reads it (at
+    // finish_frame(), to count the open pushes); nothing in C3a calls it.
     [[nodiscard]] std::uint32_t unbalanced() const noexcept;
 
     [[nodiscard]] const clip_misuse &misuse() const noexcept;

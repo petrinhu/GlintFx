@@ -30,7 +30,10 @@ void set_stencil_pass(const render::gl_function_table &gl, stencil_pass pass) no
 
 // Clears the stencil to 0. A clear obeys the stencil write mask, so every bit is made writable
 // FIRST. A clear also obeys the scissor test: the caller, the drawing of the shadows (H3b), is to
-// call it after set_gl_state_for_drawing() has turned the scissor off.
+// call it after set_gl_state_for_drawing() has turned the scissor off. A run under a clip (C3a,
+// R2D-CLIP-RECT) keeps that rule: draw_batch() takes the test off around this clear and turns it on
+// again before the first pass of the run, so the clear covers the whole stencil and the clip stays
+// in force for the draws.
 void clear_stencil(const render::gl_function_table &gl) noexcept;
 
 } // namespace glintfx::draw2d

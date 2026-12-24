@@ -86,6 +86,7 @@ constexpr GLint k_texture_location = 14;         // T4b-B1: u_texture
 constexpr GLint k_stencil_discard_location = 15; // R2D-SPRITE-SHADE H3b: u_stencil_discard
 constexpr GLenum k_stencil_test = 0x0B90;
 constexpr GLbitfield k_stencil_buffer_bit = 0x00000400;
+constexpr GLbitfield k_color_buffer_bit = 0x00004000;
 
 struct fake_card {
     GLuint next_id = 1;
@@ -315,6 +316,10 @@ void GLINTFX_GL_APIENTRY f_clear(GLbitfield mask) {
     card.clear_masks.push_back(mask);
     if ((mask & k_stencil_buffer_bit) != 0) {
         ++card.stencil_clears;
+    }
+    if ((mask & k_color_buffer_bit) != 0) {
+        // R2D-CLIP-RECT C3a: a colour clear is logged with the test as it was at that call.
+        card.scissor_log.push_back({'C', card.scissor_on, 0, 0, 0, 0});
     }
 }
 void GLINTFX_GL_APIENTRY f_uniform2f(GLint location, GLfloat x, GLfloat y) {
@@ -6128,7 +6133,7 @@ void push_and_pop_without_a_piece_leave_no_clip() {
 // so a call that was refused by a check would show as an empty sweep (GL-40), not as a pass.
 void draw_kind_under_a_clip_is_clipped(const std::function<void(renderer_2d_impl *)> &draw) {
     reset();
-    renderer_2d_impl *renderer = make(true);
+    renderer_2d_impl *renderer = make_with_textures();
     start_clipped_frame(renderer);
     draw(renderer);
     renderer->flush();
@@ -6186,4 +6191,120 @@ GLINTFX_TEST(renderer_2d_impl_fill_ellipse_under_a_clip_is_clipped) {
         r->fill_ellipse(glintfx::gltfx_ellipse_world{{50.0, 50.0}, 10.0, 10.0, {0.0}}, k_red,
                         k_layer_0);
     });
+}
+
+// ---- R2D-CLIP-RECT C3a, the remaining drawing kinds under a clip (GL-40: each must draw one
+// piece)
+namespace {
+
+std::vector<glintfx::gltfx_vec2_world> triangle_world() {
+    return {glintfx::gltfx_vec2_world{0.0, 0.0}, glintfx::gltfx_vec2_world{40.0, 0.0},
+            glintfx::gltfx_vec2_world{0.0, 40.0}};
+}
+
+} // namespace
+
+GLINTFX_TEST(renderer_2d_impl_fill_polygon_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        r->fill_polygon(
+            glintfx::gltfx_polygon_world{triangle_world(), std::vector<std::uint32_t>{3}},
+            glintfx::gltfx_fill_rule::nonzero, k_red, k_layer_0);
+    });
+}
+GLINTFX_TEST(renderer_2d_impl_draw_texture_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        r->draw_texture(texture_of(r, 77U), paint_of(whole()), rect(0, 0, 40, 40), k_layer_0);
+    });
+}
+GLINTFX_TEST(renderer_2d_impl_draw_texture_quad_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        r->draw_texture_quad(texture_of(r, 77U), paint_of(whole()),
+                             glintfx::gltfx_quad_world{{0, 0}, {40, 0}, {40, 40}, {0, 40}},
+                             k_layer_0);
+    });
+}
+GLINTFX_TEST(renderer_2d_impl_draw_atlas_image_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        const glintfx::texture_2d_impl *owner = texture_of(r, 77U);
+        r->draw_atlas_image({owner, paint_of(whole()), gltfx_draw_2d_refusal::none},
+                            rect(0, 0, 40, 40), k_layer_0);
+    });
+}
+GLINTFX_TEST(renderer_2d_impl_draw_atlas_quad_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        const glintfx::texture_2d_impl *owner = texture_of(r, 77U);
+        r->draw_atlas_quad({owner, paint_of(whole()), gltfx_draw_2d_refusal::none},
+                           glintfx::gltfx_quad_world{{0, 0}, {40, 0}, {40, 40}, {0, 40}},
+                           k_layer_0);
+    });
+}
+GLINTFX_TEST(renderer_2d_impl_draw_nine_patch_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        r->draw_nine_patch(texture_of(r, 77U), frame_paint(whole(), base_patch()),
+                           rect(0, 0, 40, 40), k_layer_0);
+    });
+}
+// The atlas nine-patch needs the atlas geometry of the cell, so it opens the two owners of the
+// atlas cases (open_two_owners), as the atlas tests do; the clip and the checks are the same.
+GLINTFX_TEST(renderer_2d_impl_draw_atlas_nine_patch_under_a_clip_is_clipped) {
+    reset();
+    const two_owners owners = open_two_owners();
+    glintfx::texture_2d_impl *atlas_mine = atlas_texture_of(owners);
+    renderer_2d_impl *renderer = owners.renderer;
+    start_clipped_frame(renderer);
+    renderer->draw_atlas_nine_patch(atlas_call_for_cell(atlas_mine), rect(0, 0, 40, 40), k_layer_0);
+    renderer->flush();
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().pieces_drawn, std::uint64_t{1});
+    }
+    GLINTFX_CHECK(count_entries('S') >= 1);
+    GLINTFX_CHECK(count_entries('W') >= 1);
+    GLINTFX_CHECK(every_draw_is_clipped_to_a());
+    glintfx::draw2d::release_texture_object(atlas_mine);
+    close_two_owners(owners);
+}
+GLINTFX_TEST(renderer_2d_impl_stroke_rect_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        r->stroke_rect(rect(0, 0, 40, 20),
+                       outline_style(4.0, glintfx::gltfx_stroke_align::centered), k_red, k_layer_0);
+    });
+}
+GLINTFX_TEST(renderer_2d_impl_stroke_ellipse_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        r->stroke_ellipse(k_circle, world_stroke(2.0), k_red, k_layer_0);
+    });
+}
+GLINTFX_TEST(renderer_2d_impl_fill_shadow_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped(
+        [](renderer_2d_impl *r) { r->fill_shadow(shadow_square(2.0), k_shade, k_layer_0); });
+}
+GLINTFX_TEST(renderer_2d_impl_draw_shadow_texture_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        r->draw_shadow_texture(texture_of(r, 77U), paint_of(whole()), shadow_square(2.0),
+                               k_layer_0);
+    });
+}
+
+// The colour clear that begin_frame() makes sits outside the clip: a frame that ended with a clip
+// still open leaves the test OFF, so the next clear covers the whole surface.
+GLINTFX_TEST(renderer_2d_impl_colour_clear_runs_unscissored_after_an_open_clip) {
+    reset();
+    renderer_2d_impl *renderer = make_with_textures();
+    start_clipped_frame(renderer);
+    renderer->fill_rect(rect(0, 0, 40, 40), k_red, k_layer_0);
+    GLINTFX_CHECK(renderer->finish_frame().has_value()); // the clip is still open here
+    card.scissor_log.clear();
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    GLINTFX_CHECK(renderer->finish_frame().has_value());
+    std::size_t clears = 0;
+    for (const auto &entry : card.scissor_log) {
+        if (entry.kind == 'C') {
+            ++clears;
+            GLINTFX_CHECK(!entry.on);
+        }
+    }
+    GLINTFX_CHECK_EQ(clears, std::size_t{1});
+    renderer_2d_impl::destroy(renderer);
 }

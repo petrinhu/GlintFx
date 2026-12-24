@@ -132,6 +132,7 @@ Tabela de pendências e planejamento, ordenada de cima para baixo na ordem de ex
 
 ## Decisões abertas do líder (GL-10) — a pedir via AskUserQuestion, sem `preview`, recomendada primeiro
 
+- **Líder, 24/12/2026, ~15:15 (AskUserQuestion), "Liberar o arquivo (Recomendado)":** a cópia verbatim do sorteio fica isenta do portão law_prefix (RNG-SPEC-COPIA-NAO-FIEL).
 - **Líder, 24/12/2026, ~14:44 (AskUserQuestion):** "Confirmo o texto" para a GL-04 e o `ESCOPO.md` §1 (adiamento da ampliação para depois da 1.0; rótulo da triagem das 11:58: "Depois da 1.0 (Recomendado)"); "A 1.0 promete o Ubuntu 24.04?": "não" (`PLATFORMS-ASTRO-PARITY`, `UBUNTU-2404-EGL-ADAPTER`).
 
 - **Respostas do líder de 24/12/2026, ~14h (`S/cpo-reorganizar.md`, Q1 a Q3):** proteção da máquina "Subir já (Recomendado)" (primeira manutenção logo depois da W9-R); sistemas da 1.0 "confirmo": o texto da GL-04 e do `ESCOPO.md` §1 muda, mas a lei não é editada agora: o texto novo vai ao líder antes; especificação do sorteio "Letra por letra (Recomendado)": cópia restaurada byte a byte (`RNG-SPEC-COPIA-NAO-FIEL`).

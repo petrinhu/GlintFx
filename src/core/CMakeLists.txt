@@ -54,3 +54,6 @@ target_sources(glintfx_library PRIVATE atlas_allocator.cpp atlas_allocator_impl.
 # APP-MAIN 1 (w9 plan, criterion 10): the pure atoms that carry the program's arguments as UTF-8.
 # Both touch no operating-system header (GL-19), so they build on every platform.
 target_sources(glintfx_library PRIVATE argument_list.cpp utf16_to_utf8.cpp)
+
+# KEYMAP-LEX (GL-06): the pure XKB keymap lexer, no OS call (GL-19 core layer).
+target_sources(glintfx_library PRIVATE xkb_lexer.cpp)

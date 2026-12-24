@@ -1645,6 +1645,14 @@ target_sources(evdev_key_usage_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
 )
 
+# KEYMAP-LEX (GL-06): the pure lexer of the XKB keymap text. Compiles the .cpp in, because the
+# lexer is internal and not exported from the library. No device and no window is touched.
+glintfx_add_test(xkb_lexer_test)
+target_include_directories(xkb_lexer_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(xkb_lexer_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/xkb_lexer.cpp"
+)
+
 # GP-EVDEV EV-2: the pure evdev decoder (SYN_DROPPED resync through an injected ioctl port, and
 # absinfo normalisation). Compiles the .cpp in, like evdev_key_usage_test, because the decoder is
 # internal and not exported from the library. No device, no ioctl, no window is touched.

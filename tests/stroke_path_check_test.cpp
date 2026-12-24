@@ -102,8 +102,8 @@ struct cell {
     }};
 }
 
-// Rule 2: NaN first (points, thickness, miter limit, colour), then infinity.
-[[nodiscard]] std::array<cell, 13> rule_2_nan_then_infinity() {
+// Rule 2a: NaN first (points, thickness, miter limit, colour), then infinity.
+[[nodiscard]] std::array<cell, 9> rule_2a_nan_then_infinity() {
     return {{
         {"2a NaN in a point", base_call(k_nan_pts), gltfx_draw_2d_refusal::not_a_number,
          "not_a_number"},
@@ -130,6 +130,12 @@ struct cell {
          set(base_call(k_line_pts), &stroke_path_call::color,
              gltfx_rgba{k_inf_f, 1.0F, 1.0F, 1.0F}),
          gltfx_draw_2d_refusal::infinite, "infinite"},
+    }};
+}
+
+// Rule 2b: the rest of rule 2, NaN before infinity in one call and the reverse order.
+[[nodiscard]] std::array<cell, 4> rule_2b_nan_then_infinity() {
+    return {{
         {"2j NaN in a point before infinity in thickness",
          set(base_call(k_nan_pts), &stroke_path_call::thickness, k_inf),
          gltfx_draw_2d_refusal::not_a_number, "not_a_number"},
@@ -247,7 +253,8 @@ GLINTFX_TEST(stroke_path_check_closed_table_of_the_cells) {
     std::size_t failed = 0;
     check_group(rule_0_empty_list(), counted, failed);
     check_group(rule_1_point_count(), counted, failed);
-    check_group(rule_2_nan_then_infinity(), counted, failed);
+    check_group(rule_2a_nan_then_infinity(), counted, failed);
+    check_group(rule_2b_nan_then_infinity(), counted, failed);
     check_group(rule_3_negative_size(), counted, failed);
     check_group(rule_4_unknown_option(), counted, failed);
     check_group(accepted_calls(), counted, failed);

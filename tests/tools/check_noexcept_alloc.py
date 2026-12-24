@@ -1434,7 +1434,6 @@ BLIND_SPOTS_TEXT = (
 # silently). Counting is per key, never a set: match_an_ident has TWO substr calls on the same
 # receiver, and a third one must fail. Measured on 2026-12-22 against origin/main 44375cc0: 5 cases in 4 keys.
 FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED = (
-    (("src/app/app_failure_report.cpp", "append_detail", "detail"), 1),
     (("src/gfss/anb_parse.cpp", "ascii_case_insensitive_starts_with", "text"), 1),
     (("src/gfss/anb_parse.cpp", "match_an_ident", "name"), 2),
     (("src/gfui/attribute_match.cpp", "includes_holds", "value"), 1),

@@ -713,6 +713,12 @@ Por `AskUserQuestion` (GL-10), depois de o líder mandar **buscar na web** o val
 - A matriz continua finita e `x,y`, como em 21/08/2026. A região é o jeito de guardar e de carregar a matriz, e não uma grade infinita.
 - O resumo de caminhos sai do mapa como o autor o gravou e não guarda estado de uso. A rota calculada durante o uso fica fora do arquivo, como manda a decisão 4 acima.
 
+### Ligação, aviso e acionamento de botão, decididos pelo líder em 24/12/2026
+
+**Origem:** à pergunta "botão na parede abre porta", ~18:01, o líder respondeu verbatim *"Opcao 1. Busque tipos de botao na web e comunidades"* (opção 1, "Ligação e aviso"). Os tipos prontos, ~18:03, foram decididos verbatim *"Todos os nove (Recomendado)"*. Texto aprovado pelo líder em 24/12/2026, ~18:07, por `AskUserQuestion`, verbatim *"Aprovo (Recomendado)"*. Entra antes da 1.0.
+
+**A regra:** o mapa liga um objeto a outro, e o editor mostra essa ligação. O framework confere que o alvo existe e avisa o jogo quando alguém entra ou sai da área. O framework entrega os nove tipos de acionamento: uma vez; liga e desliga; com tempo; placa de pressão; toque ou tecla de interação; travado até ser liberado; vários juntos (todos ou quantidade mínima); filtro de quem aciona; e em ordem certa, em que o framework confere a ordem certa. O estado do acionamento fica no save, separado por mapa, e o arquivo do mapa não muda (decisão 4 acima). **O jogo decide o que acontece:** o framework só diz ligou ou desligou (GL-30).
+
 ### Decisões de hitbox e geometria, tomadas pelo líder em 22/08/2026
 
 Vieram de necessidade levantada pelo `mapeditor` com pesquisa de prior art público (Godot, Unity, Box2D, Tiled, LDtk), não de material do predecessor.

@@ -17,6 +17,19 @@ bool same_box(const clip_box &a, const clip_box &b) noexcept {
     return a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h;
 }
 
+// The index of a box already in the table, or 0 when it is not there. Slot s has index s + 1, and
+// slot 0 (the reserved empty clip) is never searched: an empty box never reaches the table.
+// Linear, no allocation: the table is bounded by clip_index_capacity.
+std::uint32_t find_in_table(const std::array<clip_box, clip_index_capacity> &entries,
+                            std::uint32_t entry_count, const clip_box &box) noexcept {
+    for (std::uint32_t slot = 1; slot < entry_count; ++slot) {
+        if (same_box(entries[slot], box)) {
+            return slot + 1;
+        }
+    }
+    return 0;
+}
+
 } // namespace
 
 void clip_stack::reset_frame(std::int32_t width, std::int32_t height) noexcept {
@@ -82,8 +95,9 @@ std::uint32_t clip_stack::intern_current() noexcept {
     if (is_empty_clip(box)) {
         return k_empty_index;
     }
-    if (same_box(entries[entry_count - 1], box)) {
-        return entry_count;
+    const std::uint32_t found = find_in_table(entries, entry_count, box);
+    if (found != 0) {
+        return found;
     }
     if (entry_count < clip_index_capacity) {
         entries[entry_count] = box;

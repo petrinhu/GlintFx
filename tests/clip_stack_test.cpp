@@ -205,10 +205,10 @@ void alternation_reuses_indices() {
     stack.push(rect(0.0f, 0.0f, 50.0f, 50.0f));
     for (std::uint32_t round = 0; round < 1000; ++round) {
         stack.push(rect(10.0f, 5.0f, 20.0f, 7.0f));
-        GLINTFX_CHECK_EQ(stack.current_index(), 3u);
+        GLINTFX_CHECK_EQ(stack.current_index(), 2u);
         stack.pop();
         stack.push(rect(12.0f, 6.0f, 4.0f, 4.0f));
-        GLINTFX_CHECK_EQ(stack.current_index(), 4u);
+        GLINTFX_CHECK_EQ(stack.current_index(), 3u);
         stack.pop();
     }
     GLINTFX_CHECK_EQ(stack.misuse().table_full, 0u);

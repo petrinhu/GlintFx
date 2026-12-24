@@ -308,7 +308,6 @@ void wayland_window_adapter::ack_configure_for_commit(bool buffer_just_resized) 
 gltfx_rslt<void> wayland_window_adapter::open(wayland_display_adapter &connection,
                                               wayland_shell_adapter &shell,
                                               const wayland_window_desc &desc) noexcept {
-    m_wl_display = connection.native_display();
     if (gltfx_rslt<void> surfaced = create_surface(shell); surfaced.has_error()) {
         return surfaced;
     }
@@ -332,6 +331,7 @@ gltfx_rslt<void> wayland_window_adapter::open(wayland_display_adapter &connectio
         return configured;
     }
 
+    m_wl_display = connection.native_display();
     return gltfx_rslt<void>::ok();
 }
 

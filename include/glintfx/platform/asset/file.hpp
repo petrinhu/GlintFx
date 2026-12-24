@@ -62,7 +62,7 @@
 // M1, GL-19 trap 3): the two blocks below pick the system's file calls once,
 // at file level. No #if sits inside a function body. Windows uses the Win32
 // file API (CreateFileW, GetFileType, ReadFile), and that code lives in
-// src/platform/asset/file_win.cpp, the library's own OS layer (leader's decision
+// the library's own OS layer (leader's decision
 // of 23/12/2026). This header declares the Windows functions and does not
 // include windows.h, so no consumer receives it through this header.
 //
@@ -460,7 +460,7 @@ struct unc_parts {
 
 #if defined(_WIN32)
 
-// The Win32 calls live in src/platform/asset/file_win.cpp, the library's own OS layer (GL-19), so
+// The Win32 calls live in the library's own OS layer (GL-19), so
 // windows.h never reaches a consumer through this header. The functions below are declared here and
 // exported by the library; a consumer that compiles this header links the library, as it does for
 // every other exported symbol. The handle is kept as an integer; -1 is INVALID_HANDLE_VALUE.
@@ -613,7 +613,7 @@ inline void native_close(native_fd fd) noexcept { ::close(fd); }
 // stale value never reaches the error; a read interrupted by a signal is
 // retried. Reaching end of file is success, a zero-length file included. The
 // name is kept from the earlier stream reader on purpose: the noexcept
-// allocation ratchet (tests/noexcept_alloc_family_a_baseline.txt) keys its two
+// allocation ratchet (a baseline kept by the test suite) keys its two
 // entries by it, and the role is the same, reading the file to its end into a
 // vector.
 [[nodiscard]] inline gltfx_rslt<std::vector<std::byte>>

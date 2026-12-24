@@ -41,12 +41,8 @@
 // real card is the parity cell of draw2d_clip_parity_test.
 
 // The fakes of the GL functions: the table of renderer_2d_impl_test, copied as it is.
-using glintfx::gltfx_err_code;
 using glintfx::gltfx_frame_2d_desc;
 using glintfx::gltfx_rgba;
-using glintfx::renderer_2d_host;
-using glintfx::renderer_2d_impl;
-using glintfx::renderer_2d_options;
 using glintfx::render::gl_function_table;
 using glintfx::render::GLbitfield;
 using glintfx::render::GLboolean;
@@ -63,8 +59,6 @@ namespace {
 
 constexpr GLenum k_array_buffer = 0x8892;
 constexpr GLenum k_element_array_buffer = 0x8893;
-constexpr GLenum k_out_of_memory = 0x0505;
-constexpr GLenum k_invalid_operation = 0x0502;
 constexpr GLint k_viewport_location = 11;
 constexpr GLint k_encode_location = 12;
 constexpr GLint k_textured_location = 13;        // T4b-B1: u_textured

@@ -182,15 +182,48 @@ void begin_segment_restarts_the_table() {
     GLINTFX_CHECK_EQ(stack.current_index(), 2u);
 }
 
+// The index of a clip is found again after a clip pushed later and popped: P, R, pop gives P's
+// index back, not a new entry for P (the table is searched, not only its last entry).
+void index_found_again_after_pop() {
+    clip_stack stack;
+    stack.reset_frame(k_width, k_height);
+    stack.push(rect(10.0f, 5.0f, 20.0f, 7.0f));
+    const std::uint32_t index_p = stack.current_index();
+    GLINTFX_CHECK_EQ(index_p, 2u);
+    stack.push(rect(0.0f, 0.0f, 15.0f, 60.0f));
+    GLINTFX_CHECK_EQ(stack.current_index(), 3u);
+    stack.pop();
+    GLINTFX_CHECK_EQ(stack.current_index(), index_p);
+    GLINTFX_CHECK_EQ(stack.misuse().table_full, 0u);
+}
+
+// Alternating A and B a thousand times in a nested frame never fills the table: each clip keeps
+// its index, and no new entry is spent on a clip already in the table.
+void alternation_reuses_indices() {
+    clip_stack stack;
+    stack.reset_frame(k_width, k_height);
+    stack.push(rect(0.0f, 0.0f, 50.0f, 50.0f));
+    for (std::uint32_t round = 0; round < 1000; ++round) {
+        stack.push(rect(10.0f, 5.0f, 20.0f, 7.0f));
+        GLINTFX_CHECK_EQ(stack.current_index(), 3u);
+        stack.pop();
+        stack.push(rect(12.0f, 6.0f, 4.0f, 4.0f));
+        GLINTFX_CHECK_EQ(stack.current_index(), 4u);
+        stack.pop();
+    }
+    GLINTFX_CHECK_EQ(stack.misuse().table_full, 0u);
+}
+
 // Table full: 1024 entries, one of them the reserved empty clip, so 1023 free. Each of the 1100
-// iterations is a new clip that differs from the last entry; the 77 beyond the 1023 free ones
-// (1100 - 1023) are refused as the empty clip (index 1) and counted.
+// iterations is a DISTINCT clip (x = i % 100, height = 1 + i / 100), so none is found in the
+// table; the 77 beyond the 1023 free ones (1100 - 1023) are refused as the empty clip (index 1).
 void table_full_is_counted_and_fails_closed() {
     clip_stack stack;
     stack.reset_frame(k_width, k_height);
     std::uint32_t last_index = 0;
     for (std::uint32_t i = 0; i < 1100; ++i) {
-        stack.push(rect(static_cast<float>(i % 100), 0.0f, 1.0f, 1.0f));
+        const float height = static_cast<float>(1 + i / 100);
+        stack.push(rect(static_cast<float>(i % 100), 0.0f, 1.0f, height));
         last_index = stack.current_index();
         stack.pop();
     }
@@ -218,6 +251,8 @@ GLINTFX_TEST(clip_stack_segment_keeps_the_stack) { segment_keeps_the_stack(); }
 GLINTFX_TEST(clip_stack_index_is_stable_within_a_segment) { index_is_stable_within_a_segment(); }
 GLINTFX_TEST(clip_stack_empty_clip_has_reserved_index) { empty_clip_has_reserved_index(); }
 GLINTFX_TEST(clip_stack_begin_segment_restarts_the_table) { begin_segment_restarts_the_table(); }
+GLINTFX_TEST(clip_stack_index_found_again_after_pop) { index_found_again_after_pop(); }
+GLINTFX_TEST(clip_stack_alternation_reuses_indices) { alternation_reuses_indices(); }
 GLINTFX_TEST(clip_stack_table_full_is_counted_and_fails_closed) {
     table_full_is_counted_and_fails_closed();
 }

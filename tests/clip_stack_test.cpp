@@ -174,6 +174,7 @@ void begin_segment_restarts_the_table() {
     clip_stack stack;
     stack.reset_frame(k_width, k_height);
     stack.push(rect(10.0f, 5.0f, 20.0f, 7.0f));
+    GLINTFX_CHECK_EQ(stack.current_index(), 2u);
     stack.push(rect(0.0f, 0.0f, 15.0f, 60.0f));
     GLINTFX_CHECK_EQ(stack.current_index(), 3u);
     stack.begin_segment();

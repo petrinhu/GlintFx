@@ -1,40 +1,101 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "draw2d/clip_stack.hpp"
 
-// RED STUB (GL-20): every method returns a sentinel that no expected value equals, so the test
-// fails for the right reason. The implementation replaces this file in the green commit.
+#include <algorithm>
+#include <cstddef>
+
+// draw2d/clip_stack.cpp - R2D-CLIP-RECT C2, the implementation of the rules in clip_stack.hpp.
+// The table slot of an index is (index - 1): slot 0 is the reserved empty clip, so entry_count
+// counts the reserved slot too, and the index of the last used slot equals entry_count.
 
 namespace glintfx::draw2d {
 namespace {
-clip_misuse sentinel_misuse() {
-    clip_misuse sentinel;
-    sentinel.pop_on_empty = 0xFFFFFFFFu;
-    sentinel.depth_ceiling = 0xFFFFFFFFu;
-    sentinel.table_full = 0xFFFFFFFFu;
-    sentinel.invalid.fill(0xFFFFFFFFu);
-    return sentinel;
+
+constexpr std::uint32_t k_empty_index = 1;
+
+bool same_box(const clip_box &a, const clip_box &b) noexcept {
+    return a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h;
 }
+
 } // namespace
 
-void clip_stack::reset_frame(std::int32_t, std::int32_t) noexcept {}
-
-void clip_stack::begin_segment() noexcept {}
-
-void clip_stack::push(const gltfx_rect_screen &) noexcept {}
-
-void clip_stack::pop() noexcept {}
-
-clip_box clip_stack::current() const noexcept { return clip_box{-1, -1, -1, -1}; }
-
-std::uint32_t clip_stack::current_index() noexcept { return 0xFFFFFFFFu; }
-
-std::uint32_t clip_stack::unbalanced() const noexcept { return 0xFFFFFFFFu; }
-
-const clip_misuse &clip_stack::misuse() const noexcept {
-    static const clip_misuse sentinel = sentinel_misuse();
-    return sentinel;
+void clip_stack::reset_frame(std::int32_t width, std::int32_t height) noexcept {
+    surface_width = std::max(width, 0);
+    surface_height = std::max(height, 0);
+    depth = 0;
+    overflow = 0;
+    misuse_counts = clip_misuse{};
+    begin_segment();
 }
 
-std::uint32_t clip_stack::intern_current() noexcept { return 0xFFFFFFFFu; }
+void clip_stack::begin_segment() noexcept {
+    entries[0] = clip_box{};
+    entry_count = 1;
+}
+
+void clip_stack::push(const gltfx_rect_screen &rect) noexcept {
+    const clip_snap snap = snap_rect_to_pixels(rect, surface_width, surface_height);
+    if (snap.refusal != clip_refusal::none) {
+        ++misuse_counts.invalid[static_cast<std::size_t>(snap.refusal)];
+    }
+    if (depth == clip_stack_depth_ceiling) {
+        // Held back: the clip is empty until the matching pop, and nothing is stored.
+        ++overflow;
+        ++misuse_counts.depth_ceiling;
+        return;
+    }
+    frames[depth] = intersect_clip(current(), snap.box);
+    ++depth;
+}
+
+void clip_stack::pop() noexcept {
+    if (overflow > 0) {
+        --overflow;
+        return;
+    }
+    if (depth > 0) {
+        --depth;
+        return;
+    }
+    ++misuse_counts.pop_on_empty;
+}
+
+clip_box clip_stack::current() const noexcept {
+    if (overflow > 0) {
+        return clip_box{};
+    }
+    if (depth == 0) {
+        return surface_clip_box(surface_width, surface_height);
+    }
+    return frames[depth - 1];
+}
+
+std::uint32_t clip_stack::current_index() noexcept {
+    if (depth == 0 && overflow == 0) {
+        return 0;
+    }
+    return intern_current();
+}
+
+std::uint32_t clip_stack::intern_current() noexcept {
+    const clip_box box = current();
+    if (is_empty_clip(box)) {
+        return k_empty_index;
+    }
+    if (same_box(entries[entry_count - 1], box)) {
+        return entry_count;
+    }
+    if (entry_count < clip_index_capacity) {
+        entries[entry_count] = box;
+        ++entry_count;
+        return entry_count;
+    }
+    ++misuse_counts.table_full;
+    return k_empty_index;
+}
+
+std::uint32_t clip_stack::unbalanced() const noexcept { return depth + overflow; }
+
+const clip_misuse &clip_stack::misuse() const noexcept { return misuse_counts; }
 
 } // namespace glintfx::draw2d

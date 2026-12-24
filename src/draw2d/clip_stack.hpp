@@ -74,7 +74,7 @@ class clip_stack {
     std::array<clip_box, clip_index_capacity> entries{};
     std::uint32_t depth = 0;
     std::uint32_t overflow = 0;
-    std::uint32_t entry_count = 0;
+    std::uint32_t entry_count = 1; // slot 0 is the reserved empty clip, index 1
     std::int32_t surface_width = 0;
     std::int32_t surface_height = 0;
     clip_misuse misuse_counts{};

@@ -83,3 +83,97 @@ GLINTFX_TEST(failure_always_carries_a_line_for_stderr) {
 
     GLINTFX_CHECK(!report_failure("window", err).line().empty());
 }
+
+// 9b: a path with 0x1B, CR and LF gives a line with no byte below 0x20 and no 0x7F; the three bytes
+// are written out in full.
+GLINTFX_TEST(failure_line_writes_non_printable_bytes_of_path_out_in_full) {
+    gltfx_err err{gltfx_err_code::invalid_argument};
+    err.with_path(std::string{'a', '\x1b', 'b', '\r', 'c', '\n', 'd'});
+
+    const failure_report report = report_failure("window", err);
+
+    GLINTFX_CHECK(report.line() == "glintfx: window failed: invalid_argument (a\\x1bb\\rc\\nd)");
+    int checked = 0;
+    for (const char c : report.line()) {
+        GLINTFX_CHECK(static_cast<unsigned char>(c) >= 0x20 && c != '\x7f');
+        ++checked;
+    }
+    GLINTFX_CHECK_EQ(checked, static_cast<int>(report.line().size()));
+}
+
+// 9b: a long detail made of 0x1B bytes is cut between escapes: the marker "...)" closes it, the
+// line stays inside the buffer, and no escape is split.
+GLINTFX_TEST(failure_line_cut_keeps_escapes_whole_and_ends_with_marker) {
+    gltfx_err err{gltfx_err_code::invalid_argument};
+    err.with_path(std::string(1000, '\x1b'));
+
+    const failure_report report = report_failure("window", err);
+
+    const std::string prefix = "glintfx: window failed: invalid_argument (";
+    // 512 - 40 - 2 - 4 = 466 bytes for the detail: 116 escapes of 4 bytes, 2 bytes left over.
+    std::string want = prefix;
+    for (int i = 0; i < 116; ++i) {
+        want += "\\x1b";
+    }
+    want += "...)";
+    GLINTFX_CHECK(report.line() == want);
+    GLINTFX_CHECK(report.line().size() <= failure_report::capacity);
+}
+
+// 9b: a long detail of a two-byte character is cut between characters: 233 of them fill the 466
+// bytes exactly, and the marker closes the line.
+GLINTFX_TEST(failure_line_cut_keeps_characters_whole) {
+    gltfx_err err{gltfx_err_code::invalid_argument};
+    std::string detail;
+    for (int i = 0; i < 1000; ++i) {
+        detail += "\xc3\xa9";
+    }
+    err.with_path(detail);
+
+    const failure_report report = report_failure("window", err);
+
+    std::string want = "glintfx: window failed: invalid_argument (";
+    for (int i = 0; i < 233; ++i) {
+        want += "\xc3\xa9";
+    }
+    want += "...)";
+    GLINTFX_CHECK(report.line() == want);
+    GLINTFX_CHECK_EQ(report.line().size(), std::size_t{512});
+}
+
+// 9b boundary: a detail that fills the 512 bytes exactly, with its closing parenthesis, comes out
+// whole, without the marker.
+GLINTFX_TEST(failure_line_detail_that_fits_with_parenthesis_is_whole) {
+    gltfx_err err{gltfx_err_code::invalid_argument};
+    err.with_path(std::string(469, 'p'));
+
+    const failure_report report = report_failure("window", err);
+
+    GLINTFX_CHECK(report.line() ==
+                  "glintfx: window failed: invalid_argument (" + std::string(469, 'p') + ")");
+    GLINTFX_CHECK_EQ(report.line().size(), std::size_t{512});
+}
+
+// 9b boundary: one byte more than that is cut, and the line still ends at 512 bytes with "...)".
+GLINTFX_TEST(failure_line_detail_one_byte_over_is_cut_with_marker) {
+    gltfx_err err{gltfx_err_code::invalid_argument};
+    err.with_path(std::string(470, 'p'));
+
+    const failure_report report = report_failure("window", err);
+
+    GLINTFX_CHECK(report.line() ==
+                  "glintfx: window failed: invalid_argument (" + std::string(466, 'p') + "...)");
+    GLINTFX_CHECK_EQ(report.line().size(), std::size_t{512});
+}
+
+// 9b: with no room even for " (" and "...)", the detail is left out and the line is the step and
+// the code alone. The step here fills the buffer until five bytes are left.
+GLINTFX_TEST(failure_line_without_room_for_marker_drops_the_detail) {
+    const std::string step(473, 'w');
+    gltfx_err err{gltfx_err_code::invalid_argument};
+    err.with_path("abc");
+
+    const failure_report report = report_failure(step, err);
+
+    GLINTFX_CHECK(report.line() == "glintfx: " + step + " failed: invalid_argument");
+}

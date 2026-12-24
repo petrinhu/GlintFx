@@ -11176,8 +11176,19 @@ glintfx_add_test(app_failure_line_test)
 target_include_directories(app_failure_line_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(app_failure_line_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/app/app_failure_report.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
 )
 target_compile_definitions(app_failure_line_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# The one escape rule the failure line and the image event share (core/printable_escape.hpp): each
+# class of byte, the UTF-8 lead-byte table, the cut that keeps units whole, and the no-allocation
+# count. Pure function, no window.
+glintfx_add_test(printable_escape_test)
+target_include_directories(printable_escape_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(printable_escape_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
+)
+target_compile_definitions(printable_escape_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
 # APP-MAIN 2, criterion 17 (os-app-main-2.md, sections 3 and 4.3): the error box decision, a pure
 # function over four facts. The box is a fake here; no dialog is ever shown by a test.

@@ -1278,7 +1278,8 @@ def selftest_key_exception_with_concluded_item_reproves(tmp_path):
     item concluído reprovando'), mirroring tests/parity_exceptions.
     txt's own validate_exceptions() one file over."""
     linux_file = _write_temp(tmp_path, "linux_keyexc2.txt", "MEASURED some_test.other_key=1\n")
-    windows_file = _write_temp(tmp_path, "windows_keyexc2_empty.txt", "")
+    # Lado Windows com uma chave qualquer: um lado vazio reprova (piso por lado).
+    windows_file = _write_temp(tmp_path, "windows_keyexc2_anchor.txt", "MEASURED some_test.anchor=1\n")
     key_exceptions_file = _write_temp(
         tmp_path, "measured_exc2.txt", "some_test.other_key|windows|razao qualquer|ITEM-CONCLUIDO\n"
     )
@@ -1324,7 +1325,8 @@ def selftest_key_exception_with_nonexistent_item_reproves(tmp_path):
     LOOP-CAP30-KWIN-VIRTUAL, measured absent from TODO.md entirely
     before this fix landed. A ponteiro para o nada must reprove."""
     linux_file = _write_temp(tmp_path, "linux_ghost.txt", "MEASURED some_test.ghost_key=1\n")
-    windows_file = _write_temp(tmp_path, "windows_ghost_empty.txt", "")
+    # Lado Windows com uma chave qualquer: um lado vazio reprova (piso por lado).
+    windows_file = _write_temp(tmp_path, "windows_ghost_anchor.txt", "MEASURED some_test.anchor=1\n")
     key_exceptions_file = _write_temp(
         tmp_path, "measured_exc_ghost.txt", "some_test.ghost_key|windows|razao qualquer|ITEM-FANTASMA\n"
     )

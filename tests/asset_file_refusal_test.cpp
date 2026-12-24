@@ -105,8 +105,18 @@ GLINTFX_TEST(network_named_pipe_channels_are_recognised) {
     GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\servidor\Pipe)"));
 }
 
+// Mailslots are a network communication channel too: the same refusal as the pipe, before any open.
+GLINTFX_TEST(network_mailslot_channels_are_recognised) {
+    using asset::detail::path_names_named_pipe_channel;
+    GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\servidor\mailslot\x)"));
+    GLINTFX_CHECK(path_names_named_pipe_channel("//servidor/MAILSLOT/x"));
+    GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\?\UNC\servidor\mailslot\x)"));
+    GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\servidor\mailslot)"));
+}
+
 GLINTFX_TEST(network_folders_are_not_named_pipe_channels) {
     using asset::detail::path_names_named_pipe_channel;
+    GLINTFX_CHECK(!path_names_named_pipe_channel(R"(\\servidor\mailslotx\x)"));
     GLINTFX_CHECK(!path_names_named_pipe_channel(R"(\\servidor\pasta\x)"));
     GLINTFX_CHECK(!path_names_named_pipe_channel(R"(\\servidor\pipeline\x)"));
     GLINTFX_CHECK(!path_names_named_pipe_channel(R"(\\pipe\share\x)"));

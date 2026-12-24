@@ -281,25 +281,25 @@ struct utf8_sequence_shape {
     return !(drive_at(path, 4) || verbatim_unc_at(path, 4));
 }
 
-// True when the text at `at` spells "pipe" in any case and ends there or at a separator.
-[[nodiscard]] inline bool pipe_share_at(std::string_view path, std::size_t at) noexcept {
-    constexpr std::string_view pipe_name = "pipe";
-    if (path.size() < at + pipe_name.size()) {
+// True when the text at `at` spells `name` in any case and ends there or at a separator.
+[[nodiscard]] inline bool share_named_at(std::string_view path, std::size_t at,
+                                         std::string_view name) noexcept {
+    if (path.size() < at + name.size()) {
         return false;
     }
-    for (std::size_t k = 0; k < pipe_name.size(); ++k) {
-        if (static_cast<char>(path[at + k] | 0x20) != pipe_name[k]) {
+    for (std::size_t k = 0; k < name.size(); ++k) {
+        if (static_cast<char>(path[at + k] | 0x20) != name[k]) {
             return false;
         }
     }
-    return path.size() == at + pipe_name.size() || is_path_separator(path[at + pipe_name.size()]);
+    return path.size() == at + name.size() || is_path_separator(path[at + name.size()]);
 }
 
-// Pure classification, no system call: true when the path is a named-pipe channel on a network
-// host,
-// "\\servidor\pipe\..." or the verbatim "\\?\UNC\servidor\pipe\...". The leader's decision of
-// 23/12/2026 keeps network folders allowed and refuses these channels before any open. Only the
-// pipe share is refused; a folder beside it, or a host named "pipe", is not.
+// Pure classification, no system call: true when the path is a network communication channel,
+// "\\servidor\pipe\..." or "\\servidor\mailslot\..." (verbatim "\\?\UNC\" form included). The
+// leader's decision of 23/12/2026 keeps network folders allowed and refuses these channels before
+// any open. Only the pipe and mailslot shares are refused; a folder beside them, or a host named
+// "pipe", is not.
 [[nodiscard]] inline bool path_names_named_pipe_channel(std::string_view path) noexcept {
     std::size_t host = 0;
     if (is_exact_verbatim_prefix(path) && verbatim_unc_at(path, 4)) {
@@ -313,7 +313,8 @@ struct utf8_sequence_shape {
     while (share < path.size() && !is_path_separator(path[share])) {
         ++share;
     }
-    return share < path.size() && pipe_share_at(path, share + 1);
+    return share < path.size() &&
+           (share_named_at(path, share + 1, "pipe") || share_named_at(path, share + 1, "mailslot"));
 }
 
 // Refuses a path whose text is not UTF-8 on the systems that convert it, before

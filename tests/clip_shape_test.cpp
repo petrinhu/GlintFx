@@ -168,11 +168,122 @@ void radii_that_do_not_fit_scale_every_corner() {
     s.corners.bottom_right = radius(10.0, 10.0);
     const clip_shape f = clip_shape_fitted(s);
     const double scale = 100.0 / 120.0;
+    // All eight radii, one check each: the scale reaches every corner, not only the top ones.
     GLINTFX_CHECK(near(f.corners.top_left.rx, 60.0 * scale));
-    GLINTFX_CHECK(near(f.corners.top_right.rx, 60.0 * scale));
     GLINTFX_CHECK(near(f.corners.top_left.ry, 10.0 * scale));
-    GLINTFX_CHECK(near(f.corners.bottom_left.rx, 10.0 * scale));
+    GLINTFX_CHECK(near(f.corners.top_right.rx, 60.0 * scale));
+    GLINTFX_CHECK(near(f.corners.top_right.ry, 10.0 * scale));
+    GLINTFX_CHECK(near(f.corners.bottom_right.rx, 10.0 * scale));
     GLINTFX_CHECK(near(f.corners.bottom_right.ry, 10.0 * scale));
+    GLINTFX_CHECK(near(f.corners.bottom_left.rx, 10.0 * scale));
+    GLINTFX_CHECK(near(f.corners.bottom_left.ry, 10.0 * scale));
+}
+
+// --- Large asymmetric corners that cross the centre line. A corner whose radius passes half the
+// side owns points on the other side of the centre, so the corner must be chosen by its zone, never
+// by the sign of the offset from the centre. Every radius below fits its CSS sums, so none is
+// scaled. Hand check of the first case: the top left corner has radii (90, 30), so its centre is
+// (90, 30). The point (60, 1) is in its zone (60 < 90 and 1 < 30). Its ellipse term is (30/90)^2 +
+// (29/30)^2 = 1/9 + 841/900 = 941/900 > 1, so the point is outside. ---
+
+// Corner zone test in screen pixels: the point lies beyond the corner centre on both axes, and
+// outside that corner's ellipse. Written from the ellipse inequality, not from the distance
+// formula.
+bool outside_corner_zone(double px, double py, double ox, double oy, clip_shape_radius r, bool left,
+                         bool top) {
+    const bool in_zone = (left ? px < ox : px > ox) && (top ? py < oy : py > oy);
+    const double k =
+        ((px - ox) / r.rx) * ((px - ox) / r.rx) + ((py - oy) / r.ry) * ((py - oy) / r.ry);
+    return in_zone && k > 1.0;
+}
+
+// Inside by the four corner ellipses and the box, in screen pixels, for a hard unturned shape.
+bool inside_by_oracle(const clip_shape &s, double px, double py) {
+    const double x1 = s.x + s.w;
+    const double y1 = s.y + s.h;
+    const clip_shape_corners &c = s.corners;
+    if (px < s.x || px > x1 || py < s.y || py > y1) {
+        return false;
+    }
+    if (outside_corner_zone(px, py, s.x + c.top_left.rx, s.y + c.top_left.ry, c.top_left, true,
+                            true)) {
+        return false;
+    }
+    if (outside_corner_zone(px, py, x1 - c.top_right.rx, s.y + c.top_right.ry, c.top_right, false,
+                            true)) {
+        return false;
+    }
+    if (outside_corner_zone(px, py, x1 - c.bottom_right.rx, y1 - c.bottom_right.ry, c.bottom_right,
+                            false, false)) {
+        return false;
+    }
+    return !outside_corner_zone(px, py, s.x + c.bottom_left.rx, y1 - c.bottom_left.ry,
+                                c.bottom_left, true, false);
+}
+
+// Shape A: tl (90, 30) crosses the centre line; br (70, 25) crosses it too. CSS sums all fit.
+clip_shape shape_big_top_left() {
+    clip_shape s = plain_rect(0, 0, 100, 60, clip_shape_edge::hard);
+    s.corners = clip_shape_corners{radius(90, 30), radius(10, 20), radius(70, 25), radius(20, 25)};
+    return s;
+}
+
+// Shape B: the mirror of A in x. tr (90, 30) crosses the centre line; bl (70, 25) crosses it too.
+clip_shape shape_big_top_right() {
+    clip_shape s = plain_rect(0, 0, 100, 60, clip_shape_edge::hard);
+    s.corners = clip_shape_corners{radius(10, 20), radius(90, 30), radius(20, 25), radius(70, 25)};
+    return s;
+}
+
+// Shape C: tl and br both (90, 50), opposite corners that overlap in the middle. A point inside one
+// ellipse and outside the other must be outside the shape: no first-match rule may pass it.
+clip_shape shape_overlapping_diagonal() {
+    clip_shape s = plain_rect(0, 0, 100, 60, clip_shape_edge::hard);
+    s.corners = clip_shape_corners{radius(90, 50), radius(0, 0), radius(90, 50), radius(0, 0)};
+    return s;
+}
+
+void big_corner_crossing_the_centre_line_is_outside() {
+    // (60, 1) is outside the top left ellipse (941/900 > 1), and its offset from the centre is +x.
+    GLINTFX_CHECK(clip_shape_coverage(shape_big_top_left(), 60.0, 1.0) == 0.0F);
+    // (40.5, 1.5) is outside the top right ellipse of shape B: centre (10, 30), radii (90, 30),
+    // (30.5/90)^2 + (28.5/30)^2 = 0.11488 + 0.9025 > 1, and its offset from the centre is -x.
+    GLINTFX_CHECK(clip_shape_coverage(shape_big_top_right(), 40.5, 1.5) == 0.0F);
+    // (45.5, 59.5) is outside the bottom right ellipse of shape A: centre (30, 35), radii (70, 25),
+    // (15.5/70)^2 + (24.5/25)^2 = 0.04903 + 0.9604 > 1, and its offset from the centre is -x.
+    GLINTFX_CHECK(clip_shape_coverage(shape_big_top_left(), 45.5, 59.5) == 0.0F);
+    // (55.5, 59.5) is outside the bottom left ellipse of shape B: centre (70, 35), radii (70, 25),
+    // (14.5/70)^2 + (24.5/25)^2 = 0.04291 + 0.9604 > 1, and its offset from the centre is +x.
+    GLINTFX_CHECK(clip_shape_coverage(shape_big_top_right(), 55.5, 59.5) == 0.0F);
+    // A point inside the top left ellipse keeps coverage 1: (60, 10), (30/90)^2 + (20/30)^2 = 5/9
+    // < 1.
+    GLINTFX_CHECK(clip_shape_coverage(shape_big_top_left(), 60.0, 10.0) == 1.0F);
+}
+
+// Every pixel centre of the 100 x 60 surface agrees with the corner-ellipse oracle, for the three
+// shapes, and the sweep really visits 6000 centres each time (GL-40: a sweep that swept nothing
+// fails).
+void big_corners_agree_with_the_ellipse_oracle_on_every_pixel() {
+    const clip_shape shapes[3] = {shape_big_top_left(), shape_big_top_right(),
+                                  shape_overlapping_diagonal()};
+    for (const clip_shape &s : shapes) {
+        int swept = 0;
+        int mismatches = 0;
+        for (int row = 0; row < 60; ++row) {
+            for (int col = 0; col < 100; ++col) {
+                const double px = col + 0.5;
+                const double py = row + 0.5;
+                const float c = clip_shape_coverage(s, px, py);
+                const bool want = inside_by_oracle(s, px, py);
+                ++swept;
+                if ((c == 1.0F) != want || (c != 1.0F && c != 0.0F)) {
+                    ++mismatches;
+                }
+            }
+        }
+        GLINTFX_CHECK(swept == 6000);
+        GLINTFX_CHECK(mismatches == 0);
+    }
 }
 
 // A zero radius on either axis makes a square corner: pixel centre (0.5, 0.5) is inside.
@@ -288,3 +399,9 @@ GLINTFX_TEST(clip_shape_huge_rect_reduces_in_place) {
     huge_rect_reduces_with_its_visible_edge_in_place();
 }
 GLINTFX_TEST(clip_shape_turned_huge_is_refused) { turned_huge_shape_is_refused_by_the_reduction(); }
+GLINTFX_TEST(clip_shape_big_corner_crossing_centre_is_outside) {
+    big_corner_crossing_the_centre_line_is_outside();
+}
+GLINTFX_TEST(clip_shape_big_corners_match_ellipse_oracle) {
+    big_corners_agree_with_the_ellipse_oracle_on_every_pixel();
+}

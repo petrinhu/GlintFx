@@ -8,7 +8,8 @@
 
 // draw2d/clip_shape.cpp - R2D-CLIP-SHAPE F1, the implementation of the rules stated in
 // clip_shape.hpp. Each function does one thing: validation, the CSS fit, the support function for
-// the bounds, the quarter-arc distance, the rounded-box distance, the coverage and the reduction.
+// the bounds, the quarter-arc distance, the corner contribution, the rounded-box distance, the
+// coverage and the reduction.
 
 namespace glintfx::draw2d {
 namespace {
@@ -16,6 +17,13 @@ namespace {
 constexpr double k_half_pi = 1.57079632679489661923;
 constexpr int k_newton_steps = 16;
 constexpr double k_bound_margin = 2.0;
+constexpr double k_no_contribution = -std::numeric_limits<double>::infinity();
+
+// A point or a direction in the plane, in pixels.
+struct plane_point {
+    double x = 0.0;
+    double y = 0.0;
+};
 
 // One corner arc in an unrotated frame: its centre and its radii.
 struct arc {
@@ -106,92 +114,105 @@ arc_set unrotated_arcs(const clip_shape &s) noexcept {
     };
 }
 
-// The largest projection of the rounded box on the unit direction (dx, dy), measured from the
-// origin (ox, oy). An ellipse of semi-axes (rx, ry) projects to hypot(rx dx, ry dy) about its
-// centre.
-double support(const arc_set &arcs, double ox, double oy, double dx, double dy) noexcept {
-    double best = -std::numeric_limits<double>::infinity();
+// The largest projection of the rounded box on the unit direction, measured from the origin. An
+// ellipse of semi-axes (rx, ry) projects to hypot(rx dx, ry dy) about its centre.
+double support(const arc_set &arcs, plane_point origin, plane_point dir) noexcept {
+    double best = k_no_contribution;
     for (const arc &a : arcs) {
-        const double centre = (a.cx - ox) * dx + (a.cy - oy) * dy;
-        best = std::max(best, centre + std::hypot(a.r.rx * dx, a.r.ry * dy));
+        const double centre = (a.cx - origin.x) * dir.x + (a.cy - origin.y) * dir.y;
+        best = std::max(best, centre + std::hypot(a.r.rx * dir.x, a.r.ry * dir.y));
     }
     return best;
 }
 
-// --- Distance: centred frame, the rounded box, and the quarter arc by Newton. ---
+// --- Distance: the sharp box, and the quarter arc by Newton. ---
 
-clip_shape_radius quadrant_radius(const clip_shape_corners &c, bool right, bool bottom) noexcept {
-    if (right) {
-        return bottom ? c.bottom_right : c.top_right;
-    }
-    return bottom ? c.bottom_left : c.top_left;
-}
-
-// Distance of the quadrant point (qx, qy) to the sharp box with half sides hw, hh. Positive
-// outside.
-double box_distance(double hw, double hh, double qx, double qy) noexcept {
-    const double ex = qx - hw;
-    const double ey = qy - hh;
+// Distance of the quadrant point q to the sharp box with half sides half. Positive outside.
+double box_distance(plane_point half, plane_point q) noexcept {
+    const double ex = q.x - half.x;
+    const double ey = q.y - half.y;
     const double outside = std::hypot(std::max(ex, 0.0), std::max(ey, 0.0));
     const double inside = std::min(std::max(ex, ey), 0.0);
     return outside + inside;
 }
 
-// Newton on the stationary condition of the squared distance from (u, v) to the arc at t: the
-// derivative of (p - e(t)) . e'(t), with e(t) = (a cos t, b sin t). Clamped to the quarter turn.
-double newton_step(double a, double b, double u, double v, double t) noexcept {
+// Newton on the stationary condition of the squared distance from p to the arc at t: the derivative
+// of (p - e(t)) . e'(t), with e(t) = (rx cos t, ry sin t). Clamped to the quarter turn.
+double newton_step(clip_shape_radius axes, plane_point p, double t) noexcept {
+    const double a = axes.rx;
+    const double b = axes.ry;
     const double c = std::cos(t);
     const double s = std::sin(t);
-    const double f = -a * u * s + b * v * c + (a * a - b * b) * s * c;
-    const double fp = -a * u * c - b * v * s + (a * a - b * b) * (c * c - s * s);
+    const double f = -a * p.x * s + b * p.y * c + (a * a - b * b) * s * c;
+    const double fp = -a * p.x * c - b * p.y * s + (a * a - b * b) * (c * c - s * s);
     if (fp == 0.0 || !std::isfinite(f) || !std::isfinite(fp)) {
         return t;
     }
     return std::clamp(t - f / fp, 0.0, k_half_pi);
 }
 
-double arc_point_distance(double a, double b, double u, double v, double t) noexcept {
-    return std::hypot(u - a * std::cos(t), v - b * std::sin(t));
+double arc_point_distance(clip_shape_radius axes, plane_point p, double t) noexcept {
+    return std::hypot(p.x - axes.rx * std::cos(t), p.y - axes.ry * std::sin(t));
 }
 
-// Distance from (u, v), both >= 0, to the quarter arc of semi-axes a, b. Every sampled point is a
-// real point of the arc, so the minimum over the samples is an upper bound that converges to the
-// true distance; the two ends of the quarter turn are always sampled.
-double quarter_arc_distance(double a, double b, double u, double v) noexcept {
-    double t = std::atan2(v / b, u / a);
+// Distance from p, both coordinates >= 0, to the quarter arc of the given semi-axes. Every sampled
+// point is a real point of the arc, so the minimum over the samples is an upper bound that
+// converges to the true distance; the two ends of the quarter turn are always sampled.
+double quarter_arc_distance(clip_shape_radius axes, plane_point p) noexcept {
+    double t = std::atan2(p.y / axes.ry, p.x / axes.rx);
     double best =
-        std::min(arc_point_distance(a, b, u, v, 0.0), arc_point_distance(a, b, u, v, k_half_pi));
+        std::min(arc_point_distance(axes, p, 0.0), arc_point_distance(axes, p, k_half_pi));
     for (int i = 0; i < k_newton_steps; ++i) {
-        t = newton_step(a, b, u, v, t);
-        best = std::min(best, arc_point_distance(a, b, u, v, t));
+        t = newton_step(axes, p, t);
+        best = std::min(best, arc_point_distance(axes, p, t));
     }
     return best;
 }
 
-// Signed: negative inside the ellipse of radii (a, b) centred at the origin, where (u, v) is
+// Signed: negative inside the ellipse of the given radii centred at the origin, where p is
 // measured.
-double ellipse_corner_distance(double a, double b, double u, double v) noexcept {
-    const double k = (u / a) * (u / a) + (v / b) * (v / b);
-    const double d = quarter_arc_distance(a, b, u, v);
+double ellipse_corner_distance(clip_shape_radius axes, plane_point p) noexcept {
+    const double k = (p.x / axes.rx) * (p.x / axes.rx) + (p.y / axes.ry) * (p.y / axes.ry);
+    const double d = quarter_arc_distance(axes, p);
     return k < 1.0 ? -d : d;
 }
 
-// Distance in the quadrant of (lx, ly), measured from the centre of a box of half sides hw, hh.
-// A corner zone (beyond the corner centre on both axes) uses its arc; every other place uses the
-// box.
-double rounded_box_distance(double hw, double hh, const clip_shape_corners &c, double lx,
-                            double ly) noexcept {
-    const bool right = lx >= 0.0;
-    const bool bottom = ly >= 0.0;
-    const double qx = std::fabs(lx);
-    const double qy = std::fabs(ly);
-    const clip_shape_radius r = quadrant_radius(c, right, bottom);
-    const double cxq = hw - r.rx;
-    const double cyq = hh - r.ry;
-    if (r.rx > 0.0 && r.ry > 0.0 && qx > cxq && qy > cyq) {
-        return ellipse_corner_distance(r.rx, r.ry, qx - cxq, qy - cyq);
+// The contribution of one corner to the signed distance of the local point. The corner owns the
+// zone beyond its centre on both axes, where sign selects the side of the corner (-1 or +1 per
+// axis); the zone is decided by the corner's own centre, so a radius that passes the centre line
+// still owns the points on the far side. Outside the zone the corner adds no constraint.
+double corner_contribution(clip_shape_radius r, plane_point half, plane_point sign,
+                           plane_point local) noexcept {
+    if (!(r.rx > 0.0 && r.ry > 0.0)) {
+        return k_no_contribution;
     }
-    return box_distance(hw, hh, qx, qy);
+    const double u = sign.x * local.x - (half.x - r.rx);
+    const double v = sign.y * local.y - (half.y - r.ry);
+    if (!(u > 0.0 && v > 0.0)) {
+        return k_no_contribution;
+    }
+    return ellipse_corner_distance(r, plane_point{u, v});
+}
+
+// Signed distance of the local point to the rounded box of half sides half. The shape is the
+// intersection of the sharp box and the four corner exclusions, so the distance is the maximum of
+// their signed distances: the box, and each corner that owns the point.
+double rounded_box_distance(plane_point half, const clip_shape_corners &c,
+                            plane_point local) noexcept {
+    if (std::isnan(local.x) || std::isnan(local.y)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+    constexpr plane_point top_left_sign{-1.0, -1.0};
+    constexpr plane_point top_right_sign{1.0, -1.0};
+    constexpr plane_point bottom_right_sign{1.0, 1.0};
+    constexpr plane_point bottom_left_sign{-1.0, 1.0};
+    const plane_point magnitude{std::fabs(local.x), std::fabs(local.y)};
+    double d = box_distance(half, magnitude);
+    d = std::max(d, corner_contribution(c.top_left, half, top_left_sign, local));
+    d = std::max(d, corner_contribution(c.top_right, half, top_right_sign, local));
+    d = std::max(d, corner_contribution(c.bottom_right, half, bottom_right_sign, local));
+    d = std::max(d, corner_contribution(c.bottom_left, half, bottom_left_sign, local));
+    return d;
 }
 
 // --- Reduction: clamp the edges that lie beyond the bound, keep every visible edge where it is.
@@ -204,8 +225,8 @@ bool radii_within(const clip_shape_corners &c, double bound) noexcept {
                        [bound](clip_shape_radius r) { return r.rx <= bound && r.ry <= bound; });
 }
 
-bool box_within(const clip_shape &s, double lo_x, double hi_x, double lo_y, double hi_y) noexcept {
-    return s.x >= lo_x && s.x + s.w <= hi_x && s.y >= lo_y && s.y + s.h <= hi_y;
+bool box_within(const clip_shape &s, const clip_shape_extent &box) noexcept {
+    return s.x >= box.x0 && s.x + s.w <= box.x1 && s.y >= box.y0 && s.y + s.h <= box.y1;
 }
 
 // Clamps one axis: the start and the far end go to [lo, hi]. The length is recomputed only when a
@@ -238,32 +259,29 @@ clip_shape clip_shape_fitted(const clip_shape &shape) noexcept {
 
 clip_shape_extent clip_shape_bounds(const clip_shape &fitted) noexcept {
     const arc_set arcs = unrotated_arcs(fitted);
-    const double ox = fitted.x + fitted.w * 0.5;
-    const double oy = fitted.y + fitted.h * 0.5;
+    const plane_point origin{fitted.x + fitted.w * 0.5, fitted.y + fitted.h * 0.5};
     const double cosine = std::cos(fitted.turn_radians);
     const double sine = std::sin(fitted.turn_radians);
     const double grow = fitted.edge == clip_shape_edge::smooth ? 0.5 : 0.0;
     // World axes in the local frame: x is (cos, -sin), y is (sin, cos), as gltfx_transform turns.
-    const double right = support(arcs, ox, oy, cosine, -sine);
-    const double left = support(arcs, ox, oy, -cosine, sine);
-    const double down = support(arcs, ox, oy, sine, cosine);
-    const double up = support(arcs, ox, oy, -sine, -cosine);
-    return clip_shape_extent{.x0 = ox - left - grow,
-                             .y0 = oy - up - grow,
-                             .x1 = ox + right + grow,
-                             .y1 = oy + down + grow};
+    const double right = support(arcs, origin, plane_point{cosine, -sine});
+    const double left = support(arcs, origin, plane_point{-cosine, sine});
+    const double down = support(arcs, origin, plane_point{sine, cosine});
+    const double up = support(arcs, origin, plane_point{-sine, -cosine});
+    return clip_shape_extent{.x0 = origin.x - left - grow,
+                             .y0 = origin.y - up - grow,
+                             .x1 = origin.x + right + grow,
+                             .y1 = origin.y + down + grow};
 }
 
 double clip_shape_signed_distance(const clip_shape &fitted, double px, double py) noexcept {
-    const double hw = fitted.w * 0.5;
-    const double hh = fitted.h * 0.5;
-    const double dx = px - (fitted.x + hw);
-    const double dy = py - (fitted.y + hh);
+    const plane_point half{fitted.w * 0.5, fitted.h * 0.5};
+    const double dx = px - (fitted.x + half.x);
+    const double dy = py - (fitted.y + half.y);
     const double cosine = std::cos(fitted.turn_radians);
     const double sine = std::sin(fitted.turn_radians);
-    const double lx = dx * cosine + dy * sine;
-    const double ly = -dx * sine + dy * cosine;
-    return rounded_box_distance(hw, hh, fitted.corners, lx, ly);
+    const plane_point local{dx * cosine + dy * sine, -dx * sine + dy * cosine};
+    return rounded_box_distance(half, fitted.corners, local);
 }
 
 float clip_shape_coverage(const clip_shape &fitted, double px, double py) noexcept {
@@ -279,19 +297,17 @@ float clip_shape_coverage(const clip_shape &fitted, double px, double py) noexce
 
 bool clip_shape_reduce_for_surface(clip_shape &shape, double surface_w, double surface_h) noexcept {
     const double bound = std::max(surface_w, surface_h) + k_bound_margin;
-    const double lo_x = -bound;
-    const double hi_x = surface_w + bound;
-    const double lo_y = -bound;
-    const double hi_y = surface_h + bound;
+    const clip_shape_extent box{
+        .x0 = -bound, .y0 = -bound, .x1 = surface_w + bound, .y1 = surface_h + bound};
     if (!radii_within(shape.corners, bound)) {
         return false;
     }
     if (shape.turn_radians != 0.0) {
-        return box_within(shape, lo_x, hi_x, lo_y, hi_y);
+        return box_within(shape, box);
     }
     clip_shape reduced = shape;
-    clamp_axis(reduced.x, reduced.w, lo_x, hi_x);
-    clamp_axis(reduced.y, reduced.h, lo_y, hi_y);
+    clamp_axis(reduced.x, reduced.w, box.x0, box.x1);
+    clamp_axis(reduced.y, reduced.h, box.y0, box.y1);
     if (reduced.w == 0.0 || reduced.h == 0.0) {
         reduced.corners = clip_shape_corners{};
         shape = reduced;

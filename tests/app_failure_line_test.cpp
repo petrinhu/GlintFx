@@ -54,8 +54,7 @@ GLINTFX_TEST(failure_line_without_detail_has_no_parentheses) {
 }
 
 // 9b: a detail longer than the fixed buffer still gives one line that starts with the step and the
-// code, and fits the buffer. The form of the cut itself is NOT fixed by os-app-main-2.md: it is a
-// pending decision of the C-level, so this test does not freeze it.
+// code, and fits the buffer. The cut itself is covered by the tests below.
 GLINTFX_TEST(failure_line_long_detail_fits_the_buffer_and_keeps_the_step) {
     gltfx_err err{gltfx_err_code::invalid_argument};
     const std::string long_path(1000, 'p');

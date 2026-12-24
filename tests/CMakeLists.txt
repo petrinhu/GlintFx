@@ -11207,6 +11207,7 @@ target_sources(app_run_main_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
     "${PROJECT_SOURCE_DIR}/src/app/app_error_box.cpp"
     "${PROJECT_SOURCE_DIR}/src/app/app_failure_report.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
 )
 target_compile_definitions(app_run_main_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 

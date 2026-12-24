@@ -19,9 +19,9 @@ constexpr double k_bound_margin = 2.0;
 
 // One corner arc in an unrotated frame: its centre and its radii.
 struct arc {
-    double cx;
-    double cy;
-    clip_shape_radius r;
+    double cx = 0.0;
+    double cy = 0.0;
+    clip_shape_radius r{};
 };
 
 using arc_set = std::array<arc, 4>;

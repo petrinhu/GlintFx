@@ -268,6 +268,11 @@ struct window_internal_access {
 // above.
 class gltfx_input; // <glintfx/platform/input/input.hpp> defines it
 
+// ONE THREAD. Open the window, call gltfx_loop::run() or step(), or gltfx_display::pump_events(),
+// read the window and its input, and destroy it, all from the thread that opened its display. A
+// pump writes the size, the state and the input of the window with no lock around them. On Windows
+// the messages of a window go only to the thread that opened it, and only that thread can close
+// it. To use the input on another thread, copy its events (platform/input/input.hpp, ONE THREAD).
 class gltfx_window {
   public:
     // Opens a window against an already-open `display` - GODS_LAWS.md

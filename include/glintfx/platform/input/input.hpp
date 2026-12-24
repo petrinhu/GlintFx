@@ -86,13 +86,14 @@
 // window does not know the modifiers: Ctrl held during such a click or wheel shows as not held.
 // Proved by: `a_click_without_focus_is_listed`, `a_mouse_event_without_focus_has_no_modifiers`.
 //
-// MOVING OR RESIZING THE WINDOW. On Windows, or opening its menu there, no key stays stuck: a
-// release lost meanwhile comes at the end. step() and pump_events() may not return while the user
-// does it (P1, platform/loop/loop.hpp). On Linux, some desktops (KDE Plasma is one) do not tell the
-// window about a key let go during the move: key_is_down() stays true until that key is pressed and
-// let go again, or the window loses the keyboard. That first press may not arrive. The library
-// cannot see the difference, and does not guess.
-// Proved by: window_keyboard_test (a release lost in the move, or in the menu, comes at its end).
+// MOVING OR RESIZING THE WINDOW. On Windows, neither this nor opening the menu of the window leaves
+// a key stuck: a release lost meanwhile comes at the end. There, step() and pump_events() may not
+// return while the user does it (P1, platform/loop/loop.hpp). On Linux, some desktops (KDE Plasma
+// is one) do not tell the window about a key let go during the move: key_is_down() stays true until
+// that key is pressed and let go again, or the window loses the keyboard. That first press may not
+// arrive. The library cannot see the difference, and does not guess.
+// Proved on Windows by: window_keyboard_test (a release lost in the move, or in the menu, comes at
+// its end).
 //
 // TWO LIMITS ON WINDOWS. AltGr already held when the window gains the keyboard may show
 // left_control down too, until AltGr is let go. Shift held while a number of the keypad is pressed,

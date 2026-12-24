@@ -587,7 +587,16 @@ together, and `language_5` never arrives.
   keeps it inside the window.
 - **On Windows, `step()` and `pump_events()` may not return while the user moves
   or resizes the window,** or has the menu of the window open (Alt+Space). Your
-  program stands still until the user is done. No key is left stuck by it.
+  program stands still until the user is done. On Windows, no key is left stuck
+  by it.
+- **On some Linux desktops, a key let go while the user moves the window stays
+  down.** KDE Plasma is one: it does not tell the window about that key.
+  `key_is_down()` stays true until the key is pressed and let go again, or the
+  window loses the keyboard. That first press may not arrive. The library cannot
+  see the difference, and does not guess.
+- **On Windows, a keyboard unplugged with a key held may leave that key down,**
+  until it is pressed and let go again, or the window loses the keyboard. A mouse
+  unplugged with a button held may do the same. On Linux, they are released.
 - **Two more limits on Windows.** AltGr already held when the window gets the
   keyboard may show `left_control` down too, until AltGr is let go. Shift held
   while a number of the keypad is pressed, with Num Lock on, may give a release

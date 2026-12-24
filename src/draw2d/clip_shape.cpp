@@ -7,15 +7,16 @@
 #include <limits>
 
 // draw2d/clip_shape.cpp - R2D-CLIP-SHAPE F1, the implementation of the rules stated in
-// clip_shape.hpp. Each function does one thing: validation, the CSS fit, the support function for
-// the bounds, the quarter-arc distance, the corner contribution, the rounded-box distance, the
-// coverage and the reduction.
+// clip_shape.hpp. Each function does one thing: validation, the CSS fit, the support of one quarter
+// arc, the bounds, the ellipse distance by bisection, the corner contribution, the rounded-box
+// distance, the coverage and the reduction.
 
 namespace glintfx::draw2d {
 namespace {
 
 constexpr double k_half_pi = 1.57079632679489661923;
-constexpr int k_newton_steps = 16;
+constexpr double k_two_pi = 6.28318530717958647692;
+constexpr int k_bisect_cap = 1100;
 constexpr double k_bound_margin = 2.0;
 constexpr double k_no_contribution = -std::numeric_limits<double>::infinity();
 
@@ -25,11 +26,13 @@ struct plane_point {
     double y = 0.0;
 };
 
-// One corner arc in an unrotated frame: its centre and its radii.
+// One corner arc in an unrotated frame: its centre, its radii, and the quadrant it turns in. The
+// arc is centre + (sign.x rx cos t, sign.y ry sin t) for t in [0, pi/2].
 struct arc {
     double cx = 0.0;
     double cy = 0.0;
     clip_shape_radius r{};
+    plane_point sign{};
 };
 
 using arc_set = std::array<arc, 4>;
@@ -100,32 +103,47 @@ void scale_corners(clip_shape_corners &c, double f) noexcept {
     c.bottom_left = scaled_radius(c.bottom_left, f);
 }
 
-// --- Bounds: the support function of the rounded box, over the four unrotated arcs. ---
+// --- Bounds: the support function of the rounded box, over its four quarter arcs. ---
 
 arc_set unrotated_arcs(const clip_shape &s) noexcept {
     const clip_shape_corners &c = s.corners;
     const double x1 = s.x + s.w;
     const double y1 = s.y + s.h;
     return arc_set{
-        arc{s.x + c.top_left.rx, s.y + c.top_left.ry, c.top_left},
-        arc{x1 - c.top_right.rx, s.y + c.top_right.ry, c.top_right},
-        arc{x1 - c.bottom_right.rx, y1 - c.bottom_right.ry, c.bottom_right},
-        arc{s.x + c.bottom_left.rx, y1 - c.bottom_left.ry, c.bottom_left},
+        arc{s.x + c.top_left.rx, s.y + c.top_left.ry, c.top_left, plane_point{-1.0, -1.0}},
+        arc{x1 - c.top_right.rx, s.y + c.top_right.ry, c.top_right, plane_point{1.0, -1.0}},
+        arc{x1 - c.bottom_right.rx, y1 - c.bottom_right.ry, c.bottom_right, plane_point{1.0, 1.0}},
+        arc{s.x + c.bottom_left.rx, y1 - c.bottom_left.ry, c.bottom_left, plane_point{-1.0, 1.0}},
     };
 }
 
-// The largest projection of the rounded box on the unit direction, measured from the origin. An
-// ellipse of semi-axes (rx, ry) projects to hypot(rx dx, ry dy) about its centre.
+// The largest projection of one quarter arc on dir. Its projection is R cos(t - theta), with
+// (cos theta, sin theta) the direction of (sign.x rx dir.x, sign.y ry dir.y): the peak is R when
+// theta lies in the quarter turn, and the larger end otherwise.
+double quarter_support(const arc &a, plane_point dir) noexcept {
+    const double ex = a.sign.x * a.r.rx * dir.x;
+    const double ey = a.sign.y * a.r.ry * dir.y;
+    double theta = std::atan2(ey, ex);
+    if (theta < 0.0) {
+        theta += k_two_pi;
+    }
+    if (theta <= k_half_pi) {
+        return std::hypot(ex, ey);
+    }
+    return std::max(ex, ey);
+}
+
+// The support of the rounded box on the unit direction dir, measured from the origin.
 double support(const arc_set &arcs, plane_point origin, plane_point dir) noexcept {
     double best = k_no_contribution;
     for (const arc &a : arcs) {
         const double centre = (a.cx - origin.x) * dir.x + (a.cy - origin.y) * dir.y;
-        best = std::max(best, centre + std::hypot(a.r.rx * dir.x, a.r.ry * dir.y));
+        best = std::max(best, centre + quarter_support(a, dir));
     }
     return best;
 }
 
-// --- Distance: the sharp box, and the quarter arc by Newton. ---
+// --- Distance: the sharp box, and the ellipse of one corner by bisection (Eberly). ---
 
 // Distance of the quadrant point q to the sharp box with half sides half. Positive outside.
 double box_distance(plane_point half, plane_point q) noexcept {
@@ -136,44 +154,67 @@ double box_distance(plane_point half, plane_point q) noexcept {
     return outside + inside;
 }
 
-// Newton on the stationary condition of the squared distance from p to the arc at t: the derivative
-// of (p - e(t)) . e'(t), with e(t) = (rx cos t, ry sin t). Clamped to the quarter turn.
-double newton_step(clip_shape_radius axes, plane_point p, double t) noexcept {
-    const double a = axes.rx;
-    const double b = axes.ry;
-    const double c = std::cos(t);
-    const double s = std::sin(t);
-    const double f = -a * p.x * s + b * p.y * c + (a * a - b * b) * s * c;
-    const double fp = -a * p.x * c - b * p.y * s + (a * a - b * b) * (c * c - s * s);
-    if (fp == 0.0 || !std::isfinite(f) || !std::isfinite(fp)) {
-        return t;
-    }
-    return std::clamp(t - f / fp, 0.0, k_half_pi);
+// F(t) of Eberly for the first quadrant, with e0 >= e1 > 0: decreasing on t > -e1^2.
+double ellipse_residual(double e0, double e1, plane_point y, double t) noexcept {
+    const double p = e0 * y.x / (t + e0 * e0);
+    const double q = e1 * y.y / (t + e1 * e1);
+    return p * p + q * q - 1.0;
 }
 
-double arc_point_distance(clip_shape_radius axes, plane_point p, double t) noexcept {
-    return std::hypot(p.x - axes.rx * std::cos(t), p.y - axes.ry * std::sin(t));
+// The unique root of F in (t0, t1], by bisection between the bounds of Eberly, for y0 > 0, y1 > 0.
+double ellipse_root(double e0, double e1, plane_point y) noexcept {
+    double lo = -e1 * e1 + e1 * y.y;
+    double hi = -e1 * e1 + std::sqrt(e0 * e0 * y.x * y.x + e1 * e1 * y.y * y.y);
+    for (int i = 0; i < k_bisect_cap; ++i) {
+        const double mid = 0.5 * (lo + hi);
+        if (mid <= lo || mid >= hi) {
+            break;
+        }
+        if (ellipse_residual(e0, e1, y, mid) > 0.0) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    return 0.5 * (lo + hi);
 }
 
-// Distance from p, both coordinates >= 0, to the quarter arc of the given semi-axes. Every sampled
-// point is a real point of the arc, so the minimum over the samples is an upper bound that
-// converges to the true distance; the two ends of the quarter turn are always sampled.
-double quarter_arc_distance(clip_shape_radius axes, plane_point p) noexcept {
-    double t = std::atan2(p.y / axes.ry, p.x / axes.rx);
-    double best =
-        std::min(arc_point_distance(axes, p, 0.0), arc_point_distance(axes, p, k_half_pi));
-    for (int i = 0; i < k_newton_steps; ++i) {
-        t = newton_step(axes, p, t);
-        best = std::min(best, arc_point_distance(axes, p, t));
+// Distance from the first-quadrant point y to the ellipse with e0 >= e1 > 0 (Eberly, cases by zero
+// coordinates; the bisection case is the strictly positive one).
+double ellipse_first_quadrant_distance(double e0, double e1, plane_point y) noexcept {
+    const double e0s = e0 * e0;
+    const double e1s = e1 * e1;
+    if (y.y > 0.0) {
+        if (y.x > 0.0) {
+            const double t = ellipse_root(e0, e1, y);
+            const double x0 = e0s * y.x / (t + e0s);
+            const double x1 = e1s * y.y / (t + e1s);
+            return std::hypot(x0 - y.x, x1 - y.y);
+        }
+        return std::fabs(y.y - e1);
     }
-    return best;
+    if (y.x < (e0s - e1s) / e0) {
+        const double x0 = e0s * y.x / (e0s - e1s);
+        const double x1 = e1 * std::sqrt(1.0 - (x0 / e0) * (x0 / e0));
+        return std::hypot(x0 - y.x, x1);
+    }
+    return std::fabs(y.x - e0);
+}
+
+// Unsigned distance from the first-quadrant point (u, v) to the ellipse of radii axes: the longer
+// semi-axis is put first, which the distance does not depend on.
+double ellipse_distance(clip_shape_radius axes, plane_point p) noexcept {
+    if (axes.rx >= axes.ry) {
+        return ellipse_first_quadrant_distance(axes.rx, axes.ry, p);
+    }
+    return ellipse_first_quadrant_distance(axes.ry, axes.rx, plane_point{p.y, p.x});
 }
 
 // Signed: negative inside the ellipse of the given radii centred at the origin, where p is
 // measured.
 double ellipse_corner_distance(clip_shape_radius axes, plane_point p) noexcept {
     const double k = (p.x / axes.rx) * (p.x / axes.rx) + (p.y / axes.ry) * (p.y / axes.ry);
-    const double d = quarter_arc_distance(axes, p);
+    const double d = ellipse_distance(axes, p);
     return k < 1.0 ? -d : d;
 }
 

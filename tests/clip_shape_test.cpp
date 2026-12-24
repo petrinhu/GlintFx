@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -30,6 +31,7 @@ constexpr double k_pi = 3.14159265358979323846;
 constexpr double k_root_half = 0.70710678118654752440; // sqrt(2) / 2, the cosine of 45 degrees
 constexpr double k_tolerance = 1e-9;
 constexpr float k_coverage_tolerance = 1e-6F;
+constexpr double k_half_pi_test = 1.57079632679489661923;
 
 bool near(double a, double b) { return std::fabs(a - b) <= k_tolerance; }
 
@@ -374,7 +376,114 @@ void turned_huge_shape_is_refused_by_the_reduction() {
     GLINTFX_CHECK(s.w == before.w && s.x == before.x);
 }
 
+// --- Round 3: the distance to a large elongated corner, and the exact bounds. ---
+// The expected distance is a dense sampling of the quarter arc (one million points), which shares
+// no code with the atom: it is the geometry of the corner, not its formula. The corner sits at the
+// bottom left of a box of half sides (hw, hh); u = cx - px and v = py - cy are measured from the
+// corner centre, which is the arc's own centre.
+double dense_arc_distance(double rx, double ry, double u, double v) {
+    constexpr int samples = 1000000;
+    double best = std::numeric_limits<double>::infinity();
+    for (int i = 0; i <= samples; ++i) {
+        const double t = k_half_pi_test * i / samples;
+        best = std::min(best, std::hypot(u - rx * std::cos(t), v - ry * std::sin(t)));
+    }
+    return best;
+}
+
+// Expected smooth coverage of a point of a box w x h whose only rounded corner is the bottom left
+// (rx, ry). The box owns the point when the corner does not: the signed distance is the larger of
+// the box and the corner, as the rounded shape is the box cut by the corner.
+double expected_bottom_left_coverage(double w, double h, double rx, double ry, double px,
+                                     double py) {
+    const double cx = rx;
+    const double cy = h - ry;
+    const double u = cx - px;
+    const double v = py - cy;
+    const double ex = std::max(px - w, -px);
+    const double ey = std::max(py - h, -py);
+    const double box_d =
+        std::hypot(std::max(ex, 0.0), std::max(ey, 0.0)) + std::min(std::max(ex, ey), 0.0);
+    double corner_d = std::numeric_limits<double>::infinity();
+    if (u > 0.0 && v > 0.0) {
+        const double k = (u / rx) * (u / rx) + (v / ry) * (v / ry);
+        const double d = dense_arc_distance(rx, ry, u, v);
+        corner_d = k < 1.0 ? -d : d;
+    }
+    const double d = std::max(box_d, corner_d);
+    return std::clamp(0.5 - d, 0.0, 1.0);
+}
+
+void elongated_corner_band_matches_the_dense_oracle() {
+    // Case 1: box 10 x 100, corner 0.5 x 10. The point (0.4608, 98.9658) is inside, and its band
+    // coverage is 0.68129 (the reviewer's reference, round 2).
+    clip_shape a = plain_rect(0, 0, 10, 100, clip_shape_edge::smooth);
+    a.corners.bottom_left = radius(0.5, 10.0);
+    const double ax = 0.4608;
+    const double ay = 98.9658;
+    const double want_a = expected_bottom_left_coverage(10, 100, 0.5, 10.0, ax, ay);
+    GLINTFX_CHECK(std::fabs(want_a - 0.68129) <= 1e-4);
+    GLINTFX_CHECK(std::fabs(clip_shape_coverage(a, ax, ay) - want_a) <= 1e-4);
+    // Case 2: box 40 x 200, corner 1 x 4. The point (0.8, 199.0) gives 0.94218 (round 2).
+    clip_shape b = plain_rect(0, 0, 40, 200, clip_shape_edge::smooth);
+    b.corners.bottom_left = radius(1.0, 4.0);
+    const double want_b = expected_bottom_left_coverage(40, 200, 1.0, 4.0, 0.8, 199.0);
+    GLINTFX_CHECK(std::fabs(want_b - 0.94218) <= 1e-4);
+    GLINTFX_CHECK(std::fabs(clip_shape_coverage(b, 0.8, 199.0) - want_b) <= 1e-4);
+}
+
+// The bounds are the extent of the rounded shape itself. Sampled boundary: the four quarter arcs in
+// the unrotated frame, then the turn of gltfx_transform; the extent of those points is the truth.
+clip_shape_extent sampled_extent(const clip_shape &s) {
+    constexpr int per_arc = 200000;
+    const double hw = s.w * 0.5;
+    const double hh = s.h * 0.5;
+    const double cs = std::cos(s.turn_radians);
+    const double sn = std::sin(s.turn_radians);
+    clip_shape_extent e{.x0 = 1e300, .y0 = 1e300, .x1 = -1e300, .y1 = -1e300};
+    const clip_shape_radius rs[4] = {s.corners.top_left, s.corners.top_right,
+                                     s.corners.bottom_right, s.corners.bottom_left};
+    const double sx[4] = {-1.0, 1.0, 1.0, -1.0};
+    const double sy[4] = {-1.0, -1.0, 1.0, 1.0};
+    for (int c = 0; c < 4; ++c) {
+        for (int i = 0; i <= per_arc; ++i) {
+            const double t = k_half_pi_test * i / per_arc;
+            const double lx = sx[c] * (hw - rs[c].rx + rs[c].rx * std::cos(t));
+            const double ly = sy[c] * (hh - rs[c].ry + rs[c].ry * std::sin(t));
+            const double wx = s.x + hw + lx * cs - ly * sn;
+            const double wy = s.y + hh + lx * sn + ly * cs;
+            e.x0 = std::min(e.x0, wx);
+            e.x1 = std::max(e.x1, wx);
+            e.y0 = std::min(e.y0, wy);
+            e.y1 = std::max(e.y1, wy);
+        }
+    }
+    return e;
+}
+
+void bounds_of_a_big_corner_are_the_shape_extent() {
+    // Shape A of the round 2 tests: top left (90, 30) reaches past the centre line, and its full
+    // ellipse would put the box at x = 180. The true extent is the box itself at turn 0.
+    clip_shape s = plain_rect(0, 0, 100, 60, clip_shape_edge::hard);
+    s.corners = clip_shape_corners{radius(90, 30), radius(10, 20), radius(70, 25), radius(20, 25)};
+    const clip_shape_extent got0 = clip_shape_bounds(clip_shape_fitted(s));
+    GLINTFX_CHECK(near(got0.x0, 0.0) && near(got0.x1, 100.0));
+    GLINTFX_CHECK(near(got0.y0, 0.0) && near(got0.y1, 60.0));
+    s.turn_radians = 0.4;
+    const clip_shape_extent want = sampled_extent(clip_shape_fitted(s));
+    const clip_shape_extent got = clip_shape_bounds(clip_shape_fitted(s));
+    GLINTFX_CHECK(std::fabs(got.x0 - want.x0) <= 1e-6 && std::fabs(got.x1 - want.x1) <= 1e-6);
+    GLINTFX_CHECK(std::fabs(got.y0 - want.y0) <= 1e-6 && std::fabs(got.y1 - want.y1) <= 1e-6);
+}
+
 } // namespace
+
+GLINTFX_TEST(clip_shape_elongated_corner_matches_dense_oracle) {
+    elongated_corner_band_matches_the_dense_oracle();
+}
+GLINTFX_TEST(clip_shape_big_corner_bounds_are_the_shape_extent) {
+    bounds_of_a_big_corner_are_the_shape_extent();
+}
 
 GLINTFX_TEST(clip_shape_refuses_nan_infinity_and_negative) {
     refuses_nan_infinity_and_negative_values();

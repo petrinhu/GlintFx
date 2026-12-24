@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "core/easing_dispatch.hpp"
 
-#include <cassert>
 #include <limits>
 
 #include "core/easing_access.hpp"
@@ -10,10 +9,11 @@
 #include "core/easing_steps.hpp"
 
 // core/easing_dispatch.cpp - ANIM-EASING: the choice of the curve by its kind, one line per group.
-// The switch has NO default: a new enumerator in easing.hpp is a -Wswitch warning here, and under
-// -Werror a build error, until its branch exists. The Penner kinds all go to penner_progress
-// (easing_penner_dispatch.cpp). The test enumeration (tests/easing_test.cpp) is checked against the
-// enum by a static_assert, so a kind cannot be left out of the tests either.
+// The switch has a default (R4, docs/api-conventions.md): a kind this build does not know, from a
+// newer version, gives NaN and never aborts the consumer. So a new enumerator with no branch here
+// is not a -Wswitch warning; the guard against it is the test, which runs every listed kind against
+// its reference values (tests/easing_test.cpp). The Penner kinds all go to penner_progress
+// (easing_penner_dispatch.cpp).
 namespace glintfx {
 
 double curve_progress(const gltfx_easing &easing, double input) noexcept {
@@ -59,15 +59,10 @@ double curve_progress(const gltfx_easing &easing, double input) noexcept {
     case gltfx_easing_kind::bounce_out:
     case gltfx_easing_kind::bounce_in_out:
         return penner_progress(easing.kind(), input);
-    case gltfx_easing_kind::count:
-        // The sentinel is not a curve: no gltfx_easing carries it, so this is a build mistake.
-        break;
+    default:
+        // A kind with no branch here is unknown to this build (R4): NaN in every build, no abort.
+        return std::numeric_limits<double>::quiet_NaN();
     }
-    // Unreachable while every enumerator has a branch above. A kind that gets here is a build
-    // mistake: it trips the assert in a debug build, and a release build gets NaN, never a silent
-    // curve.
-    assert(false && "gltfx_easing_kind without a branch in curve_progress");
-    return std::numeric_limits<double>::quiet_NaN();
 }
 
 } // namespace glintfx

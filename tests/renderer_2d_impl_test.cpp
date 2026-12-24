@@ -1132,55 +1132,45 @@ GLINTFX_TEST(renderer_2d_impl_a_triangle_call_with_no_frame_open_asks_for_no_mem
     renderer_2d_impl::destroy(renderer);
 }
 
-// D1 of the clip-recorte plan, end to end: the allocator refuses exactly one block (the second
-// growth asked for after the frame opens). The piece that needed it is dropped and counted in
-// pieces_dropped_out_of_memory, it reaches the card with no vertices, and the frame ends in
-// out_of_memory. The other pieces still paint, and the card receives exactly their vertices.
-static std::size_t growths_seen = 0;
-static std::size_t growth_to_refuse = 0;
-static void *refusing_one_block_reallocate(void *block, std::size_t bytes) noexcept {
-    ++growths_seen;
-    if (growth_to_refuse != 0 && growths_seen == growth_to_refuse) {
-        return nullptr;
-    }
-    return std::realloc(block, bytes);
-}
-
-GLINTFX_TEST(renderer_2d_impl_a_refused_block_drops_its_piece_and_paints_nothing_of_it) {
+// D1 of the clip-recorte plan, end to end. The clip table starts on the first piece drawn under a
+// clip, so a piece drawn after push() needs the allocator's memory for it. The priming piece (drawn
+// before the push) gives the piece store its room, so the only block refused is the clip table's:
+// the clipped piece is dropped and counted in pieces_dropped_out_of_memory, the frame ends in
+// out_of_memory, and the card receives the priming piece alone.
+GLINTFX_TEST(renderer_2d_impl_a_refused_clip_table_drops_the_clipped_piece_and_paints_nothing) {
     reset();
+    deny_growth = false;
     const gl_function_table table = fake_table();
     auto created = renderer_2d_impl::create(
         fake_host(), table,
-        renderer_2d_options{
-            true, 16,
-            glintfx::draw2d::batch_allocator{&refusing_one_block_reallocate, &plain_release}});
+        renderer_2d_options{true, 16,
+                            glintfx::draw2d::batch_allocator{&denying_reallocate, &plain_release}});
     GLINTFX_CHECK(created.has_value());
     renderer_2d_impl *renderer = created.value();
     renderer->begin_frame(gltfx_frame_2d_desc{});
-    growths_seen = 0;
-    growth_to_refuse = 2;
-    for (int piece = 0; piece < 3; ++piece) {
-        const double x = 10.0 * piece;
-        const std::array<glintfx::gltfx_vertex_2d_world, 3> triangle{
-            corner_at(x, 0.0), corner_at(x + 4.0, 0.0), corner_at(x, 4.0)};
-        renderer->fill_triangles(triangle, k_layer_0);
-    }
+    renderer->fill_rect(rect(0, 0, 40, 40), k_red, k_layer_0);
+    renderer->push_clip(glintfx::gltfx_rect_screen{glintfx::gltfx_vec2_screen{10.0F, 5.0F},
+                                                   glintfx::gltfx_vec2_screen{20.0F, 7.0F}});
+    deny_growth = true;
+    renderer->fill_rect(rect(0, 0, 40, 40), k_blue, k_layer_0);
+    deny_growth = false;
+    renderer->pop_clip();
     const auto report = renderer->finish_frame();
-    growth_to_refuse = 0;
     GLINTFX_CHECK(report.has_error());
     if (report.has_error()) {
         GLINTFX_CHECK(report.err().code() == gltfx_err_code::out_of_memory);
     }
     const auto last = renderer->last_frame_report();
-    GLINTFX_CHECK_EQ(last.pieces_submitted, std::uint64_t{3});
+    GLINTFX_CHECK_EQ(last.pieces_submitted, std::uint64_t{2});
     GLINTFX_CHECK_EQ(last.pieces_dropped_out_of_memory, std::uint64_t{1});
-    GLINTFX_CHECK_EQ(last.pieces_drawn, std::uint64_t{2});
+    GLINTFX_CHECK_EQ(last.pieces_drawn, std::uint64_t{1});
     GLINTFX_CHECK(ends_add_up(last));
     int painted_vertices = 0;
     for (const int count : card.draw_counts) {
         painted_vertices += count;
     }
-    GLINTFX_CHECK_EQ(painted_vertices, 3 * static_cast<int>(last.pieces_drawn));
+    GLINTFX_CHECK_EQ(card.draw_counts.size(), std::size_t{1});
+    GLINTFX_CHECK_EQ(painted_vertices, first_draw_count());
     renderer_2d_impl::destroy(renderer);
 }
 

@@ -573,7 +573,7 @@ GLINTFX_TEST(frame_report_tally_abandoned_frame_drops_its_clip_calls_and_keeps_t
     frame_tally tally;
     tally.clip_call_outside_frame();
     tally.begin_frame();
-    tally.clip_frame_closed(4, gltfx_clip_refusal::table_full);
+    tally.clip_frame_closed(4, gltfx_clip_refusal::pop_on_empty);
     tally.begin_frame(); // the open frame is thrown away, undrawn
     (void)tally.finish();
     GLINTFX_CHECK_EQ(tally.last_report().frames_abandoned, std::uint64_t{1});

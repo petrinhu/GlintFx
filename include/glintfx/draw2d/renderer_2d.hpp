@@ -387,19 +387,16 @@ class gltfx_renderer_2d {
     //   - A pop with nothing to undo, a push or a pop with no frame open: refused, and counted.
     // Clip calls are counted in clip_calls_refused of the report, one count per CALL, and the
     // first of them is named by first_clip_refusal. A refused clip call is not an error of the
-    // frame. table_full: counted once per push_clip_rect() call, the first time a piece drawn under
-    // its clip finds no slot in the segment's clip table (1023 different clips); that piece and
-    // every later one under the same push are drawn under the empty clip and paint nothing. Later
-    // pieces under that push, in this or a later segment, a pop back to it, or leaving it open at
-    // finish_frame() add nothing. The stack is emptied by begin_frame(), and it is kept across
-    // begin_batch() and flush(). Clears (the colour clear of begin_frame() and the stencil clear of
-    // the shadows) ignore the clip. This version clips to an AXIS-ALIGNED rectangle. Pieces clipped
-    // away still count in pieces_drawn: the library does not cull them on the CPU. Proved by:
-    // renderer_2d_impl_test (the refused clip calls reach the report, one per call). A batch
-    // transform set before or after the push never moves the clip: the box it sets is the pixels
-    // of the surface, whatever translation, zoom or rotation the batch carries. Proved by:
-    // renderer_2d_impl_test (the six renderer_2d_impl_q2_* cases: translation, zoom and rotation,
-    // before and after the push)
+    // frame. The clip table of a segment has no limit: when its memory cannot grow, the piece is
+    // dropped and counted in pieces_dropped_out_of_memory, and it paints nothing. The stack is
+    // emptied by begin_frame(), and it is kept across begin_batch() and flush(). Clears (the colour
+    // clear of begin_frame() and the stencil clear of the shadows) ignore the clip. This version
+    // clips to an AXIS-ALIGNED rectangle. Pieces clipped away still count in pieces_drawn: the
+    // library does not cull them on the CPU. Proved by: renderer_2d_impl_test (the refused clip
+    // calls reach the report, one per call). A batch transform set before or after the push never
+    // moves the clip: the box it sets is the pixels of the surface, whatever translation, zoom or
+    // rotation the batch carries. Proved by: renderer_2d_impl_test (the six renderer_2d_impl_q2_*
+    // cases: translation, zoom and rotation, before and after the push)
     GLINTFX_API void push_clip_rect(gltfx_rect_screen rect) noexcept;
     // Proved by: renderer_2d_impl_test (a pop with no push to undo is counted once)
     GLINTFX_API void pop_clip() noexcept;

@@ -11450,6 +11450,7 @@ glintfx_add_test(clip_stack_test)
 target_include_directories(clip_stack_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(clip_stack_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
 )
 

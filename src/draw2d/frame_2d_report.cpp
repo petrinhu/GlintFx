@@ -49,7 +49,7 @@ namespace {
 
 // One name per gltfx_clip_refusal value, in value order (the same rule as the refusal names above).
 constexpr std::array<std::string_view, 7> kClipRefusalNames = {
-    "none", "invalid_value", "too_deep", "pop_on_empty", "table_full", "left_open", "outside_frame",
+    "none", "invalid_value", "too_deep", "pop_on_empty", "retired", "left_open", "outside_frame",
 };
 
 } // namespace

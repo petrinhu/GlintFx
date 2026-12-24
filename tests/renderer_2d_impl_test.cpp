@@ -6488,20 +6488,20 @@ void a_push_left_open_is_counted_at_the_close() {
     renderer_2d_impl::destroy(renderer);
 }
 
-// Table full, through the report: 1023 distinct clips fill the segment's table, one piece each.
-// Then A and B (new clips) each find no slot and count once; A is still open at the close, and
-// it is not counted a second time as left_open. The report says 2, named table_full.
-void a_full_clip_table_is_counted_once_per_push_in_the_report() {
+// No table limit, through the report (R2D-CLIP-RECT D1): 2000 distinct clips, one piece each, all
+// drawn. Nothing is refused and nothing is dropped; the report counts 2003 submitted pieces. Then
+// A and B are pushed in turn, both closed before the finish, and the report keeps no refusal.
+void two_thousand_clips_are_all_drawn_and_none_refused_in_the_report() {
     reset();
     renderer_2d_impl *renderer = make(true);
     context.width = 100;
     context.height = 60;
     renderer->begin_frame(gltfx_frame_2d_desc{});
-    for (std::uint32_t i = 0; i < 1023; ++i) {
-        const float column = static_cast<float>(i % 100);
-        const std::uint32_t band_index = i / 100U;
-        const float band = static_cast<float>(band_index);
-        renderer->push_clip(screen_rect(column, 0.0F, 1.0F, 1.0F + band));
+    for (std::uint32_t i = 0; i < 2000; ++i) {
+        const std::uint32_t column_index = i % 50U;
+        const std::uint32_t row_index = i / 50U;
+        renderer->push_clip(screen_rect(static_cast<float>(column_index),
+                                        static_cast<float>(row_index), 1.0F, 1.0F));
         renderer->fill_rect(rect(0, 0, 1, 1), k_red, k_layer_0);
         renderer->pop_clip();
     }
@@ -6511,18 +6511,22 @@ void a_full_clip_table_is_counted_once_per_push_in_the_report() {
     renderer->fill_rect(rect(0, 0, 1, 1), k_red, k_layer_0);
     renderer->pop_clip();
     renderer->fill_rect(rect(0, 0, 1, 1), k_red, k_layer_0); // under A again
+    renderer->pop_clip(); // A: closed, so no push is left open at the finish
     const auto report = renderer->finish_frame();
     GLINTFX_CHECK(report.has_value());
     if (report.has_value()) {
-        GLINTFX_CHECK_EQ(report.value().clip_calls_refused, std::uint64_t{2});
-        GLINTFX_CHECK_EQ(static_cast<int>(report.value().first_clip_refusal),
-                         static_cast<int>(glintfx::gltfx_clip_refusal::table_full));
+        GLINTFX_CHECK_EQ(report.value().pieces_submitted, std::uint64_t{2003});
+        GLINTFX_CHECK_EQ(report.value().pieces_dropped_out_of_memory, std::uint64_t{0});
+        GLINTFX_CHECK_EQ(report.value().clip_calls_refused, std::uint64_t{0});
     }
     renderer_2d_impl::destroy(renderer);
 }
 
 } // namespace
 
+GLINTFX_TEST(renderer_2d_impl_clip_two_thousand_clips_all_drawn) {
+    two_thousand_clips_are_all_drawn_and_none_refused_in_the_report();
+}
 GLINTFX_TEST(renderer_2d_impl_clip_refused_calls_reach_the_report) {
     refused_clip_calls_reach_the_report();
 }
@@ -6531,7 +6535,4 @@ GLINTFX_TEST(renderer_2d_impl_clip_call_outside_a_frame_reaches_the_next_report)
 }
 GLINTFX_TEST(renderer_2d_impl_clip_a_push_left_open_is_counted_once) {
     a_push_left_open_is_counted_at_the_close();
-}
-GLINTFX_TEST(renderer_2d_impl_clip_a_full_table_is_counted_once_per_push) {
-    a_full_clip_table_is_counted_once_per_push_in_the_report();
 }

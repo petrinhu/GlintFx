@@ -47,7 +47,7 @@ renderer_2d_impl::renderer_2d_impl(const renderer_2d_host &host_in,
                                    const renderer_2d_options &options) noexcept
     : host(host_in), allocator(options.allocator),
       output(gl_in, options.allocator, options.srgb_framebuffer), pieces(options.allocator),
-      scratch_allocator(options.allocator),
+      clips(options.allocator), scratch_allocator(options.allocator),
       shapes(options.allocator, options.curve_max_error_pixels) {
     pieces.attach_clips(&clips); // every piece is stamped from this frame's clip stack
 }

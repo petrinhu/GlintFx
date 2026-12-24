@@ -123,12 +123,8 @@ enum class gltfx_clip_refusal : std::uint8_t {
     too_deep = 2,
     // A pop with no push to undo.
     pop_on_empty = 3,
-    // table_full: counted once per push_clip_rect() call, the first time a piece drawn under its
-    // clip finds no slot in the segment's clip table (1023 different clips); that piece and every
-    // later one under the same push are drawn under the empty clip and paint nothing. Later pieces
-    // under that push, in this or a later segment, a pop back to it, or leaving it open at
-    // finish_frame() add nothing.
-    table_full = 4,
+    // 4 is retired: it was table_full, removed with the limit of the clip table (R2D-CLIP-RECT D1).
+    // No value produces it and no later value reuses it (APPEND-ONLY).
     // A valid push still open when the frame was finished. Not an error of the frame; the stack is
     // discarded at finish_frame().
     left_open = 5,
@@ -136,7 +132,7 @@ enum class gltfx_clip_refusal : std::uint8_t {
     outside_frame = 6,
 };
 
-// The token of a clip refusal: "none", "invalid_value", "too_deep", "pop_on_empty", "table_full",
+// The token of a clip refusal: "none", "invalid_value", "too_deep", "pop_on_empty", "retired" (4),
 // "left_open", "outside_frame", or "unknown" for a value this build does not know.
 [[nodiscard]] GLINTFX_API std::string_view
 gltfx_clip_refusal_name(gltfx_clip_refusal reason) noexcept;

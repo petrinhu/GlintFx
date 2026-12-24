@@ -208,7 +208,8 @@ class piece_list {
     // The clip stack the pieces are stamped from (R2D-CLIP-RECT C3a); not owned. Null: every piece
     // is stamped 0, the no-clip index.
     clip_stack *clips = nullptr;
-    // The clip index in force for a piece being added now (0 without a stack).
+    // The clip index in force for a piece being added now (0 without a stack), or
+    // clip_index_unavailable when the clip table cannot grow: the piece is then refused whole.
     [[nodiscard]] std::uint32_t clip_now() noexcept;
 };
 

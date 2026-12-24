@@ -342,8 +342,7 @@ glintfx::gltfx_physical_key key_of_number(std::uint16_t number) {
 
 Every answer is about the last step that closed. Nothing changes between two
 closes, so you can ask the same question many times in a frame and get the
-same answer. The one exception is `mouse_button_count()`, which asks the
-system at each call.
+same answer.
 
 | Your window | When its step closes |
 |---|---|
@@ -495,7 +494,6 @@ no mouse opens too, and then nothing is down and nothing is counted. `unknown`,
 | `input.mouse_button_presses_this_step(button)` | How many times the button was pressed in the step. |
 | `input.mouse_button_releases_this_step(button)` | How many times it was released, canceled releases included. |
 | `input.mouse_button_canceled_releases_this_step(button)` | How many of those releases were canceled. |
-| `input.mouse_button_count()` | How many buttons the mouse has, as a `gltfx_rslt<std::uint32_t>`. Zero is "no mouse". Refused with `unsupported` on every Wayland system, because the system does not say. |
 | `input.mouse_is_inside_window()` | Whether the mouse is over the window. Stays true while a button pressed inside is held, even with the mouse outside. |
 | `input.mouse_pixel_position()` | The last position known, in pixels. (0, 0) before the mouse first enters. |
 | `input.mouse_logical_position()` | The same position, in the unit of `logical_size()`. |
@@ -587,8 +585,6 @@ together, and `language_5` never arrives.
 - **Gamepads.** No event and no query.
 - **The mouse pointer itself.** Nothing here changes its picture, hides it, or
   keeps it inside the window.
-- **The number of mouse buttons on Linux.** Wayland does not say it, so
-  `mouse_button_count()` is refused there.
 - **On Windows, `step()` and `pump_events()` may not return while the user moves
   or resizes the window,** or has the menu of the window open (Alt+Space). Your
   program stands still until the user is done. No key is left stuck by it.

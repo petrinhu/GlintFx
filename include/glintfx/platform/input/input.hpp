@@ -21,7 +21,7 @@
 // Proved by: input_step_test (the state and the counts against the list of the same step).
 //
 // WHEN THE ANSWERS CHANGE. Every query below answers about the last CLOSED step, and nothing here
-// changes between two closes, except mouse_button_count(), which asks the system when you call it.
+// changes between two closes.
 //   A window with an open gltfx_loop closes its step once, at the end of that loop's own step(),
 //   and nowhere else: while nobody calls that step(), the answers stay the same.
 //   A window without one closes once per step() of another window's loop on the same display, and
@@ -162,12 +162,6 @@ class gltfx_input {
     mouse_button_releases_this_step(gltfx_mouse_button button) const noexcept;
     [[nodiscard]] GLINTFX_API std::uint32_t
     mouse_button_canceled_releases_this_step(gltfx_mouse_button button) const noexcept;
-    // How many buttons the mouse has; 0 is "no mouse". Refused with `unsupported` where the system
-    // does not say, which is every Wayland system: that is not "no mouse". Asked to the system at
-    // each call, not at the close of the step.
-    // Proved by: `button_count_is_refused_on_wayland`, `button_count_zero_is_no_mouse` and
-    // `button_count_follows_the_system_at_each_call`.
-    [[nodiscard]] GLINTFX_API gltfx_rslt<std::uint32_t> mouse_button_count() const noexcept;
 
     // Stays true while a button pressed inside is held, even with the mouse outside.
     [[nodiscard]] GLINTFX_API bool mouse_is_inside_window() const noexcept;

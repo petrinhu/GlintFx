@@ -624,6 +624,73 @@ void compare_band_points(const clip_shape &f, const boundary &b, std::mt19937_64
     }
 }
 
+// Compares the atom with the oracle at one local point (the directed cases use it).
+void compare_at(const clip_shape &f, const boundary &b, double lx, double ly, sweep_stats &st) {
+    const double cx = f.x + f.w * 0.5;
+    const double cy = f.y + f.h * 0.5;
+    const double cs = std::cos(f.turn_radians);
+    const double sn = std::sin(f.turn_radians);
+    const double want = std::clamp(0.5 - oracle_signed(b, lx, ly), 0.0, 1.0);
+    const double wx = cx + lx * cs - ly * sn;
+    const double wy = cy + lx * sn + ly * cs;
+    const double got = static_cast<double>(clip_shape_coverage(f, wx, wy));
+    st.worst = std::max(st.worst, std::fabs(got - want));
+    ++st.checked;
+}
+
+// Directed: flattened corners (0.05 x 59.9 and 0.001 x 250), and points on the axes of each corner:
+// the centre, the axis lines through it at offsets from 1e-3 to 30 px, and the arc's own end
+// points.
+void directed_axis_points_match_the_oracle() {
+    clip_shape flat_a = plain_rect(0, 0, 10, 120, clip_shape_edge::smooth);
+    flat_a.corners = clip_shape_corners{radius(0.05, 59.9), radius(0.05, 59.9), radius(0.05, 59.9),
+                                        radius(0.05, 59.9)};
+    clip_shape flat_b = plain_rect(0, 0, 10, 520, clip_shape_edge::smooth);
+    flat_b.corners = clip_shape_corners{radius(0.001, 250.0), radius(0.001, 250.0),
+                                        radius(0.001, 250.0), radius(0.001, 250.0)};
+    std::vector<clip_shape> shapes;
+    for (const double turn : {0.0, 0.7, -1.3}) {
+        clip_shape a = flat_a;
+        clip_shape b = flat_b;
+        a.turn_radians = turn;
+        b.turn_radians = turn;
+        shapes.push_back(a);
+        shapes.push_back(b);
+    }
+    constexpr std::array<double, 8> offsets{1e-3, 1e-2, 0.1, 0.5, 1.0, 3.0, 10.0, 30.0};
+    sweep_stats st{};
+    for (const clip_shape &raw : shapes) {
+        const clip_shape f = clip_shape_fitted(raw);
+        const boundary b = boundary_of(f);
+        const double hw = f.w * 0.5;
+        const double hh = f.h * 0.5;
+        const clip_shape_corners &c = f.corners;
+        const std::array<double, 4> sx{-1.0, 1.0, 1.0, -1.0};
+        const std::array<double, 4> sy{-1.0, -1.0, 1.0, 1.0};
+        const std::array<clip_shape_radius, 4> rs{c.top_left, c.top_right, c.bottom_right,
+                                                  c.bottom_left};
+        for (std::size_t k = 0; k < 4; ++k) {
+            const clip_shape_radius r = rs[k];
+            if (!(r.rx > 0.0 && r.ry > 0.0)) {
+                continue;
+            }
+            const double cx = sx[k] * (hw - r.rx);
+            const double cy = sy[k] * (hh - r.ry);
+            compare_at(f, b, cx, cy, st);
+            compare_at(f, b, cx + sx[k] * r.rx, cy, st);
+            compare_at(f, b, cx, cy + sy[k] * r.ry, st);
+            for (const double o : offsets) {
+                for (const double sign : {-1.0, 1.0}) {
+                    compare_at(f, b, cx, cy + sign * o, st);
+                    compare_at(f, b, cx + sign * o, cy, st);
+                }
+            }
+        }
+    }
+    GLINTFX_CHECK(st.checked >= 300);
+    GLINTFX_CHECK(st.worst <= k_oracle_tolerance);
+}
+
 // A random smooth shape, turned and placed off the origin. Some radii are zero on one axis or on
 // both; some shapes are 80 times longer than wide; radii are not fitted (the CSS fit does that).
 clip_shape random_shape(std::mt19937_64 &rng) {
@@ -780,3 +847,6 @@ GLINTFX_TEST(clip_shape_named_elongated_points_match_oracle) {
     named_elongated_points_match_the_oracle();
 }
 GLINTFX_TEST(clip_shape_degenerate_shapes_match_oracle) { degenerate_shapes_match_the_oracle(); }
+GLINTFX_TEST(clip_shape_directed_axis_points_match_oracle) {
+    directed_axis_points_match_the_oracle();
+}

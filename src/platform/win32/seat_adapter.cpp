@@ -132,6 +132,13 @@ LRESULT CALLBACK seat_window_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lpa
         return TRUE;
     }
 
+    // The seat window is message-only and no one closes it. Its default
+    // WM_CLOSE would reach DefWindowProcW, which destroys the window; the close
+    // is swallowed here so the window keeps handling device changes.
+    if (msg == WM_CLOSE && adapter != nullptr) {
+        return 0;
+    }
+
     if (adapter != nullptr && adapter->previous_wndproc() != nullptr) {
         return ::CallWindowProcW(adapter->previous_wndproc(), hwnd, msg, wparam, lparam);
     }

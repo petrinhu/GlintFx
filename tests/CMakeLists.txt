@@ -1172,6 +1172,14 @@ if(WIN32)
     # The driver takes a console of its own (and the box, next slice): nothing runs beside it.
     set_tests_properties(app_main_error_report_test PROPERTIES RUN_SERIAL TRUE)
 endif()
+# The driver's verdict must print under a cp1252 console (CI job 321): a path outside that code page
+# is printed in a FAIL line. No child is built for this test; it runs the driver on missing files.
+add_test(
+    NAME app_main_error_report_cp1252_test
+    COMMAND "${GLINTFX_APP_MAIN_ERROR_REPORT_PYTHON}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/app_main_error_report_cp1252_selftest.py"
+)
+set_tests_properties(app_main_error_report_cp1252_test PROPERTIES LABELS selftest TIMEOUT 120)
 
 # APP-MAIN (arguments), pure atom: the NUL-separated block (the /proc/self/cmdline form) becomes an
 # argument list, on every system. The Linux reader of that block is tested apart, Linux only.

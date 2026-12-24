@@ -72,6 +72,7 @@
 | [GL-45](#gl-45) | escrever teste que roda o compilador uma vez por fixture, ou mexer no oráculo do portão de camadas | Oráculo diferencial só no CI do servidor, nunca nesta máquina; exceção fechada à L-11 global |
 | [GL-46](#gl-46) | chega a esta sessão uma mensagem da sessão `claude_configs` | Seguir o que ela pedir sobre a divisão da máquina; o que mexe em lei, produto, publicação ou permissão volta ao líder |
 | [GL-47](#gl-47) | um job do CI falha por ambiente (rede, servidor de pacotes, runner, tempo esgotado em download), e não por código ou teste | Confirmar a causa pelo log e repetir só os jobs que falharam, com `gh run rerun --failed <id>`; falha de teste não se repete |
+| [GL-48](#gl-48) | alguma coisa do GlintFx é escrita em assembly e faz parte da v1 | Ordem do líder de 24/12/2026: entra na v1, em assembly; a escolha do que será feito ainda está aberta |
 
 ---
 
@@ -1501,3 +1502,13 @@ e, em seguida:
 **O que esta lei NÃO muda:** a regra de diagnosticar falha de teste pelo log e consertar por commit. Também não aumenta o número de repetições: muda só o escopo da repetição, que passa a ser o job que falhou.
 
 **Lei global equivalente:** `L-35` em `~/.claude/GODS_LAWS.md`. Teste que estourou o tempo não conta como ambiente até o log mostrar a causa. Esta lei local aplica a mesma ressalva ao CI deste projeto e a liga ao `rerun_guard`.
+
+## GL-48
+
+**Data:** 24/12/2026, por volta das 09:58, ordem do líder dada nesta sessão. **Verbatim dele:**
+
+> *"tenho uma promessa a cumprir para gusdragon: alguma coisa de glintfx DEVE ser feita em assembly e fazer parte da v1"*
+
+**Regra:** alguma coisa do GlintFx DEVE ser feita em assembly e fazer parte da v1. **Em aberto:** qual parte será escrita em assembly; a escolha será feita pelo líder, por `AskUserQuestion`, antes do início da fatia.
+
+**Origem:** promessa do líder ao GusDragon, dita por ele; o texto acima não acrescenta condição que ele não tenha dito.

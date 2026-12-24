@@ -76,11 +76,10 @@ using glintfx::test::checked_setvbuf;
 //     "context": the display or window handle is moved out, open() is
 //     called, and the handle is moved straight back before any other
 //     assertion runs. Each refusal is asserted by name, and the order
-//     display-before-window is asserted too. NO run has measured these
-//     cells yet, on either system: their verdict is pending until the
-//     CI runs this commit. "context" is the only one with a live
-//     measurement: the Linux wayland-container step of ci.yml runs this
-//     file (its comment says the refusal is proven live there), and the
+//     display-before-window is asserted too. All four cells print OK in
+//     the CI run of main that includes PR #354 (gh run 51588010634, 27
+//     of 27 assertions evaluated). "context" was measured live earlier:
+//     the Linux wayland-container step of ci.yml runs this file, and the
 //     Windows side measured it in an earlier commit (gh run 34975391524).
 //   - A moved-from gltfx_loop handed to set_callbacks()/step(): that
 //     is an assert() in Debug and undefined behaviour in Release,

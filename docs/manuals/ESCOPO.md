@@ -770,13 +770,13 @@ Vieram de um dossiê do CTO consolidando **20 questões** de dois canais do bus:
 
 **A regra em uma linha: DETECTAR no mapa, PROTEGER no save.**
 
-**O que entra no nosso formato:** um **selo aberto de integridade**, que **qualquer um verifica** e que o editor sabe gerar. Cobre **corrupção, truncamento e edição por ferramenta errada**. **Sem chave, sem assinatura, sem nenhum segredo dentro do formato** — a lib não gerencia segredo, e não vai passar a gerenciar.
+**O que entra no nosso formato:** um **selo aberto de integridade**, que **qualquer um verifica** e que o editor sabe gerar. Cobre **corrupção, truncamento e edição por ferramenta errada**. **Assinatura do mapa, decidida pelo líder em 23/12/2026:** a assinatura fica **dentro do `.gw.map`** (verbatim: *"Dentro do .gw.map (Recomendado)"*), e entra **antes da 1.0**. Nenhum segredo fica dentro do formato — a lib não gerencia segredo, e não vai passar a gerenciar.
 
 **O que NÃO é responsabilidade nossa:** a proteção contra trapaça mora no **save do jogador**, que é arquivo do consumidor, não nosso.
 
 **A frase que fechou a decisão, vinda do `mapeditor`:** *"editar mapa num jogo que distribui editor é **uso legítimo**; trapaça é editar o save"*. O corolário técnico, registrado como fato e não como opinião: **em projeto com o fonte publicado, DETECTAR alteração é alcançável e IMPEDIR não é.** O `mapeditor` proibiu por lei, do lado dele, desenhar qualquer mecanismo que prometa impedir edição, e declarou que **nunca** nos mandará pedido de assinatura com chave embarcada.
 
-**Consequência de escopo:** qualquer proposta futura de assinatura, DRM, chave embarcada ou ofuscação no formato de mapa **é achado de revisão**, não feature — e a razão está escrita aqui para não precisar ser redescoberta.
+**Consequência de escopo:** qualquer proposta de DRM, chave embarcada ou ofuscação no formato de mapa **é achado de revisão**, não feature — e a razão está escrita aqui para não precisar ser redescoberta. A assinatura decidida em 23/12/2026 (ver acima) não entra nessa regra.
 
 **Porta de mão única:** o selo mora na taxonomia de bloco, ao lado do bit safe-to-copy da decisão 6. **Nasce em `MAP-FMT-SPEC` ou não nasce.** A escolha do algoritmo concreto é do CTO, dentro da lei de dependência zero (GL-07) e implementada em casa.
 

@@ -98,6 +98,8 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 
 **[Migrada inteira para `ESCOPO.md` §1 — Identidade e distribuição, 26/08/2026.]** Esta lei não tinha conduta separável do fato de produto — só a decisão de stack (C++23 + CMake). Texto completo, verbatim, em `ESCOPO.md`.
 
+**Exceção de 24/12/2026, por volta das 11:12, por `AskUserQuestion`, depois de ouvir o argumento contra.** A opção escolhida pelo líder foi "Abrir com C++ (Recomendado)", com o texto: *"Só para os computadores que suportamos hoje, com uma versão em C++ ao lado para conferir o resultado"*. Fica aberta uma exceção a esta lei para assembly, e só nela. Essa exceção vale para a parte da GL-48.
+
 ## GL-04
 
 **Data:** 21/08/2026, verbatim: *"Fedora, Ubuntu, CachyOs (proprio, nao um arch renomeado), Arch, Windows"* e, no mesmo dia, *"nosso OS principal é o fedora, na versao que eu uso"*.
@@ -1510,5 +1512,7 @@ e, em seguida:
 > *"tenho uma promessa a cumprir para gusdragon: alguma coisa de glintfx DEVE ser feita em assembly e fazer parte da v1"*
 
 **Regra:** alguma coisa do GlintFx DEVE ser feita em assembly e fazer parte da v1. **Em aberto:** qual parte será escrita em assembly.
+
+**Resposta de 24/12/2026, por volta das 11:12, por `AskUserQuestion`:** a exceção à GL-03 para assembly está registrada acima, com a opção "Abrir com C++ (Recomendado)". Qual parte, verbatim do líder: *"o nucleo de algo que nao foi feito ainda"*. Continua em aberto qual é essa parte. Resposta do Gus sobre a parte: "Qualquer serve (Recomendado)".
 
 **Origem:** promessa do líder ao GusDragon, dita por ele; o texto acima não acrescenta condição que ele não tenha dito.

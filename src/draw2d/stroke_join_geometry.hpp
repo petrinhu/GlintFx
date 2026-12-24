@@ -28,9 +28,9 @@
 // rotating the outer normal of `in`, and its two ends are the exact offsets, not rotated copies.
 //
 // PRECONDITIONS, NOT CHECKED HERE (covered by S2 and S3 before any call): both directions are unit
-// length; `miter_limit` is finite and not negative (below 1 every corner is a bevel, since the
-// miter ratio is at least 1); consecutive equal points were removed. A direction that is not unit
-// gives an answer that is not the geometry of the join, and this atom does not promise one.
+// length; `miter_limit` is at least 1; consecutive equal points were removed. A direction that is
+// not unit gives an answer that is not the geometry of the join, and this atom does not promise
+// one.
 //
 // NO OVERLAP PROMISE: a join may overlap the quads of its segments. The rule about overlap is the
 // stencil of L4 (S4), not this atom.

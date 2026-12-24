@@ -116,6 +116,7 @@ target_sources(glintfx_library PRIVATE
     power_source_adapter.cpp
     selected_power_source_adapter_check.cpp
     system_arguments.cpp
+    error_report.cpp
 )
 
 # GL-GPU-KIND (docs/plano-w6b-fatias-5.md sec. 4.1; docs/plano-w6b-

@@ -80,6 +80,7 @@ struct fake_ports {
     int read_arguments_calls = 0;
     int read_system_calls = 0;
     std::string stderr_text;
+    int stderr_calls = 0;
     bool engine_fails = false;
     bool system_fails = false;
 
@@ -95,7 +96,10 @@ struct fake_ports {
         }
         return argument_list_from_raw(k_system_argc, k_system_argv);
     }
-    void write_stderr(std::string_view text) noexcept { stderr_text.append(text); }
+    void write_stderr(std::string_view text) noexcept {
+        ++stderr_calls;
+        stderr_text.append(text);
+    }
     void show_box(std::string_view) noexcept { ++box_calls; }
     gltfx_rslt<int> run_engine(const gltfx_app_setup &) noexcept {
         ++engine_calls;
@@ -148,6 +152,35 @@ GLINTFX_TEST(null_make_app_is_refused_with_code_one_and_a_line) {
     GLINTFX_CHECK(code == 1);
     GLINTFX_CHECK(ports.stderr_text == "glintfx: callbacks failed: invalid_argument\n");
     GLINTFX_CHECK(ports.engine_calls == 0);
+}
+
+// DC-2: the line and its newline reach the port in ONE write. On Windows a process with no console
+// attaches to the parent's console for each write, so a second write for the newline alone would
+// attach again, and may find a stderr handle left stale by the first attach.
+GLINTFX_TEST(failure_line_and_newline_go_in_one_write) {
+    fake_ports ports;
+    const int code = glintfx::app::run_main_with(ports, k_argc, k_argv, nullptr);
+    GLINTFX_CHECK(code == 1);
+    GLINTFX_CHECK(ports.stderr_calls == 1);
+    GLINTFX_CHECK(ports.stderr_text == "glintfx: callbacks failed: invalid_argument\n");
+}
+
+// DC-2: the box facts are read BEFORE the line is written. On Windows the write may attach to the
+// parent's console, and facts read after it would describe the attached process, not the one the
+// system started.
+GLINTFX_TEST(box_facts_are_read_before_the_failure_line_is_written) {
+    struct ordered_ports : fake_ports {
+        int writes_seen_by_box_facts = -1;
+        glintfx::app::error_box_facts box_facts(bool show) noexcept {
+            writes_seen_by_box_facts = stderr_calls;
+            return {glintfx::app::host_system::other, glintfx::app::console_state::none,
+                    glintfx::app::stderr_target::none, show};
+        }
+    };
+    ordered_ports ports;
+    const int code = glintfx::app::run_main_with(ports, k_argc, k_argv, nullptr);
+    GLINTFX_CHECK(code == 1);
+    GLINTFX_CHECK(ports.writes_seen_by_box_facts == 0);
 }
 
 // 9d: run == false returns exit_code 2 at once: no engine, no stderr line, no box.

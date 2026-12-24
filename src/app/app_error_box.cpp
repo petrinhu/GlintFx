@@ -15,7 +15,10 @@ bool wants_error_box(const error_box_facts &facts) noexcept {
     if (facts.system != host_system::windows) {
         return false;
     }
-    if (!facts.show_error_box || facts.stderr_where == stderr_target::redirected) {
+    // DC-4: a window station without WSF_VISIBLE never gets the box, or its caller would wait
+    // forever.
+    if (!facts.desktop_visible || !facts.show_error_box ||
+        facts.stderr_where == stderr_target::redirected) {
         return false;
     }
     return facts.console != console_state::shared;

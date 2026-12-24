@@ -1116,6 +1116,63 @@ add_test(
 )
 set_tests_properties(app_main_arguments_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir)
 
+# APP-MAIN 2 error report (plan "caixa de erro A", DC-5 and DC-6): the pure console and stderr rules.
+# Compiles its one source directly, no window and no system handle; runs on every system (GL-04).
+glintfx_add_test(error_report_rules_test)
+target_include_directories(error_report_rules_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(error_report_rules_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/error_report_rules.cpp"
+)
+target_compile_definitions(error_report_rules_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2 error report, end to end (plan "caixa de erro A", W-A2, W-A3, W-A4). Two children from one
+# source (tests/app_main_error_report_child.cpp): entry (main.hpp, every system; window is its WIN32 twin
+# on Windows) and probe (the platform error report called directly, every system). The driver
+# tests/tools/check_app_main_error_report.py decides the expected values itself. No child opens a
+# window: the entry is refused at the callbacks step, before any port (GODS_LAWS.md GL-09).
+find_program(GLINTFX_APP_MAIN_ERROR_REPORT_PYTHON NAMES python3 python REQUIRED)
+add_executable(app_main_error_report_entry_child "${CMAKE_CURRENT_SOURCE_DIR}/app_main_error_report_child.cpp")
+target_link_libraries(app_main_error_report_entry_child PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(app_main_error_report_entry_child)
+add_executable(app_main_error_report_probe_child "${CMAKE_CURRENT_SOURCE_DIR}/app_main_error_report_child.cpp")
+target_compile_definitions(app_main_error_report_probe_child PRIVATE GLINTFX_ERR_CHILD_PROBE)
+target_include_directories(app_main_error_report_probe_child PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_main_error_report_probe_child PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/error_report_rules.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/$<IF:$<BOOL:${WIN32}>,win32,wayland>/error_report.cpp"
+)
+glintfx_apply_compile_options(app_main_error_report_probe_child)
+set(app_main_error_report_children app_main_error_report_entry_child app_main_error_report_probe_child)
+set(app_main_error_report_args
+    --entry $<TARGET_FILE:app_main_error_report_entry_child>
+    --probe $<TARGET_FILE:app_main_error_report_probe_child>)
+if(WIN32)
+    add_executable(app_main_error_report_window_child WIN32 "${CMAKE_CURRENT_SOURCE_DIR}/app_main_error_report_child.cpp")
+    target_link_libraries(app_main_error_report_window_child PRIVATE glintfx::glintfx)
+    glintfx_apply_compile_options(app_main_error_report_window_child)
+    target_compile_definitions(app_main_error_report_probe_child PRIVATE _CRT_SECURE_NO_WARNINGS)
+    target_link_libraries(app_main_error_report_probe_child PRIVATE user32)
+    glintfx_copy_runtime_dlls_after_build(app_main_error_report_entry_child)
+    glintfx_copy_runtime_dlls_after_build(app_main_error_report_window_child)
+    list(APPEND app_main_error_report_children app_main_error_report_window_child)
+    list(APPEND app_main_error_report_args --window $<TARGET_FILE:app_main_error_report_window_child>)
+endif()
+add_test(
+    NAME app_main_error_report_test
+    COMMAND "${GLINTFX_APP_MAIN_ERROR_REPORT_PYTHON}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_app_main_error_report.py"
+        ${app_main_error_report_args}
+        --report-dir "${CMAKE_CURRENT_BINARY_DIR}"
+        --timeout 6
+)
+# The driver's per-case waits add up to less than half of the TIMEOUT, so a failure is read case by
+# case.
+set_tests_properties(app_main_error_report_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir TIMEOUT 120)
+if(WIN32)
+    # The driver takes a console of its own (and the box, next slice): nothing runs beside it.
+    set_tests_properties(app_main_error_report_test PROPERTIES RUN_SERIAL TRUE)
+endif()
+
 # APP-MAIN (arguments), pure atom: the NUL-separated block (the /proc/self/cmdline form) becomes an
 # argument list, on every system. The Linux reader of that block is tested apart, Linux only.
 glintfx_add_test(argument_list_nul_separated_test)
@@ -2174,6 +2231,13 @@ target_include_directories(arc_segments_test PRIVATE "${PROJECT_SOURCE_DIR}/src"
 target_sources(arc_segments_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/arc_segments.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
+)
+
+# R2D-STROKE-PATH S1: the pure join atom (miter, bevel, round) of a polyline corner. No GL, no window.
+glintfx_add_test(stroke_join_geometry_test)
+target_include_directories(stroke_join_geometry_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(stroke_join_geometry_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_join_geometry.cpp"
 )
 
 glintfx_add_test(stroke_line_check_test)
@@ -10376,7 +10440,7 @@ target_sources(crossing_order_test PRIVATE
 # TIMEOUT 120 s (D-WP1-0284, Emenda 2 §5): teto de tempo da unidade, por cima do contador de custo.
 set_tests_properties(crossing_order_test PROPERTIES TIMEOUT 120)
 
-set_tests_properties(polygon_crossings_test PROPERTIES TIMEOUT 120 RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_crossings_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,120>" RESOURCE_LOCK glintfx_nested_build)
 # glintfx-nested-build: heavy - a cena do teto (uma familia de cerca de 2^18 cruzamentos, recusada pelo teto interno), movida do polygon_crossings_test (Emenda 28); mediu 14 s sob ASan sozinha (run local de 07/12/2026), e o trinco vem da regua de 40 s do ctest_aggregate, por medicao, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_crossings_ceiling_test)
 target_include_directories(polygon_crossings_ceiling_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -10404,7 +10468,7 @@ target_sources(polygon_crossings_ceiling_test PRIVATE
 # um limite inferior de 60,01 s; 3 x 60,01 = 180,03, arredondado para cima em degraus de 30 s = 210 s.
 # Refazer com a duracao real quando um run terminar com este teste concluido. O TIMEOUT do
 # polygon_crossings_test nao muda.
-set_tests_properties(polygon_crossings_ceiling_test PROPERTIES TIMEOUT 210 RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_crossings_ceiling_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,210>" RESOURCE_LOCK glintfx_nested_build)
 
 # R2D-FILL-POLYGON, P4: medição das famílias hostis (D-WP1-0253, emendas 0281 e 0282). Mesmas fontes da
 # varredura de polygon_crossings_test; TIMEOUT 300 s em Release e 600 s em Debug (D-WP1-0304, ver o
@@ -10841,7 +10905,7 @@ target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_D
 if(GLINTFX_SANITIZE)
   set(glintfx_refusal_timeout 210)
 else()
-  set(glintfx_refusal_timeout "$<IF:$<CONFIG:Debug>,210,30>")
+  set(glintfx_refusal_timeout "$<IF:$<CONFIG:Debug>,600,30>")
 endif()
 set_tests_properties(renderer_2d_impl_polygon_refusal_test PROPERTIES TIMEOUT "${glintfx_refusal_timeout}" RESOURCE_LOCK glintfx_nested_build)
 

@@ -24,10 +24,19 @@
 
 namespace glintfx::asset::detail {
 
+namespace {
+
+// The HANDLE behind a native_fd. native_fd is an std::intptr_t that win_open_read() filled from a
+// HANDLE, so the cast only undoes that round trip; the same idiom as win32/display_adapter.cpp.
+HANDLE handle_of(native_fd fd) noexcept {
+    // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: undoes win_open_read's HANDLE cast.
+    return reinterpret_cast<HANDLE>(fd);
+}
+
 // Reads only the attributes of a name, to tell a directory from a file after ERROR_ACCESS_DENIED.
 // FILE_READ_ATTRIBUTES is the only access asked for; no data is read through this handle.
 bool name_is_directory_by_attributes(const wchar_t *path) noexcept {
-    const HANDLE handle = ::CreateFileW(
+    HANDLE handle = ::CreateFileW(
         path, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
         OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | SECURITY_SQOS_PRESENT | SECURITY_ANONYMOUS,
         nullptr);
@@ -41,13 +50,15 @@ bool name_is_directory_by_attributes(const wchar_t *path) noexcept {
     return directory;
 }
 
+} // namespace
+
 // Opens a file for reading, WITHOUT FILE_FLAG_BACKUP_SEMANTICS. A directory fails with
 // ERROR_ACCESS_DENIED; only then is its attribute read, so *is_directory tells a directory apart
 // from a file the caller may not read. SECURITY_ANONYMOUS with SECURITY_SQOS_PRESENT: a named-pipe
 // server can neither impersonate the caller nor query its identity.
 native_fd win_open_read(const wchar_t *path, unsigned long *os_code, bool *is_directory) noexcept {
     *is_directory = false;
-    const HANDLE handle = ::CreateFileW(
+    HANDLE handle = ::CreateFileW(
         path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | SECURITY_SQOS_PRESENT | SECURITY_ANONYMOUS, nullptr);
     if (handle != INVALID_HANDLE_VALUE) {
@@ -62,7 +73,7 @@ native_fd win_open_read(const wchar_t *path, unsigned long *os_code, bool *is_di
 // consoles; a volume or physical-drive handle is also FILE_TYPE_DISK, so the attribute read must
 // succeed too. Any failure of either call is a refusal (fail secure).
 bool win_fd_is_regular(native_fd fd) noexcept {
-    const HANDLE handle = reinterpret_cast<HANDLE>(fd);
+    HANDLE handle = handle_of(fd);
     if (::GetFileType(handle) != FILE_TYPE_DISK) {
         return false;
     }
@@ -75,14 +86,13 @@ bool win_fd_is_regular(native_fd fd) noexcept {
 
 long long win_read(native_fd fd, char *buffer, std::size_t count, unsigned long *os_code) noexcept {
     DWORD got = 0;
-    if (::ReadFile(reinterpret_cast<HANDLE>(fd), buffer, static_cast<DWORD>(count), &got,
-                   nullptr) == FALSE) {
+    if (::ReadFile(handle_of(fd), buffer, static_cast<DWORD>(count), &got, nullptr) == FALSE) {
         *os_code = ::GetLastError();
         return -1;
     }
     return static_cast<long long>(got);
 }
 
-void win_close(native_fd fd) noexcept { ::CloseHandle(reinterpret_cast<HANDLE>(fd)); }
+void win_close(native_fd fd) noexcept { ::CloseHandle(handle_of(fd)); }
 
 } // namespace glintfx::asset::detail

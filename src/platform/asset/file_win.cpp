@@ -24,20 +24,38 @@
 
 namespace glintfx::asset::detail {
 
-// SECURITY_ANONYMOUS with SECURITY_SQOS_PRESENT: a server reached through a named pipe can neither
-// impersonate the caller nor query its identity; a local file read needs neither.
-native_fd win_open_read(const wchar_t *path, unsigned long *os_code) noexcept {
-    const HANDLE handle =
-        ::CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                      nullptr, OPEN_EXISTING,
-                      FILE_ATTRIBUTE_NORMAL | FILE_FLAG_BACKUP_SEMANTICS | SECURITY_SQOS_PRESENT |
-                          SECURITY_ANONYMOUS,
-                      nullptr);
+// Reads only the attributes of a name, to tell a directory from a file after ERROR_ACCESS_DENIED.
+// FILE_READ_ATTRIBUTES is the only access asked for; no data is read through this handle.
+bool name_is_directory_by_attributes(const wchar_t *path) noexcept {
+    const HANDLE handle = ::CreateFileW(
+        path, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+        OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | SECURITY_SQOS_PRESENT | SECURITY_ANONYMOUS,
+        nullptr);
     if (handle == INVALID_HANDLE_VALUE) {
-        *os_code = ::GetLastError();
-        return -1;
+        return false;
     }
-    return reinterpret_cast<native_fd>(handle);
+    BY_HANDLE_FILE_INFORMATION info{};
+    const bool directory = ::GetFileInformationByHandle(handle, &info) != FALSE &&
+                           (info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+    ::CloseHandle(handle);
+    return directory;
+}
+
+// Opens a file for reading, WITHOUT FILE_FLAG_BACKUP_SEMANTICS. A directory fails with
+// ERROR_ACCESS_DENIED; only then is its attribute read, so *is_directory tells a directory apart
+// from a file the caller may not read. SECURITY_ANONYMOUS with SECURITY_SQOS_PRESENT: a named-pipe
+// server can neither impersonate the caller nor query its identity.
+native_fd win_open_read(const wchar_t *path, unsigned long *os_code, bool *is_directory) noexcept {
+    *is_directory = false;
+    const HANDLE handle = ::CreateFileW(
+        path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | SECURITY_SQOS_PRESENT | SECURITY_ANONYMOUS, nullptr);
+    if (handle != INVALID_HANDLE_VALUE) {
+        return reinterpret_cast<native_fd>(handle);
+    }
+    *os_code = ::GetLastError();
+    *is_directory = *os_code == ERROR_ACCESS_DENIED && name_is_directory_by_attributes(path);
+    return -1;
 }
 
 // A disk handle that is not a directory. FILE_TYPE_DISK excludes pipes, character devices and

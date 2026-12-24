@@ -139,6 +139,16 @@ GLINTFX_TEST(malformed_unc_paths_are_refused) {
     GLINTFX_CHECK(unc_name_is_malformed(R"(\\servidor\..\x)"));
 }
 
+// Windows resolves ".." and "." inside a non-verbatim UNC path, so the text the classifier reads is
+// not the text the open would use. Such paths are refused before the open, whatever the channel.
+GLINTFX_TEST(unc_dot_dot_and_dot_segments_are_refused) {
+    using asset::detail::unc_name_is_malformed;
+    GLINTFX_CHECK(unc_name_is_malformed(R"(\\servidor\pasta\..\pipe\x)"));
+    GLINTFX_CHECK(unc_name_is_malformed(R"(\\servidor\.\pasta\..\pipe\x)"));
+    GLINTFX_CHECK(unc_name_is_malformed(R"(\\servidor\.\pasta\x)"));
+    GLINTFX_CHECK(unc_name_is_malformed(R"(\\servidor\pasta\...\x)"));
+}
+
 GLINTFX_TEST(unc_paths_with_host_and_share_are_not_malformed) {
     using asset::detail::unc_name_is_malformed;
     GLINTFX_CHECK(!unc_name_is_malformed(R"(\\servidor\pasta\x)"));

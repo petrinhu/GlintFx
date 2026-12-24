@@ -368,10 +368,50 @@ struct unc_parts {
     return parts;
 }
 
-// True when the text is a UNC path with no host, no share, or a host or share that is "." or "..".
+// True when the segment is made only of dots and spaces, and is not a lone "." in a folder position
+// (index 2 or later). An empty segment in the middle counts too (fail closed). Windows resolves
+// ".." and trims trailing dots and spaces, so such a segment can mean something else to the open
+// than to the text.
+[[nodiscard]] inline bool segment_is_ambiguous(std::string_view path, std::size_t begin,
+                                               std::size_t end, std::size_t index) noexcept {
+    for (std::size_t k = begin; k < end; ++k) {
+        if (path[k] != '.' && path[k] != ' ') {
+            return false;
+        }
+    }
+    const bool lone_dot = end - begin == 1 && path[begin] == '.';
+    return !(lone_dot && index >= 2);
+}
+
+// Walks the raw segments of a non-verbatim UNC path, from the host on. True when the host or the
+// share is empty, or a segment is ambiguous (see segment_is_ambiguous). A trailing separator is not
+// a segment.
+[[nodiscard]] inline bool unc_text_is_ambiguous(std::string_view path) noexcept {
+    std::size_t at = 2;
+    for (std::size_t index = 0; at < path.size(); ++index) {
+        std::size_t end = at;
+        while (end < path.size() && !is_path_separator(path[end])) {
+            ++end;
+        }
+        if (end == at ? index <= 1 : segment_is_ambiguous(path, at, end, index)) {
+            return true;
+        }
+        at = end + 1;
+    }
+    return false;
+}
+
+// True when the text is a UNC path with no host or share, or its text is ambiguous. The verbatim
+// "\\?\" form is not normalised by Windows, so only its missing parts are checked.
 [[nodiscard]] inline bool unc_name_is_malformed(std::string_view path) noexcept {
     const unc_parts parts = unc_host_and_share(path);
-    return parts.is_unc && (segment_is_empty(parts.host) || segment_is_empty(parts.share));
+    if (!parts.is_unc) {
+        return false;
+    }
+    if (segment_is_empty(parts.host) || segment_is_empty(parts.share)) {
+        return true;
+    }
+    return !is_exact_verbatim_prefix(path) && unc_text_is_ambiguous(path);
 }
 
 // Pure classification, no system call: true when the path is a network communication channel, the
@@ -448,12 +488,13 @@ inline void set_errno_from_os_code(unsigned long code) noexcept {
 }
 
 // Exported by the library (file_win.cpp). win_open_read() opens with SECURITY_ANONYMOUS and
-// SECURITY_SQOS_PRESENT, so a named-pipe server cannot impersonate the caller, and with
-// FILE_FLAG_BACKUP_SEMANTICS, so a directory opens and is refused by the handle check;
+// SECURITY_SQOS_PRESENT, so a named-pipe server cannot impersonate the caller; a directory is
+// named through *is_directory after ERROR_ACCESS_DENIED, and refused as invalid_argument;
 // win_fd_is_regular() checks the open handle (a disk handle that is not a directory; a volume or
 // physical-drive handle is refused by the attribute read); win_read() and win_close() complete the
 // file. The os_code out-parameter carries GetLastError().
-GLINTFX_API native_fd win_open_read(const wchar_t *path, unsigned long *os_code) noexcept;
+GLINTFX_API native_fd win_open_read(const wchar_t *path, unsigned long *os_code,
+                                    bool *is_directory) noexcept;
 GLINTFX_API bool win_fd_is_regular(native_fd fd) noexcept;
 GLINTFX_API long long win_read(native_fd fd, char *buffer, std::size_t count,
                                unsigned long *os_code) noexcept;
@@ -462,9 +503,13 @@ GLINTFX_API void win_close(native_fd fd) noexcept;
 // Opens for reading. Returns -1 and sets errno on failure.
 [[nodiscard]] inline native_fd native_open_read(const std::filesystem::path &fs_path) noexcept {
     unsigned long os_code = 0;
-    const native_fd fd = win_open_read(fs_path.c_str(), &os_code);
+    bool is_directory = false;
+    const native_fd fd = win_open_read(fs_path.c_str(), &os_code, &is_directory);
     if (fd == -1) {
         set_errno_from_os_code(os_code);
+        if (is_directory) {
+            errno = EISDIR;
+        }
     }
     return fd;
 }
@@ -542,6 +587,9 @@ inline void native_close(native_fd fd) noexcept { ::close(fd); }
     const int code = errno;
     if (code == ENOENT || code == ENOTDIR) {
         return gltfx_err(gltfx_err_code::not_found).with_path(path_view);
+    }
+    if (code == EISDIR) {
+        return gltfx_err(gltfx_err_code::invalid_argument).with_path(path_view);
     }
     return gltfx_err(gltfx_err_code::io_failure).with_path(path_view).with_os_error_code(code);
 }

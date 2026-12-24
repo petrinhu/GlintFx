@@ -594,3 +594,35 @@ GLINTFX_TEST(fringe_of_the_far_square_has_one_interior_vertex) {
     GLINTFX_CHECK(interior == 1);
     std::println("convex_fringe: far square has one interior vertex, checked");
 }
+
+// EDGE-FRINGE-FAR-WINDING (TODO.md, N3 of the CTO's third round): a closed outline of 257 points,
+// far from the origin, must keep every band triangle counter-clockwise. The sweep crosses three
+// distances (1e3 px is the control; 1e5 and 1e6 px are where the rounding shows) and three radii.
+// The failure reports how many triangles came out inverted. RED before the fix.
+GLINTFX_TEST(fringe_of_a_257_gon_far_from_the_origin_is_never_turned_inside_out) {
+    constexpr std::size_t sides = 257;
+    const std::array<double, 3> distances{1.0e3, 1.0e5, 1.0e6};
+    const std::array<double, 5> radii{0.05, 0.3, 1.0, 5.0, 50.0};
+    for (const double distance : distances) {
+        for (const double radius : radii) {
+            const point centre{distance, 0.5 * distance};
+            std::vector<point> poly;
+            for (std::size_t k = 0; k < sides; ++k) {
+                const double angle =
+                    2.0 * std::numbers::pi * static_cast<double>(k) / static_cast<double>(sides);
+                poly.push_back(point{centre.x + radius * std::cos(angle),
+                                     centre.y + radius * std::sin(angle)});
+            }
+            const written w = run(poly);
+            GLINTFX_CHECK(w.counts.indices > 0);
+            const std::vector<tri> got = triangles_of(w);
+            const auto inverted =
+                std::ranges::count_if(got, [](const tri &t) { return twice_area(t) <= 0.0; });
+            std::println("convex_fringe: 257-gon at {} px, radius {} px: {} inverted of {}",
+                         distance, radius, inverted, got.size());
+            GLINTFX_CHECK(inverted == 0);
+        }
+    }
+    std::println(
+        "convex_fringe: 257-gon far from the origin keeps every triangle counter-clockwise");
+}

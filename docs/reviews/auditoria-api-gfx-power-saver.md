@@ -39,7 +39,7 @@ Os blocos A, B e C abaixo são os do cabeçalho, byte a byte; o bloco D é a reg
 Bloco A, enumerador (depois de `suggested_preset = 8`):
 
 ```cpp
-    // GFX-POWER-SAVER (docs/auditoria-api-gfx-power-saver.md): `choice`,
+    // GFX-POWER-SAVER (docs/reviews/auditoria-api-gfx-power-saver.md): `choice`,
     // `read_only`. Whether the operating system reports energy saving as on.
     // On Linux that is the name of the platform profile, which a user or a
     // power daemon sets. On Windows it is the battery saver flag, which the
@@ -52,7 +52,7 @@ Bloco A, enumerador (depois de `suggested_preset = 8`):
 Bloco B, motivo (depois de `k_gltfx_auto_choice_reason_unknown_gpu = 5`):
 
 ```cpp
-// GFX-POWER-SAVER (docs/auditoria-api-gfx-power-saver.md, D-WP1-0257,
+// GFX-POWER-SAVER (docs/reviews/auditoria-api-gfx-power-saver.md, D-WP1-0257,
 // D-WP1-0286): the suggestion is power_saving because option(power_saver)
 // reads `on` and the machine is not on battery (option(power_source) reads
 // `mains` or `unknown`). On battery the reason stays on_battery.

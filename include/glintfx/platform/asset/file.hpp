@@ -11,15 +11,7 @@
 #include <utility>
 #include <vector>
 
-#if defined(_WIN32)
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#else
+#if !defined(_WIN32)
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -27,6 +19,7 @@
 
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
+#include <glintfx/export.hpp>
 
 // Path encoding (FILE-UTF8): the path text is UTF-8 on every system. On Windows
 // it is checked as UTF-8 and refused (invalid_argument) when it is not, then
@@ -67,10 +60,10 @@
 // THE NATIVE LAYER IS CHOSEN AT NAMESPACE SCOPE (ASSET-FILE-TETO, revisao 0
 // M1, GL-19 trap 3): the two blocks below pick the system's file calls once,
 // at file level. No #if sits inside a function body. Windows uses the Win32
-// file API (CreateFileW, GetFileType, ReadFile) through windows.h, the OS API
-// the dependency gate allows; io.h and share.h are refused by that gate. The
-// cost is that windows.h reaches the consumer through this header; the
-// WIN32_LEAN_AND_MEAN and NOMINMAX guards keep that reach small.
+// file API (CreateFileW, GetFileType, ReadFile), and that code lives in
+// src/platform/asset/file_win.cpp, the library's own OS layer (leader's decision
+// of 23/12/2026). This header declares the Windows functions and does not
+// include windows.h, so no consumer receives it through this header.
 //
 // OPEN FIRST, CHECK THE OPEN FILE (ASSET-FILE-TETO, revisao 0 T-10 and S-03):
 // the file is opened, its type is read from the open descriptor, and only a
@@ -288,14 +281,50 @@ struct utf8_sequence_shape {
     return !(drive_at(path, 4) || verbatim_unc_at(path, 4));
 }
 
+// True when the text at `at` spells "pipe" in any case and ends there or at a separator.
+[[nodiscard]] inline bool pipe_share_at(std::string_view path, std::size_t at) noexcept {
+    constexpr std::string_view pipe_name = "pipe";
+    if (path.size() < at + pipe_name.size()) {
+        return false;
+    }
+    for (std::size_t k = 0; k < pipe_name.size(); ++k) {
+        if (static_cast<char>(path[at + k] | 0x20) != pipe_name[k]) {
+            return false;
+        }
+    }
+    return path.size() == at + pipe_name.size() || is_path_separator(path[at + pipe_name.size()]);
+}
+
+// Pure classification, no system call: true when the path is a named-pipe channel on a network
+// host,
+// "\\servidor\pipe\..." or the verbatim "\\?\UNC\servidor\pipe\...". The leader's decision of
+// 23/12/2026 keeps network folders allowed and refuses these channels before any open. Only the
+// pipe share is refused; a folder beside it, or a host named "pipe", is not.
+[[nodiscard]] inline bool path_names_named_pipe_channel(std::string_view path) noexcept {
+    std::size_t host = 0;
+    if (is_exact_verbatim_prefix(path) && verbatim_unc_at(path, 4)) {
+        host = 8;
+    } else if (path.size() >= 2 && is_path_separator(path[0]) && is_path_separator(path[1])) {
+        host = 2;
+    } else {
+        return false;
+    }
+    std::size_t share = host;
+    while (share < path.size() && !is_path_separator(path[share])) {
+        ++share;
+    }
+    return share < path.size() && pipe_share_at(path, share + 1);
+}
+
 // Refuses a path whose text is not UTF-8 on the systems that convert it, before
 // any conversion, so the standard library never receives bytes it would reject
-// by throwing. On the same systems a path that names the device namespace is
-// refused too (FILE-UTF8, ASSET-FILE-TETO review 23/12/2026). The caller's try
-// covers it.
+// by throwing. On the same systems a path that names the device namespace or a
+// named-pipe channel is refused too (FILE-UTF8, ASSET-FILE-TETO review
+// 23/12/2026). The caller's try covers it.
 [[nodiscard]] inline gltfx_rslt<void> check_path_encoding(std::string_view path_view) {
     if constexpr (k_path_must_be_utf8) {
-        if (!is_valid_utf8(path_view) || path_names_device_namespace(path_view)) {
+        if (!is_valid_utf8(path_view) || path_names_device_namespace(path_view) ||
+            path_names_named_pipe_channel(path_view)) {
             return gltfx_rslt<void>::err(
                 gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("path"));
         }
@@ -317,25 +346,31 @@ struct utf8_sequence_shape {
 
 #if defined(_WIN32)
 
-// A HANDLE value kept as an integer, so the shared code below reads the same on
-// both systems. -1 is INVALID_HANDLE_VALUE.
+// The Win32 calls live in src/platform/asset/file_win.cpp, the library's own OS layer (GL-19), so
+// windows.h never reaches a consumer through this header. The functions below are declared here and
+// exported by the library; a consumer that compiles this header links the library, as it does for
+// every other exported symbol. The handle is kept as an integer; -1 is INVALID_HANDLE_VALUE.
 using native_fd = std::intptr_t;
 
-[[nodiscard]] inline HANDLE to_handle(native_fd fd) noexcept {
-    return reinterpret_cast<HANDLE>(fd);
-}
+// The Win32 error codes this header maps, written out so no Windows header is needed.
+inline constexpr unsigned long k_win_file_not_found = 2;
+inline constexpr unsigned long k_win_path_not_found = 3;
+inline constexpr unsigned long k_win_access_denied = 5;
+inline constexpr unsigned long k_win_sharing_violation = 32;
+inline constexpr unsigned long k_win_invalid_name = 123;
 
-// Sets errno from a failed Win32 call, so open_failure() maps it like the POSIX
-// path does.
-inline void set_errno_from_win32(DWORD error) noexcept {
-    switch (error) {
-    case ERROR_FILE_NOT_FOUND:
-    case ERROR_PATH_NOT_FOUND:
-    case ERROR_INVALID_NAME:
+// Sets errno from a Win32 error code, so open_failure() and read_stream_bytes() map it like the
+// POSIX path does. errno is set here, in the consumer's compiled code: a library's errno may belong
+// to another C runtime.
+inline void set_errno_from_os_code(unsigned long code) noexcept {
+    switch (code) {
+    case k_win_file_not_found:
+    case k_win_path_not_found:
+    case k_win_invalid_name:
         errno = ENOENT;
         break;
-    case ERROR_ACCESS_DENIED:
-    case ERROR_SHARING_VIOLATION:
+    case k_win_access_denied:
+    case k_win_sharing_violation:
         errno = EACCES;
         break;
     default:
@@ -344,62 +379,52 @@ inline void set_errno_from_win32(DWORD error) noexcept {
     }
 }
 
-// Opens for reading through the Win32 file API, shared for read/write/delete as
-// the CRT's default was. Returns -1 and sets errno on failure. The handle is
-// not inheritable. SECURITY_ANONYMOUS with SECURITY_SQOS_PRESENT stops a server
-// that is reached through a named pipe from impersonating the caller or even
-// learning its identity: the read of a local file needs neither (stricter than
-// SECURITY_IDENTIFICATION, which would let the pipe server query the caller's
-// identity).
+// Exported by the library (file_win.cpp). win_name_is_directory() is the name filter before the
+// open; win_open_read() opens with SECURITY_ANONYMOUS and SECURITY_SQOS_PRESENT, so a named-pipe
+// server cannot impersonate the caller; win_fd_is_regular() checks the open handle (a disk handle
+// that is not a directory; a volume or physical-drive handle is refused by the attribute read);
+// win_read() and win_close() complete the file. The os_code out-parameter carries GetLastError().
+GLINTFX_API bool win_name_is_directory(const wchar_t *path) noexcept;
+GLINTFX_API native_fd win_open_read(const wchar_t *path, unsigned long *os_code) noexcept;
+GLINTFX_API bool win_fd_is_regular(native_fd fd) noexcept;
+GLINTFX_API long long win_read(native_fd fd, char *buffer, std::size_t count,
+                               unsigned long *os_code) noexcept;
+GLINTFX_API void win_close(native_fd fd) noexcept;
+
+// Opens for reading. Returns -1 and sets errno on failure.
 [[nodiscard]] inline native_fd native_open_read(const std::filesystem::path &fs_path) noexcept {
-    const HANDLE handle = ::CreateFileW(
-        fs_path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-        nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | SECURITY_SQOS_PRESENT | SECURITY_ANONYMOUS,
-        nullptr);
-    if (handle == INVALID_HANDLE_VALUE) {
-        set_errno_from_win32(::GetLastError());
-        return -1;
+    unsigned long os_code = 0;
+    const native_fd fd = win_open_read(fs_path.c_str(), &os_code);
+    if (fd == -1) {
+        set_errno_from_os_code(os_code);
     }
-    return reinterpret_cast<native_fd>(handle);
+    return fd;
 }
 
-// True when the OPEN handle is an ordinary file: a disk handle that is not a
-// directory. The type and the attributes are read from the open handle, not
-// from the name. FILE_TYPE_DISK excludes pipes, character devices and consoles;
-// a volume or physical-drive handle is also FILE_TYPE_DISK, so the
-// directory-attribute read must succeed too. Any failure of either call is a
-// refusal (fail secure).
+// True when the OPEN handle is an ordinary file (see win_fd_is_regular in file_win.cpp).
 [[nodiscard]] inline bool native_fd_is_regular(native_fd fd) noexcept {
-    const HANDLE handle = to_handle(fd);
-    if (::GetFileType(handle) != FILE_TYPE_DISK) {
-        return false;
-    }
-    BY_HANDLE_FILE_INFORMATION info{};
-    if (::GetFileInformationByHandle(handle, &info) == FALSE) {
-        return false;
-    }
-    return (info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
+    return win_fd_is_regular(fd);
 }
 
-// Name-based pre-check before the open. On Windows the device-namespace refusal
-// in check_path_encoding is the name filter; no name-based stat is needed, and
-// the handle check above is the one that holds.
-[[nodiscard]] inline bool native_name_is_known_non_regular(const std::filesystem::path &) noexcept {
-    return false;
+// Name-based pre-check before the open: a directory is refused as invalid_argument, the same as on
+// POSIX (where stat() does this). The device namespace and the named-pipe channels are refused by
+// text in check_path_encoding.
+[[nodiscard]] inline bool
+native_name_is_known_non_regular(const std::filesystem::path &fs_path) noexcept {
+    return win_name_is_directory(fs_path.c_str());
 }
 
-// One read call. Returns the bytes read (0 at end of file), or -1 with errno
-// set.
+// One read call. Returns the bytes read (0 at end of file), or -1 with errno set.
 [[nodiscard]] inline long long native_read(native_fd fd, char *buffer, std::size_t count) noexcept {
-    DWORD got = 0;
-    if (::ReadFile(to_handle(fd), buffer, static_cast<DWORD>(count), &got, nullptr) == FALSE) {
-        set_errno_from_win32(::GetLastError());
-        return -1;
+    unsigned long os_code = 0;
+    const long long got = win_read(fd, buffer, count, &os_code);
+    if (got < 0) {
+        set_errno_from_os_code(os_code);
     }
-    return static_cast<long long>(got);
+    return got;
 }
 
-inline void native_close(native_fd fd) noexcept { ::CloseHandle(to_handle(fd)); }
+inline void native_close(native_fd fd) noexcept { win_close(fd); }
 
 #else
 

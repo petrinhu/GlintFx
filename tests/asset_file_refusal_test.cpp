@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // asset_file_refusal_test.cpp - ASSET-FILE-TETO, revisao automatica de
-// 23/12/2026: the paths the file reader refuses before it reads anything. Two
+// 23/12/2026: the paths the file reader refuses before it reads anything. Three
 // families are covered.
 //
-// Windows device namespace (\\.\ and the verbatim \\?\ prefix naming a device,
-// not a drive or a UNC share): the path text is classified by
-// path_names_device_namespace(), a platform-neutral pure function, so these
-// cases run on every system. The refusal itself runs on Windows only.
+// Windows device namespace (\\.\, the NT prefix \??\, and every verbatim-looking
+// spelling except the exact backslash \\?\ naming a drive or a UNC share), and
+// Windows named-pipe channels (\\servidor\pipe\... and \\?\UNC\servidor\pipe\...).
+// Both are classified by pure functions, so these cases run on every system. The
+// refusal itself runs on Windows only.
 //
-// POSIX character devices and FIFOs: refused as invalid_argument, and the read
-// never blocks. The name is checked with stat() before open(), and the
-// descriptor is checked with fstat() after it. Behaviour only: no test can
-// observe whether open() was called, so the stat-first order is reviewed in the
-// code, not proved here.
+// A directory is refused as invalid_argument on every system (the POSIX stat()
+// filter, the Windows attribute filter), and so are POSIX character devices and
+// FIFOs, which never block. Behaviour only: no test can observe whether open()
+// was called, so the filter-before-open order is reviewed in the code, not proved.
 
 #include <cstddef>
 #include <filesystem>
@@ -35,6 +35,8 @@ namespace {
 
 namespace asset = glintfx::asset;
 
+#if !defined(_WIN32)
+
 // make_scratch_dir - an EMPTY folder under the temporary directory (TMPDIR, the
 // project convention). A leftover from an earlier run is removed first, so a
 // fixture such as the FIFO is always created.
@@ -46,6 +48,8 @@ namespace asset = glintfx::asset;
     std::filesystem::create_directories(dir);
     return dir;
 }
+
+#endif
 
 } // namespace
 
@@ -70,11 +74,14 @@ GLINTFX_TEST(forward_slash_and_mixed_verbatim_variants_are_device_namespace) {
     GLINTFX_CHECK(path_names_device_namespace("/\\?/C:/x"));
 }
 
+// The literals split "??" from "/" so no trigraph-like sequence reaches the compiler under -Werror.
 GLINTFX_TEST(nt_object_prefix_is_device_namespace_with_any_separator) {
     using asset::detail::path_names_device_namespace;
     GLINTFX_CHECK(path_names_device_namespace(R"(\??\PhysicalDrive0)"));
-    GLINTFX_CHECK(path_names_device_namespace("/??/C:/x"));
-    GLINTFX_CHECK(path_names_device_namespace("\\??/C:/x"));
+    GLINTFX_CHECK(path_names_device_namespace("/?"
+                                              "?/C:/x"));
+    GLINTFX_CHECK(path_names_device_namespace("\\?"
+                                              "?/C:/x"));
 }
 
 GLINTFX_TEST(drive_unc_and_relative_paths_are_not_device_namespace) {
@@ -85,6 +92,39 @@ GLINTFX_TEST(drive_unc_and_relative_paths_are_not_device_namespace) {
     GLINTFX_CHECK(!path_names_device_namespace(R"(\\server\share\model.gltf)"));
     GLINTFX_CHECK(!path_names_device_namespace(R"(assets\model.gltf)"));
     GLINTFX_CHECK(!path_names_device_namespace("model.gltf"));
+}
+
+// The leader's decision (23/12/2026): a network folder stays allowed; a named-pipe channel is
+// refused before any open. Only the pipe share is refused here, not the folder next to it.
+GLINTFX_TEST(network_named_pipe_channels_are_recognised) {
+    using asset::detail::path_names_named_pipe_channel;
+    GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\servidor\pipe\x)"));
+    GLINTFX_CHECK(path_names_named_pipe_channel("//servidor/pipe/x"));
+    GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\?\UNC\servidor\pipe\x)"));
+    GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\?\UNC\SERVIDOR\PIPE\x)"));
+    GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\servidor\Pipe)"));
+}
+
+GLINTFX_TEST(network_folders_are_not_named_pipe_channels) {
+    using asset::detail::path_names_named_pipe_channel;
+    GLINTFX_CHECK(!path_names_named_pipe_channel(R"(\\servidor\pasta\x)"));
+    GLINTFX_CHECK(!path_names_named_pipe_channel(R"(\\servidor\pipeline\x)"));
+    GLINTFX_CHECK(!path_names_named_pipe_channel(R"(\\pipe\share\x)"));
+    GLINTFX_CHECK(!path_names_named_pipe_channel(R"(\\?\UNC\servidor\pasta\x)"));
+    GLINTFX_CHECK(!path_names_named_pipe_channel(R"(C:\pipe\x)"));
+}
+
+// A directory is a name, not a file: refused as invalid_argument on every system. Before the fix
+// the Windows open reported io_failure (ERROR_ACCESS_DENIED), so this case is red on Windows until
+// the name filter catches it.
+GLINTFX_TEST(directory_is_invalid_argument_on_every_system) {
+    const std::filesystem::path dir =
+        std::filesystem::temp_directory_path() / "glintfx_asset_refusal_directory";
+    std::error_code ignored;
+    std::filesystem::create_directories(dir, ignored);
+    const auto result = asset::gltfx_load_file_bytes(dir.string());
+    GLINTFX_CHECK(result.has_error());
+    GLINTFX_CHECK(result.err().code() == glintfx::gltfx_err_code::invalid_argument);
 }
 
 #if !defined(_WIN32)

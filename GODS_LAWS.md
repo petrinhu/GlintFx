@@ -1509,6 +1509,6 @@ e, em seguida:
 
 > *"tenho uma promessa a cumprir para gusdragon: alguma coisa de glintfx DEVE ser feita em assembly e fazer parte da v1"*
 
-**Regra:** alguma coisa do GlintFx DEVE ser feita em assembly e fazer parte da v1. **Em aberto:** qual parte será escrita em assembly; a escolha será feita pelo líder, por `AskUserQuestion`, antes do início da fatia.
+**Regra:** alguma coisa do GlintFx DEVE ser feita em assembly e fazer parte da v1. **Em aberto:** qual parte será escrita em assembly.
 
 **Origem:** promessa do líder ao GusDragon, dita por ele; o texto acima não acrescenta condição que ele não tenha dito.

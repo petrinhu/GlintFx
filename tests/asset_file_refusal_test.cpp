@@ -167,6 +167,15 @@ GLINTFX_TEST(network_folders_are_not_named_pipe_channels) {
     GLINTFX_CHECK(!path_names_named_pipe_channel(R"(C:\pipe\x)"));
 }
 
+// A control byte must not spell the verbatim marker '?'. 0x1F | 0x20 == 0x3F, the byte of '?', so
+// the host slot "\x1F" used to read as "?" and the share was then looked for as "unc". Here "\x1F"
+// is an ordinary host and "pipe" its share: a named-pipe channel. Windows refuses the control byte
+// itself, but the classifier must not depend on that.
+GLINTFX_TEST(control_byte_does_not_spell_the_verbatim_marker) {
+    using asset::detail::path_names_named_pipe_channel;
+    GLINTFX_CHECK(path_names_named_pipe_channel("\\\x1F\\pipe\\x"));
+}
+
 // A directory is not a file: refused as invalid_argument on every system. On Windows the open
 // uses FILE_FLAG_BACKUP_SEMANTICS, so the directory opens and the handle check refuses it. Before
 // that, the Windows open reported io_failure (ERROR_ACCESS_DENIED), so this case was red there.

@@ -2594,3 +2594,4 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - As 10 recomendações com fontes (passo 3 da ordem): **não levantadas nesta passada**; a lei fica a ratificar e o levantamento vem no primeiro caso real.
 - Ficou de fora: o gatilho na tabela do `CLAUDE.md` do projeto, porque o arquivo fica fora desta worktree e os portões não o exigiram.
 - Se o líder reverter: sai a `GL-49`; `GL-34` e `GL-44` seguem como estão.
+- Autorização registrada: líder, AskUserQuestion em 24/12/2026 ~11:54, pergunta "A sua autorização anterior de enviar, mesclar e marcar versão nesta sessão continua valendo?", resposta "Continua (Recomendado)". Vale para a sessão, não para a lei.

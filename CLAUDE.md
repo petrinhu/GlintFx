@@ -65,6 +65,8 @@ Framework 2D completo e reutilizável em C++23, sob AGPL-3.0. O entregável é a
 | GL-45 | escrever teste que roda o compilador uma vez por fixture, ou mexer no oráculo do portão de camadas | só no CI do servidor, nunca nesta máquina |
 | GL-46 | receber mensagem da sessão `claude_configs` | seguir no que é divisão da máquina; lei, produto, publicação e permissão voltam ao líder |
 | GL-47 | um job do CI falha por ambiente (rede, servidor de pacotes, runner) e não por código | `gh run rerun --failed <id>` só com a linha do log que prova; falha de teste não se repete |
+| GL-48 | alguma coisa do GlintFx é escrita em assembly e faz parte da v1 (escolha do líder: cadeado do save e hash com chave) | Assembly é exceção à GL-03 só nos computadores suportados hoje, com versão em C++ ao lado |
+| GL-49 | tiver uma dúvida durante o trabalho: técnica, de lore, design, arquitetura, gasto ou permissão | Classificar antes de agir; técnica se resolve sem o líder, com pesquisa e 10 recomendações com fonte; o resto vai ao líder. Vale no que conflitar com GL-34 e GL-44 |
 
 ## Estado atual do repositório
 

@@ -48,7 +48,9 @@ renderer_2d_impl::renderer_2d_impl(const renderer_2d_host &host_in,
     : host(host_in), allocator(options.allocator),
       output(gl_in, options.allocator, options.srgb_framebuffer), pieces(options.allocator),
       scratch_allocator(options.allocator),
-      shapes(options.allocator, options.curve_max_error_pixels) {}
+      shapes(options.allocator, options.curve_max_error_pixels) {
+    pieces.attach_clips(&clips); // every piece is stamped from this frame's clip stack
+}
 
 gltfx_rslt<renderer_2d_impl *>
 renderer_2d_impl::create(const renderer_2d_host &host, const render::gl_function_table &gl,
@@ -140,6 +142,9 @@ void renderer_2d_impl::begin_frame(const gltfx_frame_2d_desc &desc) noexcept {
     output.clear_batch();
     pieces.clear();
     frame_error.reset();
+    // The stack of an abandoned frame is gone; the surface is read again below, when there is one.
+    clips.reset_frame(static_cast<std::int32_t>(surface_width),
+                      static_cast<std::int32_t>(surface_height));
     tally.begin_frame();
     frame_open = true;
     frame_begun_this_step = true;
@@ -160,6 +165,8 @@ void renderer_2d_impl::begin_frame(const gltfx_frame_2d_desc &desc) noexcept {
     const auto size = host.surface_size(host.context);
     surface_width = size.first;
     surface_height = size.second;
+    clips.reset_frame(static_cast<std::int32_t>(surface_width),
+                      static_cast<std::int32_t>(surface_height));
     if (clear.has_value()) {
         output.clear_surface(surface_width, surface_height, *clear);
     }
@@ -367,11 +374,12 @@ void renderer_2d_impl::drop_pending_without_context() noexcept {
     }
     output.clear_batch();
     pieces.clear();
+    clips.begin_segment(); // the table of this segment is void once its pieces are gone
 }
 
 bool renderer_2d_impl::upload_and_draw_batch() noexcept {
     const gltfx_rslt<draw2d::batch_draw_counts> counts =
-        output.upload_and_draw(surface_width, surface_height);
+        output.upload_and_draw(surface_width, surface_height, clips);
     if (counts.has_error()) {
         remember_error(counts.err());
         return false;
@@ -408,6 +416,7 @@ void renderer_2d_impl::send_pending(bool explicit_barrier) noexcept {
     output.leave_state(surface_width, surface_height);
     output.clear_batch();
     pieces.clear();
+    clips.begin_segment(); // after the draw, which read the table: the next segment starts afresh
 }
 
 void renderer_2d_impl::flush() noexcept {

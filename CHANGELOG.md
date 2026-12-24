@@ -8,9 +8,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Changed
+
+- **`gltfx_gfss_tokenize()` returns a `gltfx_gfss_token_list`, not a `std::vector<gltfx_gfss_token>`** (`include/glintfx/gfss/token_list.hpp`, new; `include/glintfx/gfss/tokenizer.hpp`). The list owns one block of exactly as many tokens as the text needs, is move-only, and moves without allocating. The function is now `noexcept`. Its ceilings bound the memory it takes, not only the number of tokens. Still EXPERIMENTAL. A program that wrote `const auto &t = gltfx_gfss_tokenize(s).value();` must now copy the list or keep the `tokenized` result alive: the reference to the temporary dangles. Access to the tokens is the same (`size()`, `operator[]`, `begin()`, `end()`, and `tokens()` returns a `std::span`).
+
 ### Added
 
+- **`gltfx_load_file_bytes`** (`include/glintfx/platform/asset/file.hpp`, experimental): reads a whole file into `std::vector<std::byte>` and reports failure through `gltfx_rslt`. Signature: `gltfx_load_file_bytes(std::string_view path, std::uint64_t max_bytes = 0)`. The size ceiling is checked on every chunk read, before the chunk is kept: a file past it is refused with `limit_exceeded` and `rejected_value` `"file_size"`. The default ceiling, used when `max_bytes` is 0, is `k_default_max_file_bytes` = 512 MiB, decided by the leader on 23/12/2026. Refused with `invalid_argument`: a directory, a FIFO, a character device, a Windows device-namespace path (`\\.\`, `\??\`, and any verbatim-looking spelling except the exact `\\?\` naming a drive or UNC share), and on Windows a network communication channel (`\\host\pipe\...`, `\\host\mailslot\...`, and their `\\?\UNC\` forms). A network folder (`\\host\folder`) stays allowed. The Win32 code lives in `src/platform/asset/file_win.cpp`, so `windows.h` does not reach a consumer through this header. This is a new function, so there is no compatibility impact.
+
 - **`power_saver` in `gltfx_gfx_option`** (`include/glintfx/platform/gl/gfx_option.hpp`, id 9, `read_only`): reports whether the operating system reports energy saving as on, with `unknown`, `off` and `on` as its values. This is a compatible change (type B): a program that compiles today still compiles and runs the same way. The one case that changes is a `switch` over `gltfx_gfx_option` with no `default`: it now gets a `-Wswitch` warning for the missing `power_saver` case, and the warning becomes an error under `-Werror` or `-Werror=switch`. Add that case, or a `default`, to such a `switch`.
+- **Pseudorandom generators for game rules** (the new header `include/glintfx/core/rng.hpp`, which brings the headers under `include/glintfx/core/rng/`): `gltfx_pcg32` for game, loot and combat rolls, `gltfx_xoshiro256ss` with a jump for high volume, `gltfx_splitmix64` and `gltfx_seed_derive()` to seed them, draws below a bound without modulo bias (`gltfx_rng_u32_below`, `gltfx_rng_u64_below`), unit floats and a Bernoulli draw, and the `to_bytes`/`from_bytes` pair of each state for a saved game or a replay. Everything is inline in the headers, so a program that includes them does not need to link glintfx. The header promises that a seed gives the same numbers only on the supported platforms, which are all 64-bit. It is not a cryptographic generator. This is a compatible change (type B): nothing that existed before changed.
+
+### Removed
+
+- **`gltfx_input::mouse_button_count()`** (`include/glintfx/platform/input/input.hpp`). It is removed before 1.0 by the leader's decision of 23/12/2026: on Wayland the system does not report the button count, so the call was refused on every Wayland system, and a program had to write a per-system path for it. The method was added in `0.14.0.0` and never shipped as a working answer on Linux, so it leaves now; it can come back later as an addition, which is compatible. A program that calls it stops compiling: delete the call. A program already built against `0.14` that calls it breaks too, before any rebuild, when it runs with the shared library of this release: that library keeps the name the program looks for, so the system loads it and stops the program because the method is missing, at start or the first time it reaches the call, depending on how it was built; a program linked with the static library keeps the code it was built with and runs as before until it is built again. This is a breaking change under the pre-1.0 rules, and `SOVERSION` stays 0.
+
+### Known limitations
+
+- **The two systems may differ when a keyboard or a mouse is unplugged.** On Linux, the keys and the buttons held are released. On Windows, a key or a button held at that moment may stay down until it is pressed and let go again, or the window loses the keyboard. This was read in the code, and not measured.
 
 ## [0.14.0.0] - 2026-12-12
 

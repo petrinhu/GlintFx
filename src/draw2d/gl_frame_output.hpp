@@ -7,6 +7,7 @@
 #include <glintfx/core/color.hpp>
 #include <glintfx/core/err.hpp>
 
+#include "draw2d/clip_stack.hpp"
 #include "draw2d/embedded_program.hpp"
 #include "draw2d/frame_report_tally.hpp"
 #include "draw2d/piece_list.hpp"
@@ -56,8 +57,9 @@ class gl_frame_output {
                                                         frame_tally &tally) noexcept;
     // Uploads the batch and draws it on a surface of the given size. The counts of the draw, or
     // the first error of the upload or of the draw.
-    [[nodiscard]] gltfx_rslt<batch_draw_counts> upload_and_draw(std::uint32_t width,
-                                                                std::uint32_t height) noexcept;
+    // `clips` is the clip table of the segment being drawn: every run is scissored to its box.
+    [[nodiscard]] gltfx_rslt<batch_draw_counts>
+    upload_and_draw(std::uint32_t width, std::uint32_t height, const clip_stack &clips) noexcept;
     // The closed list of what is left in GL after a draw, on a surface of the given size.
     void leave_state(std::uint32_t width, std::uint32_t height) noexcept;
 

@@ -906,8 +906,9 @@ jobs:
       # (GL-04): pulado e desligado NAO contam como passou (o LastTest.log
       # grava "Test Passed." tambem para eles - medido com ctest real).
       # J1 (CTO 29/09): `ctest --show-only=json-v1` traz RESOURCE_LOCK e PROCESSORS de
-      # CADA teste; o agregado o cruza com as duracoes do JUnit e reprova todo teste
-      # acima de 40 s (TIMEOUT/3, P2) sem o trinco de pesados ou PROCESSORS.
+      # CADA teste; o agregado o cruza com as duracoes do JUnit e AVISA (::warning::, sem
+      # reprovar: REGUA-40S-DECLARADA, 24/12/2026) todo teste acima de 40 s sem o trinco de
+      # pesados ou PROCESSORS. A folga do P2 (TIMEOUT/3) e' outra regra, a 2, e so' imprime.
       - name: Propriedades dos testes (json-v1, ${{ matrix.modo }})
         if: ${{ !cancelled() }}
         run: ctest --test-dir ${{ matrix.builddir }} --show-only=json-v1 > ctest-show.json
@@ -2082,8 +2083,8 @@ jobs:
 
       # check_measured_parity.py's proprio header comment explica as
       # tres secoes e por que este passo NUNCA reprova por divergencia
-      # ou por chave so' de um lado - so' por varredura vazia dos DOIS
-      # lados ao mesmo tempo (GODS_LAWS.md GL-40). A tabela vai para o
+      # ou por chave so' de um lado - so' por varredura vazia de UM dos
+      # lados (piso nao vazio por lado, GODS_LAWS.md GL-40). A tabela vai para o
       # resumo do trabalho (item 5 da fatia, "espelho local" tem a
       # mesma extracao, so' que localmente).
       - name: check_measured_parity.py --compare

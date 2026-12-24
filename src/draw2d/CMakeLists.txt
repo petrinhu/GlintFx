@@ -34,6 +34,7 @@ target_sources(glintfx_library PRIVATE
     frame_2d_report.cpp
     gl_frame_output.cpp
     renderer_2d_impl.cpp
+    renderer_2d_impl_clip.cpp
     renderer_2d_impl_polygon.cpp
     polygon_call_check.cpp
     renderer_2d_impl_textures.cpp
@@ -100,6 +101,7 @@ target_sources(glintfx_library PRIVATE
     arc_segments.cpp
     stroke_join_geometry.cpp
     stroke_line_check.cpp
+    stroke_path_check.cpp
     stroke_geometry.cpp
     convex_inset.cpp
     convex_fringe.cpp
@@ -122,6 +124,8 @@ target_sources(glintfx_library PRIVATE
     nine_patch_tiles.cpp
     nine_patch_check.cpp
     renderer_2d_impl_nine_patch.cpp
+    clip_rect.cpp
+    clip_stack.cpp
 )
 
 target_include_directories(glintfx_library PRIVATE "${PROJECT_SOURCE_DIR}/src")

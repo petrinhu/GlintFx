@@ -307,6 +307,14 @@ set_tests_properties(rng_standalone_test PROPERTIES LABELS unit TIMEOUT 30)
 # exactly like version_test above.
 glintfx_add_test(asset_load_test)
 
+# ASSET-FILE-TETO (TODO.md, revisao 0 T-10): the declared size ceiling of gltfx_load_file_bytes(),
+# enforced while the file is read. See asset_file_ceiling_test.cpp's own header comment.
+glintfx_add_test(asset_file_ceiling_test)
+
+# ASSET-FILE-TETO review (23/12/2026): paths refused before a read - Windows device namespace
+# (classified on every system) and POSIX character devices and FIFOs. See the file's own header.
+glintfx_add_test(asset_file_refusal_test)
+
 # GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28): the gfss tokenizer's
 # closed token-class vocabulary and its two value types - see
 # gfss_token_test.cpp's own header comment.
@@ -353,6 +361,7 @@ target_include_directories(gfss_color_parse_test PRIVATE "${PROJECT_SOURCE_DIR}/
 # copy is never visible to the executable's linker pass at all).
 target_sources(gfss_color_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
 )
@@ -440,6 +449,15 @@ target_sources(gfss_anb_parse_no_alloc_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/anb_parse.cpp"
 )
 
+# GFSS-TOKENIZE-TETO (TODO.md): gltfx_gfss_tokenize() refuses a text above its
+# byte or token ceiling as limit_exceeded, with no source beyond the public
+# header itself, so the test links the library and nothing else.
+glintfx_add_test(gfss_tokenize_ceiling_test)
+
+# GFSS-TOKENIZE-TETO follow-up: the ceilings bound the MEMORY of the tokenizer,
+# counted as operator new requests around one call (gfss_tokenize_alloc_test.cpp).
+glintfx_add_test(gfss_tokenize_alloc_test)
+
 # GFSS-SPECIFICITY (docs/plano-w6-folha-de-estilo.md fatia S-1,
 # GODS_LAWS.md GL-19): specificity_of_simple()/specificity_of_compound()/
 # specificity_of_complex() (src/gfss/specificity.hpp) carry no
@@ -461,6 +479,59 @@ target_sources(gfss_specificity_test PRIVATE
 # interpolation of two gfss values with the same unit, and the named refusal
 # of mixed units. The implementation lives in src/gfss/ and is also part of
 # glintfx_library; the test links the library, as the other gfss value tests do.
+# ANIM-INTERPOLATE IN-3 (TODO.md, W9-B; cto-interp-in3.md, rows C1-C9): Oklab
+# colour mix with premultiplied alpha. The unit is internal (src/gfss/).
+glintfx_add_test(gfss_color_interp_test)
+target_include_directories(gfss_color_interp_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(gfss_color_interp_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/color_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
+)
+
+# ANIM-INTERPOLATE IN-3 (TODO.md, W9-B; cto-interp-in3.md, rows C10 and P1-P9):
+# the classification layer above value_blend (IN-2, unchanged).
+glintfx_add_test(gfss_value_interp_test)
+target_include_directories(gfss_value_interp_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# Round 1 correction (cto-interp-in3.md, section 8): the list layer needs the
+# parse chain for its real-declaration case (P5) and the property/keyword names.
+# The property/keyword names (gltfx_gfss_property_name, gltfx_gfss_keyword_name)
+# come from glintfx::glintfx, which this test already links: they are GLINTFX_API,
+# and recompiling their .cpp here made the exe define symbols the header declares
+# dllimport - MSVC C4273 (inconsistent dll linkage), an error under /WX on the
+# Windows shared jobs. Linux hid it (the exe definition shadows the .so one).
+target_sources(gfss_value_interp_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_blend.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/color_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/keyword_length.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_pair_class.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_list_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/interpolation_class.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_split.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/important_flag.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/property_name_lookup.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_value_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_color_value.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_list_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/property_status.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_four_sides.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_four_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_axis_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_border_parts.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_flex_flow.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_expand.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_reset_notice.cpp"
+)
+
 glintfx_add_test(gfss_value_blend_test)
 target_include_directories(gfss_value_blend_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 # value_blend.cpp has no GLINTFX_API (internal, not an ABI symbol), so the
@@ -602,6 +673,7 @@ target_sources(gfss_declaration_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -664,6 +736,7 @@ target_sources(gfss_sheet_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -701,6 +774,7 @@ target_sources(gfss_shorthand_expand_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -735,6 +809,7 @@ target_sources(gfss_shorthand_reset_notice_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -783,6 +858,7 @@ target_include_directories(gfss_named_colors_doc_oracle_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src")
 target_sources(gfss_named_colors_doc_oracle_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
 )
@@ -1174,6 +1250,7 @@ if(WIN32)
 endif()
 # The driver's verdict must print under a cp1252 console (CI job 321): a path outside that code page
 # is printed in a FAIL line. No child is built for this test; it runs the driver on missing files.
+# glintfx-blob: fora - forma sem --selftest (roda o script direto, pelo GLINTFX_APP_MAIN_ERROR_REPORT_PYTHON); coberto pelo ctest do preci
 add_test(
     NAME app_main_error_report_cp1252_test
     COMMAND "${GLINTFX_APP_MAIN_ERROR_REPORT_PYTHON}"
@@ -2096,6 +2173,8 @@ target_include_directories(piece_list_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(piece_list_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/piece_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/draw_order.cpp"
 )
 
@@ -2252,6 +2331,13 @@ glintfx_add_test(stroke_line_check_test)
 target_include_directories(stroke_line_check_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(stroke_line_check_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_line_check.cpp"
+)
+
+# R2D-STROKE-PATH S2: the pure check of one stroke_path() call (rules 0 to 4, cto-stroke-s2.md section 2).
+glintfx_add_test(stroke_path_check_test)
+target_include_directories(stroke_path_check_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(stroke_path_check_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_path_check.cpp"
 )
 
 # R2D-EDGE-SMOOTHING E1: the inset and the fringe of one convex outline (auditoria §5a). No GL, no window.
@@ -2616,6 +2702,8 @@ target_include_directories(vertex_stream_test PRIVATE
 )
 target_sources(vertex_stream_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_batch.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
@@ -2670,7 +2758,10 @@ target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_list_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_frame_output.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_clip.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_polygon.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_call_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_triangulation.cpp"
@@ -10808,7 +10899,10 @@ target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_list_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_frame_output.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_clip.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_polygon.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_call_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_triangulation.cpp"
@@ -11109,8 +11203,19 @@ glintfx_add_test(app_failure_line_test)
 target_include_directories(app_failure_line_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(app_failure_line_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/app/app_failure_report.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
 )
 target_compile_definitions(app_failure_line_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# The one escape rule the failure line and the image event share (core/printable_escape.hpp): each
+# class of byte, the UTF-8 lead-byte table, the cut that keeps units whole, and the no-allocation
+# count. Pure function, no window.
+glintfx_add_test(printable_escape_test)
+target_include_directories(printable_escape_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(printable_escape_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
+)
+target_compile_definitions(printable_escape_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
 # APP-MAIN 2, criterion 17 (os-app-main-2.md, sections 3 and 4.3): the error box decision, a pure
 # function over four facts. The box is a fake here; no dialog is ever shown by a test.
@@ -11129,6 +11234,7 @@ target_sources(app_run_main_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
     "${PROJECT_SOURCE_DIR}/src/app/app_error_box.cpp"
     "${PROJECT_SOURCE_DIR}/src/app/app_failure_report.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
 )
 target_compile_definitions(app_run_main_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
@@ -11236,6 +11342,24 @@ add_test(
 )
 set_tests_properties(todo_table_shape_selftest PROPERTIES LABELS selftest)
 
+# R2D-CLIP-RECT, C1 (GL-20, GL-17): the pixel atoms of a rectangular clip - the half-pixel rule,
+# the clamp, the empty and refused cases, the y flip of the GL box (src/draw2d/clip_rect.cpp).
+glintfx_add_test(clip_rect_test)
+target_include_directories(clip_rect_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_rect_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
+)
+
+# R2D-CLIP-RECT, C2 (GL-20, GL-17): the clip stack of a frame (nested intersection, depth ceiling,
+# balanced invalid pushes, counted misuse) and the index table of a segment
+# (src/draw2d/clip_stack.cpp, with the pixel atoms of clip_rect.cpp it uses).
+glintfx_add_test(clip_stack_test)
+target_include_directories(clip_stack_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_stack_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -
@@ -11254,4 +11378,3 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
-

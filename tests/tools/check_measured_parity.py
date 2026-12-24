@@ -67,8 +67,8 @@
 #
 # WHAT THIS SCRIPT DOES NOT DO, ON PURPOSE (the CTO's own item 4,
 # "a regra que fecha o ciclo"): it never fails the `parity` job because
-# a key is divergent or unilateral - only because the TOTAL sweep came
-# back empty (GODS_LAWS.md GL-40, the same floor collect_measured.py
+# a key is divergent or unilateral - only because ONE SIDE's sweep came
+# back empty (GODS_LAWS.md GL-40, piso nao vazio por lado; the same floor collect_measured.py
 # itself already enforces one layer down), or on a malformed
 # tests/measured_exceptions.txt (lado outside the closed vocabulary -
 # "ambos" included - D-A10) or on the death rule. "divergentes nao
@@ -509,16 +509,20 @@ def real_main(args):
     print(f"{SCRIPT_NAME}: {linux_scancount} linha(s) SCANCOUNT do lado Linux, "
           f"{windows_scancount} linha(s) SCANCOUNT do lado Windows (colhidas, nunca comparadas)")
 
-    # GODS_LAWS.md GL-40: zero chave MEASURED dos DOIS lados e' sempre
-    # coleta quebrada (a mesma logica de piso ja aplicada, um layer
-    # abaixo, por collect_measured.py's proprio real_main()) - nunca
-    # reprova por divergencia, por "herdada" ou por "obrigatoria" (este
-    # script's own header comment, "O QUE ESTE SCRIPT NAO FAZ").
-    if not linux_values and not windows_values:
+    # GODS_LAWS.md GL-40: zero chave MEASURED em QUALQUER dos dois lados e'
+    # coleta quebrada, e so' isso reprova - nunca por divergencia, por
+    # "herdada" ou por "obrigatoria" (este script's own header comment,
+    # "O QUE ESTE SCRIPT NAO FAZ"). Piso nao vazio POR LADO: um lado com
+    # zero chave e' coleta quebrada da propria perna (run 34237420599: uma
+    # perna sem artefato fazia o comparador nunca rodar), nunca "nada para
+    # comparar".
+    if not linux_values or not windows_values:
+        lados_vazios = " e ".join(
+            nome for nome, valores in (("Linux", linux_values), ("Windows", windows_values)) if not valores
+        )
         fail(
-            "0 chave(s) MEASURED em QUALQUER dos dois lados - varredura vazia (GODS_LAWS.md "
-            "GL-40): a colheita de uma das pernas (ou das duas) esta quebrada, nunca "
-            "'nada para comparar'"
+            f"0 chave(s) MEASURED do lado {lados_vazios} - varredura vazia (GODS_LAWS.md "
+            "GL-40): a colheita dessa perna esta quebrada, nunca 'nada para comparar'"
         )
 
     iguais, divergentes_nao_declaradas, divergentes_declaradas, herdada, obrigatoria = build_table(
@@ -1198,7 +1202,10 @@ def selftest_scancount_never_compared(tmp_path):
         "SCANCOUNT gfui_node_state_test.node_state_count=5\n",
     )
     windows_file = _write_temp(
-        tmp_path, "windows_scan.txt", "SCANCOUNT gfui_node_state_test.node_state_count=5\n"
+        tmp_path,
+        "windows_scan.txt",
+        "MEASURED seat_test.pointer=0\n"
+        "SCANCOUNT gfui_node_state_test.node_state_count=5\n",
     )
     import contextlib
     import io
@@ -1230,7 +1237,8 @@ def selftest_key_exception_accepted(tmp_path):
     fatia's own key exceptions were written into the WRONG file) lands
     in 'herdada', never 'obrigatoria'."""
     linux_file = _write_temp(tmp_path, "linux_keyexc.txt", "MEASURED some_test.lonely_key=1\n")
-    windows_file = _write_temp(tmp_path, "windows_keyexc_empty.txt", "")
+    # Lado Windows com uma chave qualquer: um lado vazio reprova (piso por lado).
+    windows_file = _write_temp(tmp_path, "windows_keyexc_anchor.txt", "MEASURED some_test.anchor=1\n")
     key_exceptions_file = _write_temp(
         tmp_path, "measured_exc.txt", "some_test.lonely_key|windows|razao qualquer|SEM-PENDENCIA\n"
     )
@@ -1270,7 +1278,8 @@ def selftest_key_exception_with_concluded_item_reproves(tmp_path):
     item concluído reprovando'), mirroring tests/parity_exceptions.
     txt's own validate_exceptions() one file over."""
     linux_file = _write_temp(tmp_path, "linux_keyexc2.txt", "MEASURED some_test.other_key=1\n")
-    windows_file = _write_temp(tmp_path, "windows_keyexc2_empty.txt", "")
+    # Lado Windows com uma chave qualquer: um lado vazio reprova (piso por lado).
+    windows_file = _write_temp(tmp_path, "windows_keyexc2_anchor.txt", "MEASURED some_test.anchor=1\n")
     key_exceptions_file = _write_temp(
         tmp_path, "measured_exc2.txt", "some_test.other_key|windows|razao qualquer|ITEM-CONCLUIDO\n"
     )
@@ -1316,7 +1325,8 @@ def selftest_key_exception_with_nonexistent_item_reproves(tmp_path):
     LOOP-CAP30-KWIN-VIRTUAL, measured absent from TODO.md entirely
     before this fix landed. A ponteiro para o nada must reprove."""
     linux_file = _write_temp(tmp_path, "linux_ghost.txt", "MEASURED some_test.ghost_key=1\n")
-    windows_file = _write_temp(tmp_path, "windows_ghost_empty.txt", "")
+    # Lado Windows com uma chave qualquer: um lado vazio reprova (piso por lado).
+    windows_file = _write_temp(tmp_path, "windows_ghost_anchor.txt", "MEASURED some_test.anchor=1\n")
     key_exceptions_file = _write_temp(
         tmp_path, "measured_exc_ghost.txt", "some_test.ghost_key|windows|razao qualquer|ITEM-FANTASMA\n"
     )
@@ -1366,7 +1376,8 @@ def selftest_key_exception_with_prose_only_item_accepted(tmp_path):
     must not reprove, even though `parse_todo_status()` never indexes
     it."""
     linux_file = _write_temp(tmp_path, "linux_prose.txt", "MEASURED some_test.prose_key=1\n")
-    windows_file = _write_temp(tmp_path, "windows_prose_empty.txt", "")
+    # Lado Windows com uma chave qualquer: um lado vazio reprova (piso por lado).
+    windows_file = _write_temp(tmp_path, "windows_prose_anchor.txt", "MEASURED some_test.anchor=1\n")
     key_exceptions_file = _write_temp(
         tmp_path, "measured_exc_prose.txt", "some_test.prose_key|windows|razao qualquer|ITEM-SO-EM-PROSA\n"
     )
@@ -1405,23 +1416,33 @@ def selftest_key_exception_with_prose_only_item_accepted(tmp_path):
     return True
 
 
-def selftest_one_side_empty_still_succeeds(tmp_path):
-    """One side genuinely having zero MEASURED lines (a leg that never
-    ran, or a snapshot that came back empty for a REAL reason on just
-    that leg) must NOT reprove by itself - only both sides empty does
-    (this script's own header comment, "O QUE ESTE SCRIPT NAO FAZ")."""
+def selftest_one_side_empty_reproves(tmp_path):
+    """A side with zero MEASURED lines is a broken collection on that
+    leg (GODS_LAWS.md GL-40: contou zero, reprova), whichever side it
+    is. Run 34237420599 was exactly this: one leg produced nothing and
+    the comparator never ran, so a one-side-empty run must reprove."""
     linux_file = _write_temp(
         tmp_path, "linux_only.txt", "MEASURED seat_test.pointer=0\n"
     )
-    windows_file = _write_temp(tmp_path, "windows_only_empty.txt", "")
-    try:
-        real_main(["--linux", linux_file, "--windows", windows_file])
-    except SystemExit as exc:
-        print(f"selftest: um lado vazio (o outro nao) reprovou inesperadamente (codigo {exc.code})",
-              file=sys.stderr)
-        return False
-    print("selftest: um lado vazio, o outro nao, NAO reprova (so' os dois vazios reprovam) - ok")
-    return True
+    windows_empty = _write_temp(tmp_path, "windows_only_empty.txt", "")
+    windows_file = _write_temp(
+        tmp_path, "windows_only.txt", "MEASURED seat_test.pointer=0\n"
+    )
+    linux_empty = _write_temp(tmp_path, "linux_only_empty.txt", "")
+    ok = True
+    for argv in (
+        ["--linux", linux_file, "--windows", windows_empty],
+        ["--linux", linux_empty, "--windows", windows_file],
+    ):
+        try:
+            real_main(argv)
+        except SystemExit:
+            continue
+        print(f"selftest: um lado vazio, o outro nao, NAO reprovou ({argv[0]} ou {argv[2]} vazio) - FALHA", file=sys.stderr)
+        ok = False
+    if ok:
+        print("selftest: um lado vazio reprova nos dois sentidos (piso nao vazio por lado) - ok")
+    return ok
 
 
 def _todo_textual_fixture(item_id, status_text):
@@ -2270,7 +2291,7 @@ def selftest_main():
                 selftest_key_exception_with_nonexistent_item_reproves(tmp_path),
                 selftest_key_exception_with_prose_only_item_accepted(tmp_path),
                 selftest_declared_divergence_with_concluded_item_reproves(tmp_path),
-                selftest_one_side_empty_still_succeeds(tmp_path),
+                selftest_one_side_empty_reproves(tmp_path),
                 selftest_textual_positive_control(tmp_path),
                 selftest_textual_concluded_item_reproves(tmp_path),
                 selftest_textual_nonexistent_item_reproves(tmp_path),

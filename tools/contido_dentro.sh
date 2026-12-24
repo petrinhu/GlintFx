@@ -26,6 +26,7 @@
 # again by migration, and only this supervisor or a nested contido that already died writes to its cgroup.procs.
 # Exit codes: the command's own (128+n on a signal), 124 deadline, 71 wrong scope, a cgroup step that failed
 # (nothing ran) or an invalid kill target, 72 broken clock, 2 usage. (73 is the caller's: this half died.)
+# A raw exit 2 from this half reaches the caller as 73 (supervisor-morto, raw rc kept in rc_bruto), so contido.sh never returns that 2 unchanged.
 # Always (one single way out): writes <dir>/fim (`rc=<n>`, `prazo` or `relogio`), prints the final
 # `contido:` line on stderr, then kills what is left of the command.
 #

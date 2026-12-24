@@ -18,6 +18,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 - **`power_saver` in `gltfx_gfx_option`** (`include/glintfx/platform/gl/gfx_option.hpp`, id 9, `read_only`): reports whether the operating system reports energy saving as on, with `unknown`, `off` and `on` as its values. This is a compatible change (type B): a program that compiles today still compiles and runs the same way. The one case that changes is a `switch` over `gltfx_gfx_option` with no `default`: it now gets a `-Wswitch` warning for the missing `power_saver` case, and the warning becomes an error under `-Werror` or `-Werror=switch`. Add that case, or a `default`, to such a `switch`.
 
+### Removed
+
+- **`gltfx_input::mouse_button_count()`** (`include/glintfx/platform/input/input.hpp`). It is removed before 1.0 by the leader's decision of 23/12/2026: on Wayland the system does not report the button count, so the call was refused on every Wayland system, and a program had to write a per-system path for it. The method was added in `0.14.0.0` and never shipped as a working answer on Linux, so it leaves now; it can come back later as an addition, which is compatible. A program that calls it stops compiling: delete the call. A program already built against `0.14` that calls it breaks too, before any rebuild, when it runs with the shared library of this release: that library keeps the name the program looks for, so the system loads it and stops the program because the method is missing, at start or the first time it reaches the call, depending on how it was built; a program linked with the static library keeps the code it was built with and runs as before until it is built again. This is a breaking change under the pre-1.0 rules, and `SOVERSION` stays 0.
+
 ### Known limitations
 
 - **The two systems may differ when a keyboard or a mouse is unplugged.** On Linux, the keys and the buttons held are released. On Windows, a key or a button held at that moment may stay down until it is pressed and let go again, or the window loses the keyboard. This was read in the code, and not measured.

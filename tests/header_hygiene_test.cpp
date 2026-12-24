@@ -816,6 +816,14 @@ GLINTFX_TEST(gfx_option_header_survives_hostile_system_headers) {
     GLINTFX_CHECK(entry.value == 1);
 }
 
+namespace {
+
+// A concept, not a bare requires-expression: outside a template a missing member is a hard error.
+template <typename T>
+concept has_mouse_button_count = requires(const T &i) { i.mouse_button_count(); };
+
+} // namespace
+
 // The input headers (platform/input/input.hpp, input_event.hpp, physical_key.hpp) survive the same
 // hostile include order. The key name and the held modifiers are call-shaped, so each one is
 // exercised as a real call expression, and gltfx_input's members are named by address (declared,
@@ -830,6 +838,6 @@ GLINTFX_TEST(input_headers_survive_hostile_system_headers) {
     GLINTFX_CHECK(!none.shift && !none.control && !none.alt && !none.super);
 
     const auto is_down = &glintfx::gltfx_input::key_is_down;
-    const auto count = &glintfx::gltfx_input::mouse_button_count;
-    GLINTFX_CHECK(is_down != nullptr && count != nullptr);
+    constexpr bool has_count = has_mouse_button_count<glintfx::gltfx_input>;
+    GLINTFX_CHECK(is_down != nullptr && !has_count);
 }

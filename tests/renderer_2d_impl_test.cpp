@@ -6325,6 +6325,103 @@ GLINTFX_TEST(renderer_2d_impl_colour_clear_runs_unscissored_after_an_open_clip) 
     renderer_2d_impl::destroy(renderer);
 }
 
+// ---- R2D-CLIP-RECT Q2 (leader decision 2: the clip stays in pixels of the surface) -----------
+namespace {
+
+// The clip of the Q2 cases: x 10..30 and y 5..12 of a 100 x 60 surface, so its GL box is
+// y = 60 - (5 + 7) = 48, as in start_clipped_frame. Every scissor box and every draw under it
+// must carry exactly these numbers, whatever batch transform is in force.
+glintfx::gltfx_rect_screen q2_clip_rect() {
+    return glintfx::gltfx_rect_screen{glintfx::gltfx_vec2_screen{10.0F, 5.0F},
+                                      glintfx::gltfx_vec2_screen{20.0F, 7.0F}};
+}
+
+// The box is set (glScissor) before the test is switched on (glEnable), so an 'S' entry carries
+// on == false by construction: only its box is compared. Each draw ('W') must see the test on.
+bool every_scissor_and_draw_is_q2_clip() {
+    for (const auto &entry : card.scissor_log) {
+        const bool box_is_clip = entry.x == 10 && entry.y == 48 && entry.w == 20 && entry.h == 7;
+        if (entry.kind == 'S' && !box_is_clip) {
+            return false;
+        }
+        if (entry.kind == 'W' && !(entry.on && box_is_clip)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// One piece under a transform, with the clip pushed before the transform or after it. The clip
+// is a fact of the surface: the transform moves the piece and never the box the card receives.
+void clip_box_ignores_the_batch_transform(const glintfx::gltfx_transform &transform,
+                                          bool transform_first) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    context.width = 100;
+    context.height = 60;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    if (transform_first) {
+        renderer->begin_batch(transform);
+        renderer->push_clip(q2_clip_rect());
+    } else {
+        renderer->push_clip(q2_clip_rect());
+        renderer->begin_batch(transform);
+    }
+    renderer->fill_rect(rect(0, 0, 40, 40), k_red, k_layer_0);
+    GLINTFX_CHECK(renderer->finish_frame().has_value());
+    GLINTFX_CHECK(count_entries('W') > 0);
+    GLINTFX_CHECK(every_scissor_and_draw_is_q2_clip());
+    renderer_2d_impl::destroy(renderer);
+}
+
+glintfx::gltfx_transform q2_translation() {
+    return glintfx::gltfx_transform{
+        .translation = {.x = 50.0, .y = 20.0},
+        .rotation = {.radians = 0.0},
+        .scale = {.x = 1.0, .y = 1.0},
+    };
+}
+
+glintfx::gltfx_transform q2_zoom() {
+    return glintfx::gltfx_transform{
+        .translation = {.x = 0.0, .y = 0.0},
+        .rotation = {.radians = 0.0},
+        .scale = {.x = 3.0, .y = 3.0},
+    };
+}
+
+glintfx::gltfx_transform q2_rotation() {
+    return glintfx::gltfx_transform{
+        .translation = {.x = 0.0, .y = 0.0},
+        .rotation = {.radians = 0.6},
+        .scale = {.x = 1.0, .y = 1.0},
+    };
+}
+
+} // namespace
+
+// Decision Q2: a translation, a zoom and a rotation set AFTER the push do not move the clip box.
+GLINTFX_TEST(renderer_2d_impl_q2_translation_after_the_clip_does_not_move_it) {
+    clip_box_ignores_the_batch_transform(q2_translation(), false);
+}
+GLINTFX_TEST(renderer_2d_impl_q2_zoom_after_the_clip_does_not_move_it) {
+    clip_box_ignores_the_batch_transform(q2_zoom(), false);
+}
+GLINTFX_TEST(renderer_2d_impl_q2_rotation_after_the_clip_does_not_move_it) {
+    clip_box_ignores_the_batch_transform(q2_rotation(), false);
+}
+
+// The same three transforms set BEFORE the push: the order of the two calls changes nothing.
+GLINTFX_TEST(renderer_2d_impl_q2_translation_before_the_clip_does_not_move_it) {
+    clip_box_ignores_the_batch_transform(q2_translation(), true);
+}
+GLINTFX_TEST(renderer_2d_impl_q2_zoom_before_the_clip_does_not_move_it) {
+    clip_box_ignores_the_batch_transform(q2_zoom(), true);
+}
+GLINTFX_TEST(renderer_2d_impl_q2_rotation_before_the_clip_does_not_move_it) {
+    clip_box_ignores_the_batch_transform(q2_rotation(), true);
+}
+
 // ---- R2D-CLIP-RECT C3b: the clip calls of a frame reach the report, one count per call ---------
 namespace {
 

@@ -371,7 +371,8 @@ void a_full_table_is_counted_per_clip_without_a_slot() {
     // slot, and each is counted once.
     for (std::uint32_t i = 0; i < 1100; ++i) {
         const float w = 1.0f + static_cast<float>(i % 97);
-        const float h = 1.0f + static_cast<float>(i / 97);
+        const auto row = static_cast<std::uint32_t>(i / 97U);
+        const float h = 1.0f + static_cast<float>(row);
         stack.push(rect(0.0f, 0.0f, w, h));
         (void)stack.current_index();
         stack.pop();

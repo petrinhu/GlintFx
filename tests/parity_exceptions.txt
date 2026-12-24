@@ -1206,3 +1206,6 @@ tmp_fallback_selftest|windows|nenhum|SEM-PENDENCIA
 # Windows binary of it. The Windows side proves the same live Escape through its own capture driver
 # (tests/tools/run_example_capture_win32.py, --tap-escape, row loading_screen_escape).
 example_escape_tap|windows|nenhum|SEM-PENDENCIA
+draw2d_clip_parity_test|arch|R2D-CLIP-RECT C3b (cto-clip-c3.md sec. 6): fixture do job wayland-container que prova o recorte retangular em pixel contra o KWin do container; o container so existe no Fedora (docs/plano-ci-split-per-os.md secao 2), entao a prova so roda la; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+draw2d_clip_parity_test|cachyos|R2D-CLIP-RECT C3b (cto-clip-c3.md sec. 6): fixture do job wayland-container que prova o recorte retangular em pixel contra o KWin do container; o container so existe no Fedora (docs/plano-ci-split-per-os.md secao 2), entao a prova so roda la; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+draw2d_clip_parity_test|ubuntu|R2D-CLIP-RECT C3b (cto-clip-c3.md sec. 6): fixture do job wayland-container que prova o recorte retangular em pixel contra o KWin do container; o container so existe no Fedora (docs/plano-ci-split-per-os.md secao 2), entao a prova so roda la; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS

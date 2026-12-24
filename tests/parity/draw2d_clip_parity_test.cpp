@@ -203,8 +203,10 @@ template <typename F>
 void check_probes(const cells_context &c, const std::string &name, const region &inside,
                   F expected_at) {
     const sweep_count s = sweep(c, inside, expected_at);
-    std::fprintf(stdout, "PIXELS [srgb=%s] %s: dentro=%d (ruins %d) fora=%d (ruins %d)\n", c.mode,
-                 name.c_str(), s.inside, s.bad_inside, s.outside, s.bad_outside);
+    std::fprintf(
+        stdout,
+        "draw2d_clip_parity_test: PIXELS [srgb=%s] %s: dentro=%d (ruins %d) fora=%d (ruins %d)\n",
+        c.mode, name.c_str(), s.inside, s.bad_inside, s.outside, s.bad_outside);
     report(c, name + ": dentro", s.inside > 0 && s.bad_inside == 0);
     // A region that covers the whole surface has no outside probes: nothing to check there.
     if (s.outside > 0) {

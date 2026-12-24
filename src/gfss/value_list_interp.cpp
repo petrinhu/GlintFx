@@ -63,6 +63,15 @@ struct component_pair {
 
 using slot_pairs = std::array<component_pair, 4>;
 
+// The decided shape of a list: the classified slots, how many of them count,
+// and whether both ends carried the mark. One value, so the blend takes three
+// parameters instead of five.
+struct slot_plan {
+    slot_pairs pairs{};
+    std::size_t slots = 0;
+    bool marked = false;
+};
+
 side_components strip_mark(gltfx_gfss_property property,
                            std::span<const gltfx_gfss_value> list) noexcept {
     side_components side;
@@ -123,20 +132,18 @@ pair_outcome combine_outcomes(gltfx_gfss_property property, const slot_pairs &pa
     return combined;
 }
 
-std::expected<value_list_result, pair_outcome> blend_slots(gltfx_gfss_property property,
-                                                           const slot_pairs &pairs,
-                                                           std::size_t slots, bool marked,
-                                                           double t) noexcept {
+std::expected<value_list_result, pair_outcome>
+blend_slots(gltfx_gfss_property property, const slot_plan &plan, double t) noexcept {
     value_list_result out;
-    for (std::size_t i = 0; i < slots; ++i) {
-        auto blended = interpolate_value(property, pairs[i].from, pairs[i].to, t);
+    for (std::size_t i = 0; i < plan.slots; ++i) {
+        auto blended = interpolate_value(property, plan.pairs[i].from, plan.pairs[i].to, t);
         if (!blended) {
             return std::unexpected(blended.error());
         }
         out.values[i] = blended.value();
     }
-    out.count = slots;
-    if (marked) {
+    out.count = plan.slots;
+    if (plan.marked) {
         out.values[out.count] = mark_value();
         ++out.count;
     }
@@ -181,7 +188,8 @@ interpolate_value_list(gltfx_gfss_property property, std::span<const gltfx_gfss_
     if (verdict.verdict != pair_verdict::interpolable) {
         return std::unexpected(verdict);
     }
-    return blend_slots(property, pairs, slots, from_side.marked, t);
+    const slot_plan plan{pairs, slots, from_side.marked};
+    return blend_slots(property, plan, t);
 }
 
 } // namespace glintfx::style::detail

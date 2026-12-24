@@ -869,3 +869,30 @@ GLINTFX_TEST(triangle_batch_frame_with_no_tiles_adds_nothing_and_is_not_dropped)
     GLINTFX_CHECK_EQ(batch.runs().size(), std::size_t{0});
     GLINTFX_CHECK_EQ(batch.pieces_dropped_out_of_memory(), std::size_t{0});
 }
+
+// ---- R2D-CLIP-RECT C3a: the clip is part of the state, so it splits the runs ---------------
+namespace {
+
+// Pieces of one state, in order, are ONE run while their clip index is the same. A change of the
+// index starts another run, exactly as a change of texture does; going back to 0 starts one more.
+void clip_change_starts_a_run() {
+    triangle_batch batch;
+    batch_state clipped = k_state_a;
+    clipped.clip = 2;
+    batch_state other = k_state_a;
+    other.clip = 3;
+    GLINTFX_CHECK(batch.add_quad(square_at(0, 0, 1), k_white, clipped));
+    GLINTFX_CHECK(batch.add_quad(square_at(2, 2, 1), k_white, clipped));
+    GLINTFX_CHECK(batch.add_quad(square_at(4, 4, 1), k_white, other));
+    GLINTFX_CHECK(batch.add_quad(square_at(6, 6, 1), k_white, k_state_a));
+    GLINTFX_CHECK_EQ(batch.runs().size(), std::size_t{3});
+    GLINTFX_CHECK_EQ(batch.runs()[0].index_count, std::size_t{12});
+    GLINTFX_CHECK_EQ(batch.runs()[1].index_count, std::size_t{6});
+    GLINTFX_CHECK_EQ(batch.runs()[2].index_count, std::size_t{6});
+    GLINTFX_CHECK_EQ(batch.runs()[0].state.clip, std::uint32_t{2});
+    GLINTFX_CHECK_EQ(batch.runs()[2].state.clip, std::uint32_t{0});
+}
+
+} // namespace
+
+GLINTFX_TEST(triangle_batch_clip_change_starts_a_run) { clip_change_starts_a_run(); }

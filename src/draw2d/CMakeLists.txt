@@ -34,6 +34,7 @@ target_sources(glintfx_library PRIVATE
     frame_2d_report.cpp
     gl_frame_output.cpp
     renderer_2d_impl.cpp
+    renderer_2d_impl_clip.cpp
     renderer_2d_impl_polygon.cpp
     polygon_call_check.cpp
     renderer_2d_impl_textures.cpp

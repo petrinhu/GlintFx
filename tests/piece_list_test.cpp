@@ -613,3 +613,91 @@ GLINTFX_TEST(piece_list_frame_takes_its_layer_in_paint_order) {
     GLINTFX_CHECK(list.painted(0).kind == glintfx::draw2d::piece_kind::quad);
     GLINTFX_CHECK(list.painted(1).kind == glintfx::draw2d::piece_kind::frame);
 }
+
+// ---- R2D-CLIP-RECT C3a: the clip index of each piece, stamped by the list --------------------
+#include <glintfx/core/rect.hpp>
+
+#include "draw2d/clip_stack.hpp"
+
+namespace {
+
+using glintfx::gltfx_rect_screen;
+using glintfx::draw2d::clip_box;
+using glintfx::draw2d::clip_stack;
+
+bool same_box(const clip_box &a, const clip_box &b) {
+    return a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h;
+}
+
+// Each of the six add calls stamps the clip index in force, so the box behind every piece is the
+// pushed one. Read back through the stack (box_of), never by comparing the numbers.
+void clip_is_stamped_on_every_add_kind() {
+    clip_stack clips;
+    clips.reset_frame(100, 60);
+    piece_list list;
+    list.attach_clips(&clips);
+    clips.push(gltfx_rect_screen{gltfx_vec2_screen{10.0F, 5.0F}, gltfx_vec2_screen{20.0F, 7.0F}});
+    const clip_box pushed{10, 5, 20, 7};
+    const std::array<colored_pixel_vertex, 3> vertices{
+        colored_pixel_vertex{gltfx_vec2_screen{1.0F, 1.0F}, gltfx_rgba{1.0F, 0.0F, 0.0F, 1.0F}},
+        colored_pixel_vertex{gltfx_vec2_screen{2.0F, 1.0F}, gltfx_rgba{1.0F, 0.0F, 0.0F, 1.0F}},
+        colored_pixel_vertex{gltfx_vec2_screen{2.0F, 2.0F}, gltfx_rgba{1.0F, 0.0F, 0.0F, 1.0F}}};
+    const std::array<glintfx::draw2d::triangle_texture_read, 3> reads{};
+    const std::array<glintfx::draw2d::frame_quad, 1> tiles{};
+    GLINTFX_CHECK(list.add(marked(1), gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}, 0));
+    GLINTFX_CHECK(list.add_textured(marked(2), glintfx::draw2d::textured_quad_paint{7}, 0));
+    GLINTFX_CHECK(list.add_shadow(marked(3), gltfx_rgba{0.0F, 0.0F, 0.0F, 0.5F}, 0));
+    GLINTFX_CHECK(list.add_triangles(vertices, {}, 0));
+    GLINTFX_CHECK(list.add_textured_triangles(
+        glintfx::draw2d::textured_triangle_piece{
+            glintfx::draw2d::textured_triangles{vertices, reads, {}}, 9},
+        0));
+    GLINTFX_CHECK(list.add_frame(glintfx::draw2d::frame_piece_input{tiles, 11, false}, 0));
+    GLINTFX_CHECK_EQ(list.size(), std::size_t{6});
+    for (std::size_t i = 0; i < list.size(); ++i) {
+        GLINTFX_CHECK(same_box(clips.box_of(list.painted(i).clip), pushed));
+    }
+}
+
+// No attach, or no clip in force: every piece is stamped 0, the default path, and push + pop
+// with no piece between them interns nothing (the table stays empty).
+void clip_is_zero_without_a_clip() {
+    piece_list detached;
+    GLINTFX_CHECK(detached.add(marked(1), gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}, 0));
+    GLINTFX_CHECK_EQ(detached.painted(0).clip, std::uint32_t{0});
+    clip_stack clips;
+    clips.reset_frame(100, 60);
+    piece_list list;
+    list.attach_clips(&clips);
+    GLINTFX_CHECK(list.add(marked(2), gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}, 0));
+    GLINTFX_CHECK_EQ(list.painted(0).clip, std::uint32_t{0});
+    clips.push(gltfx_rect_screen{gltfx_vec2_screen{0.0F, 0.0F}, gltfx_vec2_screen{5.0F, 5.0F}});
+    clips.pop();
+    GLINTFX_CHECK(same_box(clips.box_of(2), clip_box{})); // nothing interned: index 2 is void
+}
+
+// The stamp travels with the piece through the sort: a piece of a lower layer, submitted later
+// under another clip, is painted first and keeps its own clip.
+void clip_follows_the_piece_through_the_sort() {
+    clip_stack clips;
+    clips.reset_frame(100, 60);
+    piece_list list;
+    list.attach_clips(&clips);
+    clips.push(gltfx_rect_screen{gltfx_vec2_screen{0.0F, 0.0F}, gltfx_vec2_screen{10.0F, 10.0F}});
+    GLINTFX_CHECK(list.add(marked(1), gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}, 1));
+    clips.pop();
+    clips.push(gltfx_rect_screen{gltfx_vec2_screen{50.0F, 0.0F}, gltfx_vec2_screen{10.0F, 10.0F}});
+    GLINTFX_CHECK(list.add(marked(2), gltfx_rgba{1.0F, 1.0F, 1.0F, 1.0F}, 0));
+    list.sort();
+    GLINTFX_CHECK_EQ(list.painted(0).layer, 0);
+    GLINTFX_CHECK(same_box(clips.box_of(list.painted(0).clip), clip_box{50, 0, 10, 10}));
+    GLINTFX_CHECK(same_box(clips.box_of(list.painted(1).clip), clip_box{0, 0, 10, 10}));
+}
+
+} // namespace
+
+GLINTFX_TEST(piece_list_clip_is_stamped_on_every_add_kind) { clip_is_stamped_on_every_add_kind(); }
+GLINTFX_TEST(piece_list_clip_is_zero_without_a_clip) { clip_is_zero_without_a_clip(); }
+GLINTFX_TEST(piece_list_clip_follows_the_piece_through_the_sort) {
+    clip_follows_the_piece_through_the_sort();
+}

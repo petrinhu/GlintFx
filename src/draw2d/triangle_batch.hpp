@@ -96,13 +96,16 @@ struct batch_state {
     // The texture is sampled as pixel art (R2D-TEXTURE-FILTER-PIXELART): a run apart from a linear
     // one.
     bool pixel_art = false;
+    // The clip index of the piece (R2D-CLIP-RECT C3a, clip_stack.hpp): a change of clip starts a
+    // run, as a change of texture does. Last, so the positional inits of the batch stay valid.
+    std::uint32_t clip = 0;
 };
 
 [[nodiscard]] constexpr bool operator==(const batch_state &first,
                                         const batch_state &second) noexcept {
     return first.program == second.program && first.texture == second.texture &&
            first.blend == second.blend && first.stencil == second.stencil &&
-           first.pixel_art == second.pixel_art;
+           first.pixel_art == second.pixel_art && first.clip == second.clip;
 }
 
 // One vertex of a TRIANGLE piece (S2a): its position in PIXELS and its color, LINEAR and straight

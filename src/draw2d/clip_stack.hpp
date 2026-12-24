@@ -61,13 +61,24 @@ class clip_stack {
     // The clip in force now: the surface with no push, the empty box while the stack overflows.
     [[nodiscard]] clip_box current() const noexcept;
 
-    // The clip index of the current clip in this segment (0 = no clip; see the header).
+    // The clip index of the current clip in this segment (0 = no clip; see the header). Cached: the
+    // table is searched once per change of the stack or of the segment, not once per call.
     [[nodiscard]] std::uint32_t current_index() noexcept;
 
-    // Entries still open: the depth plus the pushes held back by the ceiling.
+    // The box an index of this segment names: index 0 the whole surface, index 1 the empty clip,
+    // indices 2..entry_count the interned boxes. Any other index (past the last interned one, or
+    // one of an earlier segment) is the empty clip: it fails closed.
+    [[nodiscard]] clip_box box_of(std::uint32_t index) const noexcept;
+
+    // Entries still open: the depth plus the pushes held back by the ceiling. Only C3b reads it (at
+    // finish_frame(), to count the open pushes); nothing in C3a calls it.
     [[nodiscard]] std::uint32_t unbalanced() const noexcept;
 
     [[nodiscard]] const clip_misuse &misuse() const noexcept;
+
+    // The calls the frame refused, one each: an invalid push, a push beyond the ceiling (an invalid
+    // one that is also beyond it counts ONCE), a pop on an empty stack. Cleared by reset_frame().
+    [[nodiscard]] std::uint32_t refused_calls() const noexcept;
 
   private:
     std::array<clip_box, clip_stack_depth_ceiling> frames{};
@@ -78,6 +89,9 @@ class clip_stack {
     std::int32_t surface_width = 0;
     std::int32_t surface_height = 0;
     clip_misuse misuse_counts{};
+    std::uint32_t refused = 0;
+    std::uint32_t cached_index = 0;
+    bool cache_valid = false;
 
     [[nodiscard]] std::uint32_t intern_current() noexcept;
 };

@@ -258,3 +258,69 @@ GLINTFX_TEST(clip_stack_alternation_reuses_indices) { alternation_reuses_indices
 GLINTFX_TEST(clip_stack_table_full_is_counted_and_fails_closed) {
     table_full_is_counted_and_fails_closed();
 }
+
+// ---- R2D-CLIP-RECT C3a: the box behind an index, and the refused calls -----------------------
+namespace {
+
+// box_of() gives back the box an index names: 0 the whole surface, 1 the empty clip, 2 and up the
+// interned boxes of the segment. Index 3 here is the LAST interned box (slot 2 = entry_count), so
+// it must answer; an index past it is the empty clip (fail closed).
+void box_of_gives_back_the_interned_box() {
+    clip_stack stack;
+    stack.reset_frame(k_width, k_height);
+    stack.push(rect(10.0f, 5.0f, 20.0f, 7.0f));
+    const std::uint32_t first = stack.current_index();
+    stack.push(rect(0.0f, 0.0f, 15.0f, 60.0f));
+    const std::uint32_t second = stack.current_index();
+    GLINTFX_CHECK_EQ(first, std::uint32_t{2});
+    GLINTFX_CHECK_EQ(second, std::uint32_t{3});
+    GLINTFX_CHECK(same_box(stack.box_of(first), clip_box{10, 5, 20, 7}));
+    GLINTFX_CHECK(same_box(stack.box_of(second), clip_box{10, 5, 5, 7}));
+    GLINTFX_CHECK(same_box(stack.box_of(0), clip_box{0, 0, k_width, k_height}));
+    GLINTFX_CHECK(same_box(stack.box_of(1), clip_box{}));
+    GLINTFX_CHECK(same_box(stack.box_of(4), clip_box{}));
+}
+
+// The indices of the previous segment are void after begin_segment(): an old index is the empty
+// clip, never a box of the new table.
+void box_of_past_the_segment_is_empty() {
+    clip_stack stack;
+    stack.reset_frame(k_width, k_height);
+    stack.push(rect(10.0f, 5.0f, 20.0f, 7.0f));
+    const std::uint32_t old_index = stack.current_index();
+    stack.begin_segment();
+    GLINTFX_CHECK(same_box(stack.box_of(old_index), clip_box{}));
+}
+
+// Each refused CALL counts once: an invalid push, a push beyond the ceiling, a pop on an empty
+// stack. An invalid push beyond the ceiling is ONE call, not two (C2 counts it twice in misuse).
+void refused_calls_count_each_call_once() {
+    clip_stack stack;
+    stack.reset_frame(k_width, k_height);
+    stack.push(rect(0.0f, 0.0f, -1.0f, 5.0f));
+    GLINTFX_CHECK_EQ(stack.refused_calls(), std::uint32_t{1});
+    stack.pop();
+    GLINTFX_CHECK_EQ(stack.refused_calls(), std::uint32_t{1});
+    stack.pop();
+    GLINTFX_CHECK_EQ(stack.refused_calls(), std::uint32_t{2});
+    for (std::uint32_t i = 0; i < clip_stack_depth_ceiling; ++i) {
+        stack.push(rect(0.0f, 0.0f, 50.0f, 50.0f));
+    }
+    GLINTFX_CHECK_EQ(stack.refused_calls(), std::uint32_t{2});
+    stack.push(rect(0.0f, 0.0f, -1.0f, 5.0f));
+    GLINTFX_CHECK_EQ(stack.refused_calls(), std::uint32_t{3});
+    stack.push(rect(0.0f, 0.0f, 50.0f, 50.0f));
+    GLINTFX_CHECK_EQ(stack.refused_calls(), std::uint32_t{4});
+    stack.reset_frame(k_width, k_height);
+    GLINTFX_CHECK_EQ(stack.refused_calls(), std::uint32_t{0});
+}
+
+} // namespace
+
+GLINTFX_TEST(clip_stack_box_of_gives_back_the_interned_box) {
+    box_of_gives_back_the_interned_box();
+}
+GLINTFX_TEST(clip_stack_box_of_past_the_segment_is_empty) { box_of_past_the_segment_is_empty(); }
+GLINTFX_TEST(clip_stack_refused_calls_count_each_call_once) {
+    refused_calls_count_each_call_once();
+}

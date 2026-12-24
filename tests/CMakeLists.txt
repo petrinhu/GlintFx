@@ -2173,6 +2173,8 @@ target_include_directories(piece_list_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(piece_list_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/piece_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/draw_order.cpp"
 )
 
@@ -2700,6 +2702,8 @@ target_include_directories(vertex_stream_test PRIVATE
 )
 target_sources(vertex_stream_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_batch.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
@@ -2754,7 +2758,10 @@ target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_list_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_frame_output.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_clip.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_polygon.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_call_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_triangulation.cpp"
@@ -10892,7 +10899,10 @@ target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_list_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_frame_output.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_clip.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_polygon.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_call_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_triangulation.cpp"

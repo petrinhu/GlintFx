@@ -267,7 +267,7 @@ target_sources(gpu_kind_report_test PRIVATE
 # exactly like version_test.
 glintfx_add_test(math2d_test)
 
-# ANIM-EASING (TODO.md; docs/auditoria-api-easing.md): the easing curves of core/easing.hpp, their
+# ANIM-EASING (TODO.md; docs/reviews/auditoria-api-easing.md): the easing curves of core/easing.hpp, their
 # references and tolerances, and the closed enumeration (GL-40). No if(UNIX) guard: pure core.
 glintfx_add_test(easing_test)
 # The R4 check builds an unknown kind through the internal door core/easing_access.hpp (src/).

@@ -3,7 +3,7 @@
 
 # CLAUDE.md
 
-Framework 2D completo e reutilizável em C++23, sob AGPL-3.0. O entregável é a **API pública, os cabeçalhos e o pacote CMake**, não um binário. Índice dos documentos: [`docs/README.md`](docs/README.md).
+Framework 2D completo e reutilizável em C++23, sob AGPL-3.0 ou posterior (`AGPL-3.0-or-later`). O entregável é a **API pública, os cabeçalhos e o pacote CMake**, não um binário. Índice dos documentos: [`docs/README.md`](docs/README.md).
 
 ## LEIS CANÔNICAS: leia `GODS_LAWS.md` ANTES de agir
 
@@ -24,7 +24,7 @@ Framework 2D completo e reutilizável em C++23, sob AGPL-3.0. O entregável é a
 | GL-05 | tocar janela, input, display, ou copiar exemplo de internet | Wayland puro, sem X11 |
 | GL-06 | implementar teclado, keymap ou texto digitado | parser XKB próprio, sem `libxkbcommon` |
 | GL-07 | adicionar dependência, `FetchContent`, vendorizar | dependência zero |
-| GL-08 | criar repo, `LICENSE`, cabeçalho, publicar qualquer coisa | público, AGPL-3.0 |
+| GL-08 | criar repo, `LICENSE`, cabeçalho, publicar qualquer coisa | público, AGPL-3.0 ou posterior |
 | GL-09 | rodar QUALQUER teste que executa (suíte, portão, demo, sanitizer), ou abrir janela / injetar input / capturar tela | janela, entrada e tela só em contêiner, nunca na sessão viva; sem janela, pela fila `pesado` e com teto |
 | GL-10 | escolher entre abordagens, decidir design ou arquitetura | opções ao líder por `AskUserQuestion` |
 | GL-11 | `git push`, merge em `main`, criar tag, publicar release, apagar ramo remoto, gravar registro de decisão | uma parte por vez, com o OK do líder ou o modo autônomo dentro do prazo; registro só no ramo, nunca direto ao `main` |

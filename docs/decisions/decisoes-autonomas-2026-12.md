@@ -2655,3 +2655,18 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Texto da opção: o save do modo difícil copiado para outro computador é recusado; ao reinstalar ou trocar peça, o jogo avisa antes; igual no Linux e no Windows; devolver cópia antiga no mesmo computador continua passando.
 - Efeito: a recusa do TPM fica nos dois usos, como contador contra cópia antiga e como prender o save ao computador. A linha `SAVE-TPM-REVIEW` fecha como `🚫 Cancelado` (decidida, nada a fazer). O valor que o jogo entrega (`CRYPTO-SEALED-ENVELOPE`) continua sendo o único vínculo ao computador.
 - Autor: main, a partir da resposta do líder via coordenação.
+
+### 24/12/2026 20:19 | Licença: AGPL-3.0 ou posterior no framework todo; programa ajudante da Steam com permissão extra só nele | decisão do líder
+- Ordem de ~20:15, verbatim: "quero que fique no framework e que mude a licença para agpl 3.0 ou superior", e à pergunta sobre permissão extra, "agpl 3.0 ou superior no framework todo". Registrada como nenhuma permissão extra.
+- Ordem de ~20:19, verbatim: "coloque a permissao extra". Substitui a de ~20:15 nesse ponto: a permissão adicional (AGPL §7) para ligar ao kit Steamworks vale **só** no programa ajudante da Steam. O framework todo segue AGPL-3.0-or-later, sem exceção. (Leitura do main, pelo contexto da pergunta feita.)
+- O texto da permissão é redigido pelo CLO e entra quando o ajudante for escrito.
+- Alinhamento de textos de regra, verbatim *"Alinhar (Recomendado)"*: LEI ZERO e GL-08 em `GODS_LAWS.md` (tabela e corpo), `CLAUDE.md` do projeto e `docs/manuals/ESCOPO.md` (título e cópia da LEI ZERO). Não mudam: o `LICENSE`, os verbatim antigos e os registros históricos. A linha 107 do ESCOPO, verbatim de 21/08/2026, fica como está.
+- Efeito conhecido do ajudante, sem permissão, pela leitura comum: não poderia ser distribuído ligado ao kit fechado da Valve. Fonte: https://partner.steamgames.com/doc/sdk/uploading/distributing_opensource. Não é parecer jurídico; questão em aberto antes de distribuir.
+- Autor: main, a partir das ordens do líder via coordenação.
+
+### 24/12/2026 ~20:19 | Correção da entrada de 20:19: a permissão extra §7 vale para o framework inteiro | decisão do líder, por AskUserQuestion, verbatim "No framework todo"
+- A entrada de 20:19 dizia que a permissão valia só no programa ajudante da Steam. Essa parte está substituída.
+- Ordem final: a permissão adicional §7 do AGPL (para ligar ao kit Steamworks) vale para o framework inteiro. O líder confirmou depois de ser avisado de que ela muda a lei de publicação (GL-08), desfaz o "Basta o que já dá" de 23/12 e não se recolhe depois de publicada.
+- Efeitos registrados: GL-08 emendada com nota e verbatim; ESCOPO §1 com nota (a linha 107, verbatim de 21/08/2026, fica como está); `LICENCA-TEXTO-PUBLICO` recebe a exigência; `STEAM-HELPER-OWNER` perde o efeito "não pode distribuir", que deixa de valer.
+- Pendente: o arquivo com o texto da permissão ainda não existe, porque o CLO está redigindo. Não entra neste commit.
+- Autor: main, a partir da confirmação do líder via coordenação.

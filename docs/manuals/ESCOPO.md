@@ -100,7 +100,7 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
 
 <!-- DUP-BLOCK:L07-DEPZERO:END -->
 
-### Público, AGPL-3.0
+### Público, AGPL-3.0 ou posterior
 
 **Origem:** `GODS_LAWS.md` GL-08, 21/08/2026, via `AskUserQuestion`.
 
@@ -108,13 +108,16 @@ Repositório **público no GitHub, licença AGPL-3.0**.
 
 **Alinhado em 23/12/2026, decisão do líder por `AskUserQuestion`, verbatim *"Confirmar 'ou posterior'"*:** a licença é a AGPL-3.0 **ou posterior** (`AGPL-3.0-or-later`), que é o que todo arquivo, o README e o portão de licença já dizem e o que saiu em toda versão marcada. Quem recebe o framework pode optar por uma versão futura da licença. A frase acima, "licença AGPL-3.0", é o verbatim de 21/08/2026 e se lê assim. Não é aconselhamento jurídico.
 
+**Confirmação do líder, 24/12/2026, ~20:19, por AskUserQuestion, verbatim *"No framework todo"***: a permissão adicional §7 do AGPL (para ligar ao kit Steamworks) vale para o framework inteiro. A ordem anterior, de ~20:19, que a limitava ao programa da Steam, fica substituída. O líder foi avisado de que a permissão muda a lei de publicação (GL-08), desfaz o "Basta o que já dá" de 23/12 e não se recolhe depois de publicada. 
+
 ### LEI ZERO — projeto para distribuição
 
 **Origem:** `GODS_LAWS.md`, blocos-âncora fora da numeração das 40 leis, 21/08/2026. Duplicada por dúvida de classificação (candidatura levantada em 26/08/2026, não decisão explícita do líder — ver `/var/tmp/glintfx-plan/separacao-leis-escopo.md` §6).
 
 <!-- DUP-BLOCK:LEI-ZERO:START -->
 
-> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é framework 2D público, não biblioteca, sob AGPL-3.0, consumido por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
+> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é framework 2D público, não biblioteca, sob AGPL-3.0 ou posterior (`AGPL-3.0-or-later`), consumido por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
+> **Alinhamento de 24/12/2026, ~20:15 a 20:19, ordens do líder via coordenação, por `AskUserQuestion`, verbatim *"Alinhar (Recomendado)"*:** o texto de regra passa a dizer AGPL-3.0 ou posterior (`AGPL-3.0-or-later`). A licença do framework não muda: o `LICENSE` da raiz não é tocado, e os verbatim antigos ficam como estão. 
 
 <!-- DUP-BLOCK:LEI-ZERO:END -->
 

@@ -237,7 +237,8 @@ def nested_build_errors(cmake_text):
     return errors, heavy
 
 
-# Testes que o CI MEDIU acima da regua de 40 s do ctest_aggregate.py (varredura de 13265 linhas de teste
+# Testes que o CI MEDIU acima da regua de 40 s do ctest_aggregate.py (desde 24/12/2026 essa regua so' AVISA,
+# REGUA-40S-DECLARADA; quem reprova o teste desta lista sem trinco e' este portao, antes de rodar) (varredura de 13265 linhas de teste
 # em 48 jobs de tres runs: 37438340098, 37440865588, 37515318202). Todo teste daqui, SE registrado em
 # tests/CMakeLists.txt, tem de ter RESOURCE_LOCK glintfx_nested_build: o aggregate so' ve a lentidao
 # DEPOIS que ela acontece no CI, este portao a ve antes. Lista crescente: o teste que passar de 40 s

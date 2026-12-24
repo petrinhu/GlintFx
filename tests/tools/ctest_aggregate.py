@@ -56,7 +56,7 @@ import xml.etree.ElementTree as ElementTree
 SCRIPT_NAME = "ctest_aggregate.py"
 JUNIT_NAME = "ctest-results-junit.xml"
 TOP_DURATIONS = 25
-HEAVY_LIMIT_S = 40.0  # regua ABSOLUTA de pesados (regra 1): duracao do JUnit, sem olhar o TIMEOUT
+HEAVY_LIMIT_S = 40.0  # regua ABSOLUTA de pesados (regra 1, so AVISA desde 24/12/2026, REGUA-40S-DECLARADA): duracao do JUnit, sem olhar o TIMEOUT
 DEFAULT_TIMEOUT_S = 120.0  # DART_TESTING_TIMEOUT: vale quando o teste nao tem TIMEOUT proprio
 # Interruptor da REGRA 2 (folga do P2). A LISTA (duracao > TIMEOUT/3) e' impressa sempre. A
 # REPROVACAO e' so' acima de TIMEOUT/FOLGA_REPROVA_FATOR (correcao do CTO, 29/09: com /3 a
@@ -171,12 +171,12 @@ def _load_tests_json(tests_json_path):
         return None, f"{tests_json_path} ilegivel como json-v1 do ctest ({exc})"
 
 
-def heavy_errors(testes, duracoes, limite):
-    """REGRA 1 (trinco, CTO 29/09): todo teste acima da regua ABSOLUTA de `limite`
-    segundos (duracao medida no JUnit, SEM olhar o TIMEOUT) tem RESOURCE_LOCK
-    glintfx_nested_build ou PROCESSORS > 1 no json-v1. A lista de pesados e' lida
-    do proprio ctest, nunca escrita a mao."""
-    errors = []
+def heavy_offenders(testes, duracoes, limite):
+    """REGRA 1 (REGUA-40S-DECLARADA, CTO 24/12/2026): AVISO, nao reprova. Devolve [(nome, segundos)]
+    dos testes acima da regua ABSOLUTA de `limite` segundos (duracao medida no JUnit, SEM olhar o
+    TIMEOUT) sem RESOURCE_LOCK glintfx_nested_build nem PROCESSORS > 1 no json-v1. A lista de
+    pesados e' lida do proprio ctest, nunca escrita a mao."""
+    fora = []
     for nome, segundos in duracoes:
         if segundos <= limite:
             continue
@@ -187,11 +187,8 @@ def heavy_errors(testes, duracoes, limite):
         except (TypeError, ValueError):
             paralelo = False
         if not (travado or paralelo):
-            errors.append(
-                f"teste {nome} levou {segundos:.1f} s (> {limite:g} s, regua de pesados) sem "
-                f"RESOURCE_LOCK {NESTED_LOCK} nem PROCESSORS - disputa os nucleos"
-            )
-    return errors
+            fora.append((nome, segundos))
+    return fora
 
 
 def slack_offenders(testes, duracoes):
@@ -287,7 +284,18 @@ def run(builddir, inventory_path, junit_path=None, tests_json=None, heavy_limit=
             print(f"testes: {len(testes)}, com PROCESSORS: {n_proc}, com RESOURCE_LOCK: {n_lock}, paralelismo: {grau or '?'}")
             if not grau:
                 problems.append("GLINTFX_PARALELISMO ausente - o passo 'Testes' nao gravou o grau (linha de escopo do plano 4.8)")
-            problems.extend(heavy_errors(testes, duracoes, HEAVY_LIMIT_S if heavy_limit is None else heavy_limit))
+            limite = HEAVY_LIMIT_S if heavy_limit is None else heavy_limit
+            pesados = heavy_offenders(testes, duracoes, limite)
+            # REGRA 1 (REGUA-40S-DECLARADA, CTO 24/12/2026): so' AVISA, nao reprova. A linha sai
+            # SEMPRE (GL-40, inclusive com zero); com nome, o ::warning:: do CI repete a mesma linha.
+            linha = (
+                f"regua de pesados (regra 1, so aviso): {len(pesados)} teste(s) acima de {limite:g} s "
+                f"sem RESOURCE_LOCK {NESTED_LOCK} nem PROCESSORS"
+                + (": " + ", ".join(f"{n} ({s:.1f} s)" for n, s in sorted(pesados, key=lambda p: -p[1])) if pesados else "")
+            )
+            print(linha)
+            if pesados:
+                print("::warning::" + linha)
             folga = slack_offenders(testes, duracoes)
             # SEMPRE impressa, inclusive com zero (GL-40).
             print(

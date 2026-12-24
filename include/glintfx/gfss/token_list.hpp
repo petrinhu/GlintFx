@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <cassert>
 #include <cstddef>
 #include <memory>
 #include <span>
@@ -77,6 +78,9 @@ class gltfx_gfss_token_list {
     }
     // Precondition: index < size(). Checked by assert in Debug, as value() is (R1).
     [[nodiscard]] const gltfx_gfss_token &operator[](std::size_t index) const noexcept {
+        assert(index < token_count &&
+               "gltfx_gfss_token_list::operator[]() called with index >= size() - call size() "
+               "first");
         return token_block[index];
     }
 

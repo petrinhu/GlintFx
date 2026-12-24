@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <print>
@@ -444,4 +445,181 @@ GLINTFX_TEST(xoshiro256ss_public_seeder_never_yields_all_zero_state) {
         ++checked;
     }
     GLINTFX_CHECK_EQ(checked, k_oracle_seeded_cases);
+}
+
+// ---------------------------------------------------------------------------------------------
+// RNG-DIST (TODO.md W9-D, GL-20/GL-40): the distributions. The values below come from two
+// sources, neither of them this implementation: the independent oracle named above (bounded
+// draws), and the published vectors G1 and G2 put through the arithmetic the specification fixes
+// (the 24 and 53 high bits). Preconditions are proved in rng_precondition_test.
+
+namespace {
+
+constexpr std::size_t k_bounded_values = 8;
+constexpr std::uint32_t k_v3_bound = (1u << 31u) + 1u;
+constexpr std::array<std::uint32_t, k_bounded_values> k_oracle_u32_below = {
+    1034156548u, 1561237912u, 1710665783u, 1930401837u,
+    2090608072u, 249567996u,  1992045587u, 470884878u};
+constexpr std::uint64_t k_u64_bound = (1ULL << 63u) + 1ULL;
+constexpr std::array<std::uint64_t, k_bounded_values> k_oracle_u64_below = {
+    7236058096720714768ULL, 6531673166550522182ULL, 5390582961875169806ULL, 7762127939569525534ULL,
+    4413079761054109ULL,    6022813401919593070ULL, 8560938468619008226ULL, 629453566714136441ULL};
+
+constexpr int k_bias_samples = 200000;
+
+} // namespace
+
+// V3: a bound just above 2^31 rejects about half of the draws.
+GLINTFX_TEST(u32_below_matches_the_oracle_where_rejection_is_frequent) {
+    glintfx::gltfx_pcg32 gen = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    std::array<std::uint32_t, k_bounded_values> got{};
+    std::size_t checked = 0;
+    for (std::size_t i = 0; i < got.size(); ++i) {
+        got[i] = glintfx::gltfx_rng_u32_below(gen, k_v3_bound);
+        GLINTFX_CHECK_EQ(got[i], k_oracle_u32_below[i]);
+        ++checked;
+    }
+    GLINTFX_CHECK_EQ(checked, k_bounded_values);
+    std::println("MEASURED rng_test.u32_below_v3={} {} {} {} {} {} {} {}", got[0], got[1], got[2],
+                 got[3], got[4], got[5], got[6], got[7]);
+}
+
+GLINTFX_TEST(u64_below_matches_the_oracle_where_rejection_is_frequent) {
+    glintfx::gltfx_xoshiro256ss gen{{1ULL, 2ULL, 3ULL, 4ULL}};
+    std::array<std::uint64_t, k_bounded_values> got{};
+    std::size_t checked = 0;
+    for (std::size_t i = 0; i < got.size(); ++i) {
+        got[i] = glintfx::gltfx_rng_u64_below(gen, k_u64_bound);
+        GLINTFX_CHECK_EQ(got[i], k_oracle_u64_below[i]);
+        ++checked;
+    }
+    GLINTFX_CHECK_EQ(checked, k_bounded_values);
+    std::println("MEASURED rng_test.u64_below={} {} {} {} {} {} {} {}", got[0], got[1], got[2],
+                 got[3], got[4], got[5], got[6], got[7]);
+}
+
+// Test 9: power-of-two and other bounds, both widths.
+GLINTFX_TEST(below_stays_under_the_bound) {
+    constexpr std::array<std::uint32_t, 8> k_bounds32 = {1u, 2u,    8u,         1u << 31u,
+                                                         3u, 1000u, k_v3_bound, 0xffffffffu};
+    constexpr std::array<std::uint64_t, 8> k_bounds64 = {
+        1u, 2u, 1ULL << 40u, 1ULL << 63u, 3u, 1000u, k_u64_bound, 0xffffffffffffffffULL};
+    constexpr int k_draws = 1000;
+    glintfx::gltfx_pcg32 pcg = glintfx::gltfx_pcg32_seeded(1u, 2u);
+    glintfx::gltfx_xoshiro256ss xoshiro = glintfx::gltfx_xoshiro256ss_seeded(1u);
+    std::size_t checked = 0;
+    for (std::size_t b = 0; b < k_bounds32.size(); ++b) {
+        for (int i = 0; i < k_draws; ++i) {
+            GLINTFX_CHECK(glintfx::gltfx_rng_u32_below(pcg, k_bounds32[b]) < k_bounds32[b]);
+            GLINTFX_CHECK(glintfx::gltfx_rng_u64_below(xoshiro, k_bounds64[b]) < k_bounds64[b]);
+            ++checked;
+        }
+    }
+    GLINTFX_CHECK_EQ(checked, k_bounds32.size() * static_cast<std::size_t>(k_draws));
+}
+
+// V1 (test 10): each of the three buckets within 5% of a third.
+GLINTFX_TEST(u32_below_three_fills_the_buckets_evenly) {
+    glintfx::gltfx_pcg32 gen = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    std::array<int, 3> buckets{};
+    for (int i = 0; i < k_bias_samples; ++i) {
+        const std::uint32_t value = glintfx::gltfx_rng_u32_below(gen, 3u);
+        GLINTFX_CHECK(value < 3u);
+        ++buckets[value % 3u];
+    }
+    const double expected = k_bias_samples / 3.0;
+    for (const int count : buckets) {
+        GLINTFX_CHECK(std::fabs(count - expected) <= expected * 0.05);
+    }
+}
+
+// V2: the bound 3 * 2^30 tells Lemire from a reduction by modulo, which would put half of the
+// draws below 2^30 where a third is right. The seed is fixed, so the result is deterministic.
+GLINTFX_TEST(u32_below_has_no_modulo_bias) {
+    glintfx::gltfx_pcg32 gen = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    int low = 0;
+    for (int i = 0; i < k_bias_samples; ++i) {
+        low += glintfx::gltfx_rng_u32_below(gen, 3u << 30u) < (1u << 30u) ? 1 : 0;
+    }
+    const double fraction = static_cast<double>(low) / k_bias_samples;
+    GLINTFX_CHECK(std::fabs(fraction - 1.0 / 3.0) <= 0.01);
+}
+
+GLINTFX_TEST(f32_unit_takes_the_high_bits_of_the_published_outputs) {
+    glintfx::gltfx_pcg32 gen = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    std::size_t checked = 0;
+    for (const std::uint32_t output : k_published_seed42_stream54) {
+        const float expected = static_cast<float>(output >> 8u) * 0x1.0p-24F;
+        GLINTFX_CHECK_EQ(glintfx::gltfx_rng_f32_unit(gen), expected);
+        ++checked;
+    }
+    GLINTFX_CHECK_EQ(checked, k_seeded_values);
+}
+
+GLINTFX_TEST(f64_unit_takes_the_high_bits_of_the_published_outputs) {
+    glintfx::gltfx_xoshiro256ss gen{{1ULL, 2ULL, 3ULL, 4ULL}};
+    std::size_t checked = 0;
+    for (const std::uint64_t output : k_published_xoshiro_1234) {
+        const double expected = static_cast<double>(output >> 11u) * 0x1.0p-53;
+        GLINTFX_CHECK_EQ(glintfx::gltfx_rng_f64_unit(gen), expected);
+        ++checked;
+    }
+    GLINTFX_CHECK_EQ(checked, k_g2_values);
+}
+
+// Test 11: every unit value is finite and in [0, 1).
+GLINTFX_TEST(unit_draws_stay_in_the_half_open_interval) {
+    constexpr int k_draws = 100000;
+    glintfx::gltfx_pcg32 pcg = glintfx::gltfx_pcg32_seeded(3u, 4u);
+    glintfx::gltfx_xoshiro256ss xoshiro = glintfx::gltfx_xoshiro256ss_seeded(3u);
+    int checked = 0;
+    for (int i = 0; i < k_draws; ++i) {
+        const float f = glintfx::gltfx_rng_f32_unit(pcg);
+        const double d = glintfx::gltfx_rng_f64_unit(xoshiro);
+        GLINTFX_CHECK(std::isfinite(f) && f >= 0.0F && f < 1.0F);
+        GLINTFX_CHECK(std::isfinite(d) && d >= 0.0 && d < 1.0);
+        ++checked;
+    }
+    GLINTFX_CHECK_EQ(checked, k_draws);
+}
+
+// Test 12: probability 0 is never true and probability 1 is always true.
+GLINTFX_TEST(bernoulli_zero_is_never_true_and_one_always_is) {
+    constexpr int k_draws = 10000;
+    glintfx::gltfx_pcg32 gen = glintfx::gltfx_pcg32_seeded(5u, 6u);
+    int checked = 0;
+    for (int i = 0; i < k_draws; ++i) {
+        GLINTFX_CHECK(!glintfx::gltfx_rng_bernoulli(gen, 0.0F));
+        GLINTFX_CHECK(glintfx::gltfx_rng_bernoulli(gen, 1.0F));
+        ++checked;
+    }
+    GLINTFX_CHECK_EQ(checked, k_draws);
+}
+
+// The comparison is strict: a probability equal to the unit value of the draw is false, and the
+// next float above it is true. The unit value comes from the first published PCG32 output.
+GLINTFX_TEST(bernoulli_is_true_only_below_the_probability) {
+    const float unit = static_cast<float>(k_published_seed42_stream54[0] >> 8u) * 0x1.0p-24F;
+    glintfx::gltfx_pcg32 at = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    glintfx::gltfx_pcg32 above = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    GLINTFX_CHECK(!glintfx::gltfx_rng_bernoulli(at, unit));
+    GLINTFX_CHECK(glintfx::gltfx_rng_bernoulli(above, unit + 0x1.0p-24F));
+}
+
+// The struct is public, so a restored save or a value-initialized generator can hold the all-zero
+// state, whose output is 0 forever. A bound that rejects 0 (3 does) would then never return. The
+// draw must treat that state as the seeding atom does (the last word forced to 1). A hang here is
+// cut by the TIMEOUT of rng_test in tests/CMakeLists.txt.
+GLINTFX_TEST(u64_below_returns_from_the_all_zero_state) {
+    glintfx::gltfx_xoshiro256ss zero{};
+    glintfx::gltfx_xoshiro256ss normalized{{0ULL, 0ULL, 0ULL, 1ULL}};
+    constexpr int k_draws = 16;
+    int checked = 0;
+    for (int i = 0; i < k_draws; ++i) {
+        const std::uint64_t value = glintfx::gltfx_rng_u64_below(zero, 3u);
+        GLINTFX_CHECK(value < 3u);
+        GLINTFX_CHECK_EQ(value, glintfx::gltfx_rng_u64_below(normalized, 3u));
+        ++checked;
+    }
+    GLINTFX_CHECK_EQ(checked, k_draws);
 }

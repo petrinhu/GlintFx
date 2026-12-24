@@ -275,13 +275,23 @@ glintfx_add_test(easing_test)
 # round-one vector, the stream and copy invariants, and the frozen layout - see rng_test.cpp's
 # own header comment. No if(UNIX) guard: pure core.
 glintfx_add_test(rng_test)
+# A rejection loop that never ends must fail this test, not hold the suite (RNG-DIST).
+set_tests_properties(rng_test PROPERTIES TIMEOUT 30)
 
-# RNG-XOSHIRO (TODO.md W9-D, GL-19/GL-40): the xoshiro_state_from_words atom (D-RNG-4) - the all-zero
-# guard, tested directly and not through the public seeder - recompiled straight into its own test
-# because it has no GLINTFX_API symbol (the atlas_geometry_test technique). No if(UNIX) guard.
+# RNG-XOSHIRO and RNG-DIST (TODO.md W9-D, GL-19/GL-40): the atoms of the generators (namespace
+# detail) - the all-zero guard (D-RNG-4), the high half of a 64x64 product (D-RNG-3) and the unit
+# floats from bits (D-RNG-5) - tested directly. No if(UNIX) guard.
 glintfx_add_test(rng_atoms_test)
-target_include_directories(rng_atoms_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_sources(rng_atoms_test PRIVATE "${PROJECT_SOURCE_DIR}/src/core/rng/xoshiro_state.cpp")
+
+# rng_standalone_test - RNG-SO-CABECALHO (TODO.md W9-D, GL-20/GL-40): the whole generator is in the
+# headers, so a program includes core/rng.hpp and runs WITHOUT linking the framework. No
+# target_link_libraries and only include/ on the path (no generated export.hpp), so any exported
+# function breaks the build of this target. No harness, which links the library. No if(UNIX) guard.
+add_executable(rng_standalone_test "${CMAKE_CURRENT_SOURCE_DIR}/rng_standalone_test.cpp")
+target_include_directories(rng_standalone_test PRIVATE "${PROJECT_SOURCE_DIR}/include")
+glintfx_apply_compile_options(rng_standalone_test)
+add_test(NAME rng_standalone_test COMMAND rng_standalone_test)
+set_tests_properties(rng_standalone_test PROPERTIES LABELS unit TIMEOUT 30)
 
 # ASSET-LOAD (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-22/GL-40, ESCOPO.md
 # SS2 decisions 4 and 8): path-to-bytes loader - see
@@ -6674,6 +6684,34 @@ add_test(
         "$<TARGET_GENEX_EVAL:glintfx_library,$<TARGET_PROPERTY:glintfx_library,MSVC_RUNTIME_LIBRARY>>"
 )
 set_tests_properties(loop_mark_precondition_test PROPERTIES LABELS consume)
+
+# rng_precondition_test - RNG-DIST (TODO.md W9-D, GL-40): the debug-only preconditions of the
+# distributions of core/rng.hpp (zero bound; probability outside [0, 1] or NaN), proved in a real
+# subprocess in both halves, on the mechanics of tools/precondition_probe.py. Same eight arguments
+# as the two gates above. No if(UNIX) guard.
+add_test(
+    NAME rng_precondition_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_precondition.py"
+        "${PROJECT_SOURCE_DIR}/include"
+        "${GLINTFX_GENERATED_INCLUDE_DIR}"
+        "$<TARGET_FILE_DIR:glintfx_library>"
+        "$<TARGET_LINKER_FILE_DIR:glintfx_library>"
+        "${CMAKE_CXX_COMPILER}"
+        "${CMAKE_CXX_COMPILER_ID}"
+        "${CMAKE_CXX23_STANDARD_COMPILE_OPTION}"
+        "$<TARGET_GENEX_EVAL:glintfx_library,$<TARGET_PROPERTY:glintfx_library,MSVC_RUNTIME_LIBRARY>>"
+)
+set_tests_properties(rng_precondition_test PROPERTIES LABELS consume)
+
+# rng_precondition_selftest - the three controls of check_rng_precondition.py (--selftest):
+# positive, negative and empty sweep. It compiles nothing, so it runs on every platform.
+add_test(
+    NAME rng_precondition_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_precondition.py" --selftest
+)
+set_tests_properties(rng_precondition_selftest PROPERTIES LABELS selftest)
 
 # Consumption gate (FIX-CONSUMO, achados A2/A3/A4/A6): proves the
 # INSTALLED package, not the in-tree build. Installs whatever this

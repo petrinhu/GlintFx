@@ -2176,6 +2176,13 @@ target_sources(arc_segments_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
 )
 
+# R2D-STROKE-PATH S1: the pure join atom (miter, bevel, round) of a polyline corner. No GL, no window.
+glintfx_add_test(stroke_join_geometry_test)
+target_include_directories(stroke_join_geometry_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(stroke_join_geometry_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_join_geometry.cpp"
+)
+
 glintfx_add_test(stroke_line_check_test)
 target_include_directories(stroke_line_check_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(stroke_line_check_test PRIVATE

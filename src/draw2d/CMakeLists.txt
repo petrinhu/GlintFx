@@ -98,6 +98,7 @@ target_sources(glintfx_library PRIVATE
     renderer_2d_facade_shapes.cpp
     triangle_pixel_vertices.cpp
     arc_segments.cpp
+    stroke_join_geometry.cpp
     stroke_line_check.cpp
     stroke_geometry.cpp
     convex_inset.cpp

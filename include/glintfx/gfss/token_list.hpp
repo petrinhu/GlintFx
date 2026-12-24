@@ -16,7 +16,7 @@
 // TODO.md GFSS-TOKENIZE-TETO), and it can be moved without allocating.
 //
 // WHY A HAND-WRITTEN MOVE: the defaulted move would zero the pointer but keep
-// m_count, leaving a moved-from list that reports N tokens over a null block.
+// token_count, leaving a moved-from list that reports N tokens over a null block.
 // The moves below exchange both members, so a moved-from list is empty.
 //
 // WHY NO PUBLIC CONSTRUCTOR THAT TAKES A POINTER: the only way to build a
@@ -53,12 +53,13 @@ class gltfx_gfss_token_list {
     gltfx_gfss_token_list &operator=(const gltfx_gfss_token_list &) = delete;
 
     gltfx_gfss_token_list(gltfx_gfss_token_list &&other) noexcept
-        : m_tokens(std::move(other.m_tokens)), m_count(std::exchange(other.m_count, 0)) {}
+        : token_block(std::move(other.token_block)),
+          token_count(std::exchange(other.token_count, 0)) {}
 
     gltfx_gfss_token_list &operator=(gltfx_gfss_token_list &&other) noexcept {
         if (this != &other) {
-            m_tokens = std::move(other.m_tokens);
-            m_count = std::exchange(other.m_count, 0);
+            token_block = std::move(other.token_block);
+            token_count = std::exchange(other.token_count, 0);
         }
         return *this;
     }
@@ -66,24 +67,26 @@ class gltfx_gfss_token_list {
     ~gltfx_gfss_token_list() = default;
 
     [[nodiscard]] std::span<const gltfx_gfss_token> tokens() const noexcept {
-        return {m_tokens.get(), m_count};
+        return {token_block.get(), token_count};
     }
-    [[nodiscard]] std::size_t size() const noexcept { return m_count; }
-    [[nodiscard]] bool empty() const noexcept { return m_count == 0; }
-    [[nodiscard]] const gltfx_gfss_token *begin() const noexcept { return m_tokens.get(); }
-    [[nodiscard]] const gltfx_gfss_token *end() const noexcept { return m_tokens.get() + m_count; }
+    [[nodiscard]] std::size_t size() const noexcept { return token_count; }
+    [[nodiscard]] bool empty() const noexcept { return token_count == 0; }
+    [[nodiscard]] const gltfx_gfss_token *begin() const noexcept { return token_block.get(); }
+    [[nodiscard]] const gltfx_gfss_token *end() const noexcept {
+        return token_block.get() + token_count;
+    }
     // Precondition: index < size(). Checked by assert in Debug, as value() is (R1).
     [[nodiscard]] const gltfx_gfss_token &operator[](std::size_t index) const noexcept {
-        return m_tokens[index];
+        return token_block[index];
     }
 
   private:
     friend struct detail::gfss_token_list_builder;
     gltfx_gfss_token_list(std::unique_ptr<gltfx_gfss_token[]> tokens, std::size_t count) noexcept
-        : m_tokens(std::move(tokens)), m_count(count) {}
+        : token_block(std::move(tokens)), token_count(count) {}
 
-    std::unique_ptr<gltfx_gfss_token[]> m_tokens{};
-    std::size_t m_count = 0;
+    std::unique_ptr<gltfx_gfss_token[]> token_block{};
+    std::size_t token_count = 0;
 };
 
 static_assert(std::is_nothrow_move_constructible_v<gltfx_gfss_token_list>);

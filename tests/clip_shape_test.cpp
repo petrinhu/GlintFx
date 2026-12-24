@@ -3,6 +3,9 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <random>
+#include <utility>
+#include <vector>
 
 #include "draw2d/clip_shape.hpp"
 #include "harness/check.hpp"
@@ -476,6 +479,262 @@ void bounds_of_a_big_corner_are_the_shape_extent() {
     GLINTFX_CHECK(std::fabs(got.y0 - want.y0) <= 1e-6 && std::fabs(got.y1 - want.y1) <= 1e-6);
 }
 
+// --- Boundary oracle (R2D-CLIP-SHAPE F1, round 4). The boundary of a fitted box is written as
+// chords: each quarter arc is a dense polyline (k_oracle_arc_chords chords, uniform in the angle),
+// each straight edge is one exact chord. The distance is the least chord distance; the sign is the
+// parity of a ray cast over the same chords. The oracle shares no code with the atom: it is the
+// geometry of the boundary, not its formula. The chord error of a quarter arc is about dt^2 *
+// max(rx, ry) / 8, far below the coverage limit at 8000 chords. ---
+
+struct chord {
+    double ax = 0.0;
+    double ay = 0.0;
+    double bx = 0.0;
+    double by = 0.0;
+};
+
+struct boundary {
+    std::vector<chord> arcs;  // dense chords of the four quarter arcs, in local coordinates
+    std::vector<chord> edges; // the four straight edges, in local coordinates
+};
+
+struct sweep_stats {
+    int checked = 0;
+    double worst = 0.0; // the largest coverage error against the oracle
+};
+
+constexpr int k_oracle_arc_chords = 8000;
+constexpr double k_oracle_tolerance = 1e-4; // the limit of the elongated tests, in coverage
+constexpr int k_points_per_shape = 150;
+
+// A uniform double in [0, 1) from the 53 high bits of the engine; the standard distributions are
+// not portable, the engine is.
+double unit(std::mt19937_64 &rng) { return static_cast<double>(rng() >> 11) * 0x1.0p-53; }
+
+// Adds the dense chords of one quarter arc with centre (cx, cy) and quadrant (sx, sy); a zero axis
+// makes no arc, and the straight edges meet at the corner point.
+void add_arc(boundary &b, double cx, double cy, double sx, double sy, clip_shape_radius r) {
+    if (!(r.rx > 0.0 && r.ry > 0.0)) {
+        return;
+    }
+    double px = cx + sx * r.rx;
+    double py = cy;
+    for (int i = 1; i <= k_oracle_arc_chords; ++i) {
+        const double t = k_half_pi_test * i / k_oracle_arc_chords;
+        const double nx = cx + sx * r.rx * std::cos(t);
+        const double ny = cy + sy * r.ry * std::sin(t);
+        b.arcs.push_back(chord{px, py, nx, ny});
+        px = nx;
+        py = ny;
+    }
+}
+
+// The boundary of a fitted shape in its local frame (origin at the centre, unturned).
+boundary boundary_of(const clip_shape &f) {
+    const double hw = f.w * 0.5;
+    const double hh = f.h * 0.5;
+    const clip_shape_corners &c = f.corners;
+    boundary b;
+    add_arc(b, -(hw - c.top_left.rx), -(hh - c.top_left.ry), -1.0, -1.0, c.top_left);
+    add_arc(b, hw - c.top_right.rx, -(hh - c.top_right.ry), 1.0, -1.0, c.top_right);
+    add_arc(b, hw - c.bottom_right.rx, hh - c.bottom_right.ry, 1.0, 1.0, c.bottom_right);
+    add_arc(b, -(hw - c.bottom_left.rx), hh - c.bottom_left.ry, -1.0, 1.0, c.bottom_left);
+    b.edges = {
+        chord{-hw + c.top_left.rx, -hh, hw - c.top_right.rx, -hh},
+        chord{hw, -hh + c.top_right.ry, hw, hh - c.bottom_right.ry},
+        chord{hw - c.bottom_right.rx, hh, -hw + c.bottom_left.rx, hh},
+        chord{-hw, hh - c.bottom_left.ry, -hw, -hh + c.top_left.ry},
+    };
+    return b;
+}
+
+double chord_distance(const chord &c, double px, double py) {
+    const double ex = c.bx - c.ax;
+    const double ey = c.by - c.ay;
+    const double len2 = ex * ex + ey * ey;
+    double t = 0.0;
+    if (len2 > 0.0) {
+        t = std::clamp(((px - c.ax) * ex + (py - c.ay) * ey) / len2, 0.0, 1.0);
+    }
+    return std::hypot(px - (c.ax + t * ex), py - (c.ay + t * ey));
+}
+
+// Signed distance to the boundary, negative inside: the least chord distance, and the parity of
+// the crossings of a ray cast in +x (each closed boundary is crossed an odd number of times by a
+// ray from inside).
+double oracle_signed(const boundary &b, double px, double py) {
+    double best = std::numeric_limits<double>::infinity();
+    int crossings = 0;
+    for (const std::vector<chord> *set : {&b.arcs, &b.edges}) {
+        for (const chord &c : *set) {
+            best = std::min(best, chord_distance(c, px, py));
+            if ((c.ay > py) != (c.by > py)) {
+                const double xs = c.ax + (py - c.ay) * (c.bx - c.ax) / (c.by - c.ay);
+                if (px < xs) {
+                    ++crossings;
+                }
+            }
+        }
+    }
+    return crossings % 2 == 1 ? -best : best;
+}
+
+// A point within 1.5 px of the boundary: a chord picked at random, a random place on it, and a
+// random offset along its normal. Returns false for a zero-length chord (the caller draws again).
+bool band_point(const boundary &b, std::mt19937_64 &rng, double &lx, double &ly) {
+    const bool use_edge = b.arcs.empty() || unit(rng) < 0.5;
+    const std::vector<chord> &set = use_edge ? b.edges : b.arcs;
+    const std::size_t pick = std::min(
+        set.size() - 1, static_cast<std::size_t>(unit(rng) * static_cast<double>(set.size())));
+    const chord &c = set[pick];
+    const double ex = c.bx - c.ax;
+    const double ey = c.by - c.ay;
+    const double len = std::hypot(ex, ey);
+    if (!(len > 0.0)) {
+        return false;
+    }
+    const double t = unit(rng);
+    const double s = 3.0 * unit(rng) - 1.5;
+    lx = c.ax + t * ex - s * ey / len;
+    ly = c.ay + t * ey + s * ex / len;
+    return true;
+}
+
+// Compares the atom's smooth coverage with the oracle's at `points` band points of the fitted
+// shape. A band point is mapped to the world by the turn of gltfx_transform (local -> world).
+void compare_band_points(const clip_shape &f, const boundary &b, std::mt19937_64 &rng, int points,
+                         sweep_stats &st) {
+    const double cx = f.x + f.w * 0.5;
+    const double cy = f.y + f.h * 0.5;
+    const double cs = std::cos(f.turn_radians);
+    const double sn = std::sin(f.turn_radians);
+    for (int i = 0; i < points; ++i) {
+        double lx = 0.0;
+        double ly = 0.0;
+        if (!band_point(b, rng, lx, ly)) {
+            continue;
+        }
+        const double d = oracle_signed(b, lx, ly);
+        const double want = std::clamp(0.5 - d, 0.0, 1.0);
+        const double wx = cx + lx * cs - ly * sn;
+        const double wy = cy + lx * sn + ly * cs;
+        const double got = static_cast<double>(clip_shape_coverage(f, wx, wy));
+        st.worst = std::max(st.worst, std::fabs(got - want));
+        ++st.checked;
+    }
+}
+
+// A random smooth shape, turned and placed off the origin. Some radii are zero on one axis or on
+// both; some shapes are 80 times longer than wide; radii are not fitted (the CSS fit does that).
+clip_shape random_shape(std::mt19937_64 &rng) {
+    clip_shape s = plain_rect(0.0, 0.0, 1.0 + 60.0 * unit(rng), 1.0 + 60.0 * unit(rng),
+                              clip_shape_edge::smooth);
+    if (unit(rng) < 0.3) {
+        s.h = s.w * 80.0;
+    }
+    if (unit(rng) < 0.5) {
+        std::swap(s.w, s.h);
+    }
+    s.x = 300.0 * unit(rng) - 150.0;
+    s.y = 300.0 * unit(rng) - 150.0;
+    s.turn_radians = (2.0 * unit(rng) - 1.0) * k_pi;
+    const auto corner = [&rng, &s]() {
+        double rx = s.w * unit(rng);
+        double ry = s.h * unit(rng);
+        const double z = unit(rng);
+        if (z < 0.12) {
+            rx = 0.0;
+        } else if (z < 0.2) {
+            ry = 0.0;
+        } else if (z < 0.24) {
+            rx = 0.0;
+            ry = 0.0;
+        }
+        return radius(rx, ry);
+    };
+    s.corners = clip_shape_corners{corner(), corner(), corner(), corner()};
+    return s;
+}
+
+void boundary_sweep_matches_the_dense_oracle() {
+    sweep_stats st{};
+    for (const std::uint64_t seed : {7ULL, 11ULL, 12ULL, 13ULL}) {
+        std::mt19937_64 rng(seed);
+        for (int k = 0; k < 8; ++k) {
+            const clip_shape f = clip_shape_fitted(random_shape(rng));
+            compare_band_points(f, boundary_of(f), rng, k_points_per_shape, st);
+        }
+    }
+    GLINTFX_CHECK(st.checked >= 4000);
+    GLINTFX_CHECK(st.worst <= k_oracle_tolerance);
+}
+
+void named_elongated_points_match_the_oracle() {
+    // Case A: box 10 x 100, bottom left radii (0.5, 40), point (0.589, 99.0). The point is beyond
+    // the corner centre on the wrong side, yet its nearest boundary is the arc at (0.389, 99): the
+    // reference 0.6998 is the exact coverage, and the oracle must give it.
+    clip_shape a = plain_rect(0, 0, 10, 100, clip_shape_edge::smooth);
+    a.corners.bottom_left = radius(0.5, 40.0);
+    const boundary ba = boundary_of(a);
+    // The oracle works in the centred frame: the box centre is (5, 50).
+    GLINTFX_CHECK(
+        std::fabs(std::clamp(0.5 - oracle_signed(ba, 0.589 - 5.0, 99.0 - 50.0), 0.0, 1.0) -
+                  0.6998) <= k_oracle_tolerance);
+    GLINTFX_CHECK(std::fabs(clip_shape_coverage(a, 0.589, 99.0) - 0.6998) <= k_oracle_tolerance);
+    // Case B: box 10 x 100, corner (0.5, 10), point (0.4608, 98.9658), reference 0.68129.
+    clip_shape b = plain_rect(0, 0, 10, 100, clip_shape_edge::smooth);
+    b.corners.bottom_left = radius(0.5, 10.0);
+    GLINTFX_CHECK(std::fabs(clip_shape_coverage(b, 0.4608, 98.9658) - 0.68129) <=
+                  k_oracle_tolerance);
+    // Case C: box 40 x 200, corner (1, 4), point (0.8, 199.0), reference 0.94218.
+    clip_shape c = plain_rect(0, 0, 40, 200, clip_shape_edge::smooth);
+    c.corners.bottom_left = radius(1.0, 4.0);
+    GLINTFX_CHECK(std::fabs(clip_shape_coverage(c, 0.8, 199.0) - 0.94218) <= k_oracle_tolerance);
+}
+
+void degenerate_shapes_match_the_oracle() {
+    std::vector<clip_shape> shapes;
+    // Zero-length top edge: the top radii sum to the width.
+    clip_shape top = plain_rect(0, 0, 10, 20, clip_shape_edge::smooth);
+    top.corners = clip_shape_corners{radius(6, 8), radius(4, 8), radius(7, 5), radius(3, 5)};
+    shapes.push_back(top);
+    // Zero radius on one axis (squared by the fit) and on both, turned.
+    clip_shape zero_axis = rounded_rect(0, 0, 30, 40, 6.0, clip_shape_edge::smooth);
+    zero_axis.corners.top_left = radius(10.0, 0.0);
+    zero_axis.turn_radians = 0.3;
+    shapes.push_back(zero_axis);
+    clip_shape zero_both = rounded_rect(0, 0, 30, 40, 6.0, clip_shape_edge::smooth);
+    zero_both.corners.bottom_right = radius(0.0, 0.0);
+    zero_both.turn_radians = -1.1;
+    shapes.push_back(zero_both);
+    // Full ellipse: every corner takes the half sides, turned.
+    clip_shape ellipse = rounded_rect(0, 0, 30, 50, 0.0, clip_shape_edge::smooth);
+    ellipse.corners =
+        clip_shape_corners{radius(15, 25), radius(15, 25), radius(15, 25), radius(15, 25)};
+    ellipse.turn_radians = 0.5;
+    shapes.push_back(ellipse);
+    // The 80 times elongated boxes, from both ends, with the minor radius on the long side.
+    clip_shape thin = rounded_rect(0, 0, 1, 80, 0.0, clip_shape_edge::smooth);
+    thin.corners =
+        clip_shape_corners{radius(0.5, 40), radius(0.5, 40), radius(0.5, 40), radius(0.5, 40)};
+    shapes.push_back(thin);
+    clip_shape wide = rounded_rect(0, 0, 160, 2, 0.0, clip_shape_edge::smooth);
+    wide.corners.top_left = radius(4.0, 1.0);
+    wide.turn_radians = 1.2;
+    shapes.push_back(wide);
+
+    sweep_stats st{};
+    for (const std::uint64_t seed : {7ULL}) {
+        std::mt19937_64 rng(seed);
+        for (const clip_shape &raw : shapes) {
+            const clip_shape f = clip_shape_fitted(raw);
+            compare_band_points(f, boundary_of(f), rng, 400, st);
+        }
+    }
+    GLINTFX_CHECK(st.checked >= 1500);
+    GLINTFX_CHECK(st.worst <= k_oracle_tolerance);
+}
+
 } // namespace
 
 GLINTFX_TEST(clip_shape_elongated_corner_matches_dense_oracle) {
@@ -514,3 +773,10 @@ GLINTFX_TEST(clip_shape_big_corner_crossing_centre_is_outside) {
 GLINTFX_TEST(clip_shape_big_corners_match_ellipse_oracle) {
     big_corners_agree_with_the_ellipse_oracle_on_every_pixel();
 }
+GLINTFX_TEST(clip_shape_boundary_sweep_matches_dense_oracle) {
+    boundary_sweep_matches_the_dense_oracle();
+}
+GLINTFX_TEST(clip_shape_named_elongated_points_match_oracle) {
+    named_elongated_points_match_the_oracle();
+}
+GLINTFX_TEST(clip_shape_degenerate_shapes_match_oracle) { degenerate_shapes_match_the_oracle(); }

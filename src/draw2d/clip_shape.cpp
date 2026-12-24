@@ -8,8 +8,8 @@
 
 // draw2d/clip_shape.cpp - R2D-CLIP-SHAPE F1, the implementation of the rules stated in
 // clip_shape.hpp. Each function does one thing: validation, the CSS fit, the support of one quarter
-// arc, the bounds, the ellipse distance by bisection, the corner contribution, the rounded-box
-// distance, the coverage and the reduction.
+// arc, the bounds, the distance to one quarter arc, the distance to the boundary, the inside test,
+// the coverage and the reduction.
 
 namespace glintfx::draw2d {
 namespace {
@@ -17,6 +17,7 @@ namespace {
 constexpr double k_half_pi = 1.57079632679489661923;
 constexpr double k_two_pi = 6.28318530717958647692;
 constexpr int k_bisect_cap = 1100;
+constexpr int k_ray_cap = 2000;
 constexpr double k_bound_margin = 2.0;
 constexpr double k_no_contribution = -std::numeric_limits<double>::infinity();
 
@@ -143,18 +144,35 @@ double support(const arc_set &arcs, plane_point origin, plane_point dir) noexcep
     return best;
 }
 
-// --- Distance: the sharp box, and the ellipse of one corner by bisection (Eberly). ---
+// --- Distance to the boundary (R2D-CLIP-SHAPE F1, round 4). The boundary is eight pieces: four
+// straight edges and four quarter arcs. The unsigned distance is the least distance to any of
+// them; no corner is chosen by zone. The sign comes from the inside test below, apart from it. ---
 
-// Distance of the quadrant point q to the sharp box with half sides half. Positive outside.
-double box_distance(plane_point half, plane_point q) noexcept {
-    const double ex = q.x - half.x;
-    const double ey = q.y - half.y;
-    const double outside = std::hypot(std::max(ex, 0.0), std::max(ey, 0.0));
-    const double inside = std::min(std::max(ex, ey), 0.0);
-    return outside + inside;
+// The arc set of a fitted box in its local frame, centred at the origin (not the top-left corner).
+arc_set local_arcs(plane_point half, const clip_shape_corners &c) noexcept {
+    return arc_set{
+        arc{-half.x + c.top_left.rx, -half.y + c.top_left.ry, c.top_left, plane_point{-1.0, -1.0}},
+        arc{half.x - c.top_right.rx, -half.y + c.top_right.ry, c.top_right, plane_point{1.0, -1.0}},
+        arc{half.x - c.bottom_right.rx, half.y - c.bottom_right.ry, c.bottom_right,
+            plane_point{1.0, 1.0}},
+        arc{-half.x + c.bottom_left.rx, half.y - c.bottom_left.ry, c.bottom_left,
+            plane_point{-1.0, 1.0}},
+    };
 }
 
-// F(t) of Eberly for the first quadrant, with e0 >= e1 > 0: decreasing on t > -e1^2.
+// Distance from p to the segment ab. A zero-length segment is its point a.
+double segment_distance(plane_point a, plane_point b, plane_point p) noexcept {
+    const double ex = b.x - a.x;
+    const double ey = b.y - a.y;
+    const double len2 = ex * ex + ey * ey;
+    double t = 0.0;
+    if (len2 > 0.0) {
+        t = std::clamp(((p.x - a.x) * ex + (p.y - a.y) * ey) / len2, 0.0, 1.0);
+    }
+    return std::hypot(p.x - (a.x + t * ex), p.y - (a.y + t * ey));
+}
+
+// Eberly's bisection for the first quadrant, F(t) of the foot of the normal through (u, v).
 double ellipse_residual(double e0, double e1, plane_point y, double t) noexcept {
     const double p = e0 * y.x / (t + e0 * e0);
     const double q = e1 * y.y / (t + e1 * e1);
@@ -201,8 +219,9 @@ double ellipse_first_quadrant_distance(double e0, double e1, plane_point y) noex
     return std::fabs(y.x - e0);
 }
 
-// Unsigned distance from the first-quadrant point (u, v) to the ellipse of radii axes: the longer
-// semi-axis is put first, which the distance does not depend on.
+// Distance from a point of the closed first quadrant to the quarter arc of semi-axes (rx, ry). The
+// full ellipse's nearest point to such a point lies in the same closed quadrant, so it is on the
+// arc.
 double ellipse_distance(clip_shape_radius axes, plane_point p) noexcept {
     if (axes.rx >= axes.ry) {
         return ellipse_first_quadrant_distance(axes.rx, axes.ry, p);
@@ -210,50 +229,223 @@ double ellipse_distance(clip_shape_radius axes, plane_point p) noexcept {
     return ellipse_first_quadrant_distance(axes.ry, axes.rx, plane_point{p.y, p.x});
 }
 
-// Signed: negative inside the ellipse of the given radii centred at the origin, where p is
-// measured.
-double ellipse_corner_distance(clip_shape_radius axes, plane_point p) noexcept {
-    const double k = (p.x / axes.rx) * (p.x / axes.rx) + (p.y / axes.ry) * (p.y / axes.ry);
-    const double d = ellipse_distance(axes, p);
-    return k < 1.0 ? -d : d;
+// The normal-foot equation of the ellipse of semi-axes (a, b) seen from q. A foot
+// n(t) = (a^2 qx / (t + a^2), b^2 qy / (t + b^2)) lies on the ellipse exactly when
+// F(t) = (a qx / (t + a^2))^2 + (b qy / (t + b^2))^2 - 1 = 0. F is convex between its poles
+// -a^2 and -b^2, and tends to -1 at both infinite ends, so each piece holds a known number of
+// roots.
+struct normal_equation {
+    double a2 = 0.0;  // a^2
+    double b2 = 0.0;  // b^2
+    double ax2 = 0.0; // (a qx)^2
+    double by2 = 0.0; // (b qy)^2
+};
+
+double normal_residual(const normal_equation &e, double t) noexcept {
+    const double da = t + e.a2;
+    const double db = t + e.b2;
+    return e.ax2 / (da * da) + e.by2 / (db * db) - 1.0;
 }
 
-// The contribution of one corner to the signed distance of the local point. The corner owns the
-// zone beyond its centre on both axes, where sign selects the side of the corner (-1 or +1 per
-// axis); the zone is decided by the corner's own centre, so a radius that passes the centre line
-// still owns the points on the far side. Outside the zone the corner adds no constraint.
-double corner_contribution(clip_shape_radius r, plane_point half, plane_point sign,
-                           plane_point local) noexcept {
-    if (!(r.rx > 0.0 && r.ry > 0.0)) {
-        return k_no_contribution;
-    }
-    const double u = sign.x * local.x - (half.x - r.rx);
-    const double v = sign.y * local.y - (half.y - r.ry);
-    if (!(u > 0.0 && v > 0.0)) {
-        return k_no_contribution;
-    }
-    return ellipse_corner_distance(r, plane_point{u, v});
+double normal_residual_slope(const normal_equation &e, double t) noexcept {
+    const double da = t + e.a2;
+    const double db = t + e.b2;
+    return -2.0 * e.ax2 / (da * da * da) - 2.0 * e.by2 / (db * db * db);
 }
 
-// Signed distance of the local point to the rounded box of half sides half. The shape is the
-// intersection of the sharp box and the four corner exclusions, so the distance is the maximum of
-// their signed distances: the box, and each corner that owns the point.
+// The crossing of g in (lo, hi): g(lo) has the sign flagged by lo_negative and the other end the
+// opposite one. The bisection never evaluates an end, so a pole at an end is never touched.
+template <class Fn> double crossing(Fn g, double lo, double hi, bool lo_negative) noexcept {
+    for (int i = 0; i < k_bisect_cap; ++i) {
+        const double mid = 0.5 * (lo + hi);
+        if (mid <= lo || mid >= hi) {
+            break;
+        }
+        if ((g(mid) < 0.0) == lo_negative) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    return 0.5 * (lo + hi);
+}
+
+// The roots of F, at most four: one on (-inf, lo), one on (hi, +inf), and at most two between the
+// poles lo <= hi, where F is convex and dips to its minimum (the argmin of F is the zero of F').
+struct roots {
+    std::array<double, 4> t{};
+    int count = 0;
+    void add(double v) noexcept {
+        if (count < 4) {
+            t[static_cast<std::size_t>(count++)] = v;
+        }
+    }
+};
+
+roots normal_roots(const normal_equation &e) noexcept {
+    const double lo = -std::max(e.a2, e.b2);
+    const double hi = -std::min(e.a2, e.b2);
+    const auto f = [&e](double s) { return normal_residual(e, s); };
+    roots out;
+    // (-inf, lo): F rises from -1 to +inf, monotone. Bracket the left end by doubling the distance.
+    double left = lo - 1.0;
+    for (int i = 0; i < k_ray_cap && f(left) >= 0.0; ++i) {
+        left = lo - 2.0 * (lo - left);
+    }
+    out.add(crossing(f, left, lo, true));
+    // (hi, +inf): F falls from +inf to -1, monotone.
+    double right = hi + 1.0;
+    for (int i = 0; i < k_ray_cap && f(right) >= 0.0; ++i) {
+        right = hi + 2.0 * (right - hi);
+    }
+    out.add(crossing(f, hi, right, false));
+    if (hi > lo) {
+        const auto slope = [&e](double s) { return normal_residual_slope(e, s); };
+        const double vertex = crossing(slope, lo, hi, true);
+        if (f(vertex) < 0.0) {
+            out.add(crossing(f, lo, vertex, false));
+            out.add(crossing(f, vertex, hi, true));
+        }
+    }
+    return out;
+}
+
+// Feet of the normals from q on the full ellipse; the caller keeps the ones in the first quadrant.
+struct feet {
+    std::array<plane_point, 4> p{};
+    int count = 0;
+    void add(plane_point v) noexcept {
+        if (count < 4) {
+            p[static_cast<std::size_t>(count++)] = v;
+        }
+    }
+};
+
+feet normal_feet(clip_shape_radius r, plane_point q) noexcept {
+    feet out;
+    const double a2 = r.rx * r.rx;
+    const double b2 = r.ry * r.ry;
+    // The normal from an axis point has a foot off the axis only at the multiplier t = -a^2 (or
+    // -b^2), where the parametrisation above has a 0/0: those feet are solved in closed form.
+    if (q.x == 0.0) {
+        if (q.y != 0.0 && a2 != b2) {
+            const double ny = q.y * b2 / (b2 - a2);
+            if (std::fabs(ny) <= r.ry) {
+                out.add(plane_point{r.rx * std::sqrt(1.0 - (ny / r.ry) * (ny / r.ry)), ny});
+            }
+        }
+        return out;
+    }
+    if (q.y == 0.0) {
+        if (a2 != b2) {
+            const double nx = q.x * a2 / (a2 - b2);
+            if (std::fabs(nx) <= r.rx) {
+                out.add(plane_point{nx, r.ry * std::sqrt(1.0 - (nx / r.rx) * (nx / r.rx))});
+            }
+        }
+        return out;
+    }
+    const normal_equation e{
+        .a2 = a2, .b2 = b2, .ax2 = (r.rx * q.x) * (r.rx * q.x), .by2 = (r.ry * q.y) * (r.ry * q.y)};
+    const roots rt = normal_roots(e);
+    for (int i = 0; i < rt.count; ++i) {
+        const double t = rt.t[static_cast<std::size_t>(i)];
+        out.add(plane_point{a2 * q.x / (t + a2), b2 * q.y / (t + b2)});
+    }
+    return out;
+}
+
+// The distance from q to the quarter arc of semi-axes (rx, ry) in its own first quadrant, for q
+// with any signs. In the closed first quadrant the nearest point of the full ellipse is on the arc:
+// Eberly's bisection answers. Elsewhere the nearest point of the arc is an endpoint or a foot of a
+// normal in the first quadrant, so the minimum over those candidates is the answer (each candidate
+// lies on the arc, so none can undercut the minimum).
+double quarter_arc_distance(clip_shape_radius r, plane_point q) noexcept {
+    // A coordinate at round-off level of the arc is an axis coordinate: a pixel centre on the axis
+    // of a corner comes out as -3e-15 rather than 0, and the sign would route it to the normal-foot
+    // roots, which lose all precision for a vanishing coordinate. Eberly's axis branch is exact.
+    const double snap = 1e-12 * std::max(r.rx, r.ry);
+    if (std::fabs(q.x) <= snap) {
+        q.x = 0.0;
+    }
+    if (std::fabs(q.y) <= snap) {
+        q.y = 0.0;
+    }
+    if (q.x >= 0.0 && q.y >= 0.0) {
+        return ellipse_distance(r, q);
+    }
+    double best = std::min(std::hypot(q.x - r.rx, q.y), std::hypot(q.x, q.y - r.ry));
+    const feet candidates = normal_feet(r, q);
+    for (int i = 0; i < candidates.count; ++i) {
+        const plane_point n = candidates.p[static_cast<std::size_t>(i)];
+        if (n.x >= 0.0 && n.y >= 0.0) {
+            best = std::min(best, std::hypot(q.x - n.x, q.y - n.y));
+        }
+    }
+    return best;
+}
+
+// A lower bound of the distance from u to the quarter box [0, rx] x [0, ry] that holds the arc.
+double quarter_box_distance(clip_shape_radius r, plane_point u) noexcept {
+    const double dx = std::max({0.0, -u.x, u.x - r.rx});
+    const double dy = std::max({0.0, -u.y, u.y - r.ry});
+    return std::hypot(dx, dy);
+}
+
+// The unsigned distance from the local point to the boundary: the least of the four edges and of
+// the four arcs. An arc whose box is no nearer than the best so far cannot change the minimum.
+double boundary_distance(plane_point half, const clip_shape_corners &c, plane_point q) noexcept {
+    double best = std::min({segment_distance(plane_point{-half.x + c.top_left.rx, -half.y},
+                                             plane_point{half.x - c.top_right.rx, -half.y}, q),
+                            segment_distance(plane_point{half.x, -half.y + c.top_right.ry},
+                                             plane_point{half.x, half.y - c.bottom_right.ry}, q),
+                            segment_distance(plane_point{half.x - c.bottom_right.rx, half.y},
+                                             plane_point{-half.x + c.bottom_left.rx, half.y}, q),
+                            segment_distance(plane_point{-half.x, half.y - c.bottom_left.ry},
+                                             plane_point{-half.x, -half.y + c.top_left.ry}, q)});
+    for (const arc &a : local_arcs(half, c)) {
+        if (!(a.r.rx > 0.0 && a.r.ry > 0.0)) {
+            continue;
+        }
+        const plane_point u{a.sign.x * (q.x - a.cx), a.sign.y * (q.y - a.cy)};
+        if (quarter_box_distance(a.r, u) >= best) {
+            continue;
+        }
+        best = std::min(best, quarter_arc_distance(a.r, u));
+    }
+    return best;
+}
+
+// Inside the shape: in the sharp box, and, in each corner box, within the ellipse of that corner.
+// Every corner is tested: corner boxes of the fitted shape may overlap, so the first match is not
+// enough.
+bool inside_shape(plane_point half, const clip_shape_corners &c, plane_point q) noexcept {
+    if (std::fabs(q.x) > half.x || std::fabs(q.y) > half.y) {
+        return false;
+    }
+    for (const arc &a : local_arcs(half, c)) {
+        if (!(a.r.rx > 0.0 && a.r.ry > 0.0)) {
+            continue;
+        }
+        const double dx = q.x - a.cx;
+        const double dy = q.y - a.cy;
+        const bool in_corner_box = a.sign.x * dx > 0.0 && a.sign.y * dy > 0.0;
+        if (in_corner_box && (dx / a.r.rx) * (dx / a.r.rx) + (dy / a.r.ry) * (dy / a.r.ry) > 1.0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Signed distance of the local point to the rounded box of half sides half: the unsigned distance
+// to the boundary, negative inside.
 double rounded_box_distance(plane_point half, const clip_shape_corners &c,
                             plane_point local) noexcept {
     if (std::isnan(local.x) || std::isnan(local.y)) {
         return std::numeric_limits<double>::quiet_NaN();
     }
-    constexpr plane_point top_left_sign{-1.0, -1.0};
-    constexpr plane_point top_right_sign{1.0, -1.0};
-    constexpr plane_point bottom_right_sign{1.0, 1.0};
-    constexpr plane_point bottom_left_sign{-1.0, 1.0};
-    const plane_point magnitude{std::fabs(local.x), std::fabs(local.y)};
-    double d = box_distance(half, magnitude);
-    d = std::max(d, corner_contribution(c.top_left, half, top_left_sign, local));
-    d = std::max(d, corner_contribution(c.top_right, half, top_right_sign, local));
-    d = std::max(d, corner_contribution(c.bottom_right, half, bottom_right_sign, local));
-    d = std::max(d, corner_contribution(c.bottom_left, half, bottom_left_sign, local));
-    return d;
+    const double d = boundary_distance(half, c, local);
+    return inside_shape(half, c, local) ? -d : d;
 }
 
 // --- Reduction: clamp the edges that lie beyond the bound, keep every visible edge where it is.

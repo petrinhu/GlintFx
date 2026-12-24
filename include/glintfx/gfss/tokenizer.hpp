@@ -55,10 +55,13 @@
 // it is limit_exceeded and not parse_failure (GL-22: the refusal goes out as
 // a value, never as an exception).
 //
-// THE COST OF TWO PASSES (argued in the design, not run): the text is
-// scanned twice, once to count and once to fill, so the scan costs about two
-// times a single scan. The cost stays linear in the text (the test
-// gltfx_gfss_tokenize_cost_is_linear_in_the_text still holds).
+// THE COST OF TWO PASSES (measured, not argued): the text is scanned twice,
+// once to count and once to fill. Each pass takes one gltfx_gfss_next_token()
+// step per token, the <EOF-token> included, so the total is 2 x tokens steps.
+// The cost stays linear in the text: the test
+// gltfx_gfss_tokenize_cost_is_linear_in_the_text counts those steps through
+// the seam (detail::count_tokens_up_to / detail::fill_token_block) and
+// checks the exact numbers at n, 2n and 4n.
 //
 // TWO-LAYER API, THE SAME "R5(b)" TECHNIQUE err_format.hpp ALREADY
 // ESTABLISHED for gltfx_err_fields() (docs/api-conventions.md R5):
@@ -161,11 +164,22 @@ struct gltfx_gfss_tokenize_options {
 
 namespace detail {
 
+// The step both passes take per token: the exported gltfx_gfss_next_token().
+// `step_fn` is a template parameter ONLY so the test gfss_tokenize_ceiling_test
+// can count the steps the passes take (the seam). Nothing else passes another
+// callable, and it is never part of the public API.
+struct gfss_next_token_step {
+    bool operator()(gltfx_gfss_cursor &cursor, gltfx_gfss_token &out_token) const noexcept {
+        return gltfx_gfss_next_token(cursor, out_token);
+    }
+};
+
 // Counting pass: the number of tokens of `source`, the <EOF-token> included, or
 // nullopt when that number would exceed `max_tokens`. Stores nothing, so a
-// refusal here costs no token storage.
+// refusal here costs no token storage. It takes one step per token it counts.
+template <typename step_fn = gfss_next_token_step>
 [[nodiscard]] inline std::optional<std::size_t>
-count_tokens_up_to(std::string_view source, std::size_t max_tokens) noexcept {
+count_tokens_up_to(std::string_view source, std::size_t max_tokens, step_fn step = {}) noexcept {
     gltfx_gfss_cursor cursor{.source = source};
     gltfx_gfss_token scratch;
     std::size_t count = 0;
@@ -176,19 +190,21 @@ count_tokens_up_to(std::string_view source, std::size_t max_tokens) noexcept {
         if (count >= max_tokens) {
             return std::nullopt;
         }
-        more = gltfx_gfss_next_token(cursor, scratch);
+        more = step(cursor, scratch);
         ++count;
     }
     return count;
 }
 
 // Filling pass: writes exactly `count` tokens into `block`, which the counting
-// pass sized. The scan is deterministic, so it produces the same sequence.
-inline void fill_token_block(std::string_view source, gltfx_gfss_token *block,
-                             std::size_t count) noexcept {
+// pass sized. The scan is deterministic, so it produces the same sequence. It
+// takes one step per token, so the two passes together take 2 x tokens steps.
+template <typename step_fn = gfss_next_token_step>
+inline void fill_token_block(std::string_view source, gltfx_gfss_token *block, std::size_t count,
+                             step_fn step = {}) noexcept {
     gltfx_gfss_cursor cursor{.source = source};
     for (std::size_t index = 0; index < count; ++index) {
-        (void)gltfx_gfss_next_token(cursor, block[index]);
+        (void)step(cursor, block[index]);
     }
 }
 

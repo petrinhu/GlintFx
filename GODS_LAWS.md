@@ -1513,6 +1513,6 @@ e, em seguida:
 
 **Regra:** alguma coisa do GlintFx DEVE ser feita em assembly e fazer parte da v1. **Em aberto:** qual parte será escrita em assembly.
 
-**Resposta de 24/12/2026, por volta das 11:12, por `AskUserQuestion`:** a exceção à GL-03 para assembly está registrada acima, com a opção "Abrir com C++ (Recomendado)". Qual parte, verbatim do líder: *"o nucleo de algo que nao foi feito ainda"*. Continua em aberto qual é essa parte. Resposta do líder à pergunta "O Gus espera alguma parte em especial, ou algo que ele veja ou ouça?": "Qualquer serve (Recomendado)". O Gus não respondeu nada.
+**Resposta de 24/12/2026, por volta das 11:12, por `AskUserQuestion`:** a exceção à GL-03 para assembly está registrada acima, com a opção "Abrir com C++ (Recomendado)". Qual parte, verbatim do líder: *"o nucleo de algo que nao foi feito ainda"*. Escolha do líder, por `AskUserQuestion`, em 24/12/2026, por volta das 11:18, resposta verbatim *"1+2"* à pergunta "Qual parte nova do framework será escrita em assembly?": (1) "Cadeado do save (Recomendado)", a cifra que lacra o save; (2) "Hash com chave", o cálculo que acusa save adulterado. Texto da escolha e dos núcleos que sai do parecer do CTO (Adendo 1), não do líder. Resposta do líder à pergunta "O Gus espera alguma parte em especial, ou algo que ele veja ou ouça?": "Qualquer serve (Recomendado)". O Gus não respondeu nada.
 
 **Origem:** promessa do líder ao GusDragon, dita por ele; o texto acima não acrescenta condição que ele não tenha dito.

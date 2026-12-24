@@ -80,7 +80,7 @@ void write_through_parent_console(std::string_view text) noexcept {
     if (AttachConsole(ATTACH_PARENT_PROCESS) == 0) {
         return;
     }
-    const HANDLE out = CreateFileW(L"CONOUT$", GENERIC_WRITE, FILE_SHARE_WRITE, nullptr,
+    HANDLE const out = CreateFileW(L"CONOUT$", GENERIC_WRITE, FILE_SHARE_WRITE, nullptr,
                                    OPEN_EXISTING, 0, nullptr);
     if (is_valid_handle(out)) {
         write_to_handle(out, text, true);
@@ -92,7 +92,7 @@ void write_through_parent_console(std::string_view text) noexcept {
 // The window station is visible when it carries WSF_VISIBLE. A station that cannot be queried
 // counts as not visible: no box is then asked for, and nothing waits on a dialog nobody can see.
 bool desktop_is_visible() noexcept {
-    const HWINSTA station = GetProcessWindowStation();
+    HWINSTA const station = GetProcessWindowStation();
     if (station == nullptr) {
         return false;
     }
@@ -107,7 +107,7 @@ bool desktop_is_visible() noexcept {
 } // namespace
 
 void write_error_text(std::string_view text) noexcept {
-    const HANDLE stderr_handle = GetStdHandle(STD_ERROR_HANDLE);
+    HANDLE const stderr_handle = GetStdHandle(STD_ERROR_HANDLE);
     if (is_valid_handle(stderr_handle)) {
         write_to_handle(stderr_handle, text, console_mode_ok(stderr_handle));
         return;
@@ -119,7 +119,7 @@ void write_error_text(std::string_view text) noexcept {
 }
 
 error_report_facts read_error_report_facts() noexcept {
-    const HANDLE stderr_handle = GetStdHandle(STD_ERROR_HANDLE);
+    HANDLE const stderr_handle = GetStdHandle(STD_ERROR_HANDLE);
     const bool valid = is_valid_handle(stderr_handle);
     const bool mode_ok = valid && console_mode_ok(stderr_handle);
     const handle_kind kind = valid ? kind_of(stderr_handle) : handle_kind::unknown;

@@ -31,7 +31,12 @@ struct fringe_counts {
 [[nodiscard]] fringe_counts convex_fringe_capacity(std::size_t point_count) noexcept;
 
 // Writes the fringe of one closed convex outline and returns how much it wrote. Writes nothing and
-// returns {0, 0} for an outline of zero area, and for storage smaller than the capacity.
+// returns {0, 0} for an outline of zero area, and for storage smaller than the capacity. Every
+// corner that is reflex in the doubles given is dropped first. For an outline that is convex, such
+// a corner is only rounding: the dropped point lies within the rounding of its coordinates, about
+// one ulp, from the chord of its neighbours. Measured in the test sweeps for random convex outlines
+// up to 1e6 px from the origin: at most 4e-12 px at 1e5 px and 2e-11 px at 1e6 px. An outline that
+// is not convex is outside the contract.
 [[nodiscard]] fringe_counts write_convex_fringe(std::span<const pixel_position_wide> outline,
                                                 std::span<fringe_vertex> vertices,
                                                 std::span<std::uint32_t> indices) noexcept;

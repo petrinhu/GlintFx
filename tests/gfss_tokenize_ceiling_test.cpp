@@ -139,7 +139,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_cost_is_linear_in_the_text) {
         }
         const std::size_t tokens = *counted;
         std::size_t fill_steps = 0;
-        std::unique_ptr<glintfx::style::gltfx_gfss_token[]> block(
+        const std::unique_ptr<glintfx::style::gltfx_gfss_token[]> block(
             new glintfx::style::gltfx_gfss_token[tokens]);
         glintfx::style::detail::fill_token_block(base, block.get(), tokens,
                                                  counting_step{&fill_steps});

@@ -7,6 +7,7 @@
 
 #include <glintfx/core/err.hpp>
 
+#include "draw2d/clip_stack.hpp"
 #include "draw2d/prior_gl_errors.hpp"
 #include "draw2d/triangle_batch.hpp"
 #include "gl_abi.hpp"
@@ -111,6 +112,11 @@ struct batch_uniforms {
     std::uint32_t frame_program = 0;
     std::uint32_t common_vertex_array = 0;
     std::uint32_t frame_vertex_array = 0;
+    // The clip table of the segment and the surface height (R2D-CLIP-RECT C3a): each run is
+    // scissored to the box its index names. Null (the default) means no clip at all, so a batch
+    // drawn without a stack makes no scissor call.
+    const clip_stack *clips = nullptr;
+    std::int32_t surface_height = 0;
 };
 
 // What one draw_batch() did (T4b-B1, D-W8-471): the draw calls it issued and how many times it

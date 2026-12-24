@@ -43,10 +43,17 @@ bool piece_list::add_shadow(const quad_corners_pixel &corners, glintfx::gltfx_rg
     return append_quad(piece);
 }
 
+void piece_list::attach_clips(clip_stack *stack) noexcept { clips = stack; }
+
+std::uint32_t piece_list::clip_now() noexcept {
+    return clips != nullptr ? clips->current_index() : 0;
+}
+
 bool piece_list::append_quad(pending_piece piece) noexcept {
     if (piece_store.size >= bound || !ensure_room<pending_piece>(allocator, piece_store, 1)) {
         return false;
     }
+    piece.clip = clip_now();
     piece.submission = static_cast<std::uint32_t>(piece_store.size);
     piece_store.data[piece_store.size] = piece;
     note_layer(piece.layer);
@@ -93,6 +100,7 @@ bool piece_list::add_textured_triangles(const textured_triangle_piece &piece,
         .first_read = first_read,
         .texture = piece.texture,
         .pixel_art = piece.pixel_art,
+        .clip = clip_now(),
     };
     piece_store.data[piece_store.size] = added;
     note_layer(layer);
@@ -114,6 +122,7 @@ bool piece_list::add_frame(const frame_piece_input &frame, std::int32_t layer) n
     added.kind = piece_kind::frame;
     added.texture = frame.texture;
     added.pixel_art = frame.pixel_art;
+    added.clip = clip_now();
     added.first_frame_quad = frame_store.size;
     added.frame_quad_count = quads.size();
     for (std::size_t i = 0; i < quads.size(); ++i) {

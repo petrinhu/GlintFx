@@ -38,20 +38,28 @@ void clip_stack::reset_frame(std::int32_t width, std::int32_t height) noexcept {
     depth = 0;
     overflow = 0;
     misuse_counts = clip_misuse{};
+    refused = 0;
     begin_segment();
 }
 
 void clip_stack::begin_segment() noexcept {
     entries[0] = clip_box{};
     entry_count = 1;
+    cache_valid = false;
 }
 
 void clip_stack::push(const gltfx_rect_screen &rect) noexcept {
+    cache_valid = false;
     const clip_snap snap = snap_rect_to_pixels(rect, surface_width, surface_height);
-    if (snap.refusal != clip_refusal::none) {
+    const bool invalid = snap.refusal != clip_refusal::none;
+    const bool beyond_ceiling = depth == clip_stack_depth_ceiling;
+    if (invalid) {
         ++misuse_counts.invalid[static_cast<std::size_t>(snap.refusal)];
     }
-    if (depth == clip_stack_depth_ceiling) {
+    if (invalid || beyond_ceiling) {
+        ++refused; // one CALL, even when it is both invalid and beyond the ceiling
+    }
+    if (beyond_ceiling) {
         // Held back: the clip is empty until the matching pop, and nothing is stored.
         ++overflow;
         ++misuse_counts.depth_ceiling;
@@ -62,6 +70,7 @@ void clip_stack::push(const gltfx_rect_screen &rect) noexcept {
 }
 
 void clip_stack::pop() noexcept {
+    cache_valid = false;
     if (overflow > 0) {
         --overflow;
         return;
@@ -71,7 +80,20 @@ void clip_stack::pop() noexcept {
         return;
     }
     ++misuse_counts.pop_on_empty;
+    ++refused;
 }
+
+clip_box clip_stack::box_of(std::uint32_t index) const noexcept {
+    if (index == 0) {
+        return surface_clip_box(surface_width, surface_height);
+    }
+    if (index == k_empty_index || index > entry_count) {
+        return clip_box{};
+    }
+    return entries[index - 1];
+}
+
+std::uint32_t clip_stack::refused_calls() const noexcept { return refused; }
 
 clip_box clip_stack::current() const noexcept {
     if (overflow > 0) {
@@ -84,10 +106,12 @@ clip_box clip_stack::current() const noexcept {
 }
 
 std::uint32_t clip_stack::current_index() noexcept {
-    if (depth == 0 && overflow == 0) {
-        return 0;
+    if (cache_valid) {
+        return cached_index;
     }
-    return intern_current();
+    cached_index = (depth == 0 && overflow == 0) ? 0 : intern_current();
+    cache_valid = true;
+    return cached_index;
 }
 
 std::uint32_t clip_stack::intern_current() noexcept {

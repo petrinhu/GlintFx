@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <functional>
 #include <limits>
 #include <map>
 #include <print>
@@ -113,6 +114,23 @@ struct fake_card {
     GLuint current_vao = 0;
     GLuint program_at_draw = 0;
     std::array<int, 65536> cap_state{}; // 0 unknown, 1 enabled, 2 disabled, by enumerator
+    // R2D-CLIP-RECT C3a: every scissor call and every draw, in order. 'S' glScissor (the box),
+    // 'E' and 'D' the test on and off, 'W' a draw with the test and the box as they were. Apart
+    // from `calls`, so the existing sequences are not disturbed.
+    struct scissor_entry {
+        char kind = 0;
+        bool on = false;
+        GLint x = 0;
+        GLint y = 0;
+        GLsizei w = 0;
+        GLsizei h = 0;
+    };
+    std::vector<scissor_entry> scissor_log;
+    bool scissor_on = false;
+    GLint box_x = 0;
+    GLint box_y = 0;
+    GLsizei box_w = 0;
+    GLsizei box_h = 0;
     std::array<GLint, 4> viewport{-1, -1, -1, -1};
     // T4b-B1: the texture bound to unit 0, the program's u_textured and u_texture as last set, and
     // what each draw call saw of the two.
@@ -272,6 +290,8 @@ void GLINTFX_GL_APIENTRY f_draw(GLenum, GLsizei count, GLenum, const void *) {
     card.stencil_discard_at_draw.push_back(card.stencil_discard_uniform);
     card.stencil_test_at_draw.push_back(card.cap_state.at(k_stencil_test) == 1);
     card.color_at_draw.push_back(card.color_on);
+    card.scissor_log.push_back(
+        {'W', card.scissor_on, card.box_x, card.box_y, card.box_w, card.box_h});
     if (card.error_from_draw != 0) {
         card.error_queue.push_back(card.error_from_draw);
     }
@@ -324,13 +344,31 @@ void GLINTFX_GL_APIENTRY f_bind_texture(GLenum, GLuint texture) {
     card.bound_texture = texture;
 }
 void GLINTFX_GL_APIENTRY f_enum(GLenum) { GLINTFX_COUNT(); }
+// GL_SCISSOR_TEST, as the vendored registry names it (R2D-CLIP-RECT C3a).
+constexpr GLenum k_scissor_test = 0x0C11;
 void GLINTFX_GL_APIENTRY f_enable(GLenum cap) {
     GLINTFX_COUNT();
     card.cap_state.at(cap) = 1;
+    if (cap == k_scissor_test) {
+        card.scissor_on = true;
+        card.scissor_log.push_back({'E', true, 0, 0, 0, 0});
+    }
 }
 void GLINTFX_GL_APIENTRY f_disable(GLenum cap) {
     GLINTFX_COUNT();
     card.cap_state.at(cap) = 2;
+    if (cap == k_scissor_test) {
+        card.scissor_on = false;
+        card.scissor_log.push_back({'D', false, 0, 0, 0, 0});
+    }
+}
+void GLINTFX_GL_APIENTRY f_scissor(GLint x, GLint y, GLsizei w, GLsizei h) {
+    GLINTFX_COUNT();
+    card.box_x = x;
+    card.box_y = y;
+    card.box_w = w;
+    card.box_h = h;
+    card.scissor_log.push_back({'S', card.scissor_on, x, y, w, h});
 }
 void GLINTFX_GL_APIENTRY f_enum_uint(GLenum, GLuint) { GLINTFX_COUNT(); }
 // R2D-SPRITE-SHADE H3b-2: create() asks the surface for its stencil bits (surface_stencil.hpp,
@@ -391,6 +429,7 @@ gl_function_table fake_table() {
     t.glGetError = &f_get_error;
     t.glClearColor = &f_clear_color;
     t.glClear = &f_clear;
+    t.glScissor = &f_scissor;
     t.glUniform2f = &f_uniform2f;
     t.glUniform1i = &f_uniform1i;
     t.glUseProgram = &f_use_program;
@@ -6008,4 +6047,143 @@ GLINTFX_TEST(renderer_2d_impl_background_settle_with_nothing_armed_does_nothing)
     GLINTFX_CHECK(renderer->settle_background().has_value());
     GLINTFX_CHECK_EQ(clears_so_far(), 0);
     renderer_2d_impl::destroy(renderer);
+}
+
+// ---- R2D-CLIP-RECT C3a: the clip in force reaches the card, segment by segment ---------------
+namespace {
+
+// The surface of these cases is 100 x 60, and the clip A is x 10..30 and y 5..12: its GL box
+// (origin at the bottom) is y = 60 - (5 + 7) = 48.
+void start_clipped_frame(renderer_2d_impl *renderer) {
+    context.width = 100;
+    context.height = 60;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->push_clip(glintfx::gltfx_rect_screen{glintfx::gltfx_vec2_screen{10.0F, 5.0F},
+                                                   glintfx::gltfx_vec2_screen{20.0F, 7.0F}});
+}
+
+std::size_t count_entries(char kind) {
+    std::size_t total = 0;
+    for (const auto &entry : card.scissor_log) {
+        total += entry.kind == kind ? 1 : 0;
+    }
+    return total;
+}
+
+// Every draw of a clipped frame sees the test on, with the box of A: no piece escapes the clip.
+bool every_draw_is_clipped_to_a() {
+    for (const auto &entry : card.scissor_log) {
+        if (entry.kind == 'W' &&
+            !(entry.on && entry.x == 10 && entry.y == 48 && entry.w == 20 && entry.h == 7)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The clip is set again in every segment: a flush leaves GL without the box, so the second
+// segment sets its own, and a draw after the flush is clipped as well.
+void clip_is_set_again_after_a_flush() {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    start_clipped_frame(renderer);
+    renderer->fill_rect(rect(0, 0, 40, 40), k_red, k_layer_0);
+    renderer->flush();
+    renderer->fill_rect(rect(0, 0, 40, 40), k_red, k_layer_0);
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    GLINTFX_CHECK_EQ(count_entries('S'), std::size_t{2});
+    GLINTFX_CHECK_EQ(count_entries('W'), std::size_t{2});
+    GLINTFX_CHECK(every_draw_is_clipped_to_a());
+    GLINTFX_CHECK(!card.scissor_log.empty() && card.scissor_log.back().kind == 'D');
+    renderer_2d_impl::destroy(renderer);
+}
+
+// Without a push there is no clip: the card sees no scissor call at all (the default path).
+void no_clip_means_no_scissor_call() {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->fill_rect(rect(0, 0, 40, 40), k_red, k_layer_0);
+    GLINTFX_CHECK(renderer->finish_frame().has_value());
+    GLINTFX_CHECK_EQ(count_entries('S'), std::size_t{0});
+    GLINTFX_CHECK_EQ(count_entries('E'), std::size_t{0});
+    renderer_2d_impl::destroy(renderer);
+}
+
+// A push and its pop with no piece between them change nothing: a piece drawn after the pop is
+// not clipped.
+void push_and_pop_without_a_piece_leave_no_clip() {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    start_clipped_frame(renderer);
+    renderer->pop_clip();
+    renderer->fill_rect(rect(0, 0, 40, 40), k_red, k_layer_0);
+    GLINTFX_CHECK(renderer->finish_frame().has_value());
+    GLINTFX_CHECK_EQ(count_entries('S'), std::size_t{0});
+    renderer_2d_impl::destroy(renderer);
+}
+
+// Each drawing call kind reaches the card under the clip. The report must count one piece drawn,
+// so a call that was refused by a check would show as an empty sweep (GL-40), not as a pass.
+void draw_kind_under_a_clip_is_clipped(const std::function<void(renderer_2d_impl *)> &draw) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    start_clipped_frame(renderer);
+    draw(renderer);
+    renderer->flush();
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().pieces_drawn, std::uint64_t{1});
+    }
+    GLINTFX_CHECK(count_entries('S') >= 1);
+    GLINTFX_CHECK(count_entries('W') >= 1);
+    GLINTFX_CHECK(every_draw_is_clipped_to_a());
+    renderer_2d_impl::destroy(renderer);
+}
+
+} // namespace
+
+GLINTFX_TEST(renderer_2d_impl_clip_is_set_again_after_a_flush) {
+    clip_is_set_again_after_a_flush();
+}
+GLINTFX_TEST(renderer_2d_impl_no_clip_means_no_scissor_call) { no_clip_means_no_scissor_call(); }
+GLINTFX_TEST(renderer_2d_impl_push_and_pop_without_a_piece_leave_no_clip) {
+    push_and_pop_without_a_piece_leave_no_clip();
+}
+GLINTFX_TEST(renderer_2d_impl_fill_rect_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped(
+        [](renderer_2d_impl *r) { r->fill_rect(rect(0, 0, 40, 40), k_red, k_layer_0); });
+}
+GLINTFX_TEST(renderer_2d_impl_fill_quad_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        r->fill_quad(glintfx::gltfx_quad_world{{0, 0}, {4, 1}, {5, 5}, {0, 4}}, k_red, k_layer_0);
+    });
+}
+GLINTFX_TEST(renderer_2d_impl_fill_triangles_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        const std::array<glintfx::gltfx_vertex_2d_world, 3> triangle{
+            corner_at(1.0, 2.0), corner_at(3.0, 4.0), corner_at(5.0, 6.0)};
+        r->fill_triangles(triangle, k_layer_0);
+    });
+}
+GLINTFX_TEST(renderer_2d_impl_fill_indexed_triangles_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        const std::array<glintfx::gltfx_vertex_2d_world, 3> triangle{
+            corner_at(1.0, 2.0), corner_at(3.0, 4.0), corner_at(5.0, 6.0)};
+        const std::array<std::uint32_t, 3> indices{0, 1, 2};
+        r->fill_indexed_triangles(triangle, indices, k_layer_0);
+    });
+}
+GLINTFX_TEST(renderer_2d_impl_stroke_line_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        r->stroke_line(k_line, line_style(4.0, glintfx::gltfx_line_cap::flat), k_red, k_layer_0);
+    });
+}
+GLINTFX_TEST(renderer_2d_impl_fill_ellipse_under_a_clip_is_clipped) {
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        r->fill_ellipse(glintfx::gltfx_ellipse_world{{50.0, 50.0}, 10.0, 10.0, {0.0}}, k_red,
+                        k_layer_0);
+    });
 }

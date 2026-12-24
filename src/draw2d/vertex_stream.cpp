@@ -34,6 +34,7 @@ constexpr GLenum k_gl_float = 0x1406;
 constexpr GLenum k_gl_unsigned_int = 0x1405;
 constexpr GLenum k_gl_triangles = 0x0004;
 constexpr GLenum k_gl_texture_2d = 0x0DE1;
+constexpr GLenum k_gl_scissor_test = 0x0C11;
 constexpr GLenum k_gl_out_of_memory = 0x0505;
 constexpr GLbitfield k_gl_map_write_bit = 0x0002;
 constexpr GLbitfield k_gl_map_invalidate_buffer_bit = 0x0008;
@@ -399,14 +400,58 @@ void enter_stencil_pass(const render::gl_function_table &gl, stencil_pass pass,
     cursor.discard_known = true;
 }
 
+// What draw_batch() carries from one run to the next for the scissor (R2D-CLIP-RECT C3a): whether
+// the test is on, and the box GL holds. It starts as "off, box unknown" in every batch, because
+// set_gl_state_for_drawing() turned the test off and never sets the box; an unknown box is never
+// taken for a known one, so the first clipped run always sends its box.
+struct scissor_cursor {
+    bool enabled = false;
+    bool box_known = false;
+    clip_scissor box{};
+};
+
+// Scissors the run to the box of its clip index: index 0 (no clip) turns the test off, any other
+// index sets the box when it is not the one GL holds, then turns the test on. Index 1, the empty
+// clip, sends the zero box with the test on, so it draws nothing.
+void apply_clip(const render::gl_function_table &gl, scissor_cursor &cursor, std::uint32_t index,
+                const batch_uniforms &uniforms) noexcept {
+    if (uniforms.clips == nullptr || index == 0) {
+        if (cursor.enabled) {
+            gl.glDisable(k_gl_scissor_test);
+            cursor.enabled = false;
+        }
+        return;
+    }
+    const clip_scissor box = to_gl_scissor(uniforms.clips->box_of(index), uniforms.surface_height);
+    if (!cursor.box_known || box.x != cursor.box.x || box.y != cursor.box.y ||
+        box.w != cursor.box.w || box.h != cursor.box.h) {
+        gl.glScissor(box.x, box.y, static_cast<GLsizei>(box.w), static_cast<GLsizei>(box.h));
+        cursor.box = box;
+        cursor.box_known = true;
+    }
+    if (!cursor.enabled) {
+        gl.glEnable(k_gl_scissor_test);
+        cursor.enabled = true;
+    }
+}
+
 // Draws `run` with the passes shadow_group.hpp gives it, one draw call per pass, and says how many
 // were issued.
 [[nodiscard]] std::uint64_t draw_run_passes(const render::gl_function_table &gl,
                                             const draw_run &run, std::int32_t discard_location,
-                                            stencil_cursor &cursor) noexcept {
+                                            stencil_cursor &cursor,
+                                            const scissor_cursor &scissor) noexcept {
     const run_passes passes = passes_of_run(run.state.stencil, cursor.shadow_came);
     if (passes.clear_stencil_first) {
+        // The stencil clear obeys the scissor (glClear is clipped by it): the test is taken off
+        // around the clear and on again before the first pass of this same run.
+        if (scissor.enabled) {
+            gl.glDisable(k_gl_scissor_test);
+        }
         clear_stencil(gl);
+        if (scissor.enabled) {
+            gl.glEnable(k_gl_scissor_test);
+        }
     }
     for (std::size_t pass = 0; pass < passes.count; ++pass) {
         enter_stencil_pass(gl, passes.passes[pass], discard_location, cursor);
@@ -442,6 +487,7 @@ gltfx_rslt<batch_draw_counts> draw_batch(const render::gl_function_table &gl,
     batch_draw_counts counts;
     texture_cursor texture; // as if none: u_textured is 0 until a run binds its own
     stencil_cursor cursor;  // one batch is one segment: no shadow has come yet
+    scissor_cursor scissor; // off, box unknown: set_gl_state_for_drawing() left it so
     draw_buffer current = draw_buffer::common;
     for (const draw_run &run : batch.runs()) {
         if (run.buffer != current) {
@@ -459,7 +505,11 @@ gltfx_rslt<batch_draw_counts> draw_batch(const render::gl_function_table &gl,
         if (bind_run_texture(gl, textured_location, run.state, texture)) {
             ++counts.texture_switches;
         }
-        counts.calls += draw_run_passes(gl, run, discard_location, cursor);
+        apply_clip(gl, scissor, run.state.clip, uniforms);
+        counts.calls += draw_run_passes(gl, run, discard_location, cursor, scissor);
+    }
+    if (scissor.enabled) {
+        gl.glDisable(k_gl_scissor_test); // the batch leaves the test off, as it found it
     }
     if (current != draw_buffer::common) {
         bind_buffer_objects(gl, draw_buffer::common, uniforms); // leave GL as the common state

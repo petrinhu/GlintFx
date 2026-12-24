@@ -9,7 +9,7 @@
 #include <glintfx/core/vec2.hpp>
 #include <glintfx/export.hpp>
 
-// core/light_tint.hpp - R2D-SPRITE-SHADE (H4; D-W8-325 and D-W8-355). The light
+// core/light_tint.hpp. The light
 // that point lights put on ground vertices: a PURE function of the core, with
 // no drawing, no GL and no operating system. The consumer passes the result to
 // the drawing as a colour per vertex.

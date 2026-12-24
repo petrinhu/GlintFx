@@ -14,7 +14,7 @@
 #include <glintfx/draw2d/texture_region.hpp>
 #include <glintfx/export.hpp>
 
-// draw2d/texture_atlas.hpp - R2D-TEXTURE. Many images in ONE texture: a texture of the renderer,
+// draw2d/texture_atlas.hpp. Many images in ONE texture: a texture of the renderer
 // the allocator of core/atlas_allocator.hpp that decides where each image goes, and the writing of
 // each image into its place. The caller hands an image and gets back the receipt of the cell that
 // holds it, and draws the image by that receipt, which the drawing call checks:

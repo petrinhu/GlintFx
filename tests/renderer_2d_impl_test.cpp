@@ -1132,6 +1132,48 @@ GLINTFX_TEST(renderer_2d_impl_a_triangle_call_with_no_frame_open_asks_for_no_mem
     renderer_2d_impl::destroy(renderer);
 }
 
+// D1 of the clip-recorte plan, end to end. The clip table starts on the first piece drawn under a
+// clip, so a piece drawn after push() needs the allocator's memory for it. The priming piece (drawn
+// before the push) gives the piece store its room, so the only block refused is the clip table's:
+// the clipped piece is dropped and counted in pieces_dropped_out_of_memory, the frame ends in
+// out_of_memory, and the card receives the priming piece alone.
+GLINTFX_TEST(renderer_2d_impl_a_refused_clip_table_drops_the_clipped_piece_and_paints_nothing) {
+    reset();
+    deny_growth = false;
+    const gl_function_table table = fake_table();
+    auto created = renderer_2d_impl::create(
+        fake_host(), table,
+        renderer_2d_options{true, 16,
+                            glintfx::draw2d::batch_allocator{&denying_reallocate, &plain_release}});
+    GLINTFX_CHECK(created.has_value());
+    renderer_2d_impl *renderer = created.value();
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->fill_rect(rect(0, 0, 40, 40), k_red, k_layer_0);
+    renderer->push_clip(glintfx::gltfx_rect_screen{glintfx::gltfx_vec2_screen{10.0F, 5.0F},
+                                                   glintfx::gltfx_vec2_screen{20.0F, 7.0F}});
+    deny_growth = true;
+    renderer->fill_rect(rect(0, 0, 40, 40), k_blue, k_layer_0);
+    deny_growth = false;
+    renderer->pop_clip();
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_error());
+    if (report.has_error()) {
+        GLINTFX_CHECK(report.err().code() == gltfx_err_code::out_of_memory);
+    }
+    const auto last = renderer->last_frame_report();
+    GLINTFX_CHECK_EQ(last.pieces_submitted, std::uint64_t{2});
+    GLINTFX_CHECK_EQ(last.pieces_dropped_out_of_memory, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(last.pieces_drawn, std::uint64_t{1});
+    GLINTFX_CHECK(ends_add_up(last));
+    int painted_vertices = 0;
+    for (const int count : card.draw_counts) {
+        painted_vertices += count;
+    }
+    GLINTFX_CHECK_EQ(card.draw_counts.size(), std::size_t{1});
+    GLINTFX_CHECK_EQ(painted_vertices, first_draw_count());
+    renderer_2d_impl::destroy(renderer);
+}
+
 // M10 of the N1 review. The pixel vertices of a triangle call need memory of their own; when it
 // cannot grow, the call is counted as dropped for lack of memory, and that is the frame's error.
 GLINTFX_TEST(renderer_2d_impl_a_triangle_call_that_finds_no_memory_is_counted_and_is_the_error) {
@@ -6129,11 +6171,24 @@ void push_and_pop_without_a_piece_leave_no_clip() {
     renderer_2d_impl::destroy(renderer);
 }
 
+// The textures the draw_kind cases hand to the renderer. The renderer draws them but never frees
+// them, so the case owns them and releases them after its checks (LSan would count each one).
+std::vector<glintfx::texture_2d_impl *> clip_case_textures;
+
+[[nodiscard]] glintfx::texture_2d_impl *clip_case_texture(renderer_2d_impl *renderer, GLuint name) {
+    glintfx::texture_2d_impl *texture = texture_of(renderer, name);
+    clip_case_textures.push_back(texture);
+    return texture;
+}
+
 // Each drawing call kind reaches the card under the clip. The report must count one piece drawn,
 // so a call that was refused by a check would show as an empty sweep (GL-40), not as a pass.
-// The checks every clipped draw must pass: one piece drawn, the scissor set and the clip on each
-// draw.
-void expect_one_clipped_piece(renderer_2d_impl *renderer) {
+void draw_kind_under_a_clip_is_clipped(const std::function<void(renderer_2d_impl *)> &draw) {
+    reset();
+    clip_case_textures.clear();
+    renderer_2d_impl *renderer = make_with_textures();
+    start_clipped_frame(renderer);
+    draw(renderer);
     renderer->flush();
     const auto report = renderer->finish_frame();
     GLINTFX_CHECK(report.has_value());
@@ -6143,30 +6198,10 @@ void expect_one_clipped_piece(renderer_2d_impl *renderer) {
     GLINTFX_CHECK(count_entries('S') >= 1);
     GLINTFX_CHECK(count_entries('W') >= 1);
     GLINTFX_CHECK(every_draw_is_clipped_to_a());
-}
-
-void draw_kind_under_a_clip_is_clipped(const std::function<void(renderer_2d_impl *)> &draw) {
-    reset();
-    renderer_2d_impl *renderer = make_with_textures();
-    start_clipped_frame(renderer);
-    draw(renderer);
-    expect_one_clipped_piece(renderer);
-    renderer_2d_impl::destroy(renderer);
-}
-
-// The textured kinds: the record comes from texture_of() and belongs to the test, which frees it
-// while the renderer is still alive (release_texture_object() hands the release to the renderer,
-// as the older texture tests do), after the frame is flushed and finished. Without the release,
-// LeakSanitizer reports one 128-byte record per case (C3a, job Sanitizer).
-void draw_textured_kind_under_a_clip_is_clipped(
-    const std::function<void(renderer_2d_impl *, const glintfx::texture_2d_impl *)> &draw) {
-    reset();
-    renderer_2d_impl *renderer = make_with_textures();
-    glintfx::texture_2d_impl *texture = texture_of(renderer, 77U);
-    start_clipped_frame(renderer);
-    draw(renderer, texture);
-    expect_one_clipped_piece(renderer);
-    glintfx::draw2d::release_texture_object(texture);
+    for (glintfx::texture_2d_impl *texture : clip_case_textures) {
+        glintfx::draw2d::release_texture_object(texture);
+    }
+    clip_case_textures.clear();
     renderer_2d_impl::destroy(renderer);
 }
 
@@ -6234,38 +6269,37 @@ GLINTFX_TEST(renderer_2d_impl_fill_polygon_under_a_clip_is_clipped) {
     });
 }
 GLINTFX_TEST(renderer_2d_impl_draw_texture_under_a_clip_is_clipped) {
-    draw_textured_kind_under_a_clip_is_clipped(
-        [](renderer_2d_impl *r, const glintfx::texture_2d_impl *t) {
-            r->draw_texture(t, paint_of(whole()), rect(0, 0, 40, 40), k_layer_0);
-        });
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        r->draw_texture(clip_case_texture(r, 77U), paint_of(whole()), rect(0, 0, 40, 40),
+                        k_layer_0);
+    });
 }
 GLINTFX_TEST(renderer_2d_impl_draw_texture_quad_under_a_clip_is_clipped) {
-    draw_textured_kind_under_a_clip_is_clipped(
-        [](renderer_2d_impl *r, const glintfx::texture_2d_impl *t) {
-            r->draw_texture_quad(t, paint_of(whole()),
-                                 glintfx::gltfx_quad_world{{0, 0}, {40, 0}, {40, 40}, {0, 40}},
-                                 k_layer_0);
-        });
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        r->draw_texture_quad(clip_case_texture(r, 77U), paint_of(whole()),
+                             glintfx::gltfx_quad_world{{0, 0}, {40, 0}, {40, 40}, {0, 40}},
+                             k_layer_0);
+    });
 }
 GLINTFX_TEST(renderer_2d_impl_draw_atlas_image_under_a_clip_is_clipped) {
-    draw_textured_kind_under_a_clip_is_clipped(
-        [](renderer_2d_impl *r, const glintfx::texture_2d_impl *t) {
-            r->draw_atlas_image({t, paint_of(whole()), gltfx_draw_2d_refusal::none},
-                                rect(0, 0, 40, 40), k_layer_0);
-        });
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        const glintfx::texture_2d_impl *owner = clip_case_texture(r, 77U);
+        r->draw_atlas_image({owner, paint_of(whole()), gltfx_draw_2d_refusal::none},
+                            rect(0, 0, 40, 40), k_layer_0);
+    });
 }
 GLINTFX_TEST(renderer_2d_impl_draw_atlas_quad_under_a_clip_is_clipped) {
-    draw_textured_kind_under_a_clip_is_clipped(
-        [](renderer_2d_impl *r, const glintfx::texture_2d_impl *t) {
-            r->draw_atlas_quad({t, paint_of(whole()), gltfx_draw_2d_refusal::none},
-                               glintfx::gltfx_quad_world{{0, 0}, {40, 0}, {40, 40}, {0, 40}},
-                               k_layer_0);
-        });
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        const glintfx::texture_2d_impl *owner = clip_case_texture(r, 77U);
+        r->draw_atlas_quad({owner, paint_of(whole()), gltfx_draw_2d_refusal::none},
+                           glintfx::gltfx_quad_world{{0, 0}, {40, 0}, {40, 40}, {0, 40}},
+                           k_layer_0);
+    });
 }
 GLINTFX_TEST(renderer_2d_impl_draw_nine_patch_under_a_clip_is_clipped) {
-    draw_textured_kind_under_a_clip_is_clipped([](renderer_2d_impl *r,
-                                                  const glintfx::texture_2d_impl *t) {
-        r->draw_nine_patch(t, frame_paint(whole(), base_patch()), rect(0, 0, 40, 40), k_layer_0);
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        r->draw_nine_patch(clip_case_texture(r, 77U), frame_paint(whole(), base_patch()),
+                           rect(0, 0, 40, 40), k_layer_0);
     });
 }
 // The atlas nine-patch needs the atlas geometry of the cell, so it opens the two owners of the
@@ -6305,10 +6339,10 @@ GLINTFX_TEST(renderer_2d_impl_fill_shadow_under_a_clip_is_clipped) {
         [](renderer_2d_impl *r) { r->fill_shadow(shadow_square(2.0), k_shade, k_layer_0); });
 }
 GLINTFX_TEST(renderer_2d_impl_draw_shadow_texture_under_a_clip_is_clipped) {
-    draw_textured_kind_under_a_clip_is_clipped(
-        [](renderer_2d_impl *r, const glintfx::texture_2d_impl *t) {
-            r->draw_shadow_texture(t, paint_of(whole()), shadow_square(2.0), k_layer_0);
-        });
+    draw_kind_under_a_clip_is_clipped([](renderer_2d_impl *r) {
+        r->draw_shadow_texture(clip_case_texture(r, 77U), paint_of(whole()), shadow_square(2.0),
+                               k_layer_0);
+    });
 }
 
 // The colour clear that begin_frame() makes sits outside the clip: a frame that ended with a clip
@@ -6331,4 +6365,216 @@ GLINTFX_TEST(renderer_2d_impl_colour_clear_runs_unscissored_after_an_open_clip) 
     }
     GLINTFX_CHECK_EQ(clears, std::size_t{1});
     renderer_2d_impl::destroy(renderer);
+}
+
+// ---- R2D-CLIP-RECT Q2 (leader decision 2: the clip stays in pixels of the surface) -----------
+namespace {
+
+// The clip of the Q2 cases: x 10..30 and y 5..12 of a 100 x 60 surface, so its GL box is
+// y = 60 - (5 + 7) = 48, as in start_clipped_frame. Every scissor box and every draw under it
+// must carry exactly these numbers, whatever batch transform is in force.
+glintfx::gltfx_rect_screen q2_clip_rect() {
+    return glintfx::gltfx_rect_screen{glintfx::gltfx_vec2_screen{10.0F, 5.0F},
+                                      glintfx::gltfx_vec2_screen{20.0F, 7.0F}};
+}
+
+// The box is set (glScissor) before the test is switched on (glEnable), so an 'S' entry carries
+// on == false by construction: only its box is compared. Each draw ('W') must see the test on.
+bool every_scissor_and_draw_is_q2_clip() {
+    for (const auto &entry : card.scissor_log) {
+        const bool box_is_clip = entry.x == 10 && entry.y == 48 && entry.w == 20 && entry.h == 7;
+        if (entry.kind == 'S' && !box_is_clip) {
+            return false;
+        }
+        if (entry.kind == 'W' && !(entry.on && box_is_clip)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// One piece under a transform, with the clip pushed before the transform or after it. The clip
+// is a fact of the surface: the transform moves the piece and never the box the card receives.
+void clip_box_ignores_the_batch_transform(const glintfx::gltfx_transform &transform,
+                                          bool transform_first) {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    context.width = 100;
+    context.height = 60;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    if (transform_first) {
+        renderer->begin_batch(transform);
+        renderer->push_clip(q2_clip_rect());
+    } else {
+        renderer->push_clip(q2_clip_rect());
+        renderer->begin_batch(transform);
+    }
+    renderer->fill_rect(rect(0, 0, 40, 40), k_red, k_layer_0);
+    GLINTFX_CHECK(renderer->finish_frame().has_value());
+    GLINTFX_CHECK(count_entries('W') > 0);
+    GLINTFX_CHECK(every_scissor_and_draw_is_q2_clip());
+    renderer_2d_impl::destroy(renderer);
+}
+
+glintfx::gltfx_transform q2_translation() {
+    return glintfx::gltfx_transform{
+        .translation = {.x = 50.0, .y = 20.0},
+        .rotation = {.radians = 0.0},
+        .scale = {.x = 1.0, .y = 1.0},
+    };
+}
+
+glintfx::gltfx_transform q2_zoom() {
+    return glintfx::gltfx_transform{
+        .translation = {.x = 0.0, .y = 0.0},
+        .rotation = {.radians = 0.0},
+        .scale = {.x = 3.0, .y = 3.0},
+    };
+}
+
+glintfx::gltfx_transform q2_rotation() {
+    return glintfx::gltfx_transform{
+        .translation = {.x = 0.0, .y = 0.0},
+        .rotation = {.radians = 0.6},
+        .scale = {.x = 1.0, .y = 1.0},
+    };
+}
+
+} // namespace
+
+// Decision Q2: a translation, a zoom and a rotation set AFTER the push do not move the clip box.
+GLINTFX_TEST(renderer_2d_impl_q2_translation_after_the_clip_does_not_move_it) {
+    clip_box_ignores_the_batch_transform(q2_translation(), false);
+}
+GLINTFX_TEST(renderer_2d_impl_q2_zoom_after_the_clip_does_not_move_it) {
+    clip_box_ignores_the_batch_transform(q2_zoom(), false);
+}
+GLINTFX_TEST(renderer_2d_impl_q2_rotation_after_the_clip_does_not_move_it) {
+    clip_box_ignores_the_batch_transform(q2_rotation(), false);
+}
+
+// The same three transforms set BEFORE the push: the order of the two calls changes nothing.
+GLINTFX_TEST(renderer_2d_impl_q2_translation_before_the_clip_does_not_move_it) {
+    clip_box_ignores_the_batch_transform(q2_translation(), true);
+}
+GLINTFX_TEST(renderer_2d_impl_q2_zoom_before_the_clip_does_not_move_it) {
+    clip_box_ignores_the_batch_transform(q2_zoom(), true);
+}
+GLINTFX_TEST(renderer_2d_impl_q2_rotation_before_the_clip_does_not_move_it) {
+    clip_box_ignores_the_batch_transform(q2_rotation(), true);
+}
+
+// ---- R2D-CLIP-RECT C3b: the clip calls of a frame reach the report, one count per call ---------
+namespace {
+
+glintfx::gltfx_rect_screen screen_rect(float x, float y, float w, float h) {
+    return glintfx::gltfx_rect_screen{glintfx::gltfx_vec2_screen{x, y},
+                                      glintfx::gltfx_vec2_screen{w, h}};
+}
+
+// A refused push (negative width), a pop of that push, and a pop with nothing to undo: two calls,
+// the first named invalid_value. The refused push is not counted again when popped.
+void refused_clip_calls_reach_the_report() {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    context.width = 100;
+    context.height = 60;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->push_clip(screen_rect(0.0F, 0.0F, -1.0F, 5.0F));
+    renderer->pop_clip();
+    renderer->pop_clip();
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().clip_calls_refused, std::uint64_t{2});
+        GLINTFX_CHECK_EQ(static_cast<int>(report.value().first_clip_refusal),
+                         static_cast<int>(glintfx::gltfx_clip_refusal::invalid_value));
+    }
+    renderer_2d_impl::destroy(renderer);
+}
+
+// A clip call made with no frame open is counted in the NEXT report, and it names the first.
+void clip_call_outside_a_frame_reaches_the_next_report() {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    renderer->pop_clip();
+    renderer->push_clip(screen_rect(0.0F, 0.0F, 10.0F, 10.0F));
+    context.width = 100;
+    context.height = 60;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().clip_calls_refused, std::uint64_t{2});
+        GLINTFX_CHECK_EQ(static_cast<int>(report.value().first_clip_refusal),
+                         static_cast<int>(glintfx::gltfx_clip_refusal::outside_frame));
+    }
+    renderer_2d_impl::destroy(renderer);
+}
+
+// A push still open at finish_frame() is counted once, as left_open; a balanced frame counts none.
+void a_push_left_open_is_counted_at_the_close() {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    context.width = 100;
+    context.height = 60;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->push_clip(screen_rect(0.0F, 0.0F, 50.0F, 50.0F));
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().clip_calls_refused, std::uint64_t{1});
+        GLINTFX_CHECK_EQ(static_cast<int>(report.value().first_clip_refusal),
+                         static_cast<int>(glintfx::gltfx_clip_refusal::left_open));
+    }
+    renderer_2d_impl::destroy(renderer);
+}
+
+// No table limit, through the report (R2D-CLIP-RECT D1): 2000 distinct clips, one piece each, all
+// drawn. Nothing is refused and nothing is dropped; the report counts 2003 submitted pieces. Then
+// A and B are pushed in turn, both closed before the finish, and the report keeps no refusal.
+void two_thousand_clips_are_all_drawn_and_none_refused_in_the_report() {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    context.width = 100;
+    context.height = 60;
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    for (std::uint32_t i = 0; i < 2000; ++i) {
+        const std::uint32_t column_index = i % 50U;
+        const std::uint32_t row_index = i / 50U;
+        renderer->push_clip(screen_rect(static_cast<float>(column_index),
+                                        static_cast<float>(row_index), 1.0F, 1.0F));
+        renderer->fill_rect(rect(0, 0, 1, 1), k_red, k_layer_0);
+        renderer->pop_clip();
+    }
+    renderer->push_clip(screen_rect(0.0F, 0.0F, 7.0F, 7.0F)); // A
+    renderer->fill_rect(rect(0, 0, 1, 1), k_red, k_layer_0);
+    renderer->push_clip(screen_rect(0.0F, 0.0F, 8.0F, 8.0F)); // B
+    renderer->fill_rect(rect(0, 0, 1, 1), k_red, k_layer_0);
+    renderer->pop_clip();
+    renderer->fill_rect(rect(0, 0, 1, 1), k_red, k_layer_0); // under A again
+    renderer->pop_clip(); // A: closed, so no push is left open at the finish
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().pieces_submitted, std::uint64_t{2003});
+        GLINTFX_CHECK_EQ(report.value().pieces_dropped_out_of_memory, std::uint64_t{0});
+        GLINTFX_CHECK_EQ(report.value().clip_calls_refused, std::uint64_t{0});
+    }
+    renderer_2d_impl::destroy(renderer);
+}
+
+} // namespace
+
+GLINTFX_TEST(renderer_2d_impl_clip_two_thousand_clips_all_drawn) {
+    two_thousand_clips_are_all_drawn_and_none_refused_in_the_report();
+}
+GLINTFX_TEST(renderer_2d_impl_clip_refused_calls_reach_the_report) {
+    refused_clip_calls_reach_the_report();
+}
+GLINTFX_TEST(renderer_2d_impl_clip_call_outside_a_frame_reaches_the_next_report) {
+    clip_call_outside_a_frame_reaches_the_next_report();
+}
+GLINTFX_TEST(renderer_2d_impl_clip_a_push_left_open_is_counted_once) {
+    a_push_left_open_is_counted_at_the_close();
 }

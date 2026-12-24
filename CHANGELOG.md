@@ -20,6 +20,7 @@ This section covers what changed after `v0.14.0.0`.
 
 ### Added
 
+- **Clip rectangle: `push_clip_rect()` and `pop_clip()` on `gltfx_renderer_2d`** (`include/glintfx/draw2d/renderer_2d.hpp`). Drawing after a push is painted only inside an axis-aligned rectangle in screen pixels, pushes nest by intersection, and a pop returns to the parent clip. The report grew at its end by two fields, `clip_calls_refused` and `first_clip_refusal` (type `gltfx_clip_refusal`, with `gltfx_clip_refusal_name()`). **This is a layout change of `gltfx_frame_2d_report`: a program built against the previous release must be rebuilt.**
 - **The app layer: `gltfx_run_app()` and `glintfx/app/main.hpp`** (`include/glintfx/app/app.hpp`, `include/glintfx/app/main.hpp`, `include/glintfx/app/run_main.hpp`, `include/glintfx/app/command_line.hpp`). The framework opens and closes everything, from the display to the loop: `gltfx_run_app(desc, ...)` opens the display, window, GL context, 2D renderer and loop, calls your callbacks, and returns the exit code. `main.hpp` is the program's entry point, and `command_line.hpp` gives the arguments. A program that does not want the layer keeps the loop it has. This is new in this version: no earlier tag has these headers.
 - **Animation curves** (`include/glintfx/core/easing.hpp`): named easing curves such as `gltfx_easing_linear()` and `gltfx_easing_css_ease()`, with `gltfx_easing_kind_count()` to list them. New in this version.
 - **`gltfx_load_file_bytes`** (`include/glintfx/platform/asset/file.hpp`, experimental): reads a whole file into `std::vector<std::byte>` and reports failure through `gltfx_rslt`. Signature: `gltfx_load_file_bytes(std::string_view path, std::uint64_t max_bytes = 0)`. The size ceiling is checked on every chunk read, before the chunk is kept: a file past it is refused with `limit_exceeded` and `rejected_value` `"file_size"`. The default ceiling, used when `max_bytes` is 0, is `k_default_max_file_bytes` = 512 MiB, decided by the leader on 23/12/2026. Refused with `invalid_argument`: a directory, a FIFO, a character device, a Windows device-namespace path (`\\.\`, `\??\`, and any verbatim-looking spelling except the exact `\\?\` naming a drive or UNC share), and on Windows a network communication channel (`\\host\pipe\...`, `\\host\mailslot\...`, and their `\\?\UNC\` forms). A network folder (`\\host\folder`) stays allowed. The Win32 code lives in `src/platform/asset/file_win.cpp`, so `windows.h` does not reach a consumer through this header. The function exists since before `0.14.0.0`; what is new here is the optional `max_bytes` ceiling (default 512 MiB). A call that does not pass it compiles and runs as before.
@@ -584,7 +585,7 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.14.0.0...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.15.0.0...HEAD
 [0.15.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.14.0.0...v0.15.0.0
 [0.14.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.13.1.0...v0.14.0.0
 [0.13.1.0]: https://github.com/petrinhu/GlintFx/compare/v0.13.0.0...v0.13.1.0

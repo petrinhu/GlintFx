@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-// draw2d/stroke.hpp - R2D-SHAPES (decisions D-W8-05 and D-W8-08 of the W8 plan).
+// draw2d/stroke.hpp.
 //
 // THE THICKNESS UNIT is explicit (D-W8-05). World is the default: a line
 // drawn with thickness 2.0 in world units scales with the batch transform,

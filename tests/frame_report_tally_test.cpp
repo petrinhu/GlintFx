@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <print>
+#include <string>
 
 #include "draw2d/frame_report_tally.hpp"
 
@@ -508,15 +509,20 @@ GLINTFX_TEST(frame_report_tally_shadow_segments_add_up_per_frame) {
     using report = glintfx::gltfx_frame_2d_report;
     // D-WP1-0214: the two counters of fill_polygon() are appended after the stencil one, so the
     // tail of the struct is: shadow_segments, stencil, invalid_contour_ends, too_many_crossings.
-    static_assert(offsetof(report, pieces_refused_too_many_crossings) ==
-                  sizeof(report) - sizeof(std::uint64_t));
-    static_assert(offsetof(report, pieces_refused_invalid_contour_ends) ==
+    // R2D-CLIP-RECT C3b appended clip_calls_refused and first_clip_refusal after them: the tail
+    // counters are now counted back from clip_calls_refused.
+    static_assert(offsetof(report, clip_calls_refused) ==
                   sizeof(report) - 2 * sizeof(std::uint64_t));
+    static_assert(offsetof(report, pieces_refused_too_many_crossings) ==
+                  offsetof(report, clip_calls_refused) - sizeof(std::uint64_t));
+    static_assert(offsetof(report, pieces_refused_invalid_contour_ends) ==
+                  offsetof(report, clip_calls_refused) - 2 * sizeof(std::uint64_t));
     static_assert(offsetof(report, pieces_refused_stencil_unavailable) ==
-                  sizeof(report) - 3 * sizeof(std::uint64_t));
-    static_assert(offsetof(report, shadow_segments) == sizeof(report) - 4 * sizeof(std::uint64_t));
+                  offsetof(report, clip_calls_refused) - 3 * sizeof(std::uint64_t));
+    static_assert(offsetof(report, shadow_segments) ==
+                  offsetof(report, clip_calls_refused) - 4 * sizeof(std::uint64_t));
     static_assert(offsetof(report, pieces_refused_region_other_atlas) ==
-                  sizeof(report) - 5 * sizeof(std::uint64_t));
+                  offsetof(report, clip_calls_refused) - 5 * sizeof(std::uint64_t));
     frame_tally tally;
     tally.begin_frame();
     tally.shadow_segments_closed(1);
@@ -527,4 +533,66 @@ GLINTFX_TEST(frame_report_tally_shadow_segments_add_up_per_frame) {
     tally.begin_frame();
     (void)tally.finish();
     GLINTFX_CHECK_EQ(tally.last_report().shadow_segments, std::uint64_t{0});
+}
+
+// R2D-CLIP-RECT C3b (L3 a, L2 A): the clip calls of a frame, one count per call, with the first of
+// them in time. The pushes left open are counted at the close by the renderer (clip_frame_closed).
+using glintfx::gltfx_clip_refusal;
+
+GLINTFX_TEST(frame_report_tally_clip_calls_are_counted_at_close_with_their_first_reason) {
+    frame_tally tally;
+    tally.begin_frame();
+    tally.clip_frame_closed(2, gltfx_clip_refusal::left_open);
+    (void)tally.finish();
+    GLINTFX_CHECK_EQ(tally.last_report().clip_calls_refused, std::uint64_t{2});
+    GLINTFX_CHECK_EQ(static_cast<int>(tally.last_report().first_clip_refusal),
+                     static_cast<int>(gltfx_clip_refusal::left_open));
+    tally.begin_frame();
+    (void)tally.finish();
+    GLINTFX_CHECK_EQ(tally.last_report().clip_calls_refused, std::uint64_t{0});
+    GLINTFX_CHECK_EQ(static_cast<int>(tally.last_report().first_clip_refusal),
+                     static_cast<int>(gltfx_clip_refusal::none));
+}
+
+GLINTFX_TEST(frame_report_tally_clip_calls_outside_a_frame_wait_for_the_next_report_first) {
+    frame_tally tally;
+    tally.clip_call_outside_frame();
+    tally.clip_call_outside_frame();
+    tally.begin_frame();
+    tally.clip_frame_closed(1, gltfx_clip_refusal::too_deep);
+    (void)tally.finish();
+    GLINTFX_CHECK_EQ(tally.last_report().clip_calls_refused, std::uint64_t{3});
+    GLINTFX_CHECK_EQ(static_cast<int>(tally.last_report().first_clip_refusal),
+                     static_cast<int>(gltfx_clip_refusal::outside_frame));
+    tally.begin_frame();
+    (void)tally.finish();
+    GLINTFX_CHECK_EQ(tally.last_report().clip_calls_refused, std::uint64_t{0});
+}
+
+GLINTFX_TEST(frame_report_tally_abandoned_frame_drops_its_clip_calls_and_keeps_the_outside_ones) {
+    frame_tally tally;
+    tally.clip_call_outside_frame();
+    tally.begin_frame();
+    tally.clip_frame_closed(4, gltfx_clip_refusal::pop_on_empty);
+    tally.begin_frame(); // the open frame is thrown away, undrawn
+    (void)tally.finish();
+    GLINTFX_CHECK_EQ(tally.last_report().frames_abandoned, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(tally.last_report().clip_calls_refused, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(static_cast<int>(tally.last_report().first_clip_refusal),
+                     static_cast<int>(gltfx_clip_refusal::outside_frame));
+}
+
+GLINTFX_TEST(frame_report_tally_clip_refusal_names_are_the_tokens) {
+    using glintfx::gltfx_clip_refusal_name;
+    GLINTFX_CHECK_EQ(std::string(gltfx_clip_refusal_name(gltfx_clip_refusal::none)),
+                     std::string("none"));
+    GLINTFX_CHECK_EQ(std::string(gltfx_clip_refusal_name(gltfx_clip_refusal::invalid_value)),
+                     std::string("invalid_value"));
+    GLINTFX_CHECK_EQ(std::string(gltfx_clip_refusal_name(gltfx_clip_refusal::outside_frame)),
+                     std::string("outside_frame"));
+    // A value read at run time, not a constant: the analyzer does not judge a cast it cannot see.
+    const volatile int unknown_code = 99;
+    GLINTFX_CHECK_EQ(
+        std::string(gltfx_clip_refusal_name(static_cast<gltfx_clip_refusal>(unknown_code))),
+        std::string("unknown"));
 }

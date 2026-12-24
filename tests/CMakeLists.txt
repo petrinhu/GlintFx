@@ -441,6 +441,15 @@ target_sources(gfss_anb_parse_no_alloc_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/anb_parse.cpp"
 )
 
+# GFSS-TOKENIZE-TETO (TODO.md): gltfx_gfss_tokenize() refuses a text above its
+# byte or token ceiling as limit_exceeded, with no source beyond the public
+# header itself, so the test links the library and nothing else.
+glintfx_add_test(gfss_tokenize_ceiling_test)
+
+# GFSS-TOKENIZE-TETO follow-up: the ceilings bound the MEMORY of the tokenizer,
+# counted as operator new requests around one call (gfss_tokenize_alloc_test.cpp).
+glintfx_add_test(gfss_tokenize_alloc_test)
+
 # GFSS-SPECIFICITY (docs/plano-w6-folha-de-estilo.md fatia S-1,
 # GODS_LAWS.md GL-19): specificity_of_simple()/specificity_of_compound()/
 # specificity_of_complex() (src/gfss/specificity.hpp) carry no

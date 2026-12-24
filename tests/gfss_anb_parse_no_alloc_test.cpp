@@ -7,7 +7,9 @@
 #include <string_view>
 #include <vector>
 
+#include "gfss_tokens_as_vector.hpp"
 #include <glintfx/gfss/tokenizer.hpp>
+using glintfx::style::test_support::gfss_tokens_as_vector;
 
 #include "gfss/anb_parse.hpp"
 #include "gfss/diagnostic_vocabulary.hpp"
@@ -195,9 +197,9 @@ GLINTFX_TEST(gltfx_gfss_anb_token_teto_boundary_is_exact) {
     static constexpr std::string_view k_one_past_teto = "1 1 1 1 1 1+1";
 
     const std::vector<glintfx::style::gltfx_gfss_token> at_teto_tokens =
-        glintfx::style::gltfx_gfss_tokenize(k_at_teto);
+        gfss_tokens_as_vector(k_at_teto);
     const std::vector<glintfx::style::gltfx_gfss_token> one_past_tokens =
-        glintfx::style::gltfx_gfss_tokenize(k_one_past_teto);
+        gfss_tokens_as_vector(k_one_past_teto);
 
     std::println("gltfx_gfss_anb_token_teto_boundary_is_exact: \"{}\" -> {} token(s), \"{}\" -> "
                  "{} token(s) (real tokenizer, oracle only)",

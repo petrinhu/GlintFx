@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Changed
+
+- **`gltfx_gfss_tokenize()` returns a `gltfx_gfss_token_list`, not a `std::vector<gltfx_gfss_token>`** (`include/glintfx/gfss/token_list.hpp`, new; `include/glintfx/gfss/tokenizer.hpp`). The list owns one block of exactly as many tokens as the text needs, is move-only, and moves without allocating. The function is now `noexcept`. Its ceilings bound the memory it takes, not only the number of tokens. Still EXPERIMENTAL. A program that wrote `const auto &t = gltfx_gfss_tokenize(s).value();` must now copy the list or keep the `tokenized` result alive: the reference to the temporary dangles. Access to the tokens is the same (`size()`, `operator[]`, `begin()`, `end()`, and `tokens()` returns a `std::span`).
+
 ### Added
 
 - **`power_saver` in `gltfx_gfx_option`** (`include/glintfx/platform/gl/gfx_option.hpp`, id 9, `read_only`): reports whether the operating system reports energy saving as on, with `unknown`, `off` and `on` as its values. This is a compatible change (type B): a program that compiles today still compiles and runs the same way. The one case that changes is a `switch` over `gltfx_gfx_option` with no `default`: it now gets a `-Wswitch` warning for the missing `power_saver` case, and the warning becomes an error under `-Werror` or `-Werror=switch`. Add that case, or a `default`, to such a `switch`.

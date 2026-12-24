@@ -186,6 +186,7 @@
 #include <glintfx/gfss/keyword.hpp>
 #include <glintfx/gfss/property.hpp>
 #include <glintfx/gfss/token.hpp>
+#include <glintfx/gfss/token_list.hpp>
 #include <glintfx/gfss/tokenizer.hpp>
 #include <glintfx/gfss/value.hpp>
 #include <glintfx/gfui/node_view.hpp>
@@ -311,9 +312,9 @@ GLINTFX_TEST(gfss_token_header_survives_hostile_system_headers) {
 // order - gltfx_gfss_next_token() is the call-shaped, ABI-crossing
 // primitive this header declares (see that header's own comment for
 // why it is the exported entry point and gltfx_gfss_tokenize() stays
-// inline), exercised here the same CE-8 way as gfss_token_header_
-// survives_hostile_system_headers above exercises token.hpp's own
-// call-shaped name.
+// inline and returns a gltfx_gfss_token_list), exercised here the same CE-8
+// way as gfss_token_header_survives_hostile_system_headers above exercises
+// token.hpp's own call-shaped name.
 GLINTFX_TEST(gfss_tokenizer_header_survives_hostile_system_headers) {
     glintfx::style::gltfx_gfss_cursor cursor{.source = "foo"};
     glintfx::style::gltfx_gfss_token token;
@@ -321,6 +322,16 @@ GLINTFX_TEST(gfss_tokenizer_header_survives_hostile_system_headers) {
     GLINTFX_CHECK(more);
     GLINTFX_CHECK(token.kind == glintfx::style::gltfx_gfss_token_kind::ident);
     GLINTFX_CHECK(token.diagnostic.expected.empty());
+}
+
+// gfss/token_list.hpp (GFSS-TOKEN-LIST) survives the same hostile include
+// order: the owned list is move-only and its moved-from state is empty, both
+// of which are call-shaped expressions this case exercises (CE-8 way).
+GLINTFX_TEST(gfss_token_list_header_survives_hostile_system_headers) {
+    glintfx::style::gltfx_gfss_token_list list;
+    const glintfx::style::gltfx_gfss_token_list moved(std::move(list));
+    GLINTFX_CHECK(moved.empty());
+    GLINTFX_CHECK(moved.tokens().empty());
 }
 
 // gfss/value.hpp (GFSS-VALUE) survives the same hostile include order -

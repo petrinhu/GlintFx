@@ -200,7 +200,9 @@ def find_boundary_cpp_files(src_dir, api_pairs):
                     found = True
                     break
             if found:
-                boundary.add(cpp.resolve())
+                # Sem .resolve(): cpp ja' esta sob src_dir (resolvido em check_facade_export_boundary); resolver um
+                # vinculo para fora de src/ faria block_lists_source() estourar ValueError em relative_to().
+                boundary.add(cpp)
                 break
     return boundary
 
@@ -301,6 +303,15 @@ def check_facade_export_boundary(repo_root):
     # tokens de isencao e cada nome de arquivo de fronteira por NOME)
     # isenta o proprio alvo que ela descreve (ver strip_cmake_comments()).
     blocks = split_into_target_blocks(strip_cmake_comments(cmake_text))
+
+    # GL-40: varredura vazia reprova, com a contagem dita. Zero alvo ou zero arquivo de fronteira nunca e' verde.
+    if not blocks or not boundary_files:
+        print(
+            f"{SCRIPT_NAME}: FALHOU, varredura vazia ({len(blocks)} alvo(s) e {len(boundary_files)} arquivo(s) de "
+            f"fronteira em {src_dir} e {cmake_file}): nada foi olhado",
+            file=sys.stderr,
+        )
+        return False
 
     violations = []
     for target_name, block_text in blocks:
@@ -407,6 +418,94 @@ def selftest_violation_detected(tmp_dir):
         return False
     print("selftest: controle VIOLATION-DETECTED OK (bad_test reprovado)")
     return True
+
+
+# PORTAO-LINK-CAMINHO-RELATIVO (L-17 gemeo, GL-40): a varredura vazia reprova. Sem arquivo de fronteira,
+# o portao dizia "0 violacao(oes)" e saia 0: nada foi olhado e o verde afirmava o contrario.
+def selftest_empty_boundary_reproves(tmp_dir):
+    repo = Path(tmp_dir) / "repo_empty_boundary"
+    (repo / "include" / "glintfx").mkdir(parents=True, exist_ok=True)
+    (repo / "src" / "platform").mkdir(parents=True, exist_ok=True)
+    (repo / "tests").mkdir(parents=True, exist_ok=True)
+    (repo / "include" / "glintfx" / "thing.hpp").write_text(
+        "class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n",
+        encoding="utf-8",
+    )
+    (repo / "src" / "platform" / "pure.cpp").write_text("int helper() { return 1; }\n", encoding="utf-8")
+    (repo / "tests" / "CMakeLists.txt").write_text(
+        'add_executable(ok_test "ok_test.cpp"\n    "${PROJECT_SOURCE_DIR}/src/platform/pure.cpp"\n)\n',
+        encoding="utf-8",
+    )
+    ok = check_facade_export_boundary(repo) is False
+    print(
+        "selftest: controle EMPTY-BOUNDARY-REPROVES "
+        f"{'OK' if ok else 'FALHOU'} (zero arquivo de fronteira reprova, nunca 0 violacao)"
+    )
+    return ok
+
+
+# PORTAO-LINK-CAMINHO-RELATIVO (L-17 gemeo): um .cpp de fronteira que e' vinculo para fora de src/ estourava
+# ValueError em relative_to() (cpp.resolve() saia de src_dir), sem contagem e com saida 1.
+def selftest_symlinked_boundary_source_no_crash(tmp_dir):
+    outside = Path(tmp_dir) / "outside_definition.cpp"
+    outside.write_text("gltfx_thing gltfx_thing::open() noexcept { return {}; }\n", encoding="utf-8")
+    repo = Path(tmp_dir) / "repo_symlink_boundary"
+    (repo / "include" / "glintfx").mkdir(parents=True, exist_ok=True)
+    (repo / "src" / "platform").mkdir(parents=True, exist_ok=True)
+    (repo / "tests").mkdir(parents=True, exist_ok=True)
+    (repo / "include" / "glintfx" / "thing.hpp").write_text(
+        "class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n",
+        encoding="utf-8",
+    )
+    (repo / "src" / "platform" / "thing_facade.cpp").symlink_to(outside)
+    (repo / "src" / "platform" / "pure.cpp").write_text("int helper() { return 1; }\n", encoding="utf-8")
+    (repo / "tests" / "CMakeLists.txt").write_text(
+        'add_executable(ok_test "ok_test.cpp"\n    "${PROJECT_SOURCE_DIR}/src/platform/pure.cpp"\n)\n',
+        encoding="utf-8",
+    )
+    try:
+        ok = check_facade_export_boundary(repo) is True
+    except Exception as error:  # a varredura nao pode estourar: estouro vira FALHOU nomeado
+        print(f"selftest: controle SYMLINK-BOUNDARY-NO-CRASH FALHOU (estourou {type(error).__name__}: {error})",
+              file=sys.stderr)
+        return False
+    print(f"selftest: controle SYMLINK-BOUNDARY-NO-CRASH {'OK' if ok else 'FALHOU'} "
+          "(.cpp de fronteira em vinculo para fora de src/ e' lido sem estourar)")
+    return ok
+
+
+# PORTAO-LINK-CAMINHO-RELATIVO (L-17 gemeo): a mesma resposta com caminho relativo ao cwd e absoluto.
+# O cwd volta ao original no finally; so' o caminho relativo muda, nunca o veredito.
+def selftest_relative_root_same_verdict(tmp_dir):
+    repo = Path(tmp_dir) / "repo_relative_root"
+    (repo / "include" / "glintfx").mkdir(parents=True, exist_ok=True)
+    (repo / "src" / "platform").mkdir(parents=True, exist_ok=True)
+    (repo / "tests").mkdir(parents=True, exist_ok=True)
+    (repo / "include" / "glintfx" / "thing.hpp").write_text(
+        "class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n",
+        encoding="utf-8",
+    )
+    (repo / "src" / "platform" / "thing_facade.cpp").write_text(
+        "gltfx_thing gltfx_thing::open() noexcept { return {}; }\n", encoding="utf-8"
+    )
+    (repo / "tests" / "CMakeLists.txt").write_text(
+        'add_executable(bad_test "thing_test.cpp"\n'
+        '    "${PROJECT_SOURCE_DIR}/src/platform/thing_facade.cpp"\n'
+        ")\n"
+        "target_link_libraries(bad_test PRIVATE glintfx_test_harness)\n",
+        encoding="utf-8",
+    )
+    cwd_before = os.getcwd()
+    try:
+        os.chdir(tmp_dir)
+        absolute_verdict = check_facade_export_boundary(str(repo))
+        relative_verdict = check_facade_export_boundary("repo_relative_root")
+    finally:
+        os.chdir(cwd_before)
+    ok = absolute_verdict is False and relative_verdict is False
+    print(f"selftest: controle RELATIVE-ROOT-SAME-VERDICT {'OK' if ok else 'FALHOU'} "
+          f"(absoluto={absolute_verdict}, relativo={relative_verdict}, ambos devem ser False)")
+    return ok
 
 
 # CLAIM-CITATIONS sub-fatia E1c: o caso da INBOX WIN-CROSS-GATE-CMAKE-
@@ -606,7 +705,8 @@ def _symlink_facade_tree(base, include_dirlink, src_dirlink, file_link, real_hea
     with open(os.path.join(base, "src", "thing_facade.cpp"), "w", encoding="utf-8") as h:
         h.write("gltfx_thing gltfx_thing::open() noexcept { return {}; }\n")
     with open(os.path.join(base, "tests", "CMakeLists.txt"), "w", encoding="utf-8") as h:
-        h.write("# none\n")
+        # GL-40: a varredura nao pode ser vazia; um alvo que lista so' fonte que nao e' de fronteira.
+        h.write('add_executable(ok_test "ok_test.cpp")\n')
     if include_dirlink:
         _make_link(base, "include/glintfx/zz-dlink.hpp", "zzdir", target_is_directory=True)
     if src_dirlink:
@@ -688,7 +788,7 @@ def selftest_symlink_dir_name_free(tmp_dir):
             with open(os.path.join(base, "src", "thing_facade.cpp"), "w", encoding="utf-8") as h:
                 h.write("gltfx_thing gltfx_thing::open() noexcept { return {}; }\n")
             with open(os.path.join(base, "tests", "CMakeLists.txt"), "w", encoding="utf-8") as h:
-                h.write("# none\n")
+                h.write('add_executable(ok_test "ok_test.cpp")\n')
             with open(os.path.join(base, "hidden", "hid.hpp"), "w", encoding="utf-8") as h:
                 h.write("class gltfx_hidden {\n public:\n  GLINTFX_API static gltfx_hidden lurk() noexcept;\n};\n")
             _make_link(base, "include/glintfx/zzsub", "hidden", target_is_directory=True)
@@ -863,6 +963,9 @@ def selftest_main():
             selftest_positive_boundary_detected(tmp_dir),
             selftest_non_boundary_not_flagged(tmp_dir),
             selftest_violation_detected(tmp_dir),
+            selftest_empty_boundary_reproves(tmp_dir),
+            selftest_symlinked_boundary_source_no_crash(tmp_dir),
+            selftest_relative_root_same_verdict(tmp_dir),
             selftest_bracket_commented_target_never_a_phantom(tmp_dir),
             selftest_exempt_by_link_passes(tmp_dir),
             selftest_exempt_by_static_define_passes(tmp_dir),

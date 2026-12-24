@@ -34,7 +34,7 @@
 # treated counts of the passing plantas, or when the calibration fails.
 #
 # About the return code (K3, declared): the rc is the only signal for a dead
-# process (rc 128 or more, GODS_LAWS.md L-49), so it is checked, but in the
+# process (rc 128 or more, GODS_LAWS.md L-49 global), so it is checked, but in the
 # plantas where the message already covers the case it adds nothing. No
 # --selftest on purpose: this script registers nothing; the plantas and the
 # calibration fixtures are its fixtures. Its one control of the codemodel's symlink

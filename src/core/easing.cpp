@@ -11,7 +11,7 @@
 // not know gives NaN too (R4: its number is not below gltfx_easing_kind_count()), and the two ends
 // are exact for every curve except steps(). The ends are exact by definition here, not by the
 // formulas: the Penner formulas themselves give 0.999 at 1 for expo-out and 0.00098 at 0 for
-// expo-in in double precision (docs/auditoria-api-easing.md, section 0).
+// expo-in in double precision (docs/reviews/auditoria-api-easing.md, section 0).
 namespace glintfx {
 
 double gltfx_easing_progress(const gltfx_easing &easing, double input) noexcept {

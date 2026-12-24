@@ -116,7 +116,8 @@ inline constexpr std::array<gfx_option_row, 10> k_gfx_option_table{{
      gltfx_gfx_option_when::read_only, 1, 3, 2},
 
     // id 9 - choice, read_only: unknown=0, off=1, on=2. Whether the operating system reports
-    // that energy saving was requested (GFX-POWER-SAVER, docs/auditoria-api-gfx-power-saver.md).
+    // that energy saving was requested (GFX-POWER-SAVER,
+    // docs/reviews/auditoria-api-gfx-power-saver.md).
     {gltfx_gfx_option::power_saver, "power_saver", gltfx_gfx_option_kind::choice,
      gltfx_gfx_option_when::read_only, 0, 2, 0},
 }};

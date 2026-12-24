@@ -91,8 +91,8 @@ public:
     bool salvar(const std::string& chave, std::span<const std::byte> dados);
     std::optional<std::vector<std::byte>> recuperar(const std::string& chave) const;
 private:
-    std::unordered_map<std::string, std::vector<std::byte>> m_cache;  // hidden
-    int m_tamanho_max{1000};             // hidden
+    std::unordered_map<std::string, std::vector<std::byte>> cache;  // hidden
+    int max_size{1000};             // hidden
 };
 
 // INCORRECT  -  exposes internals
@@ -210,15 +210,15 @@ class IExportador          { virtual void exportarCSV() = 0; ... };
 ```cpp
 // INCORRECT  -  high-level depends on concrete low-level
 class ServicoProdutos {
-    RepositorioApiA m_repo;  // concrete dependency
+    RepositorioApiA repo;  // concrete dependency
 };
 
 // CORRECT  -  depends on abstraction, injected via constructor
 class ServicoProdutos {
-    std::shared_ptr<IRepositorioProdutos> m_repo;
+    std::shared_ptr<IRepositorioProdutos> repo;
 public:
     explicit ServicoProdutos(std::shared_ptr<IRepositorioProdutos> repo)
-        : m_repo(std::move(repo)) {}
+        : repo(std::move(repo)) {}
 };
 ```
 
@@ -241,12 +241,12 @@ Apply patterns when they solve a real problem. MUST NOT apply patterns speculati
 ```cpp
 // Builder example
 class AtaqueBuilder {
-    Ataque m_ataque;
+    Ataque attack;
 public:
-    AtaqueBuilder& nome(const std::string& n)              { m_ataque.nome = n; return *this; }
-    AtaqueBuilder& dano(const std::string& d)               { m_ataque.dano = d; return *this; }
-    AtaqueBuilder& custo(std::vector<std::string> c)        { m_ataque.custo = std::move(c); return *this; }
-    Ataque build() { return std::move(m_ataque); }
+    AtaqueBuilder& nome(const std::string& n)              { attack.nome = n; return *this; }
+    AtaqueBuilder& dano(const std::string& d)               { attack.dano = d; return *this; }
+    AtaqueBuilder& custo(std::vector<std::string> c)        { attack.custo = std::move(c); return *this; }
+    Ataque build() { return std::move(attack); }
 };
 // Usage:
 auto ataque = AtaqueBuilder{}.nome("Tackle").dano("10").custo({"Colorless"}).build();
@@ -267,12 +267,12 @@ auto ataque = AtaqueBuilder{}.nome("Tackle").dano("10").custo({"Colorless"}).bui
 ```cpp
 // Composite: repository that tries primary then fallback
 class RepositorioComposto : public IRepositorioProdutos {
-    std::unique_ptr<IRepositorioProdutos> m_primario;
-    std::unique_ptr<IRepositorioProdutos> m_fallback;
+    std::unique_ptr<IRepositorioProdutos> primary;
+    std::unique_ptr<IRepositorioProdutos> fallback;
 public:
     Produto buscar(const std::string& id) override {
-        auto resultado = m_primario->buscar(id);
-        if (resultado.id.empty()) resultado = m_fallback->buscar(id);
+        auto resultado = primary->buscar(id);
+        if (resultado.id.empty()) resultado = fallback->buscar(id);
         return resultado;
     }
 };
@@ -362,10 +362,11 @@ A folha de estilo (`gfss`) e o desenho 2D (`draw2d`) não se conhecem. `draw2d` 
 ### 6.1 Naming
 
 - Names MUST reveal intent. No abbreviations unless universally known (`id`, `url`, `http`).
-- Functions: verb + noun (`buscarItem`, `salvarCache`, `renderizarLista`).
-- Booleans: `is`, `has`, `can`, `should` prefix (`isValido`, `hasCached`, `canRetry`).
-- Constants: ALL_CAPS with underscores (`MAX_TENTATIVAS`, `URL_BASE`).
-- Private members: `m_` prefix (`m_cliente_http`, `m_cache`).
+- Identifiers and code comments are in English, in `snake_case`, as in the C++ standard library ([GL-21](../../GODS_LAWS.md#gl-21)).
+- Functions: verb + noun in `snake_case` (`fetch_item`, `save_cache`, `render_list`).
+- Booleans: `is`, `has`, `can`, `should` prefix (`is_valid`, `has_cached`, `can_retry`).
+- Constants: `k_` prefix followed by `snake_case` (`k_max_tentativas`, `k_url_base`). Leader's decision of 23/12/2026 and [GL-21](../../GODS_LAWS.md#gl-21): code names are `snake_case`, and constants take the `k_` prefix. Preprocessor macros keep their own form and are not covered by this rule.
+- Private members: no `m_` prefix; name them as plain `snake_case` nouns (`http_client`, `cache`). [GL-21](../../GODS_LAWS.md#gl-21) replaces the old `m_` rule of this section.
 - MUST NOT use single-letter names except loop counters (`i`, `j`) and lambda args.
 
 ### 6.2 Functions
@@ -427,11 +428,11 @@ if (tentativas > 3) retry();
 image_scale(img, 120, 160);
 
 // CORRECT
-constexpr int MAX_TENTATIVAS = 3;
-constexpr int MINIATURA_LARGURA = 120;
-constexpr int MINIATURA_ALTURA = 160;
-if (tentativas > MAX_TENTATIVAS) retry();
-image_scale(img, MINIATURA_LARGURA, MINIATURA_ALTURA);
+constexpr int k_max_tentativas = 3;
+constexpr int k_miniatura_largura = 120;
+constexpr int k_miniatura_altura = 160;
+if (tentativas > k_max_tentativas) retry();
+image_scale(img, k_miniatura_largura, k_miniatura_altura);
 ```
 
 ### 6.6 RAII and Resource Management

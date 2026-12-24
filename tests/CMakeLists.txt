@@ -1456,6 +1456,14 @@ target_sources(window_state_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
 )
 
+# WL-SCALE / WIN-SCALE pure slice (TODO 3.33): the scale arithmetic of
+# window_state, OS-agnostic, registered UNGUARDED (GL-04).
+glintfx_add_test(window_scale_test)
+target_include_directories(window_scale_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(window_scale_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+)
+
 glintfx_add_test(utf8_validation_test)
 target_include_directories(utf8_validation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(utf8_validation_test PRIVATE

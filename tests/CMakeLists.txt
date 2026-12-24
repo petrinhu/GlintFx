@@ -465,6 +465,11 @@ glintfx_add_test(gfss_value_interp_test)
 target_include_directories(gfss_value_interp_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 # Round 1 correction (cto-interp-in3.md, section 8): the list layer needs the
 # parse chain for its real-declaration case (P5) and the property/keyword names.
+# The property/keyword names (gltfx_gfss_property_name, gltfx_gfss_keyword_name)
+# come from glintfx::glintfx, which this test already links: they are GLINTFX_API,
+# and recompiling their .cpp here made the exe define symbols the header declares
+# dllimport - MSVC C4273 (inconsistent dll linkage), an error under /WX on the
+# Windows shared jobs. Linux hid it (the exe definition shadows the .so one).
 target_sources(gfss_value_interp_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/value_interp.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/value_blend.cpp"
@@ -473,8 +478,6 @@ target_sources(gfss_value_interp_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/value_pair_class.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/value_list_interp.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/interpolation_class.cpp"
-    "${PROJECT_SOURCE_DIR}/src/gfss/property.cpp"
-    "${PROJECT_SOURCE_DIR}/src/gfss/keyword_kind.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/declaration_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/important_flag.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/property_name_lookup.cpp"

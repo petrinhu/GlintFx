@@ -128,3 +128,15 @@ GLINTFX_TEST(gltfx_gfss_tokenize_cost_is_linear_in_the_text) {
     GLINTFX_CHECK_EQ(counts[1], 4 * n + 1);
     GLINTFX_CHECK_EQ(counts[2], 8 * n + 1);
 }
+
+// Default token ceiling, the leader's decision of 23/12/2026: 256 MiB of
+// gltfx_gfss_token. The bound is written from the decision, never read back
+// from the constant: the ceiling is the largest whole number of tokens whose
+// bytes fit in 256 MiB (floor division by sizeof).
+GLINTFX_TEST(gltfx_gfss_tokenize_default_token_ceiling_is_256_mib_of_tokens) {
+    constexpr std::size_t k_two_fifty_six_mib = static_cast<std::size_t>(256) * 1024 * 1024;
+    constexpr std::size_t k_token_bytes = sizeof(glintfx::style::gltfx_gfss_token);
+    constexpr std::size_t k_ceiling = glintfx::style::gltfx_gfss_default_max_tokens;
+    GLINTFX_CHECK(k_ceiling * k_token_bytes <= k_two_fifty_six_mib);
+    GLINTFX_CHECK(k_two_fifty_six_mib < (k_ceiling + 1) * k_token_bytes);
+}

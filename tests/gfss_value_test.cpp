@@ -4,8 +4,10 @@
 #include <print>
 #include <string_view>
 
+#include "gfss_tokens_as_vector.hpp"
 #include <glintfx/gfss/token.hpp>
 #include <glintfx/gfss/tokenizer.hpp>
+using glintfx::style::test_support::gfss_tokens_as_vector;
 #include <glintfx/gfss/value.hpp>
 
 #include "gfss/diagnostic_vocabulary.hpp"
@@ -48,8 +50,7 @@ using glintfx::style::detail::value_parse_result;
 // exercised through the real path, the SAME discipline gfss_color_
 // parse_test.cpp's own helpers already apply one layer up.
 glintfx::style::gltfx_gfss_token first_value_token(std::string_view source) {
-    for (const glintfx::style::gltfx_gfss_token &token :
-         glintfx::style::gltfx_gfss_tokenize(source).value()) {
+    for (const glintfx::style::gltfx_gfss_token &token : gfss_tokens_as_vector(source)) {
         if (token.kind != glintfx::style::gltfx_gfss_token_kind::whitespace &&
             token.kind != glintfx::style::gltfx_gfss_token_kind::eof) {
             return token;

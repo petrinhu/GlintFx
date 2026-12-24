@@ -36,9 +36,11 @@
 #include <print>
 #include <vector>
 
+#include "gfss_tokens_as_vector.hpp"
 #include <glintfx/gfss/property.hpp>
 #include <glintfx/gfss/token.hpp>
 #include <glintfx/gfss/tokenizer.hpp>
+using glintfx::style::test_support::gfss_tokens_as_vector;
 
 #include "gfss/declaration_value_check.hpp"
 #include "gfss/diagnostic_vocabulary.hpp"
@@ -105,7 +107,7 @@ GLINTFX_TEST(first_keyword_detail_build_out_of_memory_reaches_the_caller_as_bad_
     // accepts lengths and percentages, so the check goes through
     // check_one_component(), never check_keyword_only(). Tokenized
     // BEFORE the forcing is armed: only the check itself is under test.
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("inline").value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector("inline");
     const property_value_contract &contract =
         property_value_contract_for(gltfx_gfss_property::width);
     const std::size_t value_end = tokens.size() - 1; // the trailing <EOF-token> is not the value

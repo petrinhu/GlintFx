@@ -8,8 +8,10 @@
 #include <string_view>
 #include <vector>
 
+#include "gfss_tokens_as_vector.hpp"
 #include <glintfx/gfss/token.hpp>
 #include <glintfx/gfss/tokenizer.hpp>
+using glintfx::style::test_support::gfss_tokens_as_vector;
 
 #include "gfss/diagnostic_vocabulary.hpp"
 #include "gfss/token_progress_guard.hpp"
@@ -98,7 +100,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_produces_every_one_of_the_25_closed_token_class
 
     std::size_t checked = 0;
     for (const kind_sample &sample : k_samples) {
-        const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(sample.source).value();
+        const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector(sample.source);
         GLINTFX_CHECK(!tokens.empty());
         if (!tokens.empty()) {
             GLINTFX_CHECK(tokens.front().kind == sample.expected_kind);
@@ -117,7 +119,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_produces_every_one_of_the_25_closed_token_class
 // --- the third diagnostic field: line, column, "what was expected" ---
 
 GLINTFX_TEST(gltfx_gfss_tokenize_reports_no_diagnostic_on_a_well_formed_token) {
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("foo").value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector("foo");
     GLINTFX_CHECK(!tokens.empty());
     if (!tokens.empty()) {
         GLINTFX_CHECK(tokens.front().diagnostic.expected.empty());
@@ -127,7 +129,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_reports_no_diagnostic_on_a_well_formed_token) {
 }
 
 GLINTFX_TEST(gltfx_gfss_tokenize_bad_string_from_embedded_newline_expects_closing_quote) {
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("'abc\n").value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector("'abc\n");
     GLINTFX_CHECK(!tokens.empty());
     if (!tokens.empty()) {
         GLINTFX_CHECK(tokens.front().kind == gltfx_gfss_token_kind::bad_string);
@@ -143,7 +145,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_bad_string_from_embedded_newline_expects_closin
 // even though only one of them changes the token's own kind.
 GLINTFX_TEST(
     gltfx_gfss_tokenize_unterminated_string_at_eof_stays_string_but_expects_closing_quote) {
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("'abc").value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector("'abc");
     GLINTFX_CHECK(!tokens.empty());
     if (!tokens.empty()) {
         GLINTFX_CHECK(tokens.front().kind == gltfx_gfss_token_kind::string);
@@ -152,7 +154,7 @@ GLINTFX_TEST(
 }
 
 GLINTFX_TEST(gltfx_gfss_tokenize_bad_url_expects_closing_parenthesis) {
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("url(foo bar)").value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector("url(foo bar)");
     GLINTFX_CHECK(!tokens.empty());
     if (!tokens.empty()) {
         GLINTFX_CHECK(tokens.front().kind == gltfx_gfss_token_kind::bad_url);
@@ -167,7 +169,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_bad_url_expects_closing_parenthesis) {
 // diagnostic, and the newline itself is left for the NEXT call to
 // read as its own <whitespace-token> ("reconsume", never double-count).
 GLINTFX_TEST(gltfx_gfss_tokenize_lone_backslash_before_newline_is_delim_expecting_escape_sequence) {
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("\\\nfoo").value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector("\\\nfoo");
     GLINTFX_CHECK(tokens.size() >= 3);
     if (tokens.size() >= 3) {
         GLINTFX_CHECK(tokens[0].kind == gltfx_gfss_token_kind::delim);
@@ -181,7 +183,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_lone_backslash_before_newline_is_delim_expectin
 // --- comments are skipped, never their own token kind -----------------
 
 GLINTFX_TEST(gltfx_gfss_tokenize_skips_comments_between_real_tokens) {
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("/* a comment */foo").value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector("/* a comment */foo");
     GLINTFX_CHECK(tokens.size() == 2); // ident "foo", then EOF - the comment produces NOTHING
     if (tokens.size() == 2) {
         GLINTFX_CHECK(tokens[0].kind == gltfx_gfss_token_kind::ident);
@@ -201,7 +203,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_skips_comments_between_real_tokens) {
 // internal-defect case - here for a genuine CONSUMER input error, never
 // glintfx's own.
 GLINTFX_TEST(gltfx_gfss_tokenize_unterminated_comment_at_eof_expects_closing_comment) {
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("/* unterminated").value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector("/* unterminated");
     GLINTFX_CHECK(!tokens.empty());
     if (!tokens.empty()) {
         GLINTFX_CHECK(tokens.front().kind == gltfx_gfss_token_kind::eof);
@@ -218,7 +220,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_unterminated_comment_at_eof_expects_closing_com
 // the diagnosed position is the comment's own "/*", not a hard-coded
 // "start of source" that would coincidentally match the test above.
 GLINTFX_TEST(gltfx_gfss_tokenize_unterminated_comment_diagnostic_points_at_its_own_opening_slash) {
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("a; /* unterminated").value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector("a; /* unterminated");
     GLINTFX_CHECK(!tokens.empty());
     if (!tokens.empty()) {
         GLINTFX_CHECK(tokens.back().kind == gltfx_gfss_token_kind::eof);
@@ -238,7 +240,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_unterminated_comment_diagnostic_points_at_its_o
 // very first one.
 GLINTFX_TEST(
     gltfx_gfss_tokenize_unterminated_comment_after_several_well_formed_ones_points_at_the_last) {
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("/*ok*//*ok*//*bad").value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector("/*ok*//*ok*//*bad");
     GLINTFX_CHECK(!tokens.empty());
     if (!tokens.empty()) {
         GLINTFX_CHECK(tokens.front().kind == gltfx_gfss_token_kind::eof);
@@ -253,7 +255,7 @@ GLINTFX_TEST(
 // --- position tracking: line/column, and a code-point-aware ident ----
 
 GLINTFX_TEST(gltfx_gfss_tokenize_tracks_line_and_column_across_a_newline) {
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("a\nb").value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector("a\nb");
     GLINTFX_CHECK(tokens.size() >= 3);
     if (tokens.size() >= 3) {
         GLINTFX_CHECK_EQ(tokens[0].line, static_cast<std::uint32_t>(1));
@@ -274,7 +276,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_tracks_line_and_column_across_a_newline) {
 // after it) inside one contiguous lexeme instead of splitting mid
 // code point.
 GLINTFX_TEST(gltfx_gfss_tokenize_treats_a_multibyte_utf8_code_point_as_one_ident_code_point) {
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("caf\xC3\xA9 42").value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector("caf\xC3\xA9 42");
     GLINTFX_CHECK(tokens.size() >= 4);
     if (tokens.size() >= 4) {
         GLINTFX_CHECK(tokens[0].kind == gltfx_gfss_token_kind::ident);
@@ -295,7 +297,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_treats_a_multibyte_utf8_code_point_as_one_ident
 // any of the three (lexical_rules.cpp) would have passed the WHOLE
 // suite silently before this test existed.
 GLINTFX_TEST(gltfx_gfss_tokenize_number_with_sign_fraction_and_exponent) {
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("-3.5e-2").value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector("-3.5e-2");
     GLINTFX_CHECK(!tokens.empty());
     if (!tokens.empty()) {
         GLINTFX_CHECK(tokens.front().kind == gltfx_gfss_token_kind::number);
@@ -488,7 +490,7 @@ GLINTFX_TEST(diagnostic_vocabulary_is_enumerated_closed_and_every_identifier_is_
     // loop and that compile-time floor can never silently disagree.
     std::size_t tokenizer_produced = 0;
     for (const diagnostic_sample &sample : k_tokenizer_diagnostic_samples) {
-        const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(sample.source).value();
+        const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector(sample.source);
         GLINTFX_CHECK(!tokens.empty());
         if (!tokens.empty()) {
             GLINTFX_CHECK(tokens.front().diagnostic.expected == sample.expected_identifier);
@@ -508,7 +510,7 @@ GLINTFX_TEST(diagnostic_vocabulary_is_enumerated_closed_and_every_identifier_is_
 }
 
 GLINTFX_TEST(gltfx_gfss_tokenize_a_short_declaration_like_slice) {
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize("color: red;").value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector("color: red;");
     // ident "color", colon, whitespace, ident "red", semicolon, EOF.
     GLINTFX_CHECK(tokens.size() == 6);
     if (tokens.size() == 6) {
@@ -599,12 +601,12 @@ GLINTFX_TEST(gltfx_gfss_tokenize_reads_cr_ff_and_crlf_as_the_same_line_break_as_
         {"ff", "\f"},
         {"crlf", "\r\n"},
     }};
-    const std::vector<gltfx_gfss_token> reference = gltfx_gfss_tokenize(k_lf_sheet).value();
+    const std::vector<gltfx_gfss_token> reference = gfss_tokens_as_vector(k_lf_sheet);
     std::size_t variants_checked = 0;
     std::size_t tokens_checked = 0;
     for (const line_break_variant &variant : k_variants) {
         const std::string text = with_line_break(k_lf_sheet, variant.newline);
-        const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(text).value();
+        const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector(text);
         GLINTFX_CHECK_EQ(tokens.size(), reference.size());
         if (tokens.size() == reference.size()) {
             for (std::size_t index = 0; index < tokens.size(); ++index) {
@@ -627,7 +629,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_reads_cr_ff_and_crlf_as_the_same_line_break_as_
 // advance_code_point() one at a time would count TWO lines here.
 GLINTFX_TEST(gltfx_gfss_tokenize_counts_a_crlf_pair_as_one_line_break) {
     const std::string_view text = "a\r\nb";
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(text).value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector(text);
     GLINTFX_CHECK(every_lexeme_is_window_of(tokens, text));
     GLINTFX_CHECK_EQ(tokens.size(), static_cast<std::size_t>(4));
     if (tokens.size() == 4) {
@@ -641,7 +643,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_counts_a_crlf_pair_as_one_line_break) {
 GLINTFX_TEST(gltfx_gfss_tokenize_counts_a_lone_cr_and_a_lone_ff_as_one_line_break_each) {
     constexpr std::array<std::string_view, 2> k_texts{{"a\rb", "a\fb"}};
     for (const std::string_view text : k_texts) {
-        const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(text).value();
+        const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector(text);
         GLINTFX_CHECK(every_lexeme_is_window_of(tokens, text));
         GLINTFX_CHECK_EQ(tokens.size(), static_cast<std::size_t>(4));
         if (tokens.size() == 4) {
@@ -665,7 +667,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_cr_ff_or_crlf_inside_a_string_ends_it_as_bad_st
         {"'ab\r\ncd'", "\r\n"},
     }};
     for (const broken_string &sample : k_broken_strings) {
-        const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(sample.text).value();
+        const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector(sample.text);
         GLINTFX_CHECK(every_lexeme_is_window_of(tokens, sample.text));
         if (tokens.size() >= 2) {
             GLINTFX_CHECK(tokens[0].kind == gltfx_gfss_token_kind::bad_string);
@@ -689,7 +691,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_backslash_then_cr_ff_or_crlf_inside_a_string_co
         "\"a\\\r\nb\"",
     }};
     for (const std::string_view text : k_texts) {
-        const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(text).value();
+        const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector(text);
         GLINTFX_CHECK(every_lexeme_is_window_of(tokens, text));
         GLINTFX_CHECK_EQ(tokens.size(), static_cast<std::size_t>(2));
         if (tokens.size() == 2) {
@@ -707,7 +709,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_backslash_then_cr_ff_or_crlf_inside_a_string_co
 GLINTFX_TEST(gltfx_gfss_tokenize_backslash_before_cr_ff_or_crlf_is_not_an_escape) {
     constexpr std::array<std::string_view, 3> k_texts{{"\\\rb", "\\\fb", "\\\r\nb"}};
     for (const std::string_view text : k_texts) {
-        const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(text).value();
+        const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector(text);
         GLINTFX_CHECK(every_lexeme_is_window_of(tokens, text));
         if (!tokens.empty()) {
             GLINTFX_CHECK(tokens[0].kind == gltfx_gfss_token_kind::delim);
@@ -724,7 +726,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_backslash_before_cr_ff_or_crlf_is_not_an_escape
 // version "\41\nb" gives the same kind sequence.
 GLINTFX_TEST(gltfx_gfss_tokenize_hex_escape_takes_crlf_as_one_optional_space) {
     constexpr std::string_view k_crlf_text = "\\41\r\nb";
-    const std::vector<gltfx_gfss_token> tokens = gltfx_gfss_tokenize(k_crlf_text).value();
+    const std::vector<gltfx_gfss_token> tokens = gfss_tokens_as_vector(k_crlf_text);
     GLINTFX_CHECK(every_lexeme_is_window_of(tokens, k_crlf_text));
     GLINTFX_CHECK_EQ(tokens.size(), static_cast<std::size_t>(2));
     if (tokens.size() == 2) {
@@ -736,7 +738,7 @@ GLINTFX_TEST(gltfx_gfss_tokenize_hex_escape_takes_crlf_as_one_optional_space) {
     }
 
     const std::string lf_text = with_line_break(k_crlf_text, "\n");
-    const std::vector<gltfx_gfss_token> lf_tokens = gltfx_gfss_tokenize(lf_text).value();
+    const std::vector<gltfx_gfss_token> lf_tokens = gfss_tokens_as_vector(lf_text);
     GLINTFX_CHECK_EQ(lf_tokens.size(), tokens.size());
     if (lf_tokens.size() == tokens.size() && lf_tokens.size() == 2) {
         GLINTFX_CHECK(lf_tokens[0].kind == tokens[0].kind);

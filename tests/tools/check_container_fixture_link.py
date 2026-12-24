@@ -854,7 +854,8 @@ def real_main(args):
             "usage: check_container_fixture_link.py --exec "
             "<Containerfile> <context-dir> <staged-dir> <repo-root>"
         )
-    containerfile_path, context_dir, staged_dir, _repo_root = args
+    # PORTAO-LINK-CAMINHO-RELATIVO: every path becomes absolute here, before the build runs with its own cwd.
+    containerfile_path, context_dir, staged_dir, _repo_root = prepare_exec_paths(*args)
     containerfile_text = read_file(containerfile_path)
 
     if not os.path.isdir(staged_dir):
@@ -1621,6 +1622,50 @@ def selftest_lib_linked_classification():
     return ok
 
 
+# PORTAO-LINK-CAMINHO-RELATIVO (GL-17, L-68): with a RELATIVE staged-dir or context-dir, apply_copy() makes a
+# symlink whose target is resolved from the link's own directory, not from the cwd, so the link dangles and this
+# gate reproves for a fact of the caller's cwd, not of the Containerfile. prepare_exec_paths() is the one entry
+# point real_main() uses to turn the four --exec arguments absolute before any path is used. This control drives
+# the symlink copies through prepare_exec_paths() itself and checks the linked files are reachable, so it goes red
+# without the normalization and needs no compiler (GL-45: nothing here spawns g++).
+def prepare_exec_paths(containerfile, context_dir, staged_dir, repo_root):
+    return (
+        os.path.abspath(containerfile),
+        os.path.abspath(context_dir),
+        os.path.abspath(staged_dir),
+        os.path.abspath(repo_root),
+    )
+
+
+def selftest_exec_relative_paths_link_like_absolute():
+    scratch = tempfile.mkdtemp(prefix="glintfx-exec-paths-", dir=os.environ.get("TMPDIR"))
+    cwd_before = os.getcwd()
+    try:
+        os.makedirs(os.path.join(scratch, "ctx", "_arch_ports_lib"))
+        os.makedirs(os.path.join(scratch, "ctx", "staged"))
+        _write(os.path.join(scratch, "ctx", "staged", "marca_src.txt"), "src")
+        _write(os.path.join(scratch, "ctx", "_arch_ports_lib", "marca_lib.txt"), "lib")
+        os.makedirs(os.path.join(scratch, "build"))
+        os.chdir(scratch)
+        containerfile, context_dir, staged_dir, _root = prepare_exec_paths(
+            "ctx/Containerfile", "ctx", "ctx/staged", "."
+        )
+        build_dir = os.path.join(scratch, "build")
+        apply_copy("_arch_ports_src", "/build/_arch_ports_src", context_dir, staged_dir, build_dir)
+        apply_copy("_arch_ports_lib", "/build/_arch_ports_lib", context_dir, staged_dir, build_dir)
+        src_ok = os.path.isfile(os.path.join(build_dir, "_arch_ports_src", "marca_src.txt"))
+        lib_ok = os.path.isfile(os.path.join(build_dir, "_arch_ports_lib", "marca_lib.txt"))
+        ok = src_ok and lib_ok and os.path.isabs(containerfile) and os.path.isabs(staged_dir)
+    finally:
+        os.chdir(cwd_before)
+        shutil.rmtree(scratch, ignore_errors=True)
+    print(
+        f"selftest: CAMINHO-RELATIVO {'OK' if ok else 'FALHOU'} (argumentos relativos de --exec ligam como absolutos: "
+        f"src={src_ok} lib={lib_ok})"
+    )
+    return ok
+
+
 # R2D-BATCH B5: a `cmake` subcommand of the stage is EXECUTED (never skipped) and a failure of it reproves,
 # naming cmake. Needs cmake on the host: without it the control is skipped, declared and counted.
 def selftest_cmake_failure_reproves(scratch):
@@ -2086,6 +2131,7 @@ def selftest_main(cli_compiler=None, cli_compiler_id=None):
         run("lib-linked", selftest_lib_linked_classification)
         run("cmake-executado", selftest_cmake_failure_reproves, scratch)
         run("relatorio-regra", selftest_report_rule)
+        run("exec-caminho-relativo", selftest_exec_relative_paths_link_like_absolute)
         run("agregador-processo", selftest_aggregator_verdict_and_process_rc)
         run("dag-plano", selftest_dag_plan_shapes)
         # The body never reads `compiler` (only a fixture tree and the .exe rule), so it always runs,

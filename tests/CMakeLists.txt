@@ -1174,6 +1174,7 @@ if(WIN32)
 endif()
 # The driver's verdict must print under a cp1252 console (CI job 321): a path outside that code page
 # is printed in a FAIL line. No child is built for this test; it runs the driver on missing files.
+# glintfx-blob: fora - forma sem --selftest (roda o script direto, pelo GLINTFX_APP_MAIN_ERROR_REPORT_PYTHON); coberto pelo ctest do preci
 add_test(
     NAME app_main_error_report_cp1252_test
     COMMAND "${GLINTFX_APP_MAIN_ERROR_REPORT_PYTHON}"

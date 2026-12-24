@@ -353,6 +353,7 @@ target_include_directories(gfss_color_parse_test PRIVATE "${PROJECT_SOURCE_DIR}/
 # copy is never visible to the executable's linker pass at all).
 target_sources(gfss_color_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
 )
@@ -461,6 +462,59 @@ target_sources(gfss_specificity_test PRIVATE
 # interpolation of two gfss values with the same unit, and the named refusal
 # of mixed units. The implementation lives in src/gfss/ and is also part of
 # glintfx_library; the test links the library, as the other gfss value tests do.
+# ANIM-INTERPOLATE IN-3 (TODO.md, W9-B; cto-interp-in3.md, rows C1-C9): Oklab
+# colour mix with premultiplied alpha. The unit is internal (src/gfss/).
+glintfx_add_test(gfss_color_interp_test)
+target_include_directories(gfss_color_interp_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(gfss_color_interp_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/color_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
+)
+
+# ANIM-INTERPOLATE IN-3 (TODO.md, W9-B; cto-interp-in3.md, rows C10 and P1-P9):
+# the classification layer above value_blend (IN-2, unchanged).
+glintfx_add_test(gfss_value_interp_test)
+target_include_directories(gfss_value_interp_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# Round 1 correction (cto-interp-in3.md, section 8): the list layer needs the
+# parse chain for its real-declaration case (P5) and the property/keyword names.
+# The property/keyword names (gltfx_gfss_property_name, gltfx_gfss_keyword_name)
+# come from glintfx::glintfx, which this test already links: they are GLINTFX_API,
+# and recompiling their .cpp here made the exe define symbols the header declares
+# dllimport - MSVC C4273 (inconsistent dll linkage), an error under /WX on the
+# Windows shared jobs. Linux hid it (the exe definition shadows the .so one).
+target_sources(gfss_value_interp_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_blend.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/color_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/keyword_length.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_pair_class.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_list_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/interpolation_class.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_split.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/important_flag.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/property_name_lookup.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_value_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_color_value.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_list_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/property_status.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_four_sides.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_four_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_axis_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_border_parts.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_flex_flow.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_expand.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_reset_notice.cpp"
+)
+
 glintfx_add_test(gfss_value_blend_test)
 target_include_directories(gfss_value_blend_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 # value_blend.cpp has no GLINTFX_API (internal, not an ABI symbol), so the
@@ -602,6 +656,7 @@ target_sources(gfss_declaration_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -664,6 +719,7 @@ target_sources(gfss_sheet_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -701,6 +757,7 @@ target_sources(gfss_shorthand_expand_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -735,6 +792,7 @@ target_sources(gfss_shorthand_reset_notice_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -783,6 +841,7 @@ target_include_directories(gfss_named_colors_doc_oracle_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src")
 target_sources(gfss_named_colors_doc_oracle_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
 )

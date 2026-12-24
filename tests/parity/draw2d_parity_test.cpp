@@ -641,7 +641,9 @@ void check_texture_handle(const cells_context &c, glintfx::gltfx_texture_2d text
     report(c, "T7 a alca aberta diz o tamanho",
            texture.is_open() && texture.width() == 3 && texture.height() == 2);
     glintfx::gltfx_texture_2d moved = std::move(texture);
-    // renderer_2d.hpp, texture_2d.hpp: is_open() is the one call allowed on a moved-from handle.
+    // texture_2d.hpp: a moved-from handle is not open and its width() is 0. The renderer's own
+    // header (renderer_2d.hpp) allows more on its moved-from handle: is_open(), the destructor and
+    // the moves; the renderer cell (cell_renderer_moved_from) proves those.
     report(c, "T8 mover leva a textura",
            !texture.is_open() && moved.is_open() && moved.width() == 3);
     {
@@ -1191,6 +1193,28 @@ bool cell_two_windows(glintfx::gltfx_display &display) {
     return true;
 }
 
+// Cell MS (MOVED-STATE-TESTES, renderer_2d.hpp, "except is_open(), the destructor and the move
+// operations"): the moved-from husk is destroyed while the moved-to renderer is alive, and a
+// move-assignment into a husk brings it back to life. Nothing here calls a method on a husk.
+bool cell_renderer_moved_from(glintfx::gltfx_display &display) {
+    drawing_window w;
+    if (!open_window_and_context(display, w, "moved_from") ||
+        !open_renderer_and_measure(w, "moved_from")) {
+        return false;
+    }
+    glintfx::gltfx_renderer_2d kept = std::move(*w.renderer);
+    w.renderer.reset(); // the husk's destructor runs here, while kept is alive
+    glintfx::gltfx_renderer_2d carrier = std::move(kept);
+    kept = std::move(carrier); // move-assignment into a husk: kept is live again
+    kept.begin_frame(glintfx::gltfx_frame_2d_desc{});
+    const bool drawn = kept.finish_frame().has_value();
+    if (!drawn) {
+        std::fprintf(stderr, "draw2d_parity_test: FAIL [moved_from] finish_frame() on the moved-to "
+                             "renderer after the husk died\n");
+    }
+    return drawn;
+}
+
 } // namespace
 
 int main() {
@@ -1217,6 +1241,10 @@ int main() {
     if (!cell_two_windows(display)) {
         return fail("a celula de duas janelas nao conseguiu abrir as duas janelas");
     }
+    if (!cell_renderer_moved_from(display)) {
+        return fail("a celula MS (renderer movido) nao desenhou no renderer que sobrou");
+    }
+    ++g_cells;
     std::fprintf(stdout, "MEASURED draw2d_parity_test.srgb_on_cells_absent=%d\n",
                  on == mode_result::absent ? 1 : 0);
     // Piso de varredura nao-vazia (GODS_LAWS.md GL-40): a run that checked nothing is not a pass.

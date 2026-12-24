@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -147,7 +148,7 @@ void draw_clear_frame() {
 // LOOP-OPEN-VALIDATION-GAP (21/12/2026): 22 -> 25, the three P10 cells
 // recusa_open_janela_fechada, recusa_open_display_fechado and
 // recusa_open_display_antes_de_janela.
-constexpr int k_planned_assertions = 25;
+constexpr int k_planned_assertions = 27;
 
 int g_assertions_evaluated = 0;
 int g_assertions_failed = 0;
@@ -239,6 +240,23 @@ struct app : glintfx::gltfx_loop_context_mark {
 };
 
 } // namespace
+
+// MOVED-STATE-TESTES (loop.hpp): the moved-from husk is destroyed while the moved-to loop is still
+// alive, and the moved-to loop keeps ticking. The header names no other call on a moved-from loop,
+// so none is made here: only the destructor runs on the husk. Two checks, both recorded through
+// check() so the planned-assertion floor counts them.
+void loop_moved_from_destructor_is_safe(glintfx::gltfx_loop loop) {
+    std::optional<glintfx::gltfx_loop> first_holder;
+    first_holder.emplace(std::move(loop));
+    std::optional<glintfx::gltfx_loop> second_holder;
+    second_holder.emplace(std::move(*first_holder));
+    first_holder.reset(); // the husk's destructor runs here, while second_holder is alive
+    check("MOVED-LOOP-IS-OPEN", second_holder->is_open(), "MS-1 do laco movido",
+          second_holder->is_open() ? "sim" : "nao");
+    const bool moved_loop_ticks = second_holder->step().has_value();
+    check("MOVED-LOOP-STEP", moved_loop_ticks,
+          "MS-2 do laco movido, tique depois da morte da casca", moved_loop_ticks ? "sim" : "nao");
+}
 
 static int run_loop_parity() {
     // Unbuffer stdout explicitly - same fix, same reason, applied to
@@ -1031,6 +1049,8 @@ static int run_loop_parity() {
                   to_text(destroyed_total) +
                   " no total (ultimo id=" + to_text(g_last_destroyed_id) + ")");
     }
+
+    loop_moved_from_destructor_is_safe(std::move(loop));
 
     if (g_assertions_evaluated != k_planned_assertions) {
         checked_fprintf(

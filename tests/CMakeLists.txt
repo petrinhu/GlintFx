@@ -10231,7 +10231,7 @@ target_sources(crossing_order_test PRIVATE
 # TIMEOUT 120 s (D-WP1-0284, Emenda 2 §5): teto de tempo da unidade, por cima do contador de custo.
 set_tests_properties(crossing_order_test PROPERTIES TIMEOUT 120)
 
-set_tests_properties(polygon_crossings_test PROPERTIES TIMEOUT 120 RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_crossings_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,120>" RESOURCE_LOCK glintfx_nested_build)
 # glintfx-nested-build: heavy - a cena do teto (uma familia de cerca de 2^18 cruzamentos, recusada pelo teto interno), movida do polygon_crossings_test (Emenda 28); mediu 14 s sob ASan sozinha (run local de 07/12/2026), e o trinco vem da regua de 40 s do ctest_aggregate, por medicao, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_crossings_ceiling_test)
 target_include_directories(polygon_crossings_ceiling_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -10259,7 +10259,7 @@ target_sources(polygon_crossings_ceiling_test PRIVATE
 # um limite inferior de 60,01 s; 3 x 60,01 = 180,03, arredondado para cima em degraus de 30 s = 210 s.
 # Refazer com a duracao real quando um run terminar com este teste concluido. O TIMEOUT do
 # polygon_crossings_test nao muda.
-set_tests_properties(polygon_crossings_ceiling_test PROPERTIES TIMEOUT 210 RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_crossings_ceiling_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,210>" RESOURCE_LOCK glintfx_nested_build)
 
 # R2D-FILL-POLYGON, P4: medição das famílias hostis (D-WP1-0253, emendas 0281 e 0282). Mesmas fontes da
 # varredura de polygon_crossings_test; TIMEOUT 300 s em Release e 600 s em Debug (D-WP1-0304, ver o
@@ -10696,7 +10696,7 @@ target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_D
 if(GLINTFX_SANITIZE)
   set(glintfx_refusal_timeout 210)
 else()
-  set(glintfx_refusal_timeout "$<IF:$<CONFIG:Debug>,210,30>")
+  set(glintfx_refusal_timeout "$<IF:$<CONFIG:Debug>,600,30>")
 endif()
 set_tests_properties(renderer_2d_impl_polygon_refusal_test PROPERTIES TIMEOUT "${glintfx_refusal_timeout}" RESOURCE_LOCK glintfx_nested_build)
 

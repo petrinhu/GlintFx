@@ -54,6 +54,9 @@ bool piece_list::append_quad(pending_piece piece) noexcept {
         return false;
     }
     piece.clip = clip_now();
+    if (piece.clip == clip_index_unavailable) {
+        return false; // nothing written: the caller counts it as dropped out of memory
+    }
     piece.submission = static_cast<std::uint32_t>(piece_store.size);
     piece_store.data[piece_store.size] = piece;
     note_layer(piece.layer);
@@ -83,6 +86,10 @@ bool piece_list::add_textured_triangles(const textured_triangle_piece &piece,
     if (piece_store.size >= bound || !room_for_triangle_piece(data)) {
         return false;
     }
+    const std::uint32_t clip = clip_now();
+    if (clip == clip_index_unavailable) {
+        return false; // before any store is written
+    }
     triangle_position where{};
     std::size_t first_read = 0;
     if (!triangles.append(data.vertices, data.local_indices, where) ||
@@ -100,7 +107,7 @@ bool piece_list::add_textured_triangles(const textured_triangle_piece &piece,
         .first_read = first_read,
         .texture = piece.texture,
         .pixel_art = piece.pixel_art,
-        .clip = clip_now(),
+        .clip = clip,
     };
     piece_store.data[piece_store.size] = added;
     note_layer(layer);
@@ -116,13 +123,17 @@ bool piece_list::add_frame(const frame_piece_input &frame, std::int32_t layer) n
         !ensure_room<frame_quad>(allocator, frame_store, quads.size())) {
         return false;
     }
+    const std::uint32_t clip = clip_now();
+    if (clip == clip_index_unavailable) {
+        return false; // before any store is written
+    }
     pending_piece added{};
     added.layer = layer;
     added.submission = static_cast<std::uint32_t>(piece_store.size);
     added.kind = piece_kind::frame;
     added.texture = frame.texture;
     added.pixel_art = frame.pixel_art;
-    added.clip = clip_now();
+    added.clip = clip;
     added.first_frame_quad = frame_store.size;
     added.frame_quad_count = quads.size();
     for (std::size_t i = 0; i < quads.size(); ++i) {

@@ -7,7 +7,7 @@
 #include <glintfx/core/vec2.hpp>
 #include <glintfx/export.hpp>
 
-// core/projected_shadow.hpp - R2D-SPRITE-SHADE (decisions D-W8-16 and D-W8-27). The shadow of an
+// core/projected_shadow.hpp. The shadow of an
 // upright piece on the ground plane, as a quadrilateral. Pure geometry, like core/quad.hpp: no
 // drawing, no GL, no operating system.
 //

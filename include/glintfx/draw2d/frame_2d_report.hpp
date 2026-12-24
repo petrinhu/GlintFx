@@ -6,7 +6,7 @@
 
 #include <glintfx/export.hpp>
 
-// draw2d/frame_2d_report.hpp - R2D-BATCH: what happened to one frame, counted. It is the ONE place
+// draw2d/frame_2d_report.hpp: what happened to one frame, counted. It is the ONE place
 // a frame reports anything (the leader's decision of 19/09/2026: drawing calls return nothing; a
 // problem is reported once, at the end of the frame).
 //
@@ -112,6 +112,31 @@ enum class gltfx_draw_2d_refusal : std::uint8_t {
 [[nodiscard]] GLINTFX_API std::string_view
 gltfx_draw_2d_refusal_name(gltfx_draw_2d_refusal reason) noexcept;
 
+// Why a clip call was refused (push_clip_rect() and pop_clip() in renderer_2d.hpp), the first one
+// of a frame. The token of each value (gltfx_clip_refusal_name()) is an identifier. APPEND-ONLY:
+// a value is never renumbered and never reused.
+enum class gltfx_clip_refusal : std::uint8_t {
+    none = 0,
+    // A rectangle with a NaN, an infinity or a negative width or height. The clip is empty.
+    invalid_value = 1,
+    // A push beyond the depth of 64 clips. Everything is clipped until its matching pop.
+    too_deep = 2,
+    // A pop with no push to undo.
+    pop_on_empty = 3,
+    // 4 is retired: it was table_full, removed with the limit of the clip table (R2D-CLIP-RECT D1).
+    // No value produces it and no later value reuses it (APPEND-ONLY).
+    // A valid push still open when the frame was finished. Not an error of the frame; the stack is
+    // discarded at finish_frame().
+    left_open = 5,
+    // A push or a pop made while no frame was open. Counted in the NEXT report.
+    outside_frame = 6,
+};
+
+// The token of a clip refusal: "none", "invalid_value", "too_deep", "pop_on_empty", "retired" (4),
+// "left_open", "outside_frame", or "unknown" for a value this build does not know.
+[[nodiscard]] GLINTFX_API std::string_view
+gltfx_clip_refusal_name(gltfx_clip_refusal reason) noexcept;
+
 struct gltfx_frame_2d_report {
     // Pieces submitted while this frame was open.
     std::uint64_t pieces_submitted = 0;
@@ -216,6 +241,15 @@ struct gltfx_frame_2d_report {
     // them.
     std::uint64_t pieces_refused_invalid_contour_ends = 0;
     std::uint64_t pieces_refused_too_many_crossings = 0;
+    // Appended in R2D-CLIP-RECT C3b (L3 a, recommended; decision to ratify): the clip calls this
+    // frame refused, one count per CALL, never one per misuse. It holds the calls of the frame
+    // (an invalid push, a push beyond the depth, a pop on nothing, a clip table full, a push left
+    // open at finish_frame()) and the calls made with no frame open since the previous report.
+    // A refused clip call is not an error of the frame: the frame goes on and finish_frame()
+    // still returns this report.
+    std::uint64_t clip_calls_refused = 0;
+    // Why the FIRST of those was refused; `none` when clip_calls_refused is zero.
+    gltfx_clip_refusal first_clip_refusal = gltfx_clip_refusal::none;
 };
 
 } // namespace glintfx

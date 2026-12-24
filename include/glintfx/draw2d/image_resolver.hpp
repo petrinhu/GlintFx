@@ -6,7 +6,7 @@
 #include <glintfx/draw2d/texture_2d.hpp>
 #include <glintfx/draw2d/texture_region.hpp>
 
-// draw2d/image_resolver.hpp - R2D-IMAGE-RESOLVER (docs/gfss-property-registry-v1.md,
+// draw2d/image_resolver.hpp(docs/gfss-property-registry-v1.md
 // decision D3; decisions D-W8-15, D-W8-24 and D-W8-253 of the W8 plan).
 //
 // For a picture a stylesheet names, the library opens no file and decodes

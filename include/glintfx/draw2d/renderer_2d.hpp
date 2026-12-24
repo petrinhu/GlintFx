@@ -28,7 +28,7 @@
 #include <glintfx/export.hpp>
 #include <glintfx/platform/gl/context.hpp>
 
-// draw2d/renderer_2d.hpp - R2D-BATCH: filled rectangles and quadrilaterals, drawn into a
+// draw2d/renderer_2d.hpp: filled rectangles and quadrilaterals, drawn into a
 // gltfx_gl_context, gathered into as few draw calls as the order you
 // asked for allows.
 //
@@ -373,6 +373,33 @@ class gltfx_renderer_2d {
     // returned on success, and still readable when it returned an
     // error. All counters zero before the first frame.
     [[nodiscard]] GLINTFX_API gltfx_frame_2d_report last_frame_report() const noexcept;
+
+    // Clip: drawing after push_clip_rect() is painted only inside the
+    // rectangle, and it stays so until the matching pop_clip(). Pushes nest: each one is
+    // intersected with the clip in force, so a child can never paint outside its parent.
+    // `rect` is in SCREEN PIXELS of the surface, never moved by the batch transform
+    // (begin_batch()). Its edges are rounded by pixel centre, once.
+    //   - An empty rectangle (zero width or height) clips everything: nothing it covers is painted.
+    //   - A rectangle with a NaN, an infinity or a negative width or height is refused: it still
+    //     pushes the empty clip, so pop_clip() stays balanced.
+    //   - More than 64 clips open at once: the push is refused, and everything is clipped until its
+    //     matching pop.
+    //   - A pop with nothing to undo, a push or a pop with no frame open: refused, and counted.
+    // Clip calls are counted in clip_calls_refused of the report, one count per CALL, and the
+    // first of them is named by first_clip_refusal. A refused clip call is not an error of the
+    // frame. The clip table of a segment has no limit: when its memory cannot grow, the piece is
+    // dropped and counted in pieces_dropped_out_of_memory, and it paints nothing. The stack is
+    // emptied by begin_frame(), and it is kept across begin_batch() and flush(). Clears (the colour
+    // clear of begin_frame() and the stencil clear of the shadows) ignore the clip. This version
+    // clips to an AXIS-ALIGNED rectangle. Pieces clipped away still count in pieces_drawn: the
+    // library does not cull them on the CPU. Proved by: renderer_2d_impl_test (the refused clip
+    // calls reach the report, one per call). A batch transform set before or after the push never
+    // moves the clip: the box it sets is the pixels of the surface, whatever translation, zoom or
+    // rotation the batch carries. Proved by: renderer_2d_impl_test (the six renderer_2d_impl_q2_*
+    // cases: translation, zoom and rotation, before and after the push)
+    GLINTFX_API void push_clip_rect(gltfx_rect_screen rect) noexcept;
+    // Proved by: renderer_2d_impl_test (a pop with no push to undo is counted once)
+    GLINTFX_API void pop_clip() noexcept;
 
     // Filled triangles, each corner with its own colour. `vertices` and
     // `indices` are read only during this call (docs/api-conventions.md R11);

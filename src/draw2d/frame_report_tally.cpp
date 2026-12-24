@@ -10,6 +10,8 @@ void frame_tally::begin_frame() noexcept {
     }
     current = gltfx_frame_2d_report{};
     current.batches = 1; // every frame starts with the pixel-direct batch
+    clip_in_frame_refused = 0;
+    clip_in_frame_first = gltfx_clip_refusal::none;
     frame_open = true;
 }
 
@@ -91,6 +93,13 @@ void frame_tally::piece_dropped_out_of_memory() noexcept {
 
 void frame_tally::piece_outside_frame() noexcept { ++outside_since_report; }
 
+void frame_tally::clip_call_outside_frame() noexcept { ++clip_outside_since_report; }
+
+void frame_tally::clip_frame_closed(std::uint64_t refused, gltfx_clip_refusal first) noexcept {
+    clip_in_frame_refused = refused;
+    clip_in_frame_first = first;
+}
+
 void frame_tally::batch_began() noexcept { ++current.batches; }
 
 void frame_tally::flushed() noexcept { ++current.flushes; }
@@ -113,6 +122,11 @@ finish_status frame_tally::finish() noexcept {
     current.pieces_dropped_outside_frame = outside_since_report;
     abandoned_since_report = 0; // "since the previous report": each is reported once
     outside_since_report = 0;
+    // The clip calls made outside a frame come before this frame's own, so they name the first.
+    current.clip_calls_refused = clip_in_frame_refused + clip_outside_since_report;
+    current.first_clip_refusal =
+        clip_outside_since_report != 0 ? gltfx_clip_refusal::outside_frame : clip_in_frame_first;
+    clip_outside_since_report = 0;
     last = current;
     frame_open = false;
     return current.pieces_dropped_out_of_memory != 0 ? finish_status::out_of_memory

@@ -11190,3 +11190,13 @@ target_include_directories(clip_rect_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(clip_rect_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
 )
+
+# R2D-CLIP-RECT, C2 (GL-20, GL-17): the clip stack of a frame (nested intersection, depth ceiling,
+# balanced invalid pushes, counted misuse) and the index table of a segment
+# (src/draw2d/clip_stack.cpp, with the pixel atoms of clip_rect.cpp it uses).
+glintfx_add_test(clip_stack_test)
+target_include_directories(clip_stack_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_stack_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+)

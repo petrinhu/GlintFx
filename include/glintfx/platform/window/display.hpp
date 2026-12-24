@@ -101,6 +101,12 @@ struct display_internal_access {
     [[nodiscard]] static display_impl *get(class gltfx_display &display) noexcept;
 };
 
+// ONE THREAD. Open the display and its windows, call gltfx_loop::run() or step(), or pump_events(),
+// read the windows and their input, and destroy them, all from the same thread. A pump writes the
+// size, the state and the input of each window with no lock around them. On Windows the messages
+// of a window go only to the thread that opened it, and the display and its windows can be closed
+// only by the thread that opened them. To use the input on another thread, copy its events
+// (platform/input/input.hpp, ONE THREAD).
 class gltfx_display {
   public:
     // Connects to the display server and, on success, wraps the

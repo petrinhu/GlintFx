@@ -2587,3 +2587,10 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Ligação:** PR #43 (ramo `w9b-anim-easing`) e PR #44 (ramo `w9b-power-saver`).
 
 - **Prova deste registro:** `python3 tests/tools/check_law_prefix.py` e o pré-commit do ramo. Nada foi executado de build, teste ou push.
+
+### 24/12/2026 ~11:51 | GL-49, dúvidas durante o trabalho: classificar antes de agir | a ratificar
+- Dúvida: a ordem da gerência, dada pelo líder como dele, sobre o que fazer com uma dúvida durante o trabalho.
+- Escolha: gravada como GL-49 no `GODS_LAWS.md`, valendo no que conflitar com GL-34 e GL-44, sem apagar as duas.
+- As 10 recomendações com fontes (passo 3 da ordem): **não levantadas nesta passada**; a lei fica a ratificar e o levantamento vem no primeiro caso real.
+- Ficou de fora: o gatilho na tabela do `CLAUDE.md` do projeto, porque o arquivo fica fora desta worktree e os portões não o exigiram.
+- Se o líder reverter: sai a `GL-49`; `GL-34` e `GL-44` seguem como estão.

@@ -307,6 +307,14 @@ set_tests_properties(rng_standalone_test PROPERTIES LABELS unit TIMEOUT 30)
 # exactly like version_test above.
 glintfx_add_test(asset_load_test)
 
+# ASSET-FILE-TETO (TODO.md, revisao 0 T-10): the declared size ceiling of gltfx_load_file_bytes(),
+# enforced while the file is read. See asset_file_ceiling_test.cpp's own header comment.
+glintfx_add_test(asset_file_ceiling_test)
+
+# ASSET-FILE-TETO review (23/12/2026): paths refused before a read - Windows device namespace
+# (classified on every system) and POSIX character devices and FIFOs. See the file's own header.
+glintfx_add_test(asset_file_refusal_test)
+
 # GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28): the gfss tokenizer's
 # closed token-class vocabulary and its two value types - see
 # gfss_token_test.cpp's own header comment.

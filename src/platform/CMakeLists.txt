@@ -111,6 +111,9 @@ if(UNIX)
 # and stay out of this branch until they do.
 elseif(WIN32)
     add_subdirectory(win32)
+    # ASSET-FILE-TETO (leader, 23/12/2026): the Win32 half of gltfx_load_file_bytes lives here, so
+    # windows.h never reaches a consumer through include/glintfx/platform/asset/file.hpp.
+    target_sources(glintfx_library PRIVATE asset/file_win.cpp)
 
 # Any OTHER platform: FATAL_ERROR at configure time, on purpose. The
 # danger this branch exists to close is not "Windows has no backend

@@ -222,8 +222,10 @@ void table_full_is_counted_and_fails_closed() {
     stack.reset_frame(k_width, k_height);
     std::uint32_t last_index = 0;
     for (std::uint32_t i = 0; i < 1100; ++i) {
-        const float height = static_cast<float>(1 + i / 100);
-        stack.push(rect(static_cast<float>(i % 100), 0.0f, 1.0f, height));
+        const std::uint32_t column = i % 100;
+        const std::uint32_t band = i / 100;
+        const float height = static_cast<float>(1 + band);
+        stack.push(rect(static_cast<float>(column), 0.0f, 1.0f, height));
         last_index = stack.current_index();
         stack.pop();
     }

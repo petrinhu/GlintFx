@@ -643,7 +643,8 @@ void check_texture_handle(const cells_context &c, glintfx::gltfx_texture_2d text
     glintfx::gltfx_texture_2d moved = std::move(texture);
     // texture_2d.hpp: a moved-from handle is not open and its width() is 0. The renderer's own
     // header (renderer_2d.hpp) allows more on its moved-from handle: is_open(), the destructor and
-    // the moves; the renderer cell (cell_renderer_moved_from) proves those.
+    // the moves. The renderer cell (cell_renderer_moved_from) reads is_open() on the husk, moves
+    // from it, destroys it, and move-assigns into it; that is the whole of what the header lists.
     report(c, "T8 mover leva a textura",
            !texture.is_open() && moved.is_open() && moved.width() == 3);
     {
@@ -1203,6 +1204,11 @@ bool cell_renderer_moved_from(glintfx::gltfx_display &display) {
         return false;
     }
     glintfx::gltfx_renderer_2d kept = std::move(*w.renderer);
+    // renderer_2d.hpp allows is_open() on the husk; its value is not promised, so only the call is
+    // made.
+    static_cast<void>(w.renderer->is_open());
+    // Moving FROM the husk is allowed too (the move operations are on the list).
+    glintfx::gltfx_renderer_2d heir = std::move(*w.renderer);
     w.renderer.reset(); // the husk's destructor runs here, while kept is alive
     glintfx::gltfx_renderer_2d carrier = std::move(kept);
     kept = std::move(carrier); // move-assignment into a husk: kept is live again

@@ -423,3 +423,19 @@ GLINTFX_TEST(attach_degrades_to_code_only_when_a_field_allocation_fails_mid_atta
     GLINTFX_CHECK(err.line() == 3);
     GLINTFX_CHECK(err.column() == 4);
 }
+
+// MOVED-STATE-TESTES (err.hpp, "Steals the pointer; never allocates"): a moved-from gltfx_err gives
+// up its context pointer. The destination keeps every diagnostic; the husk is read on purpose and
+// reports none, because the context it used to point at now belongs to the destination alone.
+GLINTFX_TEST(moved_from_error_gives_up_its_context_to_the_destination) {
+    glintfx::gltfx_err source(glintfx::gltfx_err_code::io_failure);
+    source.with_path("moved/path.txt").with_position(7, 8);
+
+    const glintfx::gltfx_err destination(std::move(source));
+    GLINTFX_CHECK(destination.code() == glintfx::gltfx_err_code::io_failure);
+    GLINTFX_CHECK(destination.path() == std::string_view{"moved/path.txt"});
+    GLINTFX_CHECK(destination.line() == 7);
+
+    GLINTFX_CHECK(source.path().empty()); // NOLINT - reason: reads the husk on purpose
+    GLINTFX_CHECK(source.line() == 0);    // NOLINT - reason: reads the husk on purpose
+}

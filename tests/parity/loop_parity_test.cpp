@@ -51,7 +51,7 @@ using glintfx::test::checked_setvbuf;
 //
 // THE CRITERION IS FIXED HERE, BEFORE THE DATA EXISTS (sec. S4.4,
 // GODS_LAWS.md L-43) - three kinds of line, never confused:
-//   - ASSERTED EQUAL on both systems: the twenty-five check() call sites
+//   - ASSERTED EQUAL on both systems: the twenty-seven check() call sites
 //     below, each printing its own "camada 2" verdict line (sec.
 //     S4.5's own two-layer report: raw numbers first, then one line
 //     per assertion with the criterion spelled out, so a reviewer
@@ -155,7 +155,7 @@ int g_assertions_failed = 0;
 
 // One assertion, one printed verdict line, always - the "camada 2" of
 // sec. S4.5's own two-layer report. NEVER returns early out of main():
-// every one of the twenty-five has to be evaluated on BOTH systems for
+// every one of the twenty-seven has to be evaluated on BOTH systems for
 // the counts to be comparable, so a failure is recorded and execution
 // continues wherever continuing is physically possible.
 void check(const char *key, bool condition, const char *criterion, const std::string &observed) {
@@ -241,15 +241,59 @@ struct app : glintfx::gltfx_loop_context_mark {
 
 } // namespace
 
-// MOVED-STATE-TESTES (loop.hpp): the moved-from husk is destroyed while the moved-to loop is still
-// alive, and the moved-to loop keeps ticking. The header names no other call on a moved-from loop,
-// so none is made here: only the destructor runs on the husk. Two checks, both recorded through
-// check() so the planned-assertion floor counts them.
-void loop_moved_from_destructor_is_safe(glintfx::gltfx_loop loop) {
+// MOVED-STATE-TESTES (loop.hpp): opens its own display, window, context and loop, so it can run
+// alone (a probe of the container links this same file). The moved-from husk is read with is_open()
+// and destroyed while the moved-to loop is still alive, and the moved-to loop keeps ticking. The
+// header promises the husk's destructor and forbids step/present/run on it; is_open() on the husk
+// is read, not asserted, because no value is promised. Two checks, both through check().
+void loop_moved_from_destructor_is_safe() {
+    glintfx::gltfx_rslt<glintfx::gltfx_display> display_opened = glintfx::gltfx_display::open();
+    if (display_opened.has_error()) {
+        checked_fprintf(stderr, "loop_parity_test: MOVED-LOOP display open failed: %s\n",
+                        err_text(display_opened.err()).c_str());
+        return;
+    }
+    glintfx::gltfx_display display = std::move(display_opened.value());
+    const glintfx::gltfx_window_desc desc{
+        .title = "casca do laco",
+        .application_id = "org.glintfx.loop_parity_test",
+        .logical_size = {.width = 320, .height = 240},
+    };
+    glintfx::gltfx_rslt<glintfx::gltfx_window> window_opened =
+        glintfx::gltfx_window::open(display, desc);
+    if (window_opened.has_error()) {
+        checked_fprintf(stderr, "loop_parity_test: MOVED-LOOP window open failed: %s\n",
+                        err_text(window_opened.err()).c_str());
+        return;
+    }
+    glintfx::gltfx_window window = std::move(window_opened.value());
+    glintfx::gltfx_rslt<glintfx::gltfx_gl_context> context_opened =
+        glintfx::gltfx_gl_context::open(window, glintfx::gltfx_gl_context_desc{});
+    if (context_opened.has_error()) {
+        checked_fprintf(stderr, "loop_parity_test: MOVED-LOOP context open failed: %s\n",
+                        err_text(context_opened.err()).c_str());
+        return;
+    }
+    glintfx::gltfx_gl_context context = std::move(context_opened.value());
+    if (const glintfx::gltfx_rslt<void> current = context.make_current(); current.has_error()) {
+        checked_fprintf(stderr, "loop_parity_test: MOVED-LOOP make_current failed: %s\n",
+                        err_text(current.err()).c_str());
+        return;
+    }
+    glintfx::gltfx_rslt<glintfx::gltfx_loop> loop_opened =
+        glintfx::gltfx_loop::open(display, window, context);
+    if (loop_opened.has_error()) {
+        checked_fprintf(stderr, "loop_parity_test: MOVED-LOOP open failed: %s\n",
+                        err_text(loop_opened.err()).c_str());
+        return;
+    }
+    glintfx::gltfx_loop loop = std::move(loop_opened.value());
+
     std::optional<glintfx::gltfx_loop> first_holder;
     first_holder.emplace(std::move(loop));
     std::optional<glintfx::gltfx_loop> second_holder;
     second_holder.emplace(std::move(*first_holder));
+    static_cast<void>(first_holder->is_open()); // read the husk; no value is promised
     first_holder.reset(); // the husk's destructor runs here, while second_holder is alive
     check("MOVED-LOOP-IS-OPEN", second_holder->is_open(), "MS-1 do laco movido",
           second_holder->is_open() ? "sim" : "nao");
@@ -1050,7 +1094,7 @@ static int run_loop_parity() {
                   " no total (ultimo id=" + to_text(g_last_destroyed_id) + ")");
     }
 
-    loop_moved_from_destructor_is_safe(std::move(loop));
+    loop_moved_from_destructor_is_safe();
 
     if (g_assertions_evaluated != k_planned_assertions) {
         checked_fprintf(

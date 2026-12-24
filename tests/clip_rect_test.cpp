@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <limits>
 
 #include <glintfx/core/rect.hpp>
@@ -62,6 +63,23 @@ void adjacent_clips_tile_exactly() {
     GLINTFX_CHECK_EQ(b.x, 3);
     GLINTFX_CHECK_EQ(b.w, 4);
     GLINTFX_CHECK_EQ(a.x + a.w, b.x);
+    // The count is measured by sweeping the 7 columns, not read from the literals above.
+    int in_a = 0;
+    int in_b = 0;
+    int in_both = 0;
+    int in_none = 0;
+    for (std::int32_t col = 0; col < 7; ++col) {
+        const bool covered_a = col >= a.x && col < a.x + a.w;
+        const bool covered_b = col >= b.x && col < b.x + b.w;
+        in_a += covered_a ? 1 : 0;
+        in_b += covered_b ? 1 : 0;
+        in_both += (covered_a && covered_b) ? 1 : 0;
+        in_none += (!covered_a && !covered_b) ? 1 : 0;
+    }
+    std::printf("[COUNT] tiling 7 px: a=%d b=%d both=%d none=%d\n", in_a, in_b, in_both, in_none);
+    GLINTFX_CHECK_EQ(in_both, 0);
+    GLINTFX_CHECK_EQ(in_none, 0);
+    GLINTFX_CHECK_EQ(in_a + in_b, 7);
 }
 
 // A rectangle larger than the surface is clamped to it: {0,0,100,60}.

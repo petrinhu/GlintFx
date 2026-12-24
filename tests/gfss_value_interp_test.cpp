@@ -147,9 +147,9 @@ enum class row_class : std::uint8_t {
 };
 
 struct table_row {
-    gltfx_gfss_property property;
+    gltfx_gfss_property property{};
     std::string_view word;
-    row_class cls;
+    row_class cls{};
 };
 
 using pair_table = std::array<table_row, 38>;
@@ -327,7 +327,7 @@ GLINTFX_TEST(gltfx_value_interp_c10_current_color_is_a_named_refusal) {
     struct row {
         color_endpoint from;
         color_endpoint to;
-        const char *paragraph;
+        const char *paragraph = nullptr;
     };
     const row rows[] = {{current, red, "currentColor on the from side"},
                         {red, current, "currentColor on the to side"},

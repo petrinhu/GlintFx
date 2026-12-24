@@ -140,7 +140,9 @@ blend_slots(gltfx_gfss_property property, const slot_plan &plan, double t) noexc
         if (!blended) {
             return std::unexpected(blended.error());
         }
-        out.values[i] = blended.value();
+        // operator* instead of value(): the error branch above already returned, and
+        // value() may throw bad_expected_access, which must not leave this noexcept function.
+        out.values[i] = *blended;
     }
     out.count = plan.slots;
     if (plan.marked) {

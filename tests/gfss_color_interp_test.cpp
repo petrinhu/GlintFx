@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <bit>
 #include <cmath>
 #include <cstddef>
-#include <cstring>
+#include <cstdint>
 #include <print>
 
 #include "gfss/color_interp.hpp"
@@ -45,8 +46,16 @@ void check_linear_near(const gltfx_rgba &got, double red, double green, double b
     GLINTFX_CHECK(std::abs(static_cast<double>(got.alpha) - alpha) < k_tolerance);
 }
 
+// Bit-exact comparison, member by member: each float is compared through its
+// bit pattern, so -0.0 differs from 0.0 and NaN payloads count, as memcmp did.
 bool same_bits(const gltfx_rgba &first, const gltfx_rgba &second) {
-    return std::memcmp(&first, &second, sizeof(gltfx_rgba)) == 0;
+    static_assert(sizeof(gltfx_rgba) == 4 * sizeof(float),
+                  "gltfx_rgba gained a member: extend same_bits");
+    return std::bit_cast<std::uint32_t>(first.red) == std::bit_cast<std::uint32_t>(second.red) &&
+           std::bit_cast<std::uint32_t>(first.green) ==
+               std::bit_cast<std::uint32_t>(second.green) &&
+           std::bit_cast<std::uint32_t>(first.blue) == std::bit_cast<std::uint32_t>(second.blue) &&
+           std::bit_cast<std::uint32_t>(first.alpha) == std::bit_cast<std::uint32_t>(second.alpha);
 }
 
 } // namespace

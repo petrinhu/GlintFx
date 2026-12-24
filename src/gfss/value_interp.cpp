@@ -83,7 +83,9 @@ std::expected<gltfx_gfss_value, pair_outcome> interpolate_value(gltfx_gfss_prope
         return std::unexpected(
             pair_outcome{pair_verdict::refused_pending, reason_of(blended.error())});
     }
-    gltfx_gfss_value out = blended.value();
+    // operator* instead of value(): the error branch above already returned, and
+    // value() may throw bad_expected_access, which must not leave this noexcept function.
+    gltfx_gfss_value out = *blended;
     clamp_to_contract_range(property_value_contract_for(property), out);
     return out;
 }

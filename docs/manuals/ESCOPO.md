@@ -41,6 +41,8 @@ Cinco alvos originais, **uma entrada distinta na matriz de CI para cada um** (am
 
 ⚠️ **Ampliação de 24/09/2026, ordem do líder:** *"varra também os mesmos SO que ela varre, junto com os que ja varremos"* ("ela" = o projeto astrometrica). Depois de o main argumentar contra (compilador abaixo do piso de C++23 em Rocky 9, Debian 12 e bases Ubuntu 22.04; Wayland/KWin antigos; custo por fatia com ~14 sistemas), o líder escolheu por `AskUserQuestion`: ***"Confirmar: suporte pleno nos ~14"***. Os alvos passam a ser os cinco acima **mais** as distros varridas pelo projeto astrometrica, todas com suporte pleno (texto inteiro e regras na GL-04 de `GODS_LAWS.md`; item `PLATFORMS-ASTRO-PARITY`). **Fedora continua sendo o alvo primário.**
 
+⚠️ **Adiamento de 24/12/2026, por volta das 11:58, ordem do líder, por `AskUserQuestion`, verbatim:** *"Depois da 1.0 (Recomendado)"*. A ampliação acima fica para depois da 1.0, e **a 1.0 sai com os sistemas de hoje**, os cinco que têm trabalho próprio no CI em 24/12/2026 e os mesmos de 21/08/2026: Fedora (alvo primário), Ubuntu, Arch, CachyOS e Windows. Cada distro da ampliação entra depois da 1.0, com o trabalho próprio verde que a ampliação já exige (texto inteiro e regras na GL-04 de `GODS_LAWS.md`; item `PLATFORMS-ASTRO-PARITY`).
+
 ### Wayland puro, sem X11 (decisão do líder de duplicar)
 
 **Origem:** `GODS_LAWS.md` GL-05, 21/08/2026. Duplicada por DECISÃO EXPLÍCITA do líder (não dúvida do orquestrador) — a opção apresentada a ele dizia que duas cópias divergem se só uma for editada, e ele escolheu duplicar mesmo assim.

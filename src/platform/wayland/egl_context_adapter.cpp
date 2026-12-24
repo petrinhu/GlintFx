@@ -194,8 +194,8 @@ read_format_requests(std::span<const gltfx_gfx_option_entry> options) noexcept {
 // blessed prepare_read/flush/poll/read_events sequence (display_
 // adapter.cpp, one directory over) - duplicated here rather than
 // shared for the SEQUENCE as a whole, because this caller only ever
-// has a raw wl_display* (wl_proxy_get_display() from the window's own
-// wl_surface, egl_context_adapter.hpp's own class comment: this
+// has a raw wl_display* (window.native_display(), taken from the connection
+// the window was opened on, egl_context_adapter.hpp's own class comment: this
 // adapter never needs a separate wayland_display_adapter& reference,
 // since gl_context_facade.cpp's own open() call only ever hands it the
 // window). The mandatory prepare_read/cancel_read pairing (manpage
@@ -644,14 +644,10 @@ bool egl_wire_wait_ports::poll_for(std::uint32_t budget_ms) noexcept {
 
 wayland_egl_context_adapter::~wayland_egl_context_adapter() { close(); }
 
-gltfx_rslt<void> wayland_egl_context_adapter::create_egl_display(wl_surface &surface) noexcept {
-    // wl_surface IS a wl_proxy (every Wayland protocol object shares
-    // that layout - the SAME cast every wayland-scanner-generated
-    // request wrapper already performs internally); wl_proxy_get_
-    // display() is how a caller that never opened the connection
-    // itself (this adapter's own class comment) reaches the wl_display
-    // it belongs to.
-    wl_display *display = wl_proxy_get_display(reinterpret_cast<wl_proxy *>(&surface));
+gltfx_rslt<void> wayland_egl_context_adapter::create_egl_display(wl_display *display) noexcept {
+    // The wl_display comes from the window (native_display(), set from the
+    // connection that opened it). wl_proxy_get_display() is NOT used: it is
+    // libwayland >= 1.23 and Ubuntu 24.04 ships 1.22.
     if (display == nullptr) {
         return gltfx_rslt<void>::err(
             gltfx_err(gltfx_err_code::platform_failure).with_rejected_value("wl_display"));
@@ -945,8 +941,7 @@ refusal_before_egl(const wayland_window_adapter &window,
     if (std::optional<gltfx_err> unusable = window_refusal(window); unusable.has_value()) {
         return unusable;
     }
-    if (std::optional<gltfx_err> dead = connection_failure_if_dead(
-            wl_proxy_get_display(reinterpret_cast<wl_proxy *>(window.surface())));
+    if (std::optional<gltfx_err> dead = connection_failure_if_dead(window.native_display());
         dead.has_value()) {
         return dead;
     }
@@ -1015,7 +1010,8 @@ wayland_egl_context_adapter::open(wayland_window_adapter &window,
         return gltfx_rslt<void>::err(*refused);
     }
     wl_surface *surface = window.surface();
-    if (const gltfx_rslt<void> display_ok = create_egl_display(*surface); display_ok.has_error()) {
+    if (const gltfx_rslt<void> display_ok = create_egl_display(window.native_display());
+        display_ok.has_error()) {
         close();
         return display_ok;
     }
@@ -1037,6 +1033,7 @@ wayland_egl_context_adapter::open(wayland_window_adapter &window,
     }
     m_vsync_on = vsync_on_after(options, m_vsync_on);
     m_surface = surface;
+    m_wl_display = window.native_display();
     m_window = &window;
     return gltfx_rslt<void>::ok();
 }
@@ -1064,6 +1061,7 @@ void wayland_egl_context_adapter::close() noexcept {
         m_egl_window = nullptr;
     }
     m_surface = nullptr;
+    m_wl_display = nullptr;
     m_window = nullptr;
     m_frame_sequence = frame_callback_sequence{};
     m_gpu = gpu_kind_state{};
@@ -1081,7 +1079,7 @@ gltfx_rslt<void> wayland_egl_context_adapter::make_current() noexcept {
     // EGL-DEAD-DISPLAY-GUARD S3 (D-S3): mesma guarda de swap_buffers()
     // (S2) e de open() (acima) - no COMEÇO, antes de qualquer chamada
     // EGL que fale com o fio.
-    wl_display *display = wl_proxy_get_display(reinterpret_cast<wl_proxy *>(m_surface));
+    wl_display *display = m_wl_display;
     if (const std::optional<gltfx_err> dead = connection_failure_if_dead(display);
         dead.has_value()) {
         return gltfx_rslt<void>::err(*dead);
@@ -1112,10 +1110,9 @@ gltfx_rslt<gltfx_present_outcome> wayland_egl_context_adapter::swap_buffers() no
     // D-W6b-28: every failure path below that COULD be the wl_display
     // connection itself dying (a protocol error the compositor sent
     // under our feet, or the socket going away) resolves through this
-    // ONE wl_surface's own display - the same wl_proxy_get_display()
-    // trick create_egl_display() already uses one function up, hoisted
-    // here so none of the call sites below has to recompute it.
-    wl_display *display = wl_proxy_get_display(reinterpret_cast<wl_proxy *>(m_surface));
+    // ONE wl_display the window handed open() - read here once, so none of
+    // the call sites below has to recompute it.
+    wl_display *display = m_wl_display;
 
     // EGL-DEAD-DISPLAY-GUARD S2 (docs/plano-egl-dead-display-guard.md
     // sec. 3, D-S2): guarda no TOPO, antes de QUALQUER outra coisa -

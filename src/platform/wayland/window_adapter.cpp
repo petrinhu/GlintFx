@@ -331,6 +331,7 @@ gltfx_rslt<void> wayland_window_adapter::open(wayland_display_adapter &connectio
         return configured;
     }
 
+    m_wl_display = connection.native_display();
     return gltfx_rslt<void>::ok();
 }
 
@@ -378,6 +379,7 @@ void wayland_window_adapter::close() noexcept {
         wl_surface_destroy(m_surface);
         m_surface = nullptr;
     }
+    m_wl_display = nullptr;
     m_configured = false;
     m_pending_width = 0;
     m_pending_height = 0;

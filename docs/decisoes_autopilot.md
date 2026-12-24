@@ -351,3 +351,28 @@ Arquivo só de acréscimo. Uma correção, ratificação ou revogação é uma n
 - Porta: mão única (PMU), como na entrada de origem. **Custo de reverter:** barato antes de a GP-MAP abrir; depois de publicada, quebra quem usa.
 - Decidiu: o líder.
 - Fontes: resposta do líder por AskUserQuestion (23/12, entre 10:35 e 11:30); entrada "Gamepad A: forma pública do controle (GP-MAP)" de 22/12 23:30.
+
+### 23/12/2026 23:18 -0300 | CI-VERDE-W7B: fechamento da onda pelo servidor, com a reabertura de 20/12 cumprida | registro
+- Pergunta: a linha CI-VERDE-W7B fecha agora, com a condição de 20/12 (verificar o LAYERS-GATE-GFSS-GFUI no servidor depois da mesclagem do PR #172)?
+- Escolha: fecha, ✅. Runs `51302929382` (headSha `e5ab8476`, contém `d12af876`, merge do PR #172) e `51444194971` (headSha `63e6de63`, descendente de `d12af876`), ambos `success`.
+- Por quê: `layers_test` Passed em 14 trabalhos do run `51302929382`, sem falha; os quatro `skipped` são por desenho (`VERSION-TAG-SYNC` só em marca, `Texto` só em pedido de documento, `CI-PIN-PKG-B` e `CI-PIN-PKG-C` só em `workflow_dispatch`).
+- Porta: mão dupla. **Custo de reverter:** marcar de volta na tabela, sem commit de código.
+- Decidiu: Caetano (CTO), pela condição escrita em 20/12. A pendência de decisão do líder sobre o LAYERS-GATE segue registrada para ele.
+- Fontes: `gh run view 51302929382` e `gh run view 51444194971` (json e log, lidos nesta sessão); TODO.md linhas 603 e 610.
+
+### 23/12/2026 23:18 -0300 | CI-HEADER-DOC-REFS-CHECK: o escopo da regra B já tem registro, a linha corrige o texto e fecha | registro
+- Pergunta: a linha dizia que faltava registro da decisão do líder sobre o escopo da regra B. Ela existe?
+- Escolha: existe. D-WP1-0512 em `docs/decisions/decisoes-autonomas-2026-12.md` ~2312 (decisão do líder de 12/12 23:07 e 23:14, incluindo a regra B) e a entrada de 22/12 23:30 em `docs/decisoes_autopilot.md` ~235. A linha foi corrigida para citar as duas, e fechou (✅).
+- Por quê: o gate rodou nesta sessão com rc 0 (`mortas=0`, `outro=0`), e as quatro citações de auditoria já não estão nos cabeçalhos. Sobra fora do critério, anotada na própria linha: `docs/auditoria-api-easing.md` e `docs/auditoria-api-gfx-power-saver.md` ainda na raiz de `docs/`.
+- Porta: mão dupla. **Custo de reverter:** texto da linha e status, sem código.
+- Decidiu: Caetano (CTO), registro da decisão do líder já existente.
+- Fontes: D-WP1-0512 e a entrada de 22/12 23:30 citadas acima; TODO.md linha 1505.
+
+### 23/12/2026 23:18 -0300 | NOLINT-INERTE: o portão passa a reprovar diretiva inerte | a ratificar
+- Pergunta: o portão de NOLINT (`tools/preci.sh` ~1127-1166) continua só descartando diretiva inerte, ou passa a reprovar?
+- Opções: (1) só descartar, como hoje; (2) reprovar diretiva inerte cujo comentário começa com `NOLINT` ou `NOLINTNEXTLINE` seguido de `(` ou ` reason:`.
+- Escolha: (2), proposta do CTO de 23/12/2026 23:16. Entra no lote da troca de onda (GL-32). Caso real: `src/platform/win32/display_adapter.cpp:77-78`, em que o `NOLINTNEXTLINE` cai sobre a linha de comentário seguinte e não sobre o código.
+- Por quê: a supressão inerte passa verde e não protege nada; o portão atual só a descarta.
+- Porta: mão dupla. **Custo de reverter:** um commit, no lote da troca de onda.
+- Decidiu: Caetano (CTO), a ratificar pelo líder (GL-10).
+- Fontes: TODO.md linha 722; `src/platform/win32/display_adapter.cpp:77-78`; `tools/preci.sh` ~1127-1166.

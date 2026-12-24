@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <cstddef>
+#include <memory>
 #include <print>
 #include <string>
 #include <string_view>
@@ -26,6 +27,17 @@ using glintfx::style::gltfx_gfss_tokenize;
 using glintfx::style::gltfx_gfss_tokenize_options;
 
 constexpr std::size_t k_sixteen_mib = static_cast<std::size_t>(16) * 1024 * 1024;
+
+// The step the seam calls once per token: forwards to the real
+// gltfx_gfss_next_token() and counts the call in a counter the test owns.
+struct counting_step {
+    std::size_t *calls;
+    bool operator()(glintfx::style::gltfx_gfss_cursor &cursor,
+                    glintfx::style::gltfx_gfss_token &out_token) const noexcept {
+        ++*calls;
+        return glintfx::style::gltfx_gfss_next_token(cursor, out_token);
+    }
+};
 
 } // namespace
 
@@ -97,36 +109,55 @@ GLINTFX_TEST(gltfx_gfss_tokenize_refusal_carries_no_partial_tokens) {
     GLINTFX_CHECK(!refused.has_value());
 }
 
-// Linear cost, measured as the number of tokens produced (one
-// gltfx_gfss_next_token() step per token) when the text doubles. "a " repeated
-// n times is 2n tokens plus the <EOF-token>. Doubling n must double the
-// tokens before the EOF: 2n+1, 4n+1, 8n+1, so the step count ratio is 2.
+// Linear cost, measured as the steps of gltfx_gfss_next_token() the two passes
+// take, through the internal seam detail::count_tokens_up_to() and
+// detail::fill_token_block() (the passes gltfx_gfss_tokenize() runs). "a "
+// repeated m*n times is 2*m*n tokens plus the <EOF-token>. The counting pass
+// takes one step per token (the EOF included: the loop stops on it), and the
+// filling pass takes one step per token again, so the steps are 2 x tokens.
+// Hand-written literals for n = 20000: tokens 2n+1, 4n+1, 8n+1; steps 4n+2,
+// 8n+2, 16n+2. Doubling the text doubles the steps, so the cost is linear.
 GLINTFX_TEST(gltfx_gfss_tokenize_cost_is_linear_in_the_text) {
     constexpr std::size_t n = 20000;
+    constexpr std::size_t multipliers[3] = {1, 2, 4};
+    constexpr std::size_t expected_tokens[3] = {2 * n + 1, 4 * n + 1, 8 * n + 1};
+    constexpr std::size_t expected_steps[3] = {4 * n + 2, 8 * n + 2, 16 * n + 2};
     std::string base;
     base.reserve(std::size_t{8} * n);
-    std::size_t counts[3] = {0, 0, 0};
-    const std::size_t multipliers[3] = {1, 2, 4};
     std::size_t built = 0;
     for (std::size_t i = 0; i < 3; ++i) {
         while (built < multipliers[i] * n) {
             base += "a ";
             ++built;
         }
-        const auto result = gltfx_gfss_tokenize(base);
-        GLINTFX_CHECK(result.has_value());
-        if (result.has_value()) {
-            counts[i] = result.value().size();
+        std::size_t count_steps = 0;
+        const auto counted = glintfx::style::detail::count_tokens_up_to(
+            base, glintfx::style::gltfx_gfss_default_max_tokens, counting_step{&count_steps});
+        GLINTFX_CHECK(counted.has_value());
+        if (!counted.has_value()) {
+            continue;
         }
+        const std::size_t tokens = *counted;
+        std::size_t fill_steps = 0;
+        std::unique_ptr<glintfx::style::gltfx_gfss_token[]> block(
+            new glintfx::style::gltfx_gfss_token[tokens]);
+        glintfx::style::detail::fill_token_block(base, block.get(), tokens,
+                                                 counting_step{&fill_steps});
+        GLINTFX_CHECK_EQ(tokens, expected_tokens[i]);
+        GLINTFX_CHECK_EQ(count_steps, tokens);
+        GLINTFX_CHECK_EQ(fill_steps, tokens);
+        GLINTFX_CHECK_EQ(count_steps + fill_steps, 2 * tokens);
+        GLINTFX_CHECK_EQ(count_steps + fill_steps, expected_steps[i]);
+        const auto public_result = gltfx_gfss_tokenize(base);
+        GLINTFX_CHECK(public_result.has_value());
+        if (public_result.has_value()) {
+            GLINTFX_CHECK_EQ(public_result.value().size(), tokens);
+        }
+        std::println("tokenize_cost_steps text_pairs={} tokens={} count_steps={} fill_steps={} "
+                     "total_steps={} steps_per_token={:.3f}",
+                     built, tokens, count_steps, fill_steps, count_steps + fill_steps,
+                     static_cast<double>(count_steps + fill_steps) / static_cast<double>(tokens));
     }
-    std::println("tokenize_cost_steps n={} 2n={} 4n={} ratio_2n={:.3f} ratio_4n={:.3f}", counts[0],
-                 counts[1], counts[2],
-                 static_cast<double>(counts[1] - 1) / static_cast<double>(counts[0] - 1),
-                 static_cast<double>(counts[2] - 1) / static_cast<double>(counts[0] - 1));
-    GLINTFX_CHECK(counts[0] > 1);
-    GLINTFX_CHECK_EQ(counts[0], 2 * n + 1);
-    GLINTFX_CHECK_EQ(counts[1], 4 * n + 1);
-    GLINTFX_CHECK_EQ(counts[2], 8 * n + 1);
 }
 
 // Default token ceiling, the leader's decision of 23/12/2026: 256 MiB of

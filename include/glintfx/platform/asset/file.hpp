@@ -49,13 +49,14 @@
 // asks the lider again, does not read this comment as license to move
 // it back (GODS_LAWS.md GL-27).
 //
-// HEADER-ONLY, DELIBERATELY (docs/api-conventions.md R5(b)): the return
-// type is std::vector<std::byte> BY VALUE. An EXPORTED function returning
-// a container by value across the .so/.dll boundary would allocate the
-// vector's buffer inside the library and free it in the CONSUMER's own
-// compiled code - on Windows, mixing CRTs across that boundary corrupts
-// the heap. Staying entirely inline means every allocation this file ever
-// performs happens on ONE side of the boundary, the consumer's.
+// INLINE, DELIBERATELY (docs/api-conventions.md R5(b)): gltfx_load_file_bytes
+// is inline and returns std::vector<std::byte> BY VALUE, so every allocation
+// this file performs happens on ONE side of the boundary, the consumer's. An
+// EXPORTED function returning a container across the .so/.dll boundary would
+// allocate in the library and free in the CONSUMER's code, and mixing CRTs
+// there corrupts the heap. The Windows OS calls are the one exception: they are
+// exported from the library (file_win.cpp), but they take and return no
+// container and allocate nothing, so the rule still holds.
 //
 // THE NATIVE LAYER IS CHOSEN AT NAMESPACE SCOPE (ASSET-FILE-TETO, revisao 0
 // M1, GL-19 trap 3): the two blocks below pick the system's file calls once,
@@ -281,40 +282,106 @@ struct utf8_sequence_shape {
     return !(drive_at(path, 4) || verbatim_unc_at(path, 4));
 }
 
-// True when the text at `at` spells `name` in any case and ends there or at a separator.
-[[nodiscard]] inline bool share_named_at(std::string_view path, std::size_t at,
+// One name segment of a path, as Windows reads it: [begin, end) is the name with trailing dots and
+// spaces left out, and next is where the scan goes on. found is false when no segment is left.
+struct path_segment {
+    std::size_t begin = 0;
+    std::size_t end = 0;
+    std::size_t next = 0;
+    bool found = false;
+};
+
+// The next name segment at or after `from`. Repeated separators and "." segments are skipped. A
+// segment left empty by the trailing-dot rule (".." or "...") is returned empty, and the callers
+// refuse it, so nothing ambiguous reaches the open.
+[[nodiscard]] inline path_segment next_name_segment(std::string_view path,
+                                                    std::size_t from) noexcept {
+    std::size_t i = from;
+    while (i < path.size()) {
+        while (i < path.size() && is_path_separator(path[i])) {
+            ++i;
+        }
+        if (i == path.size()) {
+            break;
+        }
+        std::size_t raw_end = i;
+        while (raw_end < path.size() && !is_path_separator(path[raw_end])) {
+            ++raw_end;
+        }
+        if (raw_end - i == 1 && path[i] == '.') {
+            i = raw_end;
+            continue;
+        }
+        std::size_t trimmed = raw_end;
+        while (trimmed > i && (path[trimmed - 1] == '.' || path[trimmed - 1] == ' ')) {
+            --trimmed;
+        }
+        return {i, trimmed, raw_end, true};
+    }
+    return {path.size(), path.size(), path.size(), false};
+}
+
+// True when the segment is a name spelled `name` in any case.
+[[nodiscard]] inline bool segment_spells(std::string_view path, path_segment seg,
                                          std::string_view name) noexcept {
-    if (path.size() < at + name.size()) {
+    if (!seg.found || seg.end - seg.begin != name.size()) {
         return false;
     }
     for (std::size_t k = 0; k < name.size(); ++k) {
-        if (static_cast<char>(path[at + k] | 0x20) != name[k]) {
+        if (static_cast<char>(path[seg.begin + k] | 0x20) != name[k]) {
             return false;
         }
     }
-    return path.size() == at + name.size() || is_path_separator(path[at + name.size()]);
+    return true;
 }
 
-// Pure classification, no system call: true when the path is a network communication channel,
-// "\\servidor\pipe\..." or "\\servidor\mailslot\..." (verbatim "\\?\UNC\" form included). The
-// leader's decision of 23/12/2026 keeps network folders allowed and refuses these channels before
-// any open. Only the pipe and mailslot shares are refused; a folder beside them, or a host named
-// "pipe", is not.
+// True when the segment is missing or has no name left (for example "..").
+[[nodiscard]] inline bool segment_is_empty(path_segment seg) noexcept {
+    return !seg.found || seg.begin == seg.end;
+}
+
+struct unc_parts {
+    path_segment host;
+    path_segment share;
+    bool is_unc = false;
+};
+
+// The host and share of "\\host\share" or of the verbatim "\\?\UNC\host\share". is_unc is false for
+// any other text, including the verbatim drive form "\\?\C:\...".
+[[nodiscard]] inline unc_parts unc_host_and_share(std::string_view path) noexcept {
+    unc_parts parts{};
+    if (path.size() < 2 || !is_path_separator(path[0]) || !is_path_separator(path[1])) {
+        return parts;
+    }
+    parts.is_unc = true;
+    parts.host = next_name_segment(path, 0);
+    if (segment_spells(path, parts.host, "?")) {
+        const path_segment unc = next_name_segment(path, parts.host.next);
+        if (!segment_spells(path, unc, "unc")) {
+            return unc_parts{};
+        }
+        parts.host = next_name_segment(path, unc.next);
+    }
+    if (parts.host.found) {
+        parts.share = next_name_segment(path, parts.host.next);
+    }
+    return parts;
+}
+
+// True when the text is a UNC path with no host, no share, or a host or share that is "." or "..".
+[[nodiscard]] inline bool unc_name_is_malformed(std::string_view path) noexcept {
+    const unc_parts parts = unc_host_and_share(path);
+    return parts.is_unc && (segment_is_empty(parts.host) || segment_is_empty(parts.share));
+}
+
+// Pure classification, no system call: true when the path is a network communication channel, the
+// share "pipe" or "mailslot" of a UNC path ("\\host\pipe\...", "\\?\UNC\host\pipe\..."). Repeated
+// separators, "." segments and trailing dots or spaces on the share are read as Windows reads them.
+// Network folders are not refused (leader, 23/12/2026).
 [[nodiscard]] inline bool path_names_named_pipe_channel(std::string_view path) noexcept {
-    std::size_t host = 0;
-    if (is_exact_verbatim_prefix(path) && verbatim_unc_at(path, 4)) {
-        host = 8;
-    } else if (path.size() >= 2 && is_path_separator(path[0]) && is_path_separator(path[1])) {
-        host = 2;
-    } else {
-        return false;
-    }
-    std::size_t share = host;
-    while (share < path.size() && !is_path_separator(path[share])) {
-        ++share;
-    }
-    return share < path.size() &&
-           (share_named_at(path, share + 1, "pipe") || share_named_at(path, share + 1, "mailslot"));
+    const unc_parts parts = unc_host_and_share(path);
+    return parts.is_unc && (segment_spells(path, parts.share, "pipe") ||
+                            segment_spells(path, parts.share, "mailslot"));
 }
 
 // Refuses a path whose text is not UTF-8 on the systems that convert it, before
@@ -325,7 +392,7 @@ struct utf8_sequence_shape {
 [[nodiscard]] inline gltfx_rslt<void> check_path_encoding(std::string_view path_view) {
     if constexpr (k_path_must_be_utf8) {
         if (!is_valid_utf8(path_view) || path_names_device_namespace(path_view) ||
-            path_names_named_pipe_channel(path_view)) {
+            path_names_named_pipe_channel(path_view) || unc_name_is_malformed(path_view)) {
             return gltfx_rslt<void>::err(
                 gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("path"));
         }
@@ -380,12 +447,12 @@ inline void set_errno_from_os_code(unsigned long code) noexcept {
     }
 }
 
-// Exported by the library (file_win.cpp). win_name_is_directory() is the name filter before the
-// open; win_open_read() opens with SECURITY_ANONYMOUS and SECURITY_SQOS_PRESENT, so a named-pipe
-// server cannot impersonate the caller; win_fd_is_regular() checks the open handle (a disk handle
-// that is not a directory; a volume or physical-drive handle is refused by the attribute read);
-// win_read() and win_close() complete the file. The os_code out-parameter carries GetLastError().
-GLINTFX_API bool win_name_is_directory(const wchar_t *path) noexcept;
+// Exported by the library (file_win.cpp). win_open_read() opens with SECURITY_ANONYMOUS and
+// SECURITY_SQOS_PRESENT, so a named-pipe server cannot impersonate the caller, and with
+// FILE_FLAG_BACKUP_SEMANTICS, so a directory opens and is refused by the handle check;
+// win_fd_is_regular() checks the open handle (a disk handle that is not a directory; a volume or
+// physical-drive handle is refused by the attribute read); win_read() and win_close() complete the
+// file. The os_code out-parameter carries GetLastError().
 GLINTFX_API native_fd win_open_read(const wchar_t *path, unsigned long *os_code) noexcept;
 GLINTFX_API bool win_fd_is_regular(native_fd fd) noexcept;
 GLINTFX_API long long win_read(native_fd fd, char *buffer, std::size_t count,
@@ -407,12 +474,13 @@ GLINTFX_API void win_close(native_fd fd) noexcept;
     return win_fd_is_regular(fd);
 }
 
-// Name-based pre-check before the open: a directory is refused as invalid_argument, the same as on
-// POSIX (where stat() does this). The device namespace and the named-pipe channels are refused by
-// text in check_path_encoding.
-[[nodiscard]] inline bool
-native_name_is_known_non_regular(const std::filesystem::path &fs_path) noexcept {
-    return win_name_is_directory(fs_path.c_str());
+// Name-based pre-check before the open. On Windows there is none: the device namespace and the
+// named-pipe channels are refused by text in check_path_encoding, and a directory is detected on
+// the open handle (FILE_FLAG_BACKUP_SEMANTICS, then win_fd_is_regular), with the same
+// invalid_argument result as POSIX. A name-based attribute read would open the path without
+// SECURITY_ANONYMOUS.
+[[nodiscard]] inline bool native_name_is_known_non_regular(const std::filesystem::path &) noexcept {
+    return false;
 }
 
 // One read call. Returns the bytes read (0 at end of file), or -1 with errno set.

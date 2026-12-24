@@ -24,17 +24,15 @@
 
 namespace glintfx::asset::detail {
 
-bool win_name_is_directory(const wchar_t *path) noexcept {
-    const DWORD attributes = ::GetFileAttributesW(path);
-    return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-}
-
 // SECURITY_ANONYMOUS with SECURITY_SQOS_PRESENT: a server reached through a named pipe can neither
 // impersonate the caller nor query its identity; a local file read needs neither.
 native_fd win_open_read(const wchar_t *path, unsigned long *os_code) noexcept {
-    const HANDLE handle = ::CreateFileW(
-        path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | SECURITY_SQOS_PRESENT | SECURITY_ANONYMOUS, nullptr);
+    const HANDLE handle =
+        ::CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                      nullptr, OPEN_EXISTING,
+                      FILE_ATTRIBUTE_NORMAL | FILE_FLAG_BACKUP_SEMANTICS | SECURITY_SQOS_PRESENT |
+                          SECURITY_ANONYMOUS,
+                      nullptr);
     if (handle == INVALID_HANDLE_VALUE) {
         *os_code = ::GetLastError();
         return -1;

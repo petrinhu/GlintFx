@@ -114,6 +114,39 @@ GLINTFX_TEST(network_mailslot_channels_are_recognised) {
     GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\servidor\mailslot)"));
 }
 
+// Spellings Windows normalises before it opens: repeated separators, "." segments, and trailing
+// dots or spaces on the share name. The classifier must see the same share the open would use.
+GLINTFX_TEST(channel_spellings_windows_normalises_are_refused) {
+    using asset::detail::path_names_named_pipe_channel;
+    GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\servidor\\pipe\x)"));
+    GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\servidor\.\pipe\x)"));
+    GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\servidor\pipe.\x)"));
+    GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\servidor\pipe \x)"));
+    GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\servidor\pipe.)"));
+    GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\servidor\mailslot.\x)"));
+    GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\servidor\mailslot \x)"));
+    GLINTFX_CHECK(path_names_named_pipe_channel("//servidor//pipe//x"));
+    GLINTFX_CHECK(path_names_named_pipe_channel(R"(\\?\UNC\servidor\.\pipe.\x)"));
+}
+
+// A UNC path without a host or a share, or whose host or share is "." or "..", is refused before
+// the open: Windows would not name a file there, and the classifier cannot tell what is meant.
+GLINTFX_TEST(malformed_unc_paths_are_refused) {
+    using asset::detail::unc_name_is_malformed;
+    GLINTFX_CHECK(unc_name_is_malformed(R"(\\servidor)"));
+    GLINTFX_CHECK(unc_name_is_malformed(R"(\\servidor\)"));
+    GLINTFX_CHECK(unc_name_is_malformed(R"(\\..\pipe\x)"));
+    GLINTFX_CHECK(unc_name_is_malformed(R"(\\servidor\..\x)"));
+}
+
+GLINTFX_TEST(unc_paths_with_host_and_share_are_not_malformed) {
+    using asset::detail::unc_name_is_malformed;
+    GLINTFX_CHECK(!unc_name_is_malformed(R"(\\servidor\pasta\x)"));
+    GLINTFX_CHECK(!unc_name_is_malformed(R"(\\servidor\pasta\.\x)"));
+    GLINTFX_CHECK(!unc_name_is_malformed(R"(C:\x)"));
+    GLINTFX_CHECK(!unc_name_is_malformed("model.gltf"));
+}
+
 GLINTFX_TEST(network_folders_are_not_named_pipe_channels) {
     using asset::detail::path_names_named_pipe_channel;
     GLINTFX_CHECK(!path_names_named_pipe_channel(R"(\\servidor\mailslotx\x)"));
@@ -124,9 +157,9 @@ GLINTFX_TEST(network_folders_are_not_named_pipe_channels) {
     GLINTFX_CHECK(!path_names_named_pipe_channel(R"(C:\pipe\x)"));
 }
 
-// A directory is a name, not a file: refused as invalid_argument on every system. Before the fix
-// the Windows open reported io_failure (ERROR_ACCESS_DENIED), so this case is red on Windows until
-// the name filter catches it.
+// A directory is not a file: refused as invalid_argument on every system. On Windows the open
+// uses FILE_FLAG_BACKUP_SEMANTICS, so the directory opens and the handle check refuses it. Before
+// that, the Windows open reported io_failure (ERROR_ACCESS_DENIED), so this case was red there.
 GLINTFX_TEST(directory_is_invalid_argument_on_every_system) {
     const std::filesystem::path dir =
         std::filesystem::temp_directory_path() / "glintfx_asset_refusal_directory";

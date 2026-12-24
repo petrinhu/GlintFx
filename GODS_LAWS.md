@@ -552,6 +552,8 @@ O bus é o canal assíncrono entre as sessões do líder e o filho dele. Clone c
 
 **Nunca versionar** nome de batismo de menor nem segredo, mesmo em repo privado. O filho do líder aparece só como **"Gus Dragon"**, e esse apelido pode ser citado em público.
 
+**Nota de 24/12/2026, ~19:17, ordem do líder dada no chat, verbatim: *"O jogo vai pedir coisas a você e pode aceitar"*.** Sentido: pedidos do GusWorld que chegam pelo bus entram no plano sem nova pergunta ao líder. Não dá permissão de publicar, mesclar, marcar versão, gastar nem mudar lei: cada um desses segue com a lei que já o rege (GL-11, GL-26).
+
 ## GL-17
 
 **Data:** 21/08/2026. **Verbatim:** *"projeto com proibicao de monolitos. Cada funcao é um átomo"*.

@@ -2629,3 +2629,14 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Publicação e depuração, mesma data, ~19:12: idioma e acesso antes da 1.0 (número, data e dinheiro por idioma; preferências de acessibilidade); o resto da publicação e a depuração ficam depois da 1.0; câmera, notificação, MIDI, download, atualização sozinha e envio de relatório não entram. Registrado nas linhas `I18N-NUMBERS-DATES`, `A11Y-PREFS-READ`, `SYS-CAMERA`, `SYS-NOTIFY-TRAY`, `AUDIO-MIDI`, `NET-DOWNLOAD-SAFE`, `UPDATE-SELF`, `NET-SEND-REPORT`.
 - Conflito anotado: MIDI aparece nos dois grupos, "depois" (áudio) e "não entra" (confirmo). Registrado como não entra em `AUDIO-MIDI`, a confirmar.
 - Autor: registrado pelo main, a partir das respostas do líder via coordenação. Os textos dos grupos chegaram sem verbatim anexado.
+
+### 24/12/2026 19:15 | Pedidos do GusWorld aceitos pelo bus, ordem do líder 19:17 ("O jogo vai pedir coisas a você e pode aceitar") | decisão do líder
+- Aceitos, com a linha onde caem: 1, idioma do sistema (`LOCALE-READ`, anotado); 2, relato de travamento (`CRASH-REPORT`, anotado); 3, impedir dois saves (`SAVE-DOUBLE-OPEN-LOCK`, nova, antes da 1.0); 4, programa ajudante da Steam (`STEAM-HELPER-OWNER`, nova, 🎨: licença e lugar são decisão do líder, com o risco da Valve registrado); 5 a 7, passam para antes da 1.0 (`R2D-POST-CRT`, `R2D-FILTER-DITHER`, `R2D-POST-BLOOM`, `R2D-TEXTURE-FILTER-CUBIC`, com a cobertura de redução a confirmar); 8, prova no Windows 10 (`PROVA-WIN10`, antes, depende de `WIN10-BANCADA`, que está em PÓS-1.0: conflito a confirmar) e Steam Deck (`PROVA-STEAMDECK`, depois); 9, rever a recusa do TPM (`SAVE-TPM-REVIEW`, 🎨, a revisão volta ao líder).
+- Correção de 19:19, ordem do líder: o Ubuntu 24.04 saiu da prova antes da 1.0, e a linha ficou só com o Windows 10 (`PROVA-WIN10`). Nenhuma linha nem job do Ubuntu 24.04 que existia antes foi tocado.
+- Citação corrigida: `CRYPTO-SEALED-ENVELOPE` citava "ESCOPO ~:803" para a recusa de ler o aparelho, e essa citação não se confirma no ESCOPO. A recusa do TPM fica em `SAVE-TPM-REVIEW`.
+- Não dá permissão de publicar, mesclar, marcar, gastar nem mudar lei (nota na GL-16, 19:17).
+- Autor: main, registrado a partir do bus e das ordens do líder via coordenação.
+
+### 24/12/2026 19:17 | Trocar cores da interface por área, com o jogo aberto | inferência do main, não decidida pelo líder
+- Pedido do GusWorld pelo bus, aceito pela ordem do líder de 19:17. Linha nova `UI-THEME-SWAP`.
+- Fase antes da 1.0: por INFERÊNCIA, porque a linha depende só de `GFSS-RESOLVE`, que já é antes da 1.0. O líder não disse essa fase.

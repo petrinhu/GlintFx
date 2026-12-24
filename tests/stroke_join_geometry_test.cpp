@@ -50,9 +50,9 @@ constexpr double k_pi = 3.14159265358979323846;
 constexpr join_unit k_east{1.0, 0.0};
 
 struct kind_row {
-    join_style style;
     double degrees;
     double limit;
+    join_style style;
     join_kind want;
 };
 
@@ -62,22 +62,22 @@ struct kind_row {
 // and 90 against limit 2; 135 and 180 are bevels against limit 2; 180 is a bevel always (ratio
 // infinite).
 constexpr kind_row k_kind_rows[] = {
-    {join_style::miter, 30.0, 4.0, join_kind::miter},
-    {join_style::miter, 90.0, 4.0, join_kind::miter},
-    {join_style::miter, 135.0, 4.0, join_kind::miter},
-    {join_style::miter, 180.0, 4.0, join_kind::bevel},
-    {join_style::miter, 30.0, 2.0, join_kind::miter},
-    {join_style::miter, 90.0, 2.0, join_kind::miter},
-    {join_style::miter, 135.0, 2.0, join_kind::bevel},
-    {join_style::miter, 180.0, 2.0, join_kind::bevel},
-    {join_style::bevel, 30.0, 4.0, join_kind::bevel},
-    {join_style::bevel, 90.0, 4.0, join_kind::bevel},
-    {join_style::bevel, 135.0, 4.0, join_kind::bevel},
-    {join_style::bevel, 180.0, 4.0, join_kind::bevel},
-    {join_style::round, 30.0, 4.0, join_kind::round},
-    {join_style::round, 90.0, 4.0, join_kind::round},
-    {join_style::round, 135.0, 4.0, join_kind::round},
-    {join_style::round, 180.0, 4.0, join_kind::round},
+    {30.0, 4.0, join_style::miter, join_kind::miter},
+    {90.0, 4.0, join_style::miter, join_kind::miter},
+    {135.0, 4.0, join_style::miter, join_kind::miter},
+    {180.0, 4.0, join_style::miter, join_kind::bevel},
+    {30.0, 2.0, join_style::miter, join_kind::miter},
+    {90.0, 2.0, join_style::miter, join_kind::miter},
+    {135.0, 2.0, join_style::miter, join_kind::bevel},
+    {180.0, 2.0, join_style::miter, join_kind::bevel},
+    {30.0, 4.0, join_style::bevel, join_kind::bevel},
+    {90.0, 4.0, join_style::bevel, join_kind::bevel},
+    {135.0, 4.0, join_style::bevel, join_kind::bevel},
+    {180.0, 4.0, join_style::bevel, join_kind::bevel},
+    {30.0, 4.0, join_style::round, join_kind::round},
+    {90.0, 4.0, join_style::round, join_kind::round},
+    {135.0, 4.0, join_style::round, join_kind::round},
+    {180.0, 4.0, join_style::round, join_kind::round},
 };
 static_assert(std::size(k_kind_rows) == 16U);
 

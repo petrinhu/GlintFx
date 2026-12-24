@@ -121,6 +121,7 @@ target_sources(glintfx_library PRIVATE
     nine_patch_tiles.cpp
     nine_patch_check.cpp
     renderer_2d_impl_nine_patch.cpp
+    clip_rect.cpp
 )
 
 target_include_directories(glintfx_library PRIVATE "${PROJECT_SOURCE_DIR}/src")

@@ -155,6 +155,15 @@
 #include <glintfx/core/quad.hpp>
 #include <glintfx/core/rect.hpp>
 #include <glintfx/core/rng.hpp>
+#include <glintfx/core/rng/distributions.hpp>
+#include <glintfx/core/rng/little_endian.hpp>
+#include <glintfx/core/rng/mul_hi64.hpp>
+#include <glintfx/core/rng/pcg32.hpp>
+#include <glintfx/core/rng/splitmix64.hpp>
+#include <glintfx/core/rng/state_bytes.hpp>
+#include <glintfx/core/rng/unit_from_bits.hpp>
+#include <glintfx/core/rng/xoshiro256ss.hpp>
+#include <glintfx/core/rng/xoshiro_state.hpp>
 #include <glintfx/core/segment.hpp>
 #include <glintfx/core/time.hpp>
 #include <glintfx/core/transform.hpp>

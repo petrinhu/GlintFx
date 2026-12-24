@@ -270,11 +270,30 @@ glintfx_add_test(math2d_test)
 # ANIM-EASING (TODO.md; docs/auditoria-api-easing.md): the easing curves of core/easing.hpp, their
 # references and tolerances, and the closed enumeration (GL-40). No if(UNIX) guard: pure core.
 glintfx_add_test(easing_test)
+# The R4 check builds an unknown kind through the internal door core/easing_access.hpp (src/).
+target_include_directories(easing_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
 # RNG-PCG32 (TODO.md W9-D, GL-19/GL-20/GL-40): PCG-XSH-RR 64/32 of core/rng.hpp - the published
 # round-one vector, the stream and copy invariants, and the frozen layout - see rng_test.cpp's
 # own header comment. No if(UNIX) guard: pure core.
 glintfx_add_test(rng_test)
+# A rejection loop that never ends must fail this test, not hold the suite (RNG-DIST).
+set_tests_properties(rng_test PROPERTIES TIMEOUT 30)
+
+# RNG-XOSHIRO and RNG-DIST (TODO.md W9-D, GL-19/GL-40): the atoms of the generators (namespace
+# detail) - the all-zero guard (D-RNG-4), the high half of a 64x64 product (D-RNG-3) and the unit
+# floats from bits (D-RNG-5) - tested directly. No if(UNIX) guard.
+glintfx_add_test(rng_atoms_test)
+
+# rng_standalone_test - RNG-SO-CABECALHO (TODO.md W9-D, GL-20/GL-40): the whole generator is in the
+# headers, so a program includes core/rng.hpp and runs WITHOUT linking the framework. No
+# target_link_libraries and only include/ on the path (no generated export.hpp), so any exported
+# function breaks the build of this target. No harness, which links the library. No if(UNIX) guard.
+add_executable(rng_standalone_test "${CMAKE_CURRENT_SOURCE_DIR}/rng_standalone_test.cpp")
+target_include_directories(rng_standalone_test PRIVATE "${PROJECT_SOURCE_DIR}/include")
+glintfx_apply_compile_options(rng_standalone_test)
+add_test(NAME rng_standalone_test COMMAND rng_standalone_test)
+set_tests_properties(rng_standalone_test PROPERTIES LABELS unit TIMEOUT 30)
 
 # ASSET-LOAD (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-22/GL-40, ESCOPO.md
 # SS2 decisions 4 and 8): path-to-bytes loader - see
@@ -1055,6 +1074,65 @@ if(WIN32)
     set_tests_properties(app_entry_probe_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir)
 endif()
 
+# APP-MAIN (arguments), end to end: the program's entry hands its arguments to the library and the
+# library gives them to gltfx_app_main, as UTF-8, on every system. One child source, built in
+# variants (tests/app_main_arguments_child.cpp): entry (main.hpp's own entry, every system), own
+# (gltfx_run_main(0, nullptr) with GLINTFX_MAIN_HANDLED, every system) and window (WinMain from
+# main.hpp, Windows only). The driver tests/tools/check_app_main_arguments.py runs them one at a
+# time and checks the report against values it decides itself. The children never open a window
+# and never start a process, so the test runs on the host (GL-09). The driver needs its own
+# interpreter, found here, as the probe block above does.
+find_program(GLINTFX_APP_MAIN_ARGS_PYTHON NAMES python3 python REQUIRED)
+add_executable(app_main_arguments_entry_child app_main_arguments_child.cpp)
+add_executable(app_main_arguments_own_child app_main_arguments_child.cpp)
+target_compile_definitions(app_main_arguments_own_child PRIVATE GLINTFX_ARGS_CHILD_OWN_ENTRY)
+set(app_main_arguments_children app_main_arguments_entry_child app_main_arguments_own_child)
+if(WIN32)
+    add_executable(app_main_arguments_window_child WIN32 app_main_arguments_child.cpp)
+    list(APPEND app_main_arguments_children app_main_arguments_window_child)
+endif()
+foreach(child ${app_main_arguments_children})
+    target_link_libraries(${child} PRIVATE glintfx::glintfx)
+    glintfx_apply_compile_options(${child})
+    if(WIN32)
+        target_compile_definitions(${child} PRIVATE _CRT_SECURE_NO_WARNINGS)
+        glintfx_copy_runtime_dlls_after_build(${child})
+    endif()
+endforeach()
+set(app_main_arguments_variants
+    --variant entry=$<TARGET_FILE:app_main_arguments_entry_child>
+    --variant own=$<TARGET_FILE:app_main_arguments_own_child>)
+if(WIN32)
+    list(APPEND app_main_arguments_variants
+        --variant window=$<TARGET_FILE:app_main_arguments_window_child>)
+endif()
+add_test(
+    NAME app_main_arguments_test
+    COMMAND "${GLINTFX_APP_MAIN_ARGS_PYTHON}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_app_main_arguments.py"
+        ${app_main_arguments_variants}
+        --report-dir "${CMAKE_CURRENT_BINARY_DIR}"
+        --timeout 20
+)
+set_tests_properties(app_main_arguments_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir)
+
+# APP-MAIN (arguments), pure atom: the NUL-separated block (the /proc/self/cmdline form) becomes an
+# argument list, on every system. The Linux reader of that block is tested apart, Linux only.
+glintfx_add_test(argument_list_nul_separated_test)
+target_include_directories(argument_list_nul_separated_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(argument_list_nul_separated_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+)
+
+if(NOT WIN32)
+    glintfx_add_test(linux_argument_file_test)
+    target_include_directories(linux_argument_file_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(linux_argument_file_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/system_arguments.cpp"
+    )
+endif()
+
 # GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO No 1): the minimal XML
 # pull reader tools/gl_registry_codegen/xml_reader.hpp/.cpp uses to walk
 # the vendored gl.xml at build time - see gl_xml_reader_test.cpp's own
@@ -1378,6 +1456,14 @@ target_sources(window_state_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
 )
 
+# WL-SCALE / WIN-SCALE pure slice (TODO 3.33): the scale arithmetic of
+# window_state, OS-agnostic, registered UNGUARDED (GL-04).
+glintfx_add_test(window_scale_test)
+target_include_directories(window_scale_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(window_scale_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+)
+
 glintfx_add_test(utf8_validation_test)
 target_include_directories(utf8_validation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(utf8_validation_test PRIVATE
@@ -1423,6 +1509,17 @@ if(WIN32)
     glintfx_add_test(win32_command_line_argv_test)
     target_include_directories(win32_command_line_argv_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(win32_command_line_argv_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/command_line_argv.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+
+    # APP-MAIN refusal half (Linux twin: linux_argument_file_test). Same sources as the success
+    # case above, because the seam lives in the same translation unit.
+    glintfx_add_test(win32_command_line_refusal_test)
+    target_include_directories(win32_command_line_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_command_line_refusal_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/win32/command_line_argv.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
@@ -4135,6 +4232,26 @@ if(WIN32)
     target_link_libraries(win32_input_route_window_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_input_route_window_test PROPERTIES RUN_SERIAL TRUE)
 
+    # Route gate for the four window messages: a window reaches the route only
+    # through the birth record its creation carried (window_message.hpp). Real
+    # windows and two message-only windows, so it runs serially.
+    glintfx_add_test(win32_window_mark_test)
+    target_include_directories(win32_window_mark_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_window_mark_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/seat_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/device_change_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+    )
+    target_link_libraries(win32_window_mark_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(win32_window_mark_test PROPERTIES RUN_SERIAL TRUE)
+
     # WIN-INPUT commit 2 (ordem-win-input.md §1.1 atoms 2-3, §1.2 atom 4): pure
     # tests with injected fakes; they need no window, so no RUN_SERIAL.
     foreach(input_atom_test IN ITEMS key_state_reader_test modifier_virtual_key_test key_message_test)
@@ -6597,6 +6714,34 @@ add_test(
         "$<TARGET_GENEX_EVAL:glintfx_library,$<TARGET_PROPERTY:glintfx_library,MSVC_RUNTIME_LIBRARY>>"
 )
 set_tests_properties(loop_mark_precondition_test PROPERTIES LABELS consume)
+
+# rng_precondition_test - RNG-DIST (TODO.md W9-D, GL-40): the debug-only preconditions of the
+# distributions of core/rng.hpp (zero bound; probability outside [0, 1] or NaN), proved in a real
+# subprocess in both halves, on the mechanics of tools/precondition_probe.py. Same eight arguments
+# as the two gates above. No if(UNIX) guard.
+add_test(
+    NAME rng_precondition_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_precondition.py"
+        "${PROJECT_SOURCE_DIR}/include"
+        "${GLINTFX_GENERATED_INCLUDE_DIR}"
+        "$<TARGET_FILE_DIR:glintfx_library>"
+        "$<TARGET_LINKER_FILE_DIR:glintfx_library>"
+        "${CMAKE_CXX_COMPILER}"
+        "${CMAKE_CXX_COMPILER_ID}"
+        "${CMAKE_CXX23_STANDARD_COMPILE_OPTION}"
+        "$<TARGET_GENEX_EVAL:glintfx_library,$<TARGET_PROPERTY:glintfx_library,MSVC_RUNTIME_LIBRARY>>"
+)
+set_tests_properties(rng_precondition_test PROPERTIES LABELS consume)
+
+# rng_precondition_selftest - the three controls of check_rng_precondition.py (--selftest):
+# positive, negative and empty sweep. It compiles nothing, so it runs on every platform.
+add_test(
+    NAME rng_precondition_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_precondition.py" --selftest
+)
+set_tests_properties(rng_precondition_selftest PROPERTIES LABELS selftest)
 
 # Consumption gate (FIX-CONSUMO, achados A2/A3/A4/A6): proves the
 # INSTALLED package, not the in-tree build. Installs whatever this

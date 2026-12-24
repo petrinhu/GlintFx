@@ -13,6 +13,7 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 
+#include "core/easing_access.hpp"
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
@@ -76,17 +77,16 @@ constexpr std::array k_all_kinds = {
 };
 
 // The list is the WHOLE enumeration, in the enum's order: entry i has value i, and the list has as
-// many entries as gltfx_easing_kind_count, which the enum itself sets (its sentinel `count`). A
-// curve added before `count` moves the count and breaks this check until the list is extended. A
-// curve added after `count` is caught by count_listed_values below, which counts every value of the
-// type.
+// many entries as gltfx_easing_kind_count() reports at run time. A curve added to the enum breaks
+// the count check (count_function_equals_the_number_of_listed_curves) until the list and the
+// function are extended. count_listed_values below counts every value of the type.
 constexpr bool kind_list_is_the_whole_enum() noexcept {
     for (std::size_t i = 0; i < k_all_kinds.size(); ++i) {
         if (static_cast<std::size_t>(std::to_underlying(k_all_kinds[i])) != i) {
             return false;
         }
     }
-    return k_all_kinds.size() == gltfx_easing_kind_count;
+    return true;
 }
 static_assert(kind_list_is_the_whole_enum(),
               "k_all_kinds must list every gltfx_easing_kind, once, in the enum's order");
@@ -134,8 +134,6 @@ constexpr bool is_listed_kind(gltfx_easing_kind kind) noexcept {
     case gltfx_easing_kind::bounce_out:
     case gltfx_easing_kind::bounce_in_out:
         return true;
-    case gltfx_easing_kind::count:
-        return false;
     }
     return false;
 }
@@ -162,8 +160,25 @@ constexpr std::size_t count_listed_values() noexcept {
     }
     return listed;
 }
-static_assert(count_listed_values() == gltfx_easing_kind_count,
-              "gltfx_easing_kind has a curve that is not in k_all_kinds (or the count is stale)");
+// ANIM-EASING-KIND-COUNT (T-23, revisao-2312 A9): the sentinel `count` leaves the enum, the values
+// are explicit numbers that never move, and the count is an exported function.
+template <class E>
+concept has_count_enumerator = requires { E::count; };
+static_assert(!has_count_enumerator<gltfx_easing_kind>,
+              "gltfx_easing_kind must not carry a `count` sentinel (T-23)");
+static_assert(static_cast<std::uint8_t>(gltfx_easing_kind::linear) == 0,
+              "the first curve is numbered 0");
+static_assert(static_cast<std::uint8_t>(gltfx_easing_kind::bounce_in_out) == 36,
+              "bounce_in_out keeps its explicit number 36 (curves are never renumbered)");
+
+// The count is a function of the built library, so it is checked at run time, not in a
+// static_assert.
+GLINTFX_TEST(count_function_equals_the_number_of_listed_curves) {
+    GLINTFX_CHECK(count_listed_values() == glintfx::gltfx_easing_kind_count());
+    GLINTFX_CHECK(glintfx::gltfx_easing_kind_count() == std::size(k_all_kinds));
+    GLINTFX_CHECK(kind_list_is_the_whole_enum());
+    GLINTFX_CHECK(glintfx::gltfx_easing_kind_count() == 37);
+}
 
 // One named constructor, the kind it must build, and its progress at 0.25, 0.5 and 0.75
 // (independent reference, see the header comment). The four CSS keywords are checked at the bezier
@@ -340,8 +355,6 @@ constexpr std::string_view kind_name(gltfx_easing_kind kind) {
         return "bounce_out";
     case gltfx_easing_kind::bounce_in_out:
         return "bounce_in_out";
-    case gltfx_easing_kind::count:
-        return "count";
     }
     return "";
 }
@@ -703,6 +716,19 @@ GLINTFX_TEST(non_finite_input_gives_nan_for_every_curve) {
     }
 }
 
+// R4 (docs/api-conventions.md): a kind this build does not know, read from a newer version's value,
+// gives NaN at every input, the ends included, and never aborts. The value is built through the
+// internal door, with the number the count reports: the first number past the last known curve.
+GLINTFX_TEST(unknown_kind_gives_nan_at_every_input_in_every_build) {
+    const auto unknown = static_cast<gltfx_easing_kind>(gltfx_easing_kind_count());
+    const gltfx_easing curve = glintfx::easing_access::make_fixed(unknown, {});
+    // The interior first: it goes through the dispatch, which must not abort in a debug build.
+    GLINTFX_CHECK(std::isnan(glintfx::gltfx_easing_progress(curve, 0.5)));
+    GLINTFX_CHECK(std::isnan(glintfx::gltfx_easing_progress(curve, k_nan)));
+    GLINTFX_CHECK(std::isnan(glintfx::gltfx_easing_progress(curve, 0.0)));
+    GLINTFX_CHECK(std::isnan(glintfx::gltfx_easing_progress(curve, 1.0)));
+}
+
 // The Penner curves: every kind that is neither a named CSS curve nor cubic-bezier() nor steps().
 static bool is_penner(gltfx_easing_kind kind) {
     switch (kind) {
@@ -745,8 +771,6 @@ static bool is_penner(gltfx_easing_kind kind) {
     case gltfx_easing_kind::bounce_out:
     case gltfx_easing_kind::bounce_in_out:
         return true;
-    case gltfx_easing_kind::count:
-        return false;
     }
     return false;
 }

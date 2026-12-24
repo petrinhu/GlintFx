@@ -9,6 +9,8 @@
 // RED, SEEN: the skeleton of run_main_with() answers 0 and touches no port, so the cases that
 // expect another code, a stderr line or a destroy call fail at run time.
 
+#include <cstddef>
+#include <cstring>
 #include <string>
 #include <string_view>
 
@@ -29,15 +31,69 @@ using glintfx::gltfx_rslt;
 using glintfx::core::argument_list;
 using glintfx::core::argument_list_from_raw;
 
+constexpr int k_system_argc = 2;
+constexpr const char *k_system_argv[] = {"prog", "sys-one"};
+
+// What make_app saw in the last case. The arguments die when run_main_with returns, so the first
+// one is COPIED here, into a fixed buffer, and never kept as a view: a view would read freed
+// memory (AddressSanitizer: heap-use-after-free). An argument longer than the buffer is not
+// truncated: its real size is kept, and seen_first_is() then answers false for every expected text.
+constexpr std::size_t k_seen_capacity = 32;
+constexpr std::size_t k_seen_none = static_cast<std::size_t>(-1);
+int g_make_app_calls = 0;
+std::size_t g_seen_count = 0;
+std::size_t g_seen_first_size = k_seen_none;
+char g_seen_first_buf[k_seen_capacity] = {};
+
+void reset_record() noexcept {
+    g_make_app_calls = 0;
+    g_seen_count = 0;
+    g_seen_first_size = k_seen_none;
+}
+
+bool seen_first_is(std::string_view expected) noexcept {
+    return g_seen_first_size == expected.size() && expected.size() <= k_seen_capacity &&
+           std::string_view(g_seen_first_buf, expected.size()) == expected;
+}
+
+gltfx_app_setup record_args_and_refuse(gltfx_command_line args) noexcept {
+    ++g_make_app_calls;
+    g_seen_count = args.size();
+    if (!args.empty()) {
+        const std::string_view first = args.front();
+        g_seen_first_size = first.size();
+        if (!first.empty() && first.size() <= k_seen_capacity) {
+            std::memcpy(g_seen_first_buf, first.data(), first.size());
+        }
+    }
+    gltfx_app_setup setup;
+    setup.run = false;
+    setup.exit_code = 0;
+    setup.show_error_box = false;
+    return setup;
+}
+
 // Fake ports: every call is counted or recorded, so a case reads what the body did.
 struct fake_ports {
     int engine_calls = 0;
     int box_calls = 0;
+    int read_arguments_calls = 0;
+    int read_system_calls = 0;
     std::string stderr_text;
     bool engine_fails = false;
+    bool system_fails = false;
 
     gltfx_rslt<argument_list> read_arguments(int argc, const char *const *argv) noexcept {
+        ++read_arguments_calls;
         return argument_list_from_raw(argc, argv);
+    }
+    // The system's list, faked: argv {"prog", "sys-one"} gives exactly {"sys-one"}.
+    gltfx_rslt<argument_list> read_system_arguments() noexcept {
+        ++read_system_calls;
+        if (system_fails) {
+            return gltfx_rslt<argument_list>::err(gltfx_err(gltfx_err_code::platform_failure));
+        }
+        return argument_list_from_raw(k_system_argc, k_system_argv);
     }
     void write_stderr(std::string_view text) noexcept { stderr_text.append(text); }
     void show_box(std::string_view) noexcept { ++box_calls; }
@@ -134,4 +190,54 @@ GLINTFX_TEST(clean_run_returns_the_engine_code_with_no_stderr) {
     GLINTFX_CHECK(code == 0);
     GLINTFX_CHECK(ports.engine_calls == 1);
     GLINTFX_CHECK(ports.stderr_text.empty());
+}
+
+// argv == nullptr: make_app gets the system's arguments, read once through read_system_arguments.
+GLINTFX_TEST(null_argv_hands_the_system_arguments_to_make_app) {
+    fake_ports ports;
+    reset_record();
+    const int code = glintfx::app::run_main_with(ports, k_argc, nullptr, &record_args_and_refuse);
+    GLINTFX_CHECK(code == 0);
+    GLINTFX_CHECK(g_make_app_calls == 1);
+    GLINTFX_CHECK(g_seen_count == 1U);
+    GLINTFX_CHECK(seen_first_is("sys-one"));
+    GLINTFX_CHECK(ports.read_system_calls == 1);
+    GLINTFX_CHECK(ports.read_arguments_calls == 0);
+}
+
+// argv != nullptr: the argv path is taken, and the system is never asked.
+GLINTFX_TEST(non_null_argv_is_copied_and_the_system_is_not_read) {
+    fake_ports ports;
+    reset_record();
+    const int code = glintfx::app::run_main_with(ports, k_argc, k_argv, &record_args_and_refuse);
+    GLINTFX_CHECK(code == 0);
+    GLINTFX_CHECK(g_make_app_calls == 1);
+    GLINTFX_CHECK(g_seen_count == 1U);
+    GLINTFX_CHECK(seen_first_is("one"));
+    GLINTFX_CHECK(ports.read_arguments_calls == 1);
+    GLINTFX_CHECK(ports.read_system_calls == 0);
+}
+
+// A failed system read: make_app is not called, exit 1, and the stderr line names the step.
+GLINTFX_TEST(failed_system_read_gives_code_one_and_the_arguments_line) {
+    fake_ports ports;
+    ports.system_fails = true;
+    reset_record();
+    const int code = glintfx::app::run_main_with(ports, k_argc, nullptr, &record_args_and_refuse);
+    GLINTFX_CHECK(code == 1);
+    GLINTFX_CHECK(g_make_app_calls == 0);
+    GLINTFX_CHECK(ports.stderr_text.rfind("glintfx: arguments failed:", 0) == 0);
+}
+
+// argc is ignored when argv is nullptr: a large argc still takes the system path.
+GLINTFX_TEST(null_argv_ignores_argc) {
+    fake_ports ports;
+    reset_record();
+    const int code = glintfx::app::run_main_with(ports, 5, nullptr, &record_args_and_refuse);
+    GLINTFX_CHECK(code == 0);
+    GLINTFX_CHECK(g_make_app_calls == 1);
+    GLINTFX_CHECK(g_seen_count == 1U);
+    GLINTFX_CHECK(seen_first_is("sys-one"));
+    GLINTFX_CHECK(ports.read_system_calls == 1);
+    GLINTFX_CHECK(ports.read_arguments_calls == 0);
 }

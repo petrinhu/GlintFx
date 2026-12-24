@@ -19,10 +19,12 @@
 // command_line.hpp for the encoding). On Windows, a program built without CMake links with
 // /SUBSYSTEM set explicitly, either /SUBSYSTEM:WINDOWS or /SUBSYSTEM:CONSOLE.
 //
-// PROVEN BY: app_main_handled_test and app_main_no_system_header_test, on Linux. The Windows form
-// is not proven yet, and no CI check proves the MinGW or clang-cl forms. The entry is the one place
-// where this header defines functions: including it in two translation units of one program fails
-// at link time.
+// PROVEN BY: app_main_handled_test and app_main_no_system_header_test, on Linux. The arguments
+// reach the program through this entry in app_main_arguments_test: on Linux the entry and the
+// own-entry variant; on Windows the console entry and the WinMain window entry are the variants the
+// CI runs, not yet observed here. The window run (WinMain) itself is not proven. No CI check proves
+// the MinGW or clang-cl forms. The entry is the one place where this header defines functions:
+// including it in two translation units of one program fails at link time.
 //
 // STATUS: this header defines the entry point (main or WinMain) unless GLINTFX_MAIN_HANDLED is set.
 

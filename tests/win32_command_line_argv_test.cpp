@@ -15,9 +15,11 @@
 // in the list is valid UTF-8. The list never carries the program path (decision "Sem o nome",
 // D-WP1-0513), so a run with no arguments gives an empty list, and that is valid too. What it
 // cannot prove alone: that an accented
-// argument typed on the command line arrives intact. That end-to-end case belongs to APP-MAIN 2,
-// which runs a child process with "ação" and "日本" and reads them back. Declared as a gap here,
-// not sold as covered.
+// argument typed on the command line arrives intact. That end-to-end case is now covered by
+// app_main_arguments_test (tests/app_main_arguments_child.cpp and
+// tools/check_app_main_arguments.py), which runs child programs with "ação" and "日本" and reads
+// them back. This file still proves only the conversion; the Windows child runs are observed on the
+// CI, not on this machine.
 //
 // RED, SEEN: before command_line_argv_utf8() returned core::argument_list, this file failed to
 // compile on Windows at its call site. Built only on Windows (tests/CMakeLists.txt): on Linux there

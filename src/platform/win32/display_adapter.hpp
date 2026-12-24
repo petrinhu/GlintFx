@@ -104,13 +104,11 @@ class win32_display_adapter {
     // PINNED, NEVER MOVABLE (FACADE-PIN, docs/plano-conserto-fachadas-
     // uaf.md sec. 3/6/7.2, varredura #8) - copying a live HWND/ATOM
     // pair would hand two owners the same window and class
-    // registration, same reasoning as before. Moving used to be
-    // allowed and re-pointed nothing: CreateWindowExW's own lpParam
-    // (open(), display_adapter.cpp) carries `this` into GWLP_USERDATA,
-    // and the move constructor left that stale - CONFIRMED latent by
-    // this plan's own varredura (sec. 3 #8, the exact gemeo of the
-    // Wayland #1 defect measured by T0), dormant only because a
-    // message-only window never receives WM_SIZE/WM_CLOSE/WM_ACTIVATE/
+    // registration, same reasoning as before. A move would leave any
+    // pointer stored in a window stale, so a move is refused by design
+    // (sec. 3 #8 of that plan, the same defect class measured by T0 on the
+    // Wayland side). The stored pointer is safe only while the owner is
+    // pinned. A message-only window never receives WM_SIZE/WM_CLOSE/WM_ACTIVATE/
     // WM_DPICHANGED. display_connection_port now requires pinned_
     // adapter<A> instead of std::movable<A>, so this class cannot
     // satisfy it while still movable.
@@ -215,11 +213,10 @@ class win32_display_adapter {
 
     // Test seam only (tests/win32_two_displays_test.cpp via
     // tests/two_displays_test.cpp, tests/win32_display_refusal_test.cpp):
-    // the raw window handle this adapter owns, so a test can read back
-    // GWLP_USERDATA with GetWindowLongPtrW(native_handle(), ...) and
-    // confirm window_proc installed it correctly (plano-w6a-janela.md
-    // sec. 5 item 2, the landmine this mechanism exists to close) -
-    // never used by open()/close()/pump_events() themselves, which
+    // the raw window handle this adapter owns, so a test can read the
+    // window's own state back with GetWindowLongPtrW(native_handle(), ...)
+    // (for example, that the window carries no route owner). Never used by
+    // open()/close()/pump_events() themselves, which
     // already keep m_window as their own private RAII state.
     [[nodiscard]] HWND native_handle() const noexcept { return m_window; }
 

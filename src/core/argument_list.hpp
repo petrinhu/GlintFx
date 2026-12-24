@@ -47,6 +47,8 @@ class argument_list {
                                                             const char *const *argv) noexcept;
     friend gltfx_rslt<argument_list>
     argument_list_from_utf16(std::size_t count, utf16_argument_source source) noexcept;
+    friend gltfx_rslt<argument_list>
+    argument_list_from_nul_separated(std::span<const std::byte> block) noexcept;
 
     // Takes ownership of a block laid out as above. Only the two factories call it.
     argument_list(std::byte *block, std::size_t count) noexcept;
@@ -58,6 +60,12 @@ class argument_list {
 // Copies argv[1 .. argc) as the shell gave it: the program name at argv[0] is not in the list. argc
 // <= 1 or a null argv gives an empty list. A null element counts as the empty argument.
 gltfx_rslt<argument_list> argument_list_from_raw(int argc, const char *const *argv) noexcept;
+
+// Reads a block of NUL-separated bytes, the form /proc/self/cmdline has. The first element is the
+// program name and is dropped; each NUL ends one argument, and a last argument with no NUL is kept.
+// An empty block, or one with no NUL, gives an empty list. The bytes are copied as they are.
+gltfx_rslt<argument_list>
+argument_list_from_nul_separated(std::span<const std::byte> block) noexcept;
 
 namespace detail {
 

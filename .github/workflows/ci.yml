@@ -1638,7 +1638,7 @@ jobs:
       # saida de um teste que REPROVA; o verde dele nao diz quais pixels foram lidos nem quais MEASURED saíram.
       # Este passo imprime a saida que o ctest JA preservou no mesmo snapshot (nenhum teste roda duas vezes),
       # para a leitura ser LIDA no log e nao inferida do verde. Piso (GODS_LAWS.md GL-40): zero linhas reprova.
-      - name: Saida lida do draw2d_parity_test (${{ matrix.modo }})
+      - name: Saida lida do draw2d_parity_test e do draw2d_clip_parity_test (${{ matrix.modo }})
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
         run: |
@@ -1647,6 +1647,13 @@ jobs:
           $linhas = Select-String -Path $log -Pattern 'draw2d_parity_test'
           if (-not $linhas) { Write-Error "nenhuma linha de draw2d_parity_test no snapshot - o teste nao rodou, ou a saida sumiu (GODS_LAWS.md GL-40)"; exit 1 }
           $linhas | ForEach-Object { Write-Host $_.Line }
+          # R2D-CLIP-RECT C3b: a contagem do recorte (P1-P10, pixels lidos) no mesmo passo. Piso fechado: uma linha
+          # PIXELS por caso e por modo de cor, e o zero reprova (GODS_LAWS.md GL-40).
+          $clip = Select-String -Path $log -Pattern 'draw2d_clip_parity_test: PIXELS'
+          $contagem = @($clip).Count
+          if ($contagem -lt 11) { Write-Error "so $contagem linha(s) PIXELS de draw2d_clip_parity_test no snapshot; o piso e 11 (P1-P10, com P9 em dois quadros) por modo (GODS_LAWS.md GL-40)"; exit 1 }
+          Write-Host "draw2d_clip_parity_test: $contagem linha(s) PIXELS lidas no snapshot"
+          $clip | ForEach-Object { Write-Host $_.Line }
 
       - name: Publicar MEASURED (${{ matrix.modo }})
         if: ${{ (!cancelled()) && (needs.mudancas.outputs.so_texto != 'true') }}
@@ -2906,6 +2913,19 @@ jobs:
           codigo=0
           tests/container/exec_fixture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} draw2d_texture_parity_test || codigo=$?
           printf 'draw2d_texture_parity_test\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
+      # R2D-CLIP-RECT C3b (cto-clip-c3.md sec. 5, P1-P10): o recorte retangular lido em pixel dentro do container, contra
+      # este MESMO compositor, so pela API publica. O irmao Windows de mesmo nome e um alvo ctest (tests/CMakeLists.txt,
+      # if(WIN32)). ORDEM: depois de draw2d_texture_parity_test (mesmo EGL, mesmo compositor).
+      - name: R2D-CLIP-RECT C3b - recorte retangular (pixels lidos) dentro do container
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "draw2d_clip_parity_test" >> parity_inventory.txt
+          codigo=0
+          tests/container/exec_fixture.sh ${{ matrix.perna == 'asan' && env.GLINTFX_ASAN_RUNTIME_OPTS || '' }} glintfx-wltest-clean-${{ matrix.perna }} draw2d_clip_parity_test || codigo=$?
+          printf 'draw2d_clip_parity_test\t%s\n' "$codigo" >> results.tsv
           exit "$codigo"
 
       # PRESENT-EMPTY-FRAME (D-W8-53, D-W8-54): o quadro apresentado sem nada desenhado, pelo contexto, pelo laco e pelo

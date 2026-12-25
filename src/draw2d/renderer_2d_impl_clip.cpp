@@ -10,12 +10,16 @@ namespace glintfx {
 void renderer_2d_impl::push_clip(const gltfx_rect_screen &rect) noexcept {
     if (frame_open) {
         clips.push(rect);
+    } else {
+        tally.clip_call_outside_frame();
     }
 }
 
 void renderer_2d_impl::pop_clip() noexcept {
     if (frame_open) {
         clips.pop();
+    } else {
+        tally.clip_call_outside_frame();
     }
 }
 

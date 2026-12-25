@@ -62,7 +62,15 @@ gltfx_rslt<evdev_pump_status> evdev_pump(const evdev_read_fn &read,
     }
     std::array<std::byte, 256> buffer{};
     for (std::size_t attempt = 0; attempt < max_reads; ++attempt) {
-        const evdev_read_result r = read(std::span<std::byte>(buffer));
+        // The read is caller code: a throw from it becomes a named error here and does not cross
+        // the API (GL-22), like a throw from the port or the sink.
+        evdev_read_result r{};
+        try {
+            r = read(std::span<std::byte>(buffer));
+        } catch (...) {
+            return gltfx_rslt<evdev_pump_status>::err(
+                gltfx_err(gltfx_err_code::platform_failure).with_rejected_value("read"));
+        }
         if (r.error == evdev_io_error::interrupted) {
             continue; // EINTR: the same read, again, with nothing consumed
         }

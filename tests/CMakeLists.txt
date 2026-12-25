@@ -316,6 +316,11 @@ glintfx_add_test(asset_file_ceiling_test)
 # (classified on every system) and POSIX character devices and FIFOs. See the file's own header.
 glintfx_add_test(asset_file_refusal_test)
 
+# FILE-UTF8 (TODO.md, GODS_LAWS.md GL-04/GL-20): a path longer than 260 characters reads the same
+# bytes as a short one. Expected red on Windows until the loader opens long paths. See the file's
+# own header comment.
+glintfx_add_test(asset_long_path_test)
+
 # GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28): the gfss tokenizer's
 # closed token-class vocabulary and its two value types - see
 # gfss_token_test.cpp's own header comment.

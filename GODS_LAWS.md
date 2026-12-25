@@ -256,6 +256,8 @@ As linhas de trabalho são as `APP-ERROR-*` do `TODO.md`.
 
 **Ordem do líder, 25/12/2026, 01:07 (hora do date), por AskUserQuestion, verbatim: "Tabela gerada (Recomendado)"**, à pergunta sobre grafemas (texto que aparece aos poucos, sem cortar letra acentuada ou emoji ao meio): a tabela é gerada da UCD por script, com o aviso da Licença Unicode levado junto, e cobre acentos, emojis e bandeiras. Texto acima não alterado.
 
+**Ordem do líder, 25/12/2026, 15:46 (hora da resposta no transcript), por AskUserQuestion, verbatim: "Liberar (Recomendado)"**, à pergunta das 15:38, verbatim *"Mão do Rei, 15:38: para a saída de texto não derrubar o programa quando o destino fecha, o framework passa a usar mais uma parte básica do próprio Linux (a de sinais), que já vem no sistema. O diretor técnico liberou sozinho e o revisor diz que isso é decisão sua. Libera?"*, com a descrição *"É parte do sistema, sem dependência nova; conta como as outras partes do Linux já usadas."* O cabeçalho de sinais do sistema, `signal.h`, entra na lista de cabeçalhos de API do sistema que esta lei aceita (a `SO_HEADER_ALLOWLIST` de `tests/tools/check_dep_zero.py`), para a guarda de SIGPIPE da saída de texto. Ratifica a D-WP1-0597, que libera só esse cabeçalho: `pthread.h` e `time.h` não entram. A lista muda na fatia da saída de texto (`TEXTO-SAIDA-AVISA-FALHA`, ramo `w9c-saida-falha-2512`). Texto acima não alterado.
+
 ## GL-08
 
 **Data:** 21/08/2026, via `AskUserQuestion`.

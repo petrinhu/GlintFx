@@ -8,6 +8,7 @@
 
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
+#include <glintfx/core/err_format.hpp>
 #include <glintfx/gfss/tokenizer.hpp>
 
 #include "harness/check.hpp"
@@ -170,4 +171,93 @@ GLINTFX_TEST(gltfx_gfss_tokenize_default_token_ceiling_is_256_mib_of_tokens) {
     constexpr std::size_t k_ceiling = glintfx::style::gltfx_gfss_default_max_tokens;
     GLINTFX_CHECK(k_ceiling * k_token_bytes <= k_two_fifty_six_mib);
     GLINTFX_CHECK(k_two_fifty_six_mib < (k_ceiling + 1) * k_token_bytes);
+}
+
+namespace {
+
+// The value of one named field of the diagnostic as gltfx_err_fields() renders
+// it; empty when the field is absent.
+[[nodiscard]] std::string field_value(const glintfx::gltfx_err &err, std::string_view name) {
+    for (const auto &field : glintfx::gltfx_err_fields(err)) {
+        if (field.name == name) {
+            return field.value;
+        }
+    }
+    return {};
+}
+
+// A text of exactly `tokens` tokens, the <EOF-token> included. "a a a" is five
+// tokens plus EOF, so an even count is idents joined by spaces (k idents give
+// 2k), and an odd count is "a " pairs with a trailing space (k pairs give 2k
+// plus EOF).
+[[nodiscard]] std::string text_of_tokens(std::size_t tokens) {
+    std::string text;
+    if (tokens % 2 == 0) {
+        const std::size_t idents = tokens / 2;
+        for (std::size_t i = 0; i < idents; ++i) {
+            if (i > 0) {
+                text += ' ';
+            }
+            text += 'a';
+        }
+    } else {
+        for (std::size_t i = 0; i < (tokens - 1) / 2; ++i) {
+            text += "a ";
+        }
+    }
+    return text;
+}
+
+} // namespace
+
+// The DEFAULT token ceiling is the one that binds for dense input, and the
+// existing tests only pin its arithmetic. This pins the boundary the public
+// default path enforces: the counting pass (no storage) passes exactly the
+// ceiling and refuses one token more, as limit_exceeded naming "max_tokens".
+GLINTFX_TEST(gltfx_gfss_tokenize_default_token_ceiling_is_exact_on_the_default_path) {
+    // The ceiling is written from the decision (256 MiB of tokens), never read from
+    // gltfx_gfss_default_max_tokens: a changed constant must not move the bound.
+    constexpr std::size_t k_ceiling =
+        (static_cast<std::size_t>(256) * 1024 * 1024) / sizeof(glintfx::style::gltfx_gfss_token);
+    const std::size_t ceiling = k_ceiling;
+    const std::string at_ceiling = text_of_tokens(ceiling);
+    const std::string over_ceiling = text_of_tokens(ceiling + 1);
+    GLINTFX_CHECK(over_ceiling.size() <= glintfx::style::gltfx_gfss_default_max_bytes);
+    const auto counted = glintfx::style::detail::count_tokens_up_to(at_ceiling, ceiling);
+    GLINTFX_CHECK_EQ(counted.value_or(0), ceiling);
+    GLINTFX_CHECK(!glintfx::style::detail::count_tokens_up_to(over_ceiling, ceiling).has_value());
+    const auto refused = gltfx_gfss_tokenize(over_ceiling);
+    GLINTFX_CHECK(!refused.has_value());
+    if (!refused.has_value()) {
+        GLINTFX_CHECK(refused.err().code() == gltfx_err_code::limit_exceeded);
+        GLINTFX_CHECK(field_value(refused.err(), "rejected_value") == "max_tokens");
+    }
+}
+
+// A text over BOTH ceilings is refused for the byte ceiling first: the byte
+// check runs before any token is counted. "a a a a" is 7 bytes and 8 tokens,
+// against a 6-byte and a 2-token ceiling; the diagnostic must name "max_bytes".
+GLINTFX_TEST(gltfx_gfss_tokenize_text_over_both_ceilings_names_the_byte_ceiling) {
+    gltfx_gfss_tokenize_options both;
+    both.max_bytes = 6;
+    both.max_tokens = 2;
+    const auto refused = gltfx_gfss_tokenize("a a a a", both);
+    GLINTFX_CHECK(!refused.has_value());
+    if (!refused.has_value()) {
+        GLINTFX_CHECK(field_value(refused.err(), "code") == "limit_exceeded");
+        GLINTFX_CHECK(field_value(refused.err(), "rejected_value") == "max_bytes");
+    }
+}
+
+// The rendered diagnostic names the token ceiling when only that one is passed,
+// so a consumer reading gltfx_err_fields() sees which ceiling refused the text.
+GLINTFX_TEST(gltfx_gfss_tokenize_rendered_diagnostic_names_the_token_ceiling) {
+    gltfx_gfss_tokenize_options tight;
+    tight.max_tokens = 2;
+    const auto refused = gltfx_gfss_tokenize("a a a a", tight);
+    GLINTFX_CHECK(!refused.has_value());
+    if (!refused.has_value()) {
+        GLINTFX_CHECK(field_value(refused.err(), "code") == "limit_exceeded");
+        GLINTFX_CHECK(field_value(refused.err(), "rejected_value") == "max_tokens");
+    }
 }

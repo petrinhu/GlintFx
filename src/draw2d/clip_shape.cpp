@@ -20,6 +20,9 @@ constexpr int k_bisect_cap = 1100;
 constexpr int k_ray_cap = 2000;
 constexpr double k_bound_margin = 2.0;
 constexpr double k_no_contribution = -std::numeric_limits<double>::infinity();
+// Turned reduction is refused above this magnitude (2^21 px). Below it each local coordinate has an
+// absolute rounding error under 1e-7 px, against the 2 px margin of the proof at reduce_turned().
+constexpr double k_turn_exact_limit = 2097152.0;
 
 // A point or a direction in the plane, in pixels.
 struct plane_point {
@@ -458,10 +461,6 @@ bool radii_within(const clip_shape_corners &c, double bound) noexcept {
                        [bound](clip_shape_radius r) { return r.rx <= bound && r.ry <= bound; });
 }
 
-bool box_within(const clip_shape &s, const clip_shape_extent &box) noexcept {
-    return s.x >= box.x0 && s.x + s.w <= box.x1 && s.y >= box.y0 && s.y + s.h <= box.y1;
-}
-
 // Clamps one axis: the start and the far end go to [lo, hi]. The length is recomputed only when a
 // clamp moved an end, so an untouched axis keeps its exact double values.
 void clamp_axis(double &start, double &length, double lo, double hi) noexcept {
@@ -473,6 +472,113 @@ void clamp_axis(double &start, double &length, double lo, double hi) noexcept {
     const double new_end = std::clamp(end, lo, hi);
     start = new_start;
     length = new_end - new_start;
+}
+
+// --- Turned reduction (F1b). The shape's own frame: centre and turn, in the convention of
+// clip_shape_signed_distance, so that a point is local = (dx cos + dy sin, -dx sin + dy cos). ---
+
+struct local_frame {
+    plane_point centre{};
+    double cosine = 1.0;
+    double sine = 0.0;
+};
+
+local_frame frame_of(const clip_shape &s) noexcept {
+    return local_frame{.centre = plane_point{s.x + s.w * 0.5, s.y + s.h * 0.5},
+                       .cosine = std::cos(s.turn_radians),
+                       .sine = std::sin(s.turn_radians)};
+}
+
+plane_point to_local(const local_frame &f, plane_point p) noexcept {
+    const double dx = p.x - f.centre.x;
+    const double dy = p.y - f.centre.y;
+    return plane_point{dx * f.cosine + dy * f.sine, -dx * f.sine + dy * f.cosine};
+}
+
+plane_point from_local(const local_frame &f, plane_point l) noexcept {
+    return plane_point{f.centre.x + l.x * f.cosine - l.y * f.sine,
+                       f.centre.y + l.x * f.sine + l.y * f.cosine};
+}
+
+// The least and greatest local coordinates of the four corners of the surface.
+struct local_box {
+    double u0 = 0.0;
+    double u1 = 0.0;
+    double v0 = 0.0;
+    double v1 = 0.0;
+};
+
+local_box surface_local_box(const local_frame &f, double w, double h) noexcept {
+    const std::array<plane_point, 4> corners{plane_point{0.0, 0.0}, plane_point{w, 0.0},
+                                             plane_point{0.0, h}, plane_point{w, h}};
+    local_box b{.u0 = std::numeric_limits<double>::infinity(),
+                .u1 = -std::numeric_limits<double>::infinity(),
+                .v0 = std::numeric_limits<double>::infinity(),
+                .v1 = -std::numeric_limits<double>::infinity()};
+    for (const plane_point p : corners) {
+        const plane_point l = to_local(f, p);
+        b.u0 = std::min(b.u0, l.x);
+        b.u1 = std::max(b.u1, l.x);
+        b.v0 = std::min(b.v0, l.y);
+        b.v1 = std::max(b.v1, l.y);
+    }
+    return b;
+}
+
+// True when every magnitude that enters the local frame is within k_turn_exact_limit.
+bool turned_frame_is_exact(const clip_shape &s, double w, double h) noexcept {
+    const double mag = std::max({std::fabs(s.x), std::fabs(s.y), s.w, s.h, w, h});
+    return mag <= k_turn_exact_limit;
+}
+
+// Turned reduction. PROOF, for a shape whose radii are at most max(W, H) + 2 (checked by the
+// caller) and whose magnitudes pass turned_frame_is_exact:
+//  (1) every surface pixel centre has local coordinates inside the local box of the surface
+//      corners, [u0, u1] x [v0, v1];
+//  (2) an end that is clamped lies beyond u1 + m (or before u0 - m), with m = hypot(W, H) + 4. Its
+//      corner arcs span at most max(W, H) + 2 <= m - 2 along the axis, so before and after the
+//      clamp every arc of that end lies at least 2 px beyond the surface box;
+//  (3) hence every boundary element that moves, and every element that replaces it, is at least
+//      2 px from every surface pixel centre. The nearest boundary distance of each pixel is then
+//      either the same or lies beyond 2 px on both shapes, where coverage is 0 or 1 on both, so the
+//      coverage of every surface pixel is unchanged up to the rounding of the local frame.
+// Clamping uses clamp_axis, so an axis inside the bounds keeps its exact values. When nothing
+// moved, the shape is left untouched. A turned shape whose clamped form needs CSS scaling is
+// refused.
+bool reduce_turned(clip_shape &shape, double surface_w, double surface_h) noexcept {
+    if (!turned_frame_is_exact(shape, surface_w, surface_h)) {
+        return false;
+    }
+    const local_frame f = frame_of(shape);
+    const local_box s = surface_local_box(f, surface_w, surface_h);
+    const double m = std::hypot(surface_w, surface_h) + 2.0 * k_bound_margin;
+    const double half_w = shape.w * 0.5;
+    const double half_h = shape.h * 0.5;
+    double u0 = -half_w;
+    double uw = shape.w;
+    double v0 = -half_h;
+    double vh = shape.h;
+    clamp_axis(u0, uw, s.u0 - m, s.u1 + m);
+    clamp_axis(v0, vh, s.v0 - m, s.v1 + m);
+    if (u0 == -half_w && uw == shape.w && v0 == -half_h && vh == shape.h) {
+        return true;
+    }
+    clip_shape reduced = shape;
+    const plane_point centre = from_local(f, plane_point{u0 + uw * 0.5, v0 + vh * 0.5});
+    reduced.x = centre.x - uw * 0.5;
+    reduced.y = centre.y - vh * 0.5;
+    reduced.w = uw;
+    reduced.h = vh;
+    if (uw == 0.0 || vh == 0.0) {
+        reduced.corners = clip_shape_corners{};
+        shape = reduced;
+        return true;
+    }
+    if (!same_corners(clip_shape_fitted(reduced).corners, reduced.corners)) {
+        return false;
+    }
+    shape = reduced;
+    return true;
 }
 
 } // namespace
@@ -536,7 +642,7 @@ bool clip_shape_reduce_for_surface(clip_shape &shape, double surface_w, double s
         return false;
     }
     if (shape.turn_radians != 0.0) {
-        return box_within(shape, box);
+        return reduce_turned(shape, surface_w, surface_h);
     }
     clip_shape reduced = shape;
     clamp_axis(reduced.x, reduced.w, box.x0, box.x1);

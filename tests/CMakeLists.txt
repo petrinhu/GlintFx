@@ -1607,11 +1607,11 @@ target_sources(window_scale_test PRIVATE
 )
 
 glintfx_add_test(utf8_validation_test)
+target_include_directories(utf8_validation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
 # PUBLIC-UTF8-CHECK (W9): the public check glintfx::gltfx_utf8_is_valid / gltfx_utf8_validate,
 # proved against the RFC 3629 table by an encoder written in the test.
 glintfx_add_test(utf8_public_api_test)
-target_include_directories(utf8_validation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
 # APP-MAIN 1 (w9 plan, criterion 10): the pure atoms that carry argv to the library as UTF-8.
 # Both run on every platform; accented and non-system text ("acao" with cedilla, CJK) is checked
@@ -5427,7 +5427,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_utf8_single_source.py" --selftest
         "${CMAKE_CURRENT_BINARY_DIR}" "${PROJECT_SOURCE_DIR}"
 )
-set_tests_properties(utf8_single_source_selftest PROPERTIES LABELS selftest)
+set_tests_properties(utf8_single_source_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_build_dir)
 
 # IMG-HOSTILE-KIT (TODO.md; GODS_LAWS.md GL-20, GL-40): the hostile sweep harness, run over
 # the committed kit, and the kit verifier. The verifier reads text only (the .inc and the

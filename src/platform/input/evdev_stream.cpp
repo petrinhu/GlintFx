@@ -214,7 +214,12 @@ gltfx_rslt<void> evdev_stream_reader::close_drop(const evdev_device_port &port,
     }
     gltfx_rslt<void> done = resync(port, m_keys, m_abs, report, sink);
     if (done.has_error()) {
-        return done; // the drop stays open, and the next SYN_REPORT (or deferred report) retries
+        // The drop stays open and this report is kept: the next begin_pass finishes the re-read
+        // even if the device never sends another SYN_REPORT. The state already confirmed is not
+        // replayed.
+        m_deferred = true;
+        m_deferred_report = report;
+        return done;
     }
     m_dropping = false;
     m_deferred = false;

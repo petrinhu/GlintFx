@@ -409,10 +409,14 @@ GLINTFX_TEST(refused_release_during_resync_is_retried_by_the_next_pump) {
     GLINTFX_CHECK(retry.has_value());
     GLINTFX_CHECK(retry.value() == evdev_pump_status::drained);
     GLINTFX_CHECK(!reader.dropping());
-    GLINTFX_CHECK(col.items.size() == 2);
-    GLINTFX_CHECK(col.items.back().type == kEvKey);
-    GLINTFX_CHECK(col.items.back().code == kKeyA);
-    GLINTFX_CHECK(col.items.back().value == 0);
+    // The press, then the release the resync owes, then the closing report: nothing twice, in
+    // order.
+    GLINTFX_CHECK(col.items.size() == 3);
+    GLINTFX_CHECK(col.items[1].type == kEvKey);
+    GLINTFX_CHECK(col.items[1].code == kKeyA);
+    GLINTFX_CHECK(col.items[1].value == 0);
+    GLINTFX_CHECK(col.items.back().type == kEvSyn);
+    GLINTFX_CHECK(col.items.back().code == kSynReport);
 }
 
 // A deferred re-read that the sink refuses is kept for the next pump: the drop stays open, and the

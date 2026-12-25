@@ -115,6 +115,7 @@ tools/ci/check-consume.ps1 build*/*
 tools/ci/check-dep-zero-win.ps1 build*/*
 tools/ci/check-embed.ps1 *
 tools/ci/check-exports-win.ps1 build*/*
+tools/ci/check-rng-exports-win.ps1 build*/*
 tools/ci/check-install-includedir-win.ps1 *
 tools/ci/check-no-target-collision-win.ps1 *
 tools/ci/check-output-name-win.ps1 build*/*

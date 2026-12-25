@@ -4,4 +4,5 @@
 
 // state_bytes.cpp - the compiled body of the saved-state functions (RNG-COMPILED-FN).
 
+#define GLINTFX_RNG_LIBRARY_UNIT
 #include <glintfx/core/rng/impl/state_bytes_body.hpp>

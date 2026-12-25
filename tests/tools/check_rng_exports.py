@@ -76,6 +76,10 @@ def nm_command(path):
     return ["nm", "-D", "--defined-only", "-C", str(path)]
 
 
+# Every nm letter that is a definition (U is undefined and never counts).
+DEFINED_KINDS = "TtWwVvDdBbRrCcGgSsiu"
+
+
 def defined_lines(nm_text, types):
     """(type, demangled name) of every defined symbol whose type letter is in `types`."""
     found = []
@@ -99,9 +103,10 @@ def count_header_only(nm_text):
 
 
 def compiled_leak(nm_text):
-    """Inline (W) copies of the compiled names, with no inline namespace: the header-only side
-    emitted the compiled spelling. A static library's own definitions are T, so they never count."""
-    names = [name for _kind, name in defined_lines(nm_text, "W")]
+    """Any definition of a compiled name in a header-only executable: the header-only side (or a
+    translation unit that includes a body) emitted the compiled spelling, strong (T) or inline (W).
+    The executable has no business defining it at all, so every defined kind counts."""
+    names = [name for _kind, name in defined_lines(nm_text, DEFINED_KINDS)]
     leaks = []
     for name in names:
         for prefix in exported_prefixes():
@@ -136,8 +141,8 @@ def check_library(path):
     return verdict_exports(count_exact_exports(run_nm(nm_command(path))), EXPECTED_EXPORTS)
 
 
-def check_header_only(path):
-    text = run_nm(["nm", "--defined-only", "-C", str(path)])
+def verdict_header_only(text):
+    """Pure verdict over nm output: a leak of a compiled name fails first, then the count."""
     found = count_header_only(text)
     leaks = compiled_leak(text)
     if leaks:
@@ -155,6 +160,10 @@ def check_header_only(path):
     print(f"check_rng_exports.py: {found} de {EXPECTED_HEADER_ONLY} copias so-cabecalho sob "
           f"{MODE_NAMESPACE}, sem nome compilado")
     return 0
+
+
+def check_header_only(path):
+    return verdict_header_only(run_nm(["nm", "--defined-only", "-C", str(path)]))
 
 
 def synthetic_library(names_with_kind):
@@ -189,11 +198,22 @@ def selftest():
         failures.append("varredura vazia so-cabecalho: contou simbolo do nada")
     if verdict_exports(count_exact_exports(selftest_exports_text("T", 17)), EXPECTED_EXPORTS) == 0:
         failures.append("17 de 18 passou como verde")
+    # Header-only negative controls: the 21 valid copies plus one compiled name leaked as a strong
+    # T (the way a body included in a test unit defines it) must FAIL, and so must a short count.
+    leaked = header_only_ok + "0000000000000099 T glintfx::gltfx_pcg32_next(glintfx::gltfx_pcg32&)\n"
+    if verdict_header_only(leaked) == 0:
+        failures.append("controle negativo so-cabecalho: nome compilado T vazado passou como verde")
+    short = synthetic_library(
+        [("T", f"glintfx::{MODE_NAMESPACE}::{n}(x)") for n in
+         (PUBLIC_NAMES + GUARD_NAMES + UNGUARDED_NAMES)[:-1]])
+    if verdict_header_only(short) == 0:
+        failures.append("20 de 21 copias so-cabecalho passou como verde")
     if failures:
         for line in failures:
             print("check_rng_exports.py selftest: " + line, file=sys.stderr)
         return 1
-    print("check_rng_exports.py selftest: 3 controles ok (positivo, negativo, varredura vazia)")
+    print("check_rng_exports.py selftest: 5 controles ok (positivo, negativo, varredura vazia, "
+          "vazamento so-cabecalho e contagem curta)")
     return 0
 
 

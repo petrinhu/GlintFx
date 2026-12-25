@@ -6,4 +6,5 @@
 // with the header-only mode (core/rng/impl/pcg32_body.hpp); this unit defines it once, in the
 // library.
 
+#define GLINTFX_RNG_LIBRARY_UNIT
 #include <glintfx/core/rng/impl/pcg32_body.hpp>

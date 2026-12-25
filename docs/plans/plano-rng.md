@@ -83,7 +83,7 @@ As seis tensões entre a especificação e o cânone foram levadas ao líder; el
 
 ---
 
-## 4. Propostas de desenho do CTO (a ratificar com o plano)
+## 4. Propostas de desenho do CTO (a ratificar com o plano; as duas formas do §12 já estão ratificadas)
 
 - **D-RNG-1, arquivos.** Header público único `include/glintfx/core/rng.hpp` (nome da especificação). Fontes por engine, um assunto por arquivo (GL-17): `src/core/rng/splitmix64.cpp`, `src/core/rng/pcg32.cpp`, `src/core/rng/xoshiro256ss.cpp`, `src/core/rng/distributions.cpp`, mais os átomos internos da D-RNG-3/4/5 em `src/core/rng/` (não instalados). Um teste só, `tests/rng_test.cpp` (nome da especificação), registrado como `color_test`.
 - **D-RNG-2, incremento par do PCG.** O agregado não tem construtor, então nada impede o consumidor de montar `gltfx_pcg32{estado, incremento_par}` à mão (o layout é público de propósito, para salvar e restaurar). `gltfx_pcg32_next` usa o incremento com o bit 0 forçado a 1 a cada passo: a função fica total e o estado restaurado nunca degenera. Documentado no header.
@@ -179,3 +179,12 @@ O líder decidiu em 07/12/2026 (mensagem `20261207-2026` ao GusWorld) que o gera
 - Bytes: cada palavra de 64 bits do menos para o mais significativo, na ordem dos campos; o estado xoshiro todo zero é recusado na leitura.
 - `gltfx_rng_u64_below` normaliza o estado todo zero antes de sortear (sem isso o laço de rejeição não termina).
 - Prova: `rng_standalone_test`, sem ligar o framework e sem o `export.hpp` no caminho.
+
+## 12. Ratificação de 25/12/2026: as duas formas (RNG-COMPILED-FN)
+
+- **Decisão do líder, 25/12/2026, por `AskUserQuestion`, verbatim: "As duas formas (Recomendado)".** O sorteio fica disponível de duas maneiras, e quem usa escolhe na entrega: **compilada**, em que a biblioteca define cada função uma vez e a exporta com `GLINTFX_API` (quem liga a biblioteca pelo CMake a chama), e **só-cabeçalho**, em que cada corpo vira `inline` dentro de `inline namespace rng_header_only` (quem só inclui os cabeçalhos não precisa ligar nada).
+- **Um corpo só nas duas formas:** os textos ficam em `include/glintfx/core/rng/impl/*_body.hpp`. Em modo compilado, o corpo só define as funções na unidade da própria biblioteca, marcada por `GLINTFX_RNG_LIBRARY_UNIT` (as `src/core/rng/*.cpp` definem a marca antes do corpo). Qualquer outra unidade que inclua o corpo, como o teste de higiene de cabeçalhos, não define nada, para não sombrear a definição da biblioteca (ODR).
+- **Relação com o §11:** o §11 (23/12) dizia que o gerador fica só em cabeçalho e que isso substitui os `.cpp`. A ratificação de 25/12 **restabelece** a forma compilada ao lado da só-cabeçalho; o §11 fica valendo para a forma só-cabeçalho e para o "sem biblioteca separada" dela, não para a exclusão da forma compilada.
+- **Pendente, fora desta ratificação:** a assinatura de `gltfx_xoshiro256ss_from_bytes` (hoje `std::optional`) segue com o líder. Não foi alterada nesta fatia.
+- **Limite declarado:** o portão `dumpbin` da DLL (`tools/ci/check-rng-exports-win.ps1`) foi escrito sem rodar `dumpbin.exe` nesta máquina; a prova real é do servidor Windows.
+

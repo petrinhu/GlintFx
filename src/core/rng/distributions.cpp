@@ -5,4 +5,5 @@
 // distributions.cpp - the compiled bodies of the unit draws and of the unguarded bounded and
 // Bernoulli draws (RNG-COMPILED-FN). The guards with the asserts stay in the header.
 
+#define GLINTFX_RNG_LIBRARY_UNIT
 #include <glintfx/core/rng/impl/distributions_body.hpp>

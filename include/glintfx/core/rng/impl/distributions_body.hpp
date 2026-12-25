@@ -5,6 +5,12 @@
 #include <cstdint>
 
 #include <glintfx/core/rng/mode.hpp>
+
+// Compiled mode defines these functions only in the library's own unit, which sets
+// GLINTFX_RNG_LIBRARY_UNIT (src/core/rng/*.cpp). Any other unit that includes this body (the
+// header hygiene test) gets nothing, so it cannot shadow the library's definitions (ODR,
+// RNG-COMPILED-FN).
+#if !defined(GLINTFX_RNG_COMPILED) || defined(GLINTFX_RNG_LIBRARY_UNIT)
 #include <glintfx/core/rng/mul_hi64.hpp>
 #include <glintfx/core/rng/pcg32.hpp>
 #include <glintfx/core/rng/unit_from_bits.hpp>
@@ -96,3 +102,4 @@ GLINTFX_RNG_NS_END
 #undef GLINTFX_RNG_NS_BEGIN
 #undef GLINTFX_RNG_NS_END
 #endif
+#endif // body gate (GLINTFX_RNG_LIBRARY_UNIT)

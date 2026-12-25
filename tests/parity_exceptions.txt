@@ -1110,6 +1110,9 @@ window_input_test|linux|nenhum|SEM-PENDENCIA
 # entrada ser ligada a ela. No Wayland o foco só vem depois da primeira imagem e só quando os avisos são
 # lidos. Vale enquanto a entrada for ligada na abertura da janela, antes da primeira imagem.
 window_input_window_test|linux|nenhum|SEM-PENDENCIA
+# evdev é API do kernel Linux: a metade POSIX (flags de abertura, classificação de errno, posse do fd)
+# só existe em UNIX. O CMake a compila só sob if(UNIX). Não há gêmeo Windows por desenho.
+evdev_device_posix_test|windows|nenhum|SEM-PENDENCIA
 # Soltura que o sistema não avisou, achada pela leitura do estado do teclado. O Linux prova parte da
 # promessa: o foco perdido solta a tecla (wl_keyboard_test, I5). Falta provar a I14, mover a janela com
 # uma tecla apertada não a deixa presa: o KWin consome as teclas enquanto move a janela. Esse é o

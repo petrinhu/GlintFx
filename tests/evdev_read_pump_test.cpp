@@ -173,7 +173,8 @@ GLINTFX_TEST(pump_delivers_split_reads_and_stops_at_would_block) {
     collector col;
     evdev_device_port port = quiet_port();
     evdev_record_accumulator acc;
-    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
+    const auto r =
+        glintfx::evdev_pump(scripted(s), acc, glintfx::evdev_feed{reader, port, sink_for(col)});
     GLINTFX_CHECK(r.has_value());
     GLINTFX_CHECK(r.value() == evdev_pump_status::drained);
     GLINTFX_CHECK(col.items.size() == 1);
@@ -189,7 +190,8 @@ GLINTFX_TEST(pump_retries_interrupted_read_in_place) {
     collector col;
     evdev_device_port port = quiet_port();
     evdev_record_accumulator acc;
-    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
+    const auto r =
+        glintfx::evdev_pump(scripted(s), acc, glintfx::evdev_feed{reader, port, sink_for(col)});
     GLINTFX_CHECK(r.has_value());
     GLINTFX_CHECK(r.value() == evdev_pump_status::drained);
     GLINTFX_CHECK(col.items.size() == 1);
@@ -204,7 +206,8 @@ GLINTFX_TEST(removed_device_is_an_event_not_a_failure_and_drops_the_tail) {
     collector col;
     evdev_device_port port = quiet_port();
     evdev_record_accumulator acc;
-    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
+    const auto r =
+        glintfx::evdev_pump(scripted(s), acc, glintfx::evdev_feed{reader, port, sink_for(col)});
     GLINTFX_CHECK(r.has_value());
     GLINTFX_CHECK(r.value() == evdev_pump_status::device_removed);
     GLINTFX_CHECK(acc.pending() == 0);
@@ -219,7 +222,8 @@ GLINTFX_TEST(end_of_file_is_reported_as_a_removed_device) {
     collector col;
     evdev_device_port port = quiet_port();
     evdev_record_accumulator acc;
-    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
+    const auto r =
+        glintfx::evdev_pump(scripted(s), acc, glintfx::evdev_feed{reader, port, sink_for(col)});
     GLINTFX_CHECK(r.has_value());
     GLINTFX_CHECK(r.value() == evdev_pump_status::device_removed);
 }
@@ -231,7 +235,8 @@ GLINTFX_TEST(other_read_error_is_a_named_io_failure) {
     collector col;
     evdev_device_port port = quiet_port();
     evdev_record_accumulator acc;
-    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
+    const auto r =
+        glintfx::evdev_pump(scripted(s), acc, glintfx::evdev_feed{reader, port, sink_for(col)});
     GLINTFX_CHECK(r.has_error());
     GLINTFX_CHECK(r.err().code() == glintfx::gltfx_err_code::io_failure);
     GLINTFX_CHECK(r.err().rejected_value() == "read");
@@ -243,7 +248,7 @@ GLINTFX_TEST(empty_read_function_is_refused_as_invalid_argument) {
     evdev_device_port port = quiet_port();
     evdev_record_accumulator acc;
     const evdev_read_fn none;
-    const auto r = glintfx::evdev_pump(none, acc, reader, port, sink_for(col));
+    const auto r = glintfx::evdev_pump(none, acc, glintfx::evdev_feed{reader, port, sink_for(col)});
     GLINTFX_CHECK(r.has_error());
     GLINTFX_CHECK(r.err().code() == glintfx::gltfx_err_code::invalid_argument);
 }
@@ -258,7 +263,8 @@ GLINTFX_TEST(pump_stops_at_read_budget_and_reports_more_pending) {
     collector col;
     evdev_device_port port = quiet_port();
     evdev_record_accumulator acc;
-    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col), 3);
+    const auto r =
+        glintfx::evdev_pump(scripted(s), acc, glintfx::evdev_feed{reader, port, sink_for(col)}, 3);
     GLINTFX_CHECK(r.has_value());
     GLINTFX_CHECK(r.value() == evdev_pump_status::more_pending);
     GLINTFX_CHECK(s.calls == 3);
@@ -272,7 +278,8 @@ GLINTFX_TEST(pump_counts_interrupted_reads_against_the_budget) {
     collector col;
     evdev_device_port port = quiet_port();
     evdev_record_accumulator acc;
-    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col), 3);
+    const auto r =
+        glintfx::evdev_pump(scripted(s), acc, glintfx::evdev_feed{reader, port, sink_for(col)}, 3);
     GLINTFX_CHECK(r.has_value());
     GLINTFX_CHECK(r.value() == evdev_pump_status::more_pending);
     GLINTFX_CHECK(s.calls == 3);
@@ -287,13 +294,15 @@ GLINTFX_TEST(pump_resumes_the_kept_tail_on_the_next_call) {
     collector col;
     evdev_device_port port = quiet_port();
     evdev_record_accumulator acc;
-    const auto first = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col), 1);
+    const auto first =
+        glintfx::evdev_pump(scripted(s), acc, glintfx::evdev_feed{reader, port, sink_for(col)}, 1);
     GLINTFX_CHECK(first.has_value());
     GLINTFX_CHECK(first.value() == evdev_pump_status::more_pending);
     GLINTFX_CHECK(col.items.empty());
     GLINTFX_CHECK(acc.pending() == 10);
     s.steps = {data(14), fail(evdev_io_error::would_block)};
-    const auto second = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
+    const auto second =
+        glintfx::evdev_pump(scripted(s), acc, glintfx::evdev_feed{reader, port, sink_for(col)});
     GLINTFX_CHECK(second.has_value());
     GLINTFX_CHECK(second.value() == evdev_pump_status::drained);
     GLINTFX_CHECK(col.items.size() == 1);
@@ -307,7 +316,8 @@ GLINTFX_TEST(pump_refuses_a_zero_read_budget_before_reading) {
     collector col;
     evdev_device_port port = quiet_port();
     evdev_record_accumulator acc;
-    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col), 0);
+    const auto r =
+        glintfx::evdev_pump(scripted(s), acc, glintfx::evdev_feed{reader, port, sink_for(col)}, 0);
     GLINTFX_CHECK(r.has_error());
     GLINTFX_CHECK(r.err().code() == glintfx::gltfx_err_code::invalid_argument);
     GLINTFX_CHECK(r.err().rejected_value() == "max_reads");
@@ -339,15 +349,27 @@ GLINTFX_TEST(drop_storm_in_one_read_costs_at_most_one_resync_per_pump_call) {
     evdev_stream_reader reader;
     collector col;
     evdev_record_accumulator acc;
-    const auto first = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
+    // Five drop/report pairs in one read. Each pump call spends one resync: calls 1 to 4 stop with
+    // more_pending, the rest of the read waiting in the window, and call 5 drains. Nothing is lost.
+    const auto first =
+        glintfx::evdev_pump(scripted(s), acc, glintfx::evdev_feed{reader, port, sink_for(col)});
     GLINTFX_CHECK(first.has_value());
+    GLINTFX_CHECK(first.value() == evdev_pump_status::more_pending);
     GLINTFX_CHECK(key_reads == 1);
     GLINTFX_CHECK(reader.dropping());
-    // The next call starts with the deferred resync, before its first read. The device is quiet.
-    const auto second = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
-    GLINTFX_CHECK(second.has_value());
-    GLINTFX_CHECK(second.value() == evdev_pump_status::drained);
-    GLINTFX_CHECK(key_reads == 2);
+    // Each later call starts with the deferred resync, before its first read. The device is quiet.
+    for (std::size_t call = 2; call <= 4; ++call) {
+        const auto next =
+            glintfx::evdev_pump(scripted(s), acc, glintfx::evdev_feed{reader, port, sink_for(col)});
+        GLINTFX_CHECK(next.has_value());
+        GLINTFX_CHECK(next.value() == evdev_pump_status::more_pending);
+        GLINTFX_CHECK(key_reads == call);
+    }
+    const auto last =
+        glintfx::evdev_pump(scripted(s), acc, glintfx::evdev_feed{reader, port, sink_for(col)});
+    GLINTFX_CHECK(last.has_value());
+    GLINTFX_CHECK(last.value() == evdev_pump_status::drained);
+    GLINTFX_CHECK(key_reads == 5);
     GLINTFX_CHECK(!reader.dropping());
     GLINTFX_CHECK(!col.items.empty());
     GLINTFX_CHECK(col.items.back().type == kEvSyn);
@@ -391,8 +413,9 @@ GLINTFX_TEST(refused_release_during_resync_is_retried_by_the_next_pump) {
     script press;
     press.bytes = record(kEvKey, kKeyA, 1);
     press.steps = {data(24)};
-    GLINTFX_CHECK(
-        glintfx::evdev_pump(scripted(press), acc, reader, port, flaky_sink_for(col)).has_value());
+    GLINTFX_CHECK(glintfx::evdev_pump(scripted(press), acc,
+                                      glintfx::evdev_feed{reader, port, flaky_sink_for(col)})
+                      .has_value());
     GLINTFX_CHECK(col.items.size() == 1);
 
     script drop;
@@ -400,13 +423,15 @@ GLINTFX_TEST(refused_release_during_resync_is_retried_by_the_next_pump) {
     append(drop.bytes, record(kEvSyn, kSynReport, 0));
     drop.steps = {data(48)};
     col.refuse = true;
-    const auto failed = glintfx::evdev_pump(scripted(drop), acc, reader, port, flaky_sink_for(col));
+    const auto failed = glintfx::evdev_pump(scripted(drop), acc,
+                                            glintfx::evdev_feed{reader, port, flaky_sink_for(col)});
     GLINTFX_CHECK(failed.has_error());
     GLINTFX_CHECK(reader.dropping());
 
     col.refuse = false;
     script quiet;
-    const auto retry = glintfx::evdev_pump(scripted(quiet), acc, reader, port, flaky_sink_for(col));
+    const auto retry = glintfx::evdev_pump(scripted(quiet), acc,
+                                           glintfx::evdev_feed{reader, port, flaky_sink_for(col)});
     GLINTFX_CHECK(retry.has_value());
     GLINTFX_CHECK(retry.value() == evdev_pump_status::drained);
     GLINTFX_CHECK(!reader.dropping());
@@ -436,19 +461,22 @@ GLINTFX_TEST(refused_deferred_resync_stays_pending_until_the_sink_recovers) {
         append(storm.bytes, record(kEvSyn, kSynReport, 0));
     }
     storm.steps = {data(storm.bytes.size())};
-    GLINTFX_CHECK(
-        glintfx::evdev_pump(scripted(storm), acc, reader, port, flaky_sink_for(col)).has_value());
+    GLINTFX_CHECK(glintfx::evdev_pump(scripted(storm), acc,
+                                      glintfx::evdev_feed{reader, port, flaky_sink_for(col)})
+                      .has_value());
     GLINTFX_CHECK(reader.dropping()); // the second report is deferred
 
     col.refuse = true;
     script quiet;
-    GLINTFX_CHECK(
-        glintfx::evdev_pump(scripted(quiet), acc, reader, port, flaky_sink_for(col)).has_error());
+    GLINTFX_CHECK(glintfx::evdev_pump(scripted(quiet), acc,
+                                      glintfx::evdev_feed{reader, port, flaky_sink_for(col)})
+                      .has_error());
     GLINTFX_CHECK(reader.dropping());
 
     col.refuse = false;
-    GLINTFX_CHECK(
-        glintfx::evdev_pump(scripted(quiet), acc, reader, port, flaky_sink_for(col)).has_value());
+    GLINTFX_CHECK(glintfx::evdev_pump(scripted(quiet), acc,
+                                      glintfx::evdev_feed{reader, port, flaky_sink_for(col)})
+                      .has_value());
     GLINTFX_CHECK(!reader.dropping());
     GLINTFX_CHECK(!col.items.empty());
     GLINTFX_CHECK(col.items.back().type == kEvSyn);
@@ -468,7 +496,8 @@ GLINTFX_TEST(throwing_read_comes_back_as_platform_failure) {
     bool escaped = false;
     bool platform_failure = false;
     try {
-        const auto r = glintfx::evdev_pump(read, acc, reader, port, sink_for(col));
+        const auto r =
+            glintfx::evdev_pump(read, acc, glintfx::evdev_feed{reader, port, sink_for(col)});
         platform_failure =
             r.has_error() && r.err().code() == glintfx::gltfx_err_code::platform_failure;
     } catch (...) {
@@ -476,4 +505,232 @@ GLINTFX_TEST(throwing_read_comes_back_as_platform_failure) {
     }
     GLINTFX_CHECK(!escaped);
     GLINTFX_CHECK(platform_failure);
+}
+
+// GP-EVDEV-PERDA: a record the sink refused is not lost. The window of the pump keeps every byte
+// the kernel handed over until the reader has taken it, and the pump reads again only when that
+// window is empty. The cases below script the sink, the read and the port; no device is touched
+// (GL-09).
+namespace {
+
+constexpr std::uint16_t kKeyB = 48;
+constexpr std::uint16_t kKeyC = 46;
+constexpr std::uint16_t kKeyZ = 44;
+
+// Refuses, once, the first event that matches type, code and value. Records the accepted ones.
+struct refuse_once_collector {
+    std::vector<evdev_event> items;
+    std::uint16_t type = 0;
+    std::uint16_t code = 0;
+    std::int32_t value = 0;
+    bool armed = false;
+};
+
+gltfx_rslt<void> collect_refuse_once(void *context, const evdev_event &event) {
+    auto *c = static_cast<refuse_once_collector *>(context);
+    if (c->armed && event.type == c->type && event.code == c->code && event.value == c->value) {
+        c->armed = false;
+        return gltfx_rslt<void>::err(glintfx::gltfx_err(glintfx::gltfx_err_code::platform_failure));
+    }
+    c->items.push_back(event);
+    return gltfx_rslt<void>::ok();
+}
+
+evdev_sink refuse_once_sink_for(refuse_once_collector &c) {
+    return evdev_sink{&c, &collect_refuse_once};
+}
+
+} // namespace
+
+GLINTFX_TEST(refused_event_and_the_rest_of_the_read_arrive_next_call_in_order) {
+    constexpr std::uint16_t kEvSyn = 0;
+    constexpr std::uint16_t kSynReport = 0;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    evdev_stream_reader reader;
+    refuse_once_collector col;
+    col.type = kEvKey;
+    col.code = kKeyB;
+    col.value = 1;
+    col.armed = true;
+
+    script first;
+    first.bytes = record(kEvKey, kKeyA, 1);
+    append(first.bytes, record(kEvKey, kKeyB, 1));
+    append(first.bytes, record(kEvSyn, kSynReport, 0));
+    first.steps = {data(first.bytes.size())};
+    const auto refused = glintfx::evdev_pump(
+        scripted(first), acc, glintfx::evdev_feed{reader, port, refuse_once_sink_for(col)});
+    GLINTFX_CHECK(refused.has_error());
+    GLINTFX_CHECK(col.items.size() == 1);
+    GLINTFX_CHECK(col.items[0].code == kKeyA);
+    GLINTFX_CHECK(first.calls == 1);
+
+    script second;
+    second.bytes = record(kEvKey, kKeyC, 1);
+    second.steps = {data(24)};
+    const auto drained = glintfx::evdev_pump(
+        scripted(second), acc, glintfx::evdev_feed{reader, port, refuse_once_sink_for(col)});
+    GLINTFX_CHECK(drained.has_value());
+    GLINTFX_CHECK(drained.value() == evdev_pump_status::drained);
+    GLINTFX_CHECK(col.items.size() == 4);
+    GLINTFX_CHECK(col.items[1].code == kKeyB);
+    GLINTFX_CHECK(col.items[2].type == kEvSyn);
+    GLINTFX_CHECK(col.items[3].code == kKeyC);
+}
+
+GLINTFX_TEST(permanent_refusal_never_reads_again_and_never_grows) {
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    evdev_stream_reader reader;
+    flaky_collector col;
+    col.refuse = true;
+
+    script first;
+    first.bytes = record(kEvKey, kKeyA, 1);
+    first.steps = {data(24)};
+    GLINTFX_CHECK(glintfx::evdev_pump(scripted(first), acc,
+                                      glintfx::evdev_feed{reader, port, flaky_sink_for(col)})
+                      .has_error());
+    const std::size_t held = acc.buffered();
+    GLINTFX_CHECK(held == 24);
+    for (int i = 0; i < 2; ++i) {
+        script again;
+        GLINTFX_CHECK(glintfx::evdev_pump(scripted(again), acc,
+                                          glintfx::evdev_feed{reader, port, flaky_sink_for(col)})
+                          .has_error());
+        GLINTFX_CHECK(again.calls == 0);
+        GLINTFX_CHECK(acc.buffered() == held);
+    }
+    GLINTFX_CHECK(first.calls == 1);
+    GLINTFX_CHECK(col.items.empty());
+}
+
+// The resync release is refused once. The closing SYN_REPORT that the read carried is taken by the
+// failed call; the retry emits the release and the closing report once each.
+GLINTFX_TEST(refused_resync_delivers_one_closing_report) {
+    constexpr std::uint16_t kEvSyn = 0;
+    constexpr std::uint16_t kSynReport = 0;
+    constexpr std::uint16_t kSynDropped = 3;
+    evdev_device_port port = quiet_port(); // every key reads as released
+    evdev_record_accumulator acc;
+    evdev_stream_reader reader;
+    refuse_once_collector col;
+
+    script press;
+    press.bytes = record(kEvKey, kKeyA, 1);
+    press.steps = {data(24)};
+    GLINTFX_CHECK(glintfx::evdev_pump(scripted(press), acc,
+                                      glintfx::evdev_feed{reader, port, refuse_once_sink_for(col)})
+                      .has_value());
+
+    col.type = kEvKey;
+    col.code = kKeyA;
+    col.value = 0;
+    col.armed = true;
+    script drop;
+    drop.bytes = record(kEvSyn, kSynDropped, 0);
+    append(drop.bytes, record(kEvSyn, kSynReport, 0));
+    drop.steps = {data(48)};
+    GLINTFX_CHECK(glintfx::evdev_pump(scripted(drop), acc,
+                                      glintfx::evdev_feed{reader, port, refuse_once_sink_for(col)})
+                      .has_error());
+    GLINTFX_CHECK(reader.dropping());
+
+    script quiet;
+    const auto retry = glintfx::evdev_pump(
+        scripted(quiet), acc, glintfx::evdev_feed{reader, port, refuse_once_sink_for(col)});
+    GLINTFX_CHECK(retry.has_value());
+    GLINTFX_CHECK(!reader.dropping());
+    std::size_t releases = 0;
+    std::size_t reports_after_release = 0;
+    for (const evdev_event &e : col.items) {
+        if (e.type == kEvKey && e.code == kKeyA && e.value == 0) {
+            ++releases;
+        } else if (releases > 0 && e.type == kEvSyn && e.code == kSynReport) {
+            ++reports_after_release;
+        }
+    }
+    GLINTFX_CHECK(releases == 1);
+    GLINTFX_CHECK(reports_after_release == 1);
+    GLINTFX_CHECK(col.items.size() == 3);
+}
+
+// Drop, report, drop, report, then press A and its report, all in one read. The second report is
+// deferred by the budget, and the events after it must come after it, in order, and once each.
+GLINTFX_TEST(events_after_a_deferred_resync_report_are_delivered_after_it) {
+    constexpr std::uint16_t kEvSyn = 0;
+    constexpr std::uint16_t kSynReport = 0;
+    constexpr std::uint16_t kSynDropped = 3;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    evdev_stream_reader reader;
+    collector col;
+
+    script s;
+    append(s.bytes, record(kEvSyn, kSynDropped, 0));
+    append(s.bytes, record(kEvSyn, kSynReport, 0));
+    append(s.bytes, record(kEvSyn, kSynDropped, 0));
+    append(s.bytes, record(kEvSyn, kSynReport, 0));
+    append(s.bytes, record(kEvKey, kKeyA, 1));
+    append(s.bytes, record(kEvSyn, kSynReport, 0));
+    s.steps = {data(s.bytes.size())};
+    const auto first =
+        glintfx::evdev_pump(scripted(s), acc, glintfx::evdev_feed{reader, port, sink_for(col)});
+    GLINTFX_CHECK(first.has_value());
+    GLINTFX_CHECK(first.value() == evdev_pump_status::more_pending);
+    GLINTFX_CHECK(s.calls == 1);
+
+    script rest;
+    rest.bytes = record(kEvKey, kKeyZ, 1);
+    rest.steps = {data(24)};
+    const auto second =
+        glintfx::evdev_pump(scripted(rest), acc, glintfx::evdev_feed{reader, port, sink_for(col)});
+    GLINTFX_CHECK(second.has_value());
+    GLINTFX_CHECK(second.value() == evdev_pump_status::drained);
+    GLINTFX_CHECK(!reader.dropping());
+    GLINTFX_CHECK(col.items.size() == 5);
+    GLINTFX_CHECK(col.items[0].type == kEvSyn && col.items[0].code == kSynReport);
+    GLINTFX_CHECK(col.items[1].type == kEvSyn && col.items[1].code == kSynReport);
+    GLINTFX_CHECK(col.items[2].type == kEvKey && col.items[2].code == kKeyA);
+    GLINTFX_CHECK(col.items[3].type == kEvSyn && col.items[3].code == kSynReport);
+    GLINTFX_CHECK(col.items[4].type == kEvKey && col.items[4].code == kKeyZ);
+}
+
+// A record refused before a partial tail keeps both: the refused record comes first on the next
+// call, then the tail completes with the bytes of the next read.
+GLINTFX_TEST(refused_record_before_a_partial_tail_keeps_both) {
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    evdev_stream_reader reader;
+    refuse_once_collector col;
+    const std::vector<std::byte> rec2 = record(kEvKey, kKeyB, 1);
+    const std::vector<std::byte> rec3 = record(kEvKey, kKeyC, 1);
+    col.type = kEvKey;
+    col.code = kKeyB;
+    col.value = 1;
+    col.armed = true;
+
+    script first;
+    first.bytes = record(kEvKey, kKeyA, 1);
+    append(first.bytes, rec2);
+    append(first.bytes, std::vector<std::byte>(rec3.begin(), rec3.begin() + 10));
+    first.steps = {data(first.bytes.size())};
+    GLINTFX_CHECK(glintfx::evdev_pump(scripted(first), acc,
+                                      glintfx::evdev_feed{reader, port, refuse_once_sink_for(col)})
+                      .has_error());
+    GLINTFX_CHECK(col.items.size() == 1);
+
+    script second;
+    second.bytes.assign(rec3.begin() + 10, rec3.end());
+    second.steps = {data(14)};
+    const auto r = glintfx::evdev_pump(
+        scripted(second), acc, glintfx::evdev_feed{reader, port, refuse_once_sink_for(col)});
+    GLINTFX_CHECK(r.has_value());
+    GLINTFX_CHECK(r.value() == evdev_pump_status::drained);
+    GLINTFX_CHECK(second.calls == 2);
+    GLINTFX_CHECK(col.items.size() == 3);
+    GLINTFX_CHECK(col.items[1].code == kKeyB);
+    GLINTFX_CHECK(col.items[2].code == kKeyC);
+    GLINTFX_CHECK(acc.pending() == 0);
 }

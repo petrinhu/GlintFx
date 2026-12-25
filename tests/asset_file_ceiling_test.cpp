@@ -74,3 +74,33 @@ GLINTFX_TEST(default_ceiling_covers_a_256_mib_decoded_image_file) {
     // the decoder accepts. Pins the consistency argument of the pending leader decision.
     GLINTFX_CHECK(glintfx::asset::k_default_max_file_bytes >= 256 * k_mib);
 }
+
+// The default ceiling is 512 MiB, the leader's decision of 23/12/2026 (ASSET-FILE-TETO, "512 MiB
+// (Recomendado)"). Pinned as a literal, not read back from the constant: 512 * 1024 * 1024 bytes.
+GLINTFX_TEST(default_ceiling_is_512_mib_as_the_leader_decided) {
+    GLINTFX_CHECK(glintfx::asset::k_default_max_file_bytes == std::uint64_t{536870912});
+}
+
+#if defined(__linux__)
+// /proc files report st_size 0 whatever their content, so a ceiling that trusted the reported size
+// would let this file through. The ceiling must be enforced on the bytes read (Linux-only: Windows
+// reports the real size, and the same read loop still runs there; no Windows case is claimed).
+GLINTFX_TEST(file_reporting_size_zero_is_refused_by_the_bytes_it_yields) {
+    const auto refused = glintfx::asset::gltfx_load_file_bytes("/proc/self/status", 16);
+    GLINTFX_CHECK(refused.has_error());
+    if (refused.has_error()) {
+        GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::limit_exceeded);
+        GLINTFX_CHECK(refused.err().rejected_value() == "file_size");
+    }
+}
+
+// Control for the case above: the same file under a generous ceiling is read whole, so the refusal
+// above comes from the ceiling and not from the file being unreadable.
+GLINTFX_TEST(file_reporting_size_zero_is_read_under_a_generous_ceiling) {
+    const auto read = glintfx::asset::gltfx_load_file_bytes("/proc/self/status", k_mib);
+    GLINTFX_CHECK(!read.has_error());
+    if (!read.has_error()) {
+        GLINTFX_CHECK(read.value().size() > 16);
+    }
+}
+#endif

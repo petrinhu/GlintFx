@@ -128,6 +128,7 @@ target_sources(glintfx_library PRIVATE
     renderer_2d_impl_nine_patch.cpp
     clip_rect.cpp
     clip_stack.cpp
+    clip_shape.cpp
 )
 
 target_include_directories(glintfx_library PRIVATE "${PROJECT_SOURCE_DIR}/src")

@@ -51,9 +51,14 @@ class evdev_record_accumulator {
 
     [[nodiscard]] std::size_t pending() const noexcept { return m_count; }
 
+    // Bytes read from the device and not yet taken by the reader (the read window).
+    [[nodiscard]] std::size_t buffered() const noexcept { return m_window_end - m_window_begin; }
+
   private:
     std::array<std::byte, kEvdevRecordBytes> m_pending{};
     std::size_t m_count = 0;
+    std::size_t m_window_begin = 0; // read window: bytes [begin, end) are read and not yet taken
+    std::size_t m_window_end = 0;
 };
 
 enum class evdev_pump_status : std::uint8_t {

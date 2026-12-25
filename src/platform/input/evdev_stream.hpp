@@ -124,6 +124,10 @@ class evdev_stream_reader {
 
     [[nodiscard]] bool dropping() const noexcept { return m_dropping; }
 
+    // True while a SYN_REPORT that closes a drop is deferred to the next pass (the budget is
+    // spent).
+    [[nodiscard]] bool deferred() const noexcept { return m_deferred; }
+
   private:
     // Runs the SYN_DROPPED re-read closed by `report` and, on success, ends the drop.
     [[nodiscard]] gltfx_rslt<void> close_drop(const evdev_device_port &port,

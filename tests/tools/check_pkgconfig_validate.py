@@ -2053,8 +2053,17 @@ def run_absolute_libdir_scenario(glintfx_src, cxx, build_dir, scratch):
     run_expect_success(cmd, "absolute-libdir configure unexpectedly FAILED:")
     build_glintfx(build_dir)
 
+    # --prefix to a staging dir, not the cached /usr/local, and not DESTDIR. The license
+    # files (CMAKE_INSTALL_DOCDIR, share/doc/glintfx) are a RELATIVE destination, so they
+    # resolve against the install prefix; without an override they land in /usr/local.
+    # DESTDIR was tried and rejected: the install-time validator checks the absolute -I
+    # and -L paths of glintfx.pc against the real disk, so a DESTDIR-only install fails
+    # its own validation ("-I ... does not exist on disk"). --prefix does not move the
+    # absolute LIBDIR/INCLUDEDIR (GNUInstallDirs semantics), so the files still land at
+    # the absolute paths given, which is what this scenario asserts.
+    stage_prefix = os.path.join(scratch, "absolute-dirs-stage")
     output = run_expect_success(
-        ["cmake", "--install", build_dir],
+        ["cmake", "--install", build_dir, "--prefix", stage_prefix],
         "an absolute CMAKE_INSTALL_LIBDIR/CMAKE_INSTALL_INCLUDEDIR install unexpectedly FAILED.",
     )
     outcome = assert_real_install_validated(

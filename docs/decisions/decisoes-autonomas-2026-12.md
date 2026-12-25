@@ -2847,3 +2847,9 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Transições entre telas (esmaecer, deslizar): verbatim "Entram na 1.0 (Recomendado)". `SCREEN-STACK-BACK` anotada.
 - Voltar com uma só tela: verbatim "Avisa o jogo (Recomendado)". `SCREEN-STACK-BACK` anotada.
 - Autor: main, a partir das respostas do líder via coordenação. Ramo `w9c-registro-2512`.
+
+### 25/12/2026, 01:10 (hora do date) | Correção da entrada de 00:35 sobre os totais do mapa: a citação ao item L-e saiu da linha | correção do main
+- A entrada de 00:35 citava `plano-formato-mapa-v2.md`, item L-e, como fonte dos totais. Esse item não existe no plano atual; o plano foi reescrito e os totais estão na tabela "Totais do mapa".
+- A fonte real dos totais é a resposta do líder de 25/12/2026, 00:35, verbatim "Aprovar esses totais (Recomendado)". A citação foi retirada de `MAP-LIMITES-TETOS`.
+- A entrada de 00:35 não foi editada.
+- Autor: main.

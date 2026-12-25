@@ -3858,11 +3858,6 @@ if(UNIX)
     target_sources(wayland_pointer_frame_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp")
 
-    glintfx_add_test(wayland_mouse_button_count_test)
-    target_include_directories(wayland_mouse_button_count_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-    target_sources(wayland_mouse_button_count_test PRIVATE
-        "${PROJECT_SOURCE_DIR}/src/platform/wayland/mouse_button_count.cpp")
-
     glintfx_add_test(wayland_drawn_arrow_test)
     target_include_directories(wayland_drawn_arrow_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(wayland_drawn_arrow_test PRIVATE
@@ -3992,7 +3987,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_adapter.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/wayland/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
         "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
@@ -4618,7 +4612,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
@@ -4708,12 +4701,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
     )
     target_link_libraries(pointer_message_test PRIVATE user32)
-
-    glintfx_add_test(mouse_button_count_test)
-    target_include_directories(mouse_button_count_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-    target_sources(mouse_button_count_test PRIVATE
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
-    )
 
     # WIN-INPUT atoms 10 and 11 (PR 3, commit 8): the capture rule and the pointer presence rule.
     glintfx_add_test(pointer_capture_test)
@@ -5259,7 +5246,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
@@ -5355,7 +5341,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"

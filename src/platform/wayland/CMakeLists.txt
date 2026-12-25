@@ -87,7 +87,6 @@ target_sources(glintfx_library PRIVATE
     entered_modifiers.cpp
     wheel_frame.cpp
     pointer_frame.cpp
-    mouse_button_count.cpp
     drawn_arrow.cpp
     default_cursor.cpp
     pointer_event_router.cpp

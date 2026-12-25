@@ -54,7 +54,4 @@ void detach_window_input(seat_input &seats, const selected_window_adapter &adapt
 void detach_window_input(glintfx::display_impl &display,
                          const selected_window_adapter &adapter) noexcept;
 
-// Wayland has no way to ask the seat for its button count: the answer is a refusal, never zero.
-[[nodiscard]] gltfx_rslt<std::uint32_t> system_mouse_button_count() noexcept;
-
 } // namespace glintfx::platform

@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Removed
+
+- **Internal code kept after `gltfx_input::mouse_button_count()`** (no public API or ABI change): the per-system units `platform/wayland/mouse_button_count` and `platform/win32/mouse_button_count`, the `system_mouse_button_count()` of each `window_input_attachment`, and their tests `wayland_mouse_button_count_test` and `mouse_button_count_test`. Nothing in the library called them after `0.15.0.0`. The public removal stays in `0.15.0.0`. Refs: MOUSE-BUTTON-CODIGO-MORTO, MOUSE-BUTTON-COUNT.
+
 ## [0.15.0.0] - 2026-12-24
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It adds the pieces listed under "Added", and it removes one public method, `gltfx_input::mouse_button_count()`, which is a breaking change under the pre-1.0 rules (see "Removed"). `find_package(glintfx 0.15)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.14)` against it (`SameMinorVersion`), so a consumer asks for `0.15`. A program that calls `mouse_button_count()` must delete the call before it compiles again.

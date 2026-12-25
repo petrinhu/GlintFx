@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <vector>
+
+#include "harness/check.hpp"
+#include "harness/test_registry.hpp"
+#include "platform/input/evdev_read_pump.hpp"
+
+// evdev_read_pump_test.cpp - GP-EVDEV-HOSTIL, the pure read loop. Each hostile-input criterion of
+// revisao-2312/3-seguranca.md section 5 (partial reads, EINTR, EAGAIN, ENODEV, EOF) has its own
+// case. Fixtures are typed from the kernel layout (input_event: 24 bytes, little-endian, 64-bit),
+// not from the implementation (GL-29). The test never touches a device (GL-09): the bytes come
+// from a scripted read function.
+
+using glintfx::evdev_device_port;
+using glintfx::evdev_event;
+using glintfx::evdev_io_error;
+using glintfx::evdev_key_bits;
+using glintfx::evdev_pump_status;
+using glintfx::evdev_read_fn;
+using glintfx::evdev_read_result;
+using glintfx::evdev_record_accumulator;
+using glintfx::evdev_sink;
+using glintfx::evdev_stream_reader;
+using glintfx::gltfx_rslt;
+
+namespace {
+
+constexpr std::uint16_t kEvKey = 1;
+constexpr std::uint16_t kKeyA = 30;
+
+void put_le(std::vector<std::byte> &out, std::size_t offset, std::uint64_t value, std::size_t n) {
+    for (std::size_t i = 0; i < n; ++i) {
+        out[offset + i] = static_cast<std::byte>((value >> (8 * i)) & 0xFFU);
+    }
+}
+
+// One 24-byte struct input_event, encoded by the test from the kernel layout.
+std::vector<std::byte> record(std::uint16_t type, std::uint16_t code, std::int32_t value) {
+    std::vector<std::byte> out(24);
+    put_le(out, 0, 0, 8);
+    put_le(out, 8, 0, 8);
+    put_le(out, 16, type, 2);
+    put_le(out, 18, code, 2);
+    put_le(out, 20, static_cast<std::uint32_t>(value), 4);
+    return out;
+}
+
+void append(std::vector<std::byte> &to, const std::vector<std::byte> &from) {
+    to.insert(to.end(), from.begin(), from.end());
+}
+
+struct collector {
+    std::vector<evdev_event> items;
+};
+
+gltfx_rslt<void> collect(void *context, const evdev_event &event) {
+    static_cast<collector *>(context)->items.push_back(event);
+    return gltfx_rslt<void>::ok();
+}
+
+evdev_sink sink_for(collector &c) { return evdev_sink{&c, &collect}; }
+
+evdev_device_port quiet_port() {
+    evdev_device_port port;
+    port.read_keys = [](evdev_key_bits &) { return gltfx_rslt<void>::ok(); };
+    port.read_abs = [](std::uint16_t) {
+        return gltfx_rslt<glintfx::evdev_abs_info>::ok(glintfx::evdev_abs_info{});
+    };
+    return port;
+}
+
+// Scripted read: hands out the queued results in order; after the script it reports would_block.
+struct script {
+    std::vector<evdev_read_result> steps;
+    std::size_t calls = 0;
+    std::vector<std::byte> bytes; // the bytes behind the successful steps, in order
+    std::size_t cursor = 0;
+};
+
+evdev_read_fn scripted(script &s) {
+    return [&s](std::span<std::byte> buffer) -> evdev_read_result {
+        ++s.calls;
+        if (s.steps.empty()) {
+            return evdev_read_result{0, evdev_io_error::would_block};
+        }
+        evdev_read_result step = s.steps.front();
+        s.steps.erase(s.steps.begin());
+        if (step.error == evdev_io_error::none && step.bytes > buffer.size()) {
+            // The scripted device never writes past the buffer it was given: a caller that hands
+            // in less room than the script needs gets an I/O error, not a memory overrun.
+            return evdev_read_result{0, evdev_io_error::other};
+        }
+        if (step.error == evdev_io_error::none) {
+            for (std::size_t i = 0; i < step.bytes; ++i) {
+                buffer[i] = s.bytes[s.cursor++];
+            }
+        }
+        return step;
+    };
+}
+
+evdev_read_result data(std::size_t n) { return evdev_read_result{n, evdev_io_error::none}; }
+evdev_read_result fail(evdev_io_error e) { return evdev_read_result{0, e}; }
+
+} // namespace
+
+GLINTFX_TEST(partial_record_waits_for_its_tail_before_it_decodes) {
+    evdev_stream_reader reader;
+    collector col;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    const std::vector<std::byte> rec = record(kEvKey, kKeyA, 1);
+    const auto head = std::span<const std::byte>(rec).first(10);
+    const auto tail = std::span<const std::byte>(rec).subspan(10);
+    GLINTFX_CHECK(acc.consume(head, reader, port, sink_for(col)).has_value());
+    GLINTFX_CHECK(col.items.empty());
+    GLINTFX_CHECK(acc.pending() == 10);
+    GLINTFX_CHECK(acc.consume(tail, reader, port, sink_for(col)).has_value());
+    GLINTFX_CHECK(col.items.size() == 1);
+    GLINTFX_CHECK(col.items[0].code == kKeyA);
+    GLINTFX_CHECK(acc.pending() == 0);
+}
+
+GLINTFX_TEST(read_ending_mid_second_record_keeps_only_its_head) {
+    evdev_stream_reader reader;
+    collector col;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    std::vector<std::byte> two = record(kEvKey, kKeyA, 1);
+    append(two, record(kEvKey, kKeyA, 0));
+    // 34 bytes: one whole record and 10 bytes of the next one.
+    GLINTFX_CHECK(
+        acc.consume(std::span<const std::byte>(two).first(34), reader, port, sink_for(col))
+            .has_value());
+    GLINTFX_CHECK(col.items.size() == 1);
+    GLINTFX_CHECK(acc.pending() == 10);
+    GLINTFX_CHECK(
+        acc.consume(std::span<const std::byte>(two).subspan(34), reader, port, sink_for(col))
+            .has_value());
+    GLINTFX_CHECK(col.items.size() == 2);
+    GLINTFX_CHECK(col.items[1].value == 0);
+    GLINTFX_CHECK(acc.pending() == 0);
+}
+
+GLINTFX_TEST(one_byte_at_a_time_decodes_the_same_record) {
+    evdev_stream_reader reader;
+    collector col;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    const std::vector<std::byte> rec = record(kEvKey, kKeyA, 1);
+    for (std::size_t i = 0; i < rec.size(); ++i) {
+        GLINTFX_CHECK(
+            acc.consume(std::span<const std::byte>(rec).subspan(i, 1), reader, port, sink_for(col))
+                .has_value());
+        GLINTFX_CHECK(acc.pending() <= 23);
+    }
+    GLINTFX_CHECK(col.items.size() == 1);
+    GLINTFX_CHECK(col.items[0].value == 1);
+}
+
+GLINTFX_TEST(pump_delivers_split_reads_and_stops_at_would_block) {
+    script s;
+    const std::vector<std::byte> rec = record(kEvKey, kKeyA, 1);
+    s.bytes = rec;
+    s.steps = {data(10), data(14), fail(evdev_io_error::would_block)};
+    evdev_stream_reader reader;
+    collector col;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
+    GLINTFX_CHECK(r.has_value());
+    GLINTFX_CHECK(r.value() == evdev_pump_status::drained);
+    GLINTFX_CHECK(col.items.size() == 1);
+    GLINTFX_CHECK(col.items[0].code == kKeyA);
+    GLINTFX_CHECK(s.calls == 3);
+}
+
+GLINTFX_TEST(pump_retries_interrupted_read_in_place) {
+    script s;
+    s.bytes = record(kEvKey, kKeyA, 1);
+    s.steps = {fail(evdev_io_error::interrupted), data(24), fail(evdev_io_error::would_block)};
+    evdev_stream_reader reader;
+    collector col;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
+    GLINTFX_CHECK(r.has_value());
+    GLINTFX_CHECK(r.value() == evdev_pump_status::drained);
+    GLINTFX_CHECK(col.items.size() == 1);
+    GLINTFX_CHECK(s.calls == 3);
+}
+
+GLINTFX_TEST(removed_device_is_an_event_not_a_failure_and_drops_the_tail) {
+    script s;
+    s.bytes = record(kEvKey, kKeyA, 1);
+    s.steps = {data(10), fail(evdev_io_error::no_device)};
+    evdev_stream_reader reader;
+    collector col;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
+    GLINTFX_CHECK(r.has_value());
+    GLINTFX_CHECK(r.value() == evdev_pump_status::device_removed);
+    GLINTFX_CHECK(acc.pending() == 0);
+    GLINTFX_CHECK(col.items.empty());
+    GLINTFX_CHECK(s.calls == 2);
+}
+
+GLINTFX_TEST(end_of_file_is_reported_as_a_removed_device) {
+    script s;
+    s.steps = {evdev_read_result{0, evdev_io_error::none}};
+    evdev_stream_reader reader;
+    collector col;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
+    GLINTFX_CHECK(r.has_value());
+    GLINTFX_CHECK(r.value() == evdev_pump_status::device_removed);
+}
+
+GLINTFX_TEST(other_read_error_is_a_named_io_failure) {
+    script s;
+    s.steps = {fail(evdev_io_error::other)};
+    evdev_stream_reader reader;
+    collector col;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
+    GLINTFX_CHECK(r.has_error());
+    GLINTFX_CHECK(r.err().code() == glintfx::gltfx_err_code::io_failure);
+    GLINTFX_CHECK(r.err().rejected_value() == "read");
+}
+
+GLINTFX_TEST(empty_read_function_is_refused_as_invalid_argument) {
+    evdev_stream_reader reader;
+    collector col;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    const evdev_read_fn none;
+    const auto r = glintfx::evdev_pump(none, acc, reader, port, sink_for(col));
+    GLINTFX_CHECK(r.has_error());
+    GLINTFX_CHECK(r.err().code() == glintfx::gltfx_err_code::invalid_argument);
+}

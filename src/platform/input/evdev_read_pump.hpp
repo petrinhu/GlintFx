@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <span>
+
+#include "platform/input/evdev_stream.hpp"
+#include <glintfx/core/err.hpp>
+
+// platform/input/evdev_read_pump.hpp - the PURE half of the evdev read loop (GP-EVDEV EV-3 items
+// for hostile input: partial reads, EINTR, EAGAIN, ENODEV). It knows nothing about file
+// descriptors or errno: the OS adapter (evdev_device_posix) maps each failed read to an
+// evdev_io_error before it reaches this code (GL-19). Nothing here allocates (api-conventions R3).
+// Every failure is a gltfx_rslt (GL-22).
+
+namespace glintfx {
+
+// What a failed read means, as classified by the OS adapter.
+enum class evdev_io_error : std::uint8_t {
+    none = 0,
+    interrupted = 1, // EINTR: retry the same read
+    would_block = 2, // EAGAIN: no data now; the device is still there
+    no_device = 3,   // ENODEV, or end of file: the device went away. An event, not a failure
+    other = 4,       // anything else: a real I/O failure
+};
+
+struct evdev_read_result {
+    std::size_t bytes = 0;
+    evdev_io_error error = evdev_io_error::none;
+};
+
+// Reads into `buffer` and reports how many bytes arrived, or why none did.
+using evdev_read_fn = std::function<evdev_read_result(std::span<std::byte> buffer)>;
+
+// Bytes that arrived but do not yet make a whole struct input_event. A read may end in the middle
+// of a record; the tail waits here for the next read. At most kEvdevRecordBytes - 1 are kept.
+class evdev_record_accumulator {
+  public:
+    // Appends `chunk` and decodes every record it completes, in order, through the reader. A
+    // failure from the reader or the sink stops the call and is returned.
+    [[nodiscard]] gltfx_rslt<void> consume(std::span<const std::byte> chunk,
+                                           evdev_stream_reader &reader,
+                                           const evdev_device_port &port, evdev_sink sink);
+
+    // Drops the bytes kept for a record that will never be completed (device removed).
+    void clear() noexcept { m_count = 0; }
+
+    [[nodiscard]] std::size_t pending() const noexcept { return m_count; }
+
+  private:
+    std::array<std::byte, kEvdevRecordBytes> m_pending{};
+    std::size_t m_count = 0;
+};
+
+enum class evdev_pump_status : std::uint8_t {
+    drained = 0,        // the read would block: no more data for now
+    device_removed = 1, // the device went away: stop reading it, and the caller decides the rest
+};
+
+// Reads until the device has no data now or goes away. EINTR is retried in place. A removal is
+// reported as device_removed, not as an error; the pending partial record is dropped. A real I/O
+// failure is returned as io_failure with rejected value "read".
+[[nodiscard]] gltfx_rslt<evdev_pump_status>
+evdev_pump(const evdev_read_fn &read, evdev_record_accumulator &accumulator,
+           evdev_stream_reader &reader, const evdev_device_port &port, evdev_sink sink);
+
+} // namespace glintfx

@@ -1730,6 +1730,27 @@ target_sources(evdev_stream_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_stream.cpp"
 )
 
+# GP-EVDEV-HOSTIL: the pure read loop (partial reads, EINTR, EAGAIN, ENODEV as an event, EOF).
+# No device is touched; the bytes come from a scripted read function.
+glintfx_add_test(evdev_read_pump_test)
+target_include_directories(evdev_read_pump_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(evdev_read_pump_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_read_pump.cpp"
+)
+
+# GP-EVDEV-HOSTIL: the POSIX half (open flags, errno classification, fd ownership). UNIX only.
+# It opens only this test source and reads from a pipe(); no device node is ever opened.
+if(UNIX)
+    glintfx_add_test(evdev_device_posix_test)
+    target_include_directories(evdev_device_posix_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(evdev_device_posix_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_stream.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_read_pump.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_device_posix.cpp"
+    )
+endif()
+
 # INPUT-EVENTS commit 5 (c5): the public facade of the input and the window link. The facade test
 # reaches the internal input_impl.hpp, so it compiles the facade source in; the link test does the
 # same for window_input_link. The outside-link test and the header hygiene test use only the

@@ -18,8 +18,9 @@
 //   - an absolute drive path (X:\...) becomes \\?\X:\...
 //   - a UNC share (\\host\share\...) becomes \\?\UNC\host\share\...
 // Every other path is opened exactly as the caller gave it, and so is:
-//   - a path already in the verbatim form \\?\X:\ or \\?\UNC\ (the prefix means "do not
-//   normalise");
+//   - a path already in the verbatim form: the exact backslash prefix \\?\ followed by a drive
+//     X:\ or by UNC\ (any letter case, the separator after UNC included). The prefix means "do not
+//     normalise", so the text is opened as it is;
 //   - a path whose last component names a legacy device (CON, NUL, COM1...), which must not gain a
 //     prefix: a prefixed device name would reach the device through another spelling.
 // The other \\?\ spellings (the device namespace, a physical drive, \\?\GLOBALROOT) are not
@@ -179,46 +180,58 @@ HANDLE handle_of(native_fd fd) noexcept {
            full_text[2] != L'.' && full_text[2] != L'?';
 }
 
-// Builds prefix followed by text (text_length units, then its NUL) in resolved, and points
-// open_path at it. Refused with os_code when the result passes the ceiling or the heap refuses.
-[[nodiscard]] bool add_prefix(const wchar_t *prefix, std::size_t prefix_units, const wchar_t *text,
-                              std::size_t text_length, heap_buffer &resolved,
-                              const wchar_t *&open_path, unsigned long *os_code) noexcept {
-    if (prefix_units + text_length > k_windows_path_units) {
-        *os_code = ERROR_FILENAME_EXCED_RANGE;
+// The resolved text the prefix is put in front of: `text` and its length in UTF-16 units, without
+// the NUL that follows it in the buffer.
+struct text_part {
+    const wchar_t *text;
+    std::size_t length;
+};
+
+// Where the result goes: the heap block that holds it, the pointer CreateFileW receives, and the
+// error code of a refusal. Passed as one object so no helper takes more than four parameters.
+struct prefix_out {
+    heap_buffer &resolved;
+    const wchar_t *&open_path;
+    unsigned long *os_code;
+};
+
+// Builds prefix followed by the text part (its NUL included) in out.resolved, and points
+// out.open_path at it. Refused with out.os_code when the result passes the ceiling or the heap
+// refuses.
+[[nodiscard]] bool add_prefix(const wchar_t *prefix, std::size_t prefix_units, text_part part,
+                              prefix_out out) noexcept {
+    if (prefix_units + part.length > k_windows_path_units) {
+        *out.os_code = ERROR_FILENAME_EXCED_RANGE;
         return false;
     }
-    if (!resolved.allocate(prefix_units + text_length + 1)) {
-        *os_code = ERROR_NOT_ENOUGH_MEMORY;
+    if (!out.resolved.allocate(prefix_units + part.length + 1)) {
+        *out.os_code = ERROR_NOT_ENOUGH_MEMORY;
         return false;
     }
-    std::wmemcpy(resolved.get(), prefix, prefix_units);
-    std::wmemcpy(resolved.get() + prefix_units, text, text_length + 1);
-    open_path = resolved.get();
+    std::wmemcpy(out.resolved.get(), prefix, prefix_units);
+    std::wmemcpy(out.resolved.get() + prefix_units, part.text, part.length + 1);
+    out.open_path = out.resolved.get();
     return true;
 }
 
 // Adds the \\?\ prefix when the resolved text is a drive path. Any other shape returns true with
-// open_path unchanged.
-[[nodiscard]] bool prefix_drive(const wchar_t *full_text, std::size_t length, heap_buffer &resolved,
-                                const wchar_t *&open_path, unsigned long *os_code) noexcept {
-    if (!is_drive_path(full_text, length)) {
+// out.open_path unchanged.
+[[nodiscard]] bool prefix_drive(text_part full, const prefix_out &out) noexcept {
+    if (!is_drive_path(full.text, full.length)) {
         return true;
     }
-    return add_prefix(k_verbatim_drive, k_verbatim_drive_units, full_text, length, resolved,
-                      open_path, os_code);
+    return add_prefix(k_verbatim_drive, k_verbatim_drive_units, full, out);
 }
 
 // Adds the \\?\UNC\ prefix when the resolved text is a UNC share. The two leading separators are
 // left out of the copy: \\host\share becomes \\?\UNC\host\share, so the tail starts after them.
-// Any other shape returns true with open_path unchanged.
-[[nodiscard]] bool prefix_unc(const wchar_t *full_text, std::size_t length, heap_buffer &resolved,
-                              const wchar_t *&open_path, unsigned long *os_code) noexcept {
-    if (!is_unc_share(full_text, length)) {
+// Any other shape returns true with out.open_path unchanged.
+[[nodiscard]] bool prefix_unc(text_part full, const prefix_out &out) noexcept {
+    if (!is_unc_share(full.text, full.length)) {
         return true;
     }
-    return add_prefix(k_verbatim_unc, k_verbatim_unc_units, full_text + 2, length - 2, resolved,
-                      open_path, os_code);
+    return add_prefix(k_verbatim_unc, k_verbatim_unc_units,
+                      text_part{full.text + 2, full.length - 2}, out);
 }
 
 // Resolves path with GetFullPathNameW into full, and reports its length in length (UTF-16 units,
@@ -289,8 +302,9 @@ HANDLE handle_of(native_fd fd) noexcept {
 
     // The drive and UNC shapes exclude each other, so at most one of the two adds a prefix. A
     // shape that is neither falls through with open_path unchanged.
-    return prefix_drive(full.get(), length, resolved, open_path, os_code) &&
-           prefix_unc(full.get(), length, resolved, open_path, os_code);
+    const text_part full_text{full.get(), length};
+    const prefix_out out{resolved, open_path, os_code};
+    return prefix_drive(full_text, out) && prefix_unc(full_text, out);
 }
 
 // Reads only the attributes of a name, to tell a directory from a file after ERROR_ACCESS_DENIED.

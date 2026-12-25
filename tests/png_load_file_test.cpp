@@ -374,7 +374,9 @@ GLINTFX_TEST(load_file_odd_name_bytes_load_or_refuse_with_path) {
     if (result.has_value()) {
         GLINTFX_CHECK_EQ(result.value().pixels_bytes, std::size_t{4});
     } else {
-        GLINTFX_CHECK(result.err().path() == path);
+        // The path the error carries is the neutralised text (gltfx_err::with_path): the invalid
+        // bytes are written as \xHH, so the leaf is compared in that form, never raw.
+        GLINTFX_CHECK(result.err().path().ends_with("odd-\\xff\\xfe.png"));
     }
 }
 
@@ -386,13 +388,12 @@ GLINTFX_TEST(load_file_empty_path_is_not_found_with_path) {
     GLINTFX_CHECK(refused.err().path().empty());
 }
 
-// C1 of the N1 review: a path with an embedded NUL is not cut short in the error. The whole path,
-// NUL included, comes back as path(); the refusal is not_found (the name is not a file).
+// A path with an embedded NUL is refused before any open: invalid_argument, on every system (the
+// NUL decision of PR #372). The whole path is carried, neutralised: the NUL comes back as \x00.
 GLINTFX_TEST(load_file_path_with_nul_carries_the_whole_path) {
     const std::string path("a\0b.png", 7);
     const auto refused = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
     GLINTFX_CHECK(refused.has_error());
-    GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::not_found);
-    GLINTFX_CHECK(refused.err().path().size() == 7);
-    GLINTFX_CHECK(refused.err().path() == path);
+    GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::invalid_argument);
+    GLINTFX_CHECK(refused.err().path() == "a\\x00b.png");
 }

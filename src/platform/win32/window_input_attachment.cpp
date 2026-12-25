@@ -12,7 +12,6 @@
 #endif
 #include <windows.h>
 
-#include "platform/win32/mouse_button_count.hpp"
 #include "platform/win32/system_keyboard_sources.hpp"
 
 namespace glintfx::platform {
@@ -29,10 +28,6 @@ bool attach_window_input(glintfx::display_impl &, selected_window_adapter &adapt
 
 void detach_window_input(glintfx::display_impl &, selected_window_adapter &adapter) noexcept {
     adapter.set_input_route(win32_input_route{});
-}
-
-gltfx_rslt<std::uint32_t> system_mouse_button_count() noexcept {
-    return gltfx_rslt<std::uint32_t>::ok(mouse_button_count(&::GetSystemMetrics));
 }
 
 } // namespace glintfx::platform

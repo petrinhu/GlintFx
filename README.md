@@ -189,7 +189,7 @@ ctest --test-dir build -LE host --output-on-failure
 
 `-LE host` leaves out `host_alert_gate_test`, a Linux test that can fail because of the setup of your computer. CI skips it too.
 
-Or, with CMake presets (`CMakePresets.json`), pick a mode by name: `cmake --preset release-shared` (the default), `release-static`, `debug` or `release-werror`, then `cmake --build build-<name>`.
+Or, with CMake presets (`CMakePresets.json`), pick a mode by name: `cmake --preset release-shared` (a Release build of the shared library, which is the default kind of library), `release-static`, `debug` or `release-werror`, then `cmake --build build-<name>`.
 
 **On Ubuntu**, if your compiler is the package `g++-14` (the one that CI installs there, and that the wiki's [Getting Started](https://github.com/petrinhu/GlintFx/wiki/Getting-Started) page lists), add `-DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_C_COMPILER=gcc-14` to the `cmake -S . -B build` command. CMake does not look for the name `g++-14` on its own: without these two options, the configure step stops with "No CMAKE_CXX_COMPILER could be found".
 

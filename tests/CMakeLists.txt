@@ -1609,9 +1609,10 @@ target_sources(window_scale_test PRIVATE
 
 glintfx_add_test(utf8_validation_test)
 target_include_directories(utf8_validation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_sources(utf8_validation_test PRIVATE
-    "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
-)
+
+# PUBLIC-UTF8-CHECK (W9): the public check glintfx::gltfx_utf8_is_valid / gltfx_utf8_validate,
+# proved against the RFC 3629 table by an encoder written in the test.
+glintfx_add_test(utf8_public_api_test)
 
 # APP-MAIN 1 (w9 plan, criterion 10): the pure atoms that carry argv to the library as UTF-8.
 # Both run on every platform; accented and non-system text ("acao" with cedilla, CJK) is checked
@@ -1655,7 +1656,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/command_line_argv.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
 
     # APP-MAIN refusal half (Linux twin: linux_argument_file_test). Same sources as the success
@@ -1666,7 +1666,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/command_line_argv.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
 endif()
 
@@ -1674,7 +1673,6 @@ glintfx_add_test(window_desc_validation_test)
 target_include_directories(window_desc_validation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(window_desc_validation_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-    "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
 )
 
 # ERR-COPY-RED, T3 (TODO.md, ESCOPO.md Decisao 17, GODS_LAWS.md
@@ -1692,7 +1690,6 @@ target_include_directories(err_copy_terminates_window_validation_test PRIVATE
 )
 target_sources(err_copy_terminates_window_validation_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-    "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
 )
 
 glintfx_add_test(seat_capabilities_test)
@@ -3537,7 +3534,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     glintfx_add_wayland_xdg_shell_binding(window_adapter_listener_test)
 
@@ -3586,7 +3582,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/gl/gl_surface_size_policy.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     glintfx_add_wayland_xdg_shell_binding(gl_proc_address_oom_test)
     glintfx_add_egl(gl_proc_address_oom_test)
@@ -3637,7 +3632,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/gl/gl_surface_size_policy.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     glintfx_add_wayland_xdg_shell_binding(incoming_poll_wiring_test)
     glintfx_add_egl(incoming_poll_wiring_test)
@@ -3723,7 +3717,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/gl/gl_surface_size_policy.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     glintfx_add_wayland_xdg_shell_binding(connection_failure_test)
     glintfx_add_egl(connection_failure_test)
@@ -3859,11 +3852,6 @@ if(UNIX)
     target_sources(wayland_pointer_frame_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp")
 
-    glintfx_add_test(wayland_mouse_button_count_test)
-    target_include_directories(wayland_mouse_button_count_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-    target_sources(wayland_mouse_button_count_test PRIVATE
-        "${PROJECT_SOURCE_DIR}/src/platform/wayland/mouse_button_count.cpp")
-
     glintfx_add_test(wayland_drawn_arrow_test)
     target_include_directories(wayland_drawn_arrow_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(wayland_drawn_arrow_test PRIVATE
@@ -3911,7 +3899,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
@@ -3993,7 +3980,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_adapter.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/wayland/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
         "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
@@ -4011,7 +3997,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
@@ -4445,7 +4430,7 @@ endif()
 # window_adapter.cpp's own window_proc extension (window_message_
 # route.hpp) lives there, and window_adapter.hpp takes a `const win32_
 # display_adapter &`; window_state.cpp/window_desc_validation.cpp/
-# utf8_validation.cpp because win32_window_adapter::open() calls
+# core/text/utf8.cpp because win32_window_adapter::open() calls
 # validate_window_text_field() (D-W6a-23) and writes into window_state
 # (D-W5-14). app_user_model_id.cpp (D-W6a-21) is linked so the
 # application_id path compiles, even though neither fixture below
@@ -4471,7 +4456,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_message_translation_test PRIVATE user32 shell32 ole32 propsys)
 
@@ -4486,7 +4470,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_input_route_test PRIVATE user32 shell32 ole32 propsys)
 
@@ -4499,7 +4482,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_input_route_window_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_input_route_window_test PROPERTIES RUN_SERIAL TRUE)
@@ -4519,7 +4501,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_window_mark_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_window_mark_test PROPERTIES RUN_SERIAL TRUE)
@@ -4596,7 +4577,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(window_input_window_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(window_input_window_test PROPERTIES RUN_SERIAL TRUE)
@@ -4619,7 +4599,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
@@ -4633,7 +4612,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_window_input_attachment_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_window_input_attachment_test PROPERTIES RUN_SERIAL TRUE)
@@ -4666,7 +4644,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_keyboard_sendinput_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_keyboard_sendinput_test PROPERTIES RUN_SERIAL TRUE)
@@ -4697,7 +4674,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_mouse_sendinput_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_mouse_sendinput_test PROPERTIES RUN_SERIAL TRUE)
@@ -4709,12 +4685,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
     )
     target_link_libraries(pointer_message_test PRIVATE user32)
-
-    glintfx_add_test(mouse_button_count_test)
-    target_include_directories(mouse_button_count_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-    target_sources(mouse_button_count_test PRIVATE
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
-    )
 
     # WIN-INPUT atoms 10 and 11 (PR 3, commit 8): the capture rule and the pointer presence rule.
     glintfx_add_test(pointer_capture_test)
@@ -4780,7 +4750,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_window_close_request_test PRIVATE user32 shell32 ole32 propsys)
 endif()
@@ -4864,7 +4833,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/wgl_context_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/first_present_map.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/wgl_pixel_format_cascade.cpp"
@@ -4914,7 +4882,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/wgl_context_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/first_present_map.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/wgl_pixel_format_cascade.cpp"
@@ -5211,7 +5178,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_facade.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         # Graphics context, the same set win32_iconic_present_test links
         # (its own comment there records the THREE separate rounds of
         # LNK2019 that taught this list what it has to carry).
@@ -5260,7 +5226,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
@@ -5332,7 +5297,7 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_facade.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/text/utf8.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp"
         # Units the two facades above call since the input entry (INPUT-EVENTS): time, the input layer
@@ -5356,7 +5321,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
@@ -5432,6 +5396,24 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_facade_export_boundary.py" --selftest
 )
 set_tests_properties(facade_export_boundary_selftest PROPERTIES LABELS selftest)
+
+# PUBLIC-UTF8-CHECK (W9, AC4): the single-home gate for the UTF-8 atoms, on the real tree, and its
+# own selftest over five temporary trees (ADENDO 1).
+add_test(
+    NAME utf8_single_source_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_utf8_single_source.py"
+        "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(utf8_single_source_test PROPERTIES LABELS unit)
+
+add_test(
+    NAME utf8_single_source_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_utf8_single_source.py" --selftest
+        "${CMAKE_CURRENT_BINARY_DIR}" "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(utf8_single_source_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_build_dir)
 
 # IMG-HOSTILE-KIT (TODO.md; GODS_LAWS.md GL-20, GL-40): the hostile sweep harness, run over
 # the committed kit, and the kit verifier. The verifier reads text only (the .inc and the
@@ -5768,6 +5750,17 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_spdx.py" --selftest
 )
 set_tests_properties(spdx_selftest PROPERTIES LABELS selftest)
+
+# EXTRACT-FIXTURE-RECIPE (INPUT-EVENTS distro order F1, D4 emended on 25/12/2026): the extractor copies, verbatim,
+# the build subcommands of the fixture targets out of tests/container/Containerfile (the Fedora recipe, unchanged).
+# Its own --selftest: positive on the real Containerfile, missing target, duplicated target, empty target list and
+# empty scan. Runs on the host, without a window, compiler or image.
+add_test(
+    NAME extract_fixture_recipe_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/container/extract_fixture_recipe.py" --selftest
+)
+set_tests_properties(extract_fixture_recipe_selftest PROPERTIES LABELS selftest)
 
 # Seletor unico do espelho e do CI (EFIC-SELETOR, lote de eficacia, D-W8-1231): autoteste da classificacao
 # (tools/ci/seletor.py) sobre repositorios git temporarios sob TMPDIR. So biblioteca padrao (GL-07 do projeto).

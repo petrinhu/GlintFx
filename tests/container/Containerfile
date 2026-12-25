@@ -69,7 +69,7 @@
 # same staged-sources shape again, plus window_adapter.cpp/window_
 # configure_sequence.cpp (src/platform/wayland/) and the three OS-
 # agnostic src/platform/window/ files (window_state.cpp, window_desc_
-# validation.cpp, utf8_validation.cpp) - the ONE fixture in this whole
+# validation.cpp, core/text/utf8.cpp) - the ONE fixture in this whole
 # image that goes on to attach a real wl_shm buffer and commit it
 # (D-W5-9), which is what turns a REMOVED ack_configure() inside
 # wayland_window_adapter into an actual protocol error instead of a
@@ -546,7 +546,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
         /build/_arch_ports_src/src/platform/window/window_state.cpp \
         /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
+        /build/_arch_ports_src/src/core/text/utf8.cpp \
         /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
@@ -571,7 +571,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
         /build/_arch_ports_src/src/platform/window/window_state.cpp \
         /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
+        /build/_arch_ports_src/src/core/text/utf8.cpp \
         /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
@@ -639,7 +639,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/input/key_repeat_schedule.cpp \
         /build/_arch_ports_src/src/platform/window/window_state.cpp \
         /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
+        /build/_arch_ports_src/src/core/text/utf8.cpp \
         /build/_arch_ports_src/src/core/time.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
@@ -690,7 +690,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/input/key_repeat_schedule.cpp \
         /build/_arch_ports_src/src/platform/window/window_state.cpp \
         /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
+        /build/_arch_ports_src/src/core/text/utf8.cpp \
         /build/_arch_ports_src/src/core/time.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
@@ -772,7 +772,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
         /build/_arch_ports_src/src/platform/window/window_state.cpp \
         /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
+        /build/_arch_ports_src/src/core/text/utf8.cpp \
         /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
         /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
         /build/_arch_ports_src/src/platform/wayland/egl_context_adapter.cpp \
@@ -814,7 +814,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
         /build/_arch_ports_src/src/platform/window/window_state.cpp \
         /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
+        /build/_arch_ports_src/src/core/text/utf8.cpp \
         /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
         /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
         /build/_arch_ports_src/src/platform/wayland/egl_context_adapter.cpp \
@@ -856,7 +856,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
         /build/_arch_ports_src/src/platform/window/window_state.cpp \
         /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
+        /build/_arch_ports_src/src/core/text/utf8.cpp \
         /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
         /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
         /build/_arch_ports_src/src/platform/wayland/egl_context_adapter.cpp \
@@ -922,7 +922,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/wayland/window_configure_sequence.cpp \
         /build/_arch_ports_src/src/platform/window/window_state.cpp \
         /build/_arch_ports_src/src/platform/window/window_desc_validation.cpp \
-        /build/_arch_ports_src/src/platform/window/utf8_validation.cpp \
+        /build/_arch_ports_src/src/core/text/utf8.cpp \
         /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
         /build/_arch_ports_src/src/platform/wayland/egl_context_adapter.cpp \
         /build/_arch_ports_src/src/platform/wayland/egl_device_query.cpp \

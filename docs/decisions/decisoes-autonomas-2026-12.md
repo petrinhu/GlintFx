@@ -2779,13 +2779,18 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 ### 25/12/2026, 00:33 (hora do `date`) | Ordem das próximas etapas e posição do selo | decisões do líder, por AskUserQuestion, verbatim "A do jogo (Recomendado)" e "No fim (Recomendado)"
 - Ordem: "A do jogo (Recomendado)": saída de texto para o terminal, texto na tela, mapa, telas, som e selo. Janela, sistema e idioma ficam depois.
 - Posição do selo: "No fim (Recomendado)".
+- Registro completo da pergunta de 25/12/2026, ~00:33 (transcrição do coordenador, para conferência):
+  - Pergunta: "O selo de proteção está no fim da ordem. O jogo lembra que ele abre o pacote selado antes de ler o mapa, e que o teste em família leva o conteúdo selado. Onde fica o selo?"
+  - Opção 1: "No fim (Recomendado)", descrição "Mantém a sua ordem; o mapa nasce sem selo e o selo entra antes do teste em família."
+  - Opção 2: "Junto do mapa", descrição "O pacote já nasce selado, e o mapa demora mais a ficar pronto."
+  - Resposta do líder: "No fim (Recomendado)" (opção 1).
 - Autor: main, a partir das respostas do líder via coordenação.
 
-### 25/12/2026, 00:33 (hora do `date`) | D-WP1-0537, D-WP1-0538 e D-WP1-0539: decisões técnicas de janela e sistema | a ratificar pelo líder
-- Fonte: `.trabalho/pesquisa-2412/janela-sistema-decisoes.md`, seções T1, T2 e T3. Números conferidos: nenhum dos três existia no registro antes desta entrada.
-- **D-WP1-0537, transparência da janela inteira no Windows (T1, Q1):** método descrito na seção T1 do arquivo, dentro da decisão do líder "Janela inteira (Recomendado)". Ratificação pendente.
-- **D-WP1-0538, bateria no Linux quando o serviço de energia falta (T2, Q2):** o caminho principal é o UPower, pelo cliente D-Bus próprio (decisão de 24/12, D-Bus "Conta"). Ratificação pendente.
-- **D-WP1-0539, núcleos que o jogo pode usar: afinidade e cota de CPU (T3, Q4):** escolha descrita na seção T3 do arquivo. Ratificação pendente.
+### 25/12/2026, 00:33 (hora do `date`) | D-WP1-0543, D-WP1-0544 e D-WP1-0545: decisões técnicas de janela e sistema | a ratificar pelo líder
+- Fonte: `.trabalho/pesquisa-2412/janela-sistema-decisoes.md`, seções T1, T2 e T3. Renumeradas: as IDs originais D-WP1-0537 a 0539 já existiam em `docs/decisoes_autopilot.md` (23/12/2026, com outro sentido: 0537 argv do APP-MAIN, 0538 PR #222, 0539 CI). Esta entrada usa 0543 a 0545.
+- **D-WP1-0543 (era 0537), transparência da janela inteira no Windows (T1, Q1):** método descrito na seção T1 do arquivo, dentro da decisão do líder "Janela inteira (Recomendado)". Ratificação pendente.
+- **D-WP1-0544 (era 0538), bateria no Linux quando o serviço de energia falta (T2, Q2):** o caminho principal é o UPower, pelo cliente D-Bus próprio (decisão de 24/12, D-Bus "Conta"). Ratificação pendente.
+- **D-WP1-0545 (era 0539), núcleos que o jogo pode usar: afinidade e cota de CPU (T3, Q4):** escolha descrita na seção T3 do arquivo. Ratificação pendente.
 - Estado: a ratificar pelo líder (GL-10). Nada aqui é decisão do líder ainda.
 - Autor: main.
 
@@ -2813,17 +2818,17 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Mudança de texto de LEI ZERO, GL-08 e GL-29 no PR 370, commit `f9a40807`. Confirmada pelo líder.
 - Autor: main, a partir da resposta do líder via coordenação.
 
-### 25/12/2026, 00:51 (hora do date) | D-WP1-0540, D-WP1-0541 e D-WP1-0542: decisões técnicas do texto do mapa e da tela | a ratificar pelo líder
-- Fonte: `.trabalho/pesquisa-2412/decisoes-tecnicas-texto-mapa.md`. Números conferidos: nenhum dos três existia no registro antes desta entrada.
-- **D-WP1-0540, T11, kerning:** qual tabela vale quando a fonte traz as duas. Seção 2.1 do arquivo. A ratificar.
-- **D-WP1-0541, T13, parte técnica:** o que destrava o ícone no meio do texto. Seção 2.2 do arquivo. A ratificar.
+### 25/12/2026, 00:51 (hora do date) | D-WP1-0546, D-WP1-0547 e D-WP1-0542: decisões técnicas do texto do mapa e da tela | a ratificar pelo líder
+- Fonte: `.trabalho/pesquisa-2412/decisoes-tecnicas-texto-mapa.md`. Renumeradas: as IDs originais D-WP1-0540 e 0541 já existiam em `docs/decisoes_autopilot.md` (23/12/2026: 0540 leitura do controle no Linux, 0541 forma pública do controle). Esta entrada usa 0546 e 0547. D-WP1-0542 não existia antes e fica como está.
+- **D-WP1-0546 (era 0540), T11, kerning:** qual tabela vale quando a fonte traz as duas. Seção 2.1 do arquivo. A ratificar.
+- **D-WP1-0547 (era 0541), T13, parte técnica:** o que destrava o ícone no meio do texto. Seção 2.2 do arquivo. A ratificar.
 - **D-WP1-0542, T14, integridade por região:** o bloco final do mapa deixa de ter CRC do arquivo inteiro, e a integridade passa a ser por região: CRC de cada bloco e checagem de offsets. Seção 3.1 do arquivo. A ratificar. Corrige a expressão "CRC do arquivo todo" de `MAP-FMT-SPEC`.
 - Estado: a ratificar pelo líder (GL-10). Nada aqui é decisão ainda.
 - Autor: main.
 
 ### 25/12/2026, 00:57 (hora do date) | Correção da entrada de 00:38 sobre a posição do selo, e alcance da conferência por região | correção do main, por ordem do líder
-- A entrada de 00:38 dizia que o selo fica no fim do formato. Essa parte está corrigida aqui.
-- Pergunta feita ao líder em 25/12: "O selo de proteção está no fim da ordem... Onde fica o selo?". Opção escolhida, verbatim: "No fim (Recomendado)" = "Mantém a sua ordem; o mapa nasce sem selo e o selo entra antes do teste em família". O selo é a última etapa, não o fim do arquivo.
+- A frase "o selo entra no fim do formato, depois do conteúdo" estava na linha MAP-FMT-SPEC do TODO (commit 606fceef), não na entrada de 00:38, que não a continha. Essa linha já foi corrigida (commit 19758d6c); esta entrada registra a correção.
+- Pergunta, opções e resposta inteiras: na entrada de 00:33 ("Ordem das próximas etapas e posição do selo"). Resposta: "No fim (Recomendado)". O selo é a última etapa, não o fim do arquivo.
 - Conferência ao abrir, verbatim "Por região (Recomendado)": cada região é conferida quando é carregada e usada. A abertura confere só índice e framing. Corrige o texto que dizia conferir tudo ao abrir.
 - Linhas `MAP-FMT-SPEC`, `ASSET-FILE-TETO` e `GFSS-TOKENIZE-TETO` ajustadas; `plano-formato-mapa-v2.md` ajustado no mesmo sentido.
 - Autor: main.

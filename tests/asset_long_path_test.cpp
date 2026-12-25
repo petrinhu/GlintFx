@@ -8,8 +8,9 @@
 // the same observable outcome on each one:
 //   - POSIX: PATH_MAX is 4096 and NAME_MAX is 255 per component, so the path below is long but
 //     legal, and the read must succeed with no change in the loader.
-//   - Windows: CreateFileW refuses a path longer than MAX_PATH (260) unless it carries the \\?\
-//     prefix. The test creates the tree and the file through the prefixed form (setup only), and
+//   - Windows: CreateFileW refuses a path longer than MAX_PATH (260) unless it carries the
+//     extended-length prefix (a backslash pair, a question mark, a backslash). The test creates
+//     the tree and the file through the prefixed form (setup only), and
 //     passes the PLAIN long path to gltfx_load_file_bytes(). This test is therefore expected to be
 //     RED on Windows until the loader opens long paths itself. That red has not been observed yet:
 //     it is an expectation written before the implementation, as GL-20 requires, and it is

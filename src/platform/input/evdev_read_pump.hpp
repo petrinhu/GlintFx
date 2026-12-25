@@ -72,6 +72,9 @@ inline constexpr std::size_t kEvdevPumpMaxReads = 64;
 // waiting for the descriptor to become readable (an edge-triggered epoll gives no new signal for
 // data that was already there). max_reads == 0 is refused as invalid_argument with rejected value
 // "max_reads". A real I/O failure is returned as io_failure with rejected value "read".
+// Each call spends at most one SYN_DROPPED re-read (kEvdevResyncsPerPass), counted in re-reads and
+// not in reads: a deferred re-read runs first, at the start of the call, and the rest waits for the
+// next call (GP-EVDEV-HOSTIL). A failure of that re-read is returned like any other.
 [[nodiscard]] gltfx_rslt<evdev_pump_status>
 evdev_pump(const evdev_read_fn &read, evdev_record_accumulator &accumulator,
            evdev_stream_reader &reader, const evdev_device_port &port, evdev_sink sink,

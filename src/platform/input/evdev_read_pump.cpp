@@ -54,6 +54,12 @@ gltfx_rslt<evdev_pump_status> evdev_pump(const evdev_read_fn &read,
         return gltfx_rslt<evdev_pump_status>::err(
             gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("max_reads"));
     }
+    // Arms the resync budget of this pass and runs a re-read deferred by the previous one, before
+    // the first read. The pass therefore costs at most one re-read, whatever the device sends.
+    const gltfx_rslt<void> armed = reader.begin_pass(port, sink);
+    if (armed.has_error()) {
+        return gltfx_rslt<evdev_pump_status>::err(armed.err());
+    }
     std::array<std::byte, 256> buffer{};
     for (std::size_t attempt = 0; attempt < max_reads; ++attempt) {
         const evdev_read_result r = read(std::span<std::byte>(buffer));

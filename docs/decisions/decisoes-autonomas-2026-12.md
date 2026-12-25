@@ -2732,7 +2732,7 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Tecla já em uso no remapeamento: verbatim "Perguntar e trocar (Recomendado)". Linha `CONTROLS-REBIND-SCREEN`.
 - Autor: main, a partir das respostas do líder via coordenação.
 
-### 25/12/2026, ~00:02 | Sempre por cima no Linux não é suportado; tabela de número e data voltada atrás | decisões do líder, por AskUserQuestion
+### 25/12/2026, ~00:02 | Não suportar no Linux (sempre por cima); tabela de número e data voltada atrás | decisões do líder, por AskUserQuestion, verbatim "Não suportar no Linux"
 - Janela sempre por cima no Linux: verbatim "Não suportar no Linux" (funciona no Windows). Linha `WIN-ATTENTION-WINDOW`. Pesquisa do main: não existe forma padrão; há extensão que funciona no KDE, Hyprland e Sway, não no GNOME, e a janela perde a barra de tarefas e não pode ser movida nem redimensionada.
 - Exceção na GL-07 para dados da Unicode: verbatim "Voltar atrás na tabela". Revoga "Tabela própria nos dois" (decisão de ~23:55). O framework usa o formato do Windows; no Linux, o jogo formata. **A GL-07 não muda.** Linha `I18N-NUMBERS-DATES`.
 - Autor: main, a partir das respostas do líder via coordenação.
@@ -2752,3 +2752,19 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 ### 25/12/2026, ~00:10 | Lista de corte da 1.0 versionada em docs/decisions/corte-1.0.md | decisão do líder, por AskUserQuestion, verbatim "Guardar no ramo (Recomendado)"
 - Cópia versionada do arquivo local de corte. O original local não muda. Um caminho com nome de usuário foi trocado por marcador neutro (L-28). Conferido: sem e-mail, sem segredo, sem nome civil e sem dado de criança.
 - Autor: main, a partir da resposta do líder via coordenação.
+
+### 24/12/2026, registro retroativo das decisões de mapa, de manhã e de tarde | decisões do líder, por AskUserQuestion
+- Registro retroativo, feito em 25/12/2026, a partir do TODO.md e do ESCOPO.md. Horas aproximadas onde o registro original só dá a faixa.
+- ~07:25, verbatim "Só avisar (Recomendado)": a régua de 40 s só avisa, não reprova (`REGUA-40S-DECLARADA`).
+- ~08:10 a 09:05, verbatim "Consertar antes": o job do Ubuntu 24.04 e o `egl_context_adapter` são consertados antes da marca v0.15.0.0 (`UBUNTU-2404-EGL-ADAPTER`).
+- ~17:00, verbatim "Confirmo as oito (Recomendado)": formas de objeto de mapa, caixa, círculo, oval e as demais.
+- ~17:10, verbatim "Sim, já (Recomendado)": carga do mapa por partes entra já (`MAP-REGION-STREAM`).
+- ~17:14, verbatim "Publicar, antes da 1.0 (Recomendado)": conferência de UTF-8 na API pública (`PUBLIC-UTF8-CHECK`).
+- ~17:35, verbatim "Abrir exceção (Recomendado)": anel e setor entram como forma de objeto e de colisão, exceção à decisão 4 de 22/08.
+- ~18:01, verbatim "Opcao 1. Busque tipos de botao na web e comunidades": ligação e aviso no mapa (`MAP-LINK-MODEL`).
+- ~18:03, verbatim "Todos os nove (Recomendado)": os nove tipos de acionamento (`MAP-TRIG-STATE` e as linhas irmãs).
+- ~18:07, verbatim "Aprovo (Recomendado)": texto dos botões em ESCOPO §5.
+- ~18:07, verbatim "Nos dois (Recomendado)": terreno modificador pesa na busca e no tempo de percurso (`MAP-MODEL`).
+- ~18:07, verbatim "Antes da 1.0 (Recomendado)": passagem de um lado na peça sólida (`MAP-OBJECTS`).
+- ~18:41, verbatim "Os quatro (Recomendado)": glifos ³, ≤, ⚠ e ā em `FONT-CELL-GLYPHS`.
+- Autor: main, a partir do TODO.md e do ESCOPO.md. A ordem original, com a hora exata, está nas entradas do registro de cada dia.

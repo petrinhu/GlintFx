@@ -110,6 +110,8 @@ Repositório **público no GitHub, licença AGPL-3.0**.
 
 **Confirmação do líder, 24/12/2026, ~20:19, por AskUserQuestion, verbatim *"No framework todo"***: a permissão adicional §7 do AGPL (para ligar ao kit Steamworks) vale para o framework inteiro. A ordem anterior, de ~20:19, que a limitava ao programa da Steam, fica substituída. O líder foi avisado de que a permissão muda a lei de publicação (GL-08), desfaz o "Basta o que já dá" de 23/12 e não se recolhe depois de publicada. 
 
+**Limite da permissão §7, decidido pelo líder em 24/12/2026 ("Só daqui em diante" às 21:31; "Só versões com o arquivo" em torno de 22:50, horário aproximado do registro), verbatim *"Só daqui em diante (Recomendado)"* e *"Só versões com o arquivo (Recomendado)"*:** a permissão vale só para as versões que trazem o arquivo com o texto da permissão, e só para versões depois da v0.15.0.0. Versões já lançadas, e as marcas até v0.15.0.0, não a recebem. Registro em `docs/decisions/decisoes-autonomas-2026-12.md`, nas entradas de 24/12/2026 21:31 e 25/12/2026 00:02, e em `LICENCA-TEXTO-PUBLICO`.
+
 ### LEI ZERO — projeto para distribuição
 
 **Origem:** `GODS_LAWS.md`, blocos-âncora fora da numeração das 40 leis, 21/08/2026. Duplicada por dúvida de classificação (candidatura levantada em 26/08/2026, não decisão explícita do líder — ver `/var/tmp/glintfx-plan/separacao-leis-escopo.md` §6).

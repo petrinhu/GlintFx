@@ -2711,3 +2711,9 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Captura de tela: verbatim "Só o que o jogo desenhou (Recomendado)". Linha `CAPTURE-ONE-CALL` anotada.
 - Formatos além do PNG na 1.0: verbatim "Os comuns (Recomendado)" (JPEG baseline, BMP sem compressão, TGA, QOI). Progressivo e CMYK depois, em `IMG-JPEG-PROGRESSIVE-CMYK`. Linha `IMG-DECODE-JPEG-BMP-TGA-QOI` anotada.
 - Autor: main, a partir das respostas do líder via coordenação.
+
+### 24/12/2026, ~23:55 | Números, datas e dinheiro por idioma, preferências de acessibilidade e remapeamento de controles | decisões do líder, por AskUserQuestion
+- Número, data e dinheiro por idioma na 1.0: verbatim "Tabela própria nos dois" (não era a recomendada). Inclui conferir a licença da tabela antes de copiar dado de terceiro. Linha `I18N-NUMBERS-DATES`.
+- Preferências de acessibilidade informadas ao jogo na 1.0: verbatim "Movimento e contraste (Recomendado)". Linha `A11Y-PREFS-READ`.
+- Remapear controles: verbatim "A tecla de cada ação (Recomendado)". Quem grava o remapeamento: verbatim "O jogo (Recomendado)". Linha `CONTROLS-REBIND-SCREEN`, com `FILE-SAVE` tirado do pré-requisito.
+- Autor: main, a partir das respostas do líder via coordenação.

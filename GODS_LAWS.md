@@ -2,7 +2,8 @@
 
 <!-- DUP-BLOCK:LEI-ZERO:START -->
 
-> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é framework 2D público, não biblioteca, sob AGPL-3.0, consumido por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
+> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é framework 2D público, não biblioteca, sob AGPL-3.0 ou posterior (`AGPL-3.0-or-later`), consumido por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
+> **Alinhamento de 24/12/2026, ~20:15 a 20:19, ordens do líder via coordenação, por `AskUserQuestion`, verbatim *"Alinhar (Recomendado)"*:** o texto de regra passa a dizer AGPL-3.0 ou posterior (`AGPL-3.0-or-later`). A licença do framework não muda: o `LICENSE` da raiz não é tocado, e os verbatim antigos ficam como estão. 
 
 <!-- DUP-BLOCK:LEI-ZERO:END -->
 
@@ -32,7 +33,7 @@
 | [GL-05](#gl-05) | tocar janela, input, display ou exemplo de internet | Linux é Wayland puro, sem X11 |
 | [GL-06](#gl-06) | implementar teclado, keymap, texto digitado | Parser XKB próprio; `libxkbcommon` está fora |
 | [GL-07](#gl-07) | adicionar dependência, `FetchContent`, vendorizar | Zero além de stdlib e API do SO |
-| [GL-08](#gl-08) | criar repo, `LICENSE`, cabeçalho de arquivo, publicar | Público no GitHub, AGPL-3.0 |
+| [GL-08](#gl-08) | criar repo, `LICENSE`, cabeçalho de arquivo, publicar | Público no GitHub, AGPL-3.0 ou posterior |
 | [GL-09](#gl-09) | rodar teste que abre janela, injeta input ou captura tela, ou rodar qualquer teste no computador | Janela, entrada e tela em container com compositor Wayland dentro, nunca a sessão viva; o teste sem janela roda no computador, pela fila `pesado` e com teto (26/11) |
 | [GL-10](#gl-10) | escolher entre duas abordagens, decidir design ou arquitetura | Opções ao líder via `AskUserQuestion`, sem painel lateral |
 | [GL-11](#gl-11) | `git push`, merge em `main`, criar tag, publicar release, **ou apagar ramo remoto** | Cada parte pronta é mesclada e marcada sozinha, com o OK do líder em cada versão ou com o modo autônomo do projeto ligado e dentro do prazo (20/11 e 26/11); onda com mais de 7 dias envia ao ramo só o revisado limpo, mais cópia privada diária por `git bundle` (14/11); **ramo apagado ao mesclar, provado ancestral de `main` antes**; registro de decisão só no ramo da onda (26/11); **a cada push, apagar as imagens de teste de fatias fechadas (09/10)** |
@@ -254,6 +255,12 @@ As linhas de trabalho são as `APP-ERROR-*` do `TODO.md`.
 ## GL-08
 
 **Data:** 21/08/2026, via `AskUserQuestion`.
+
+**Alinhamento de 24/12/2026, ~20:15 a 20:19, ordens do líder via coordenação, por `AskUserQuestion`, verbatim *"Alinhar (Recomendado)"*:** o texto de regra passa a dizer AGPL-3.0 ou posterior (`AGPL-3.0-or-later`). A licença do framework não muda: o `LICENSE` da raiz não é tocado, e os verbatim antigos ficam como estão. 
+
+**Regra única em vigor, 25/12/2026, hora do `date` (00:09), verbatim do líder: "A decisão é só uma! Framework inteiro, agpl 3.0 ou superior com permissão do steam"**: o framework inteiro é AGPL-3.0 ou posterior, com a permissão da Steam, que vale para o framework todo. Esta regra prevalece sobre as frases antigas desta lei sobre licença; o texto de lei acima não foi apagado.
+
+**Confirmação do líder, 24/12/2026, ~20:19, por AskUserQuestion, verbatim *"No framework todo"***: a permissão adicional §7 do AGPL (para ligar ao kit Steamworks) vale para o framework inteiro. A ordem anterior, de ~20:19, que a limitava ao programa da Steam, fica substituída. O líder foi avisado de que a permissão muda a lei de publicação (GL-08), desfaz o "Basta o que já dá" de 23/12 e não se recolhe depois de publicada. 
 
 **[Migrado para `ESCOPO.md` §1 — Identidade e distribuição, 26/08/2026.]** "Repositório público no GitHub, licença AGPL-3.0" vive lá, verbatim.
 
@@ -551,6 +558,8 @@ O bus é o canal assíncrono entre as sessões do líder e o filho dele. Clone c
 **Ideia do Gus, o pipe completo:** (1) absorver; (2) **ack imediato e automático** na issue marcando `@Dragon-Drv`, sem esperar o líder, para a criança não ficar sem resposta; (3) discutir viabilidade e efeito dominó **com o líder**; (4) postar o resultado na issue, automático, **sempre honesto** e adequado a uma criança, sem inventar nada além do decidido; (5) arquivar, fechando a issue ou movendo o `.txt` para `respondidas_do_gus/`. Ideia do Gus entra na próxima onda, sem atropelar o que está em execução. **Nunca minta para ele.**
 
 **Nunca versionar** nome de batismo de menor nem segredo, mesmo em repo privado. O filho do líder aparece só como **"Gus Dragon"**, e esse apelido pode ser citado em público.
+
+**Nota de 24/12/2026, ~19:17, ordem do líder dada no chat, verbatim: *"O jogo vai pedir coisas a você e pode aceitar"*.** Sentido: pedidos do GusWorld que chegam pelo bus entram no plano sem nova pergunta ao líder. Não dá permissão de publicar, mesclar, marcar versão, gastar nem mudar lei: cada um desses segue com a lei que já o rege (GL-11, GL-26).
 
 ## GL-17
 

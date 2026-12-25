@@ -352,3 +352,99 @@ GLINTFX_TEST(drop_storm_in_one_read_costs_at_most_one_resync_per_pump_call) {
     GLINTFX_CHECK(col.items.back().type == kEvSyn);
     GLINTFX_CHECK(col.items.back().code == kSynReport);
 }
+
+namespace {
+
+// A sink that refuses every event while `refuse` is set, so a test can fail one pass and recover on
+// the next. The events it accepts are recorded in order.
+struct flaky_collector {
+    std::vector<evdev_event> items;
+    bool refuse = false;
+};
+
+gltfx_rslt<void> collect_flaky(void *context, const evdev_event &event) {
+    auto *c = static_cast<flaky_collector *>(context);
+    if (c->refuse) {
+        return gltfx_rslt<void>::err(glintfx::gltfx_err(glintfx::gltfx_err_code::platform_failure));
+    }
+    c->items.push_back(event);
+    return gltfx_rslt<void>::ok();
+}
+
+evdev_sink flaky_sink_for(flaky_collector &c) { return evdev_sink{&c, &collect_flaky}; }
+
+} // namespace
+
+// The sink refuses the key release that a resync emits. The failed pump returns the error and the
+// drop stays open. The device then goes quiet, so no later SYN_REPORT is guaranteed to come: the
+// next pump must finish the re-read itself, or the key stays pressed.
+GLINTFX_TEST(refused_release_during_resync_is_retried_by_the_next_pump) {
+    constexpr std::uint16_t kEvSyn = 0;
+    constexpr std::uint16_t kSynReport = 0;
+    constexpr std::uint16_t kSynDropped = 3;
+    evdev_device_port port = quiet_port(); // every key reads as released
+    evdev_record_accumulator acc;
+    evdev_stream_reader reader;
+    flaky_collector col;
+
+    script press;
+    press.bytes = record(kEvKey, kKeyA, 1);
+    press.steps = {data(24)};
+    GLINTFX_CHECK(
+        glintfx::evdev_pump(scripted(press), acc, reader, port, flaky_sink_for(col)).has_value());
+    GLINTFX_CHECK(col.items.size() == 1);
+
+    script drop;
+    drop.bytes = record(kEvSyn, kSynDropped, 0);
+    append(drop.bytes, record(kEvSyn, kSynReport, 0));
+    drop.steps = {data(48)};
+    col.refuse = true;
+    const auto failed = glintfx::evdev_pump(scripted(drop), acc, reader, port, flaky_sink_for(col));
+    GLINTFX_CHECK(failed.has_error());
+    GLINTFX_CHECK(reader.dropping());
+
+    col.refuse = false;
+    script quiet;
+    const auto retry = glintfx::evdev_pump(scripted(quiet), acc, reader, port, flaky_sink_for(col));
+    GLINTFX_CHECK(retry.has_value());
+    GLINTFX_CHECK(retry.value() == evdev_pump_status::drained);
+    GLINTFX_CHECK(!reader.dropping());
+    GLINTFX_CHECK(col.items.size() == 2);
+    GLINTFX_CHECK(col.items.back().type == kEvKey);
+    GLINTFX_CHECK(col.items.back().code == kKeyA);
+    GLINTFX_CHECK(col.items.back().value == 0);
+}
+
+// A deferred re-read that the sink refuses is kept for the next pump: the drop stays open, and the
+// closing report is delivered once the sink recovers. Guards the begin_pass retry path.
+GLINTFX_TEST(refused_deferred_resync_stays_pending_until_the_sink_recovers) {
+    constexpr std::uint16_t kEvSyn = 0;
+    constexpr std::uint16_t kSynReport = 0;
+    constexpr std::uint16_t kSynDropped = 3;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    evdev_stream_reader reader;
+    flaky_collector col;
+    script storm;
+    for (int i = 0; i < 2; ++i) {
+        append(storm.bytes, record(kEvSyn, kSynDropped, 0));
+        append(storm.bytes, record(kEvSyn, kSynReport, 0));
+    }
+    storm.steps = {data(storm.bytes.size())};
+    GLINTFX_CHECK(
+        glintfx::evdev_pump(scripted(storm), acc, reader, port, flaky_sink_for(col)).has_value());
+    GLINTFX_CHECK(reader.dropping()); // the second report is deferred
+
+    col.refuse = true;
+    script quiet;
+    GLINTFX_CHECK(
+        glintfx::evdev_pump(scripted(quiet), acc, reader, port, flaky_sink_for(col)).has_error());
+    GLINTFX_CHECK(reader.dropping());
+
+    col.refuse = false;
+    GLINTFX_CHECK(
+        glintfx::evdev_pump(scripted(quiet), acc, reader, port, flaky_sink_for(col)).has_value());
+    GLINTFX_CHECK(!reader.dropping());
+    GLINTFX_CHECK(!col.items.empty());
+    GLINTFX_CHECK(col.items.back().type == kEvSyn);
+}

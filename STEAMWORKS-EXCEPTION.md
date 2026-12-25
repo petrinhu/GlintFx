@@ -10,8 +10,9 @@ file does not change that text. It gives the additional permission below, as
 section 7 of the AGPL allows.
 
 1. Scope. This permission applies to all of GlintFx, in source and in object
-   form. It covers every file that the licensors of GlintFx distribute under
-   the AGPL, also when the file does not mention this permission. It applies
+   form, in every version of GlintFx that includes this file. It covers every
+   file that the licensors of GlintFx distribute under the AGPL in such a
+   version, also when the file does not mention this permission. It applies
    only to material for which the licensors of GlintFx hold the copyright or
    can give this permission. Third-party files keep their own licenses (for
    example, the files in the directory third_party/khronos/).

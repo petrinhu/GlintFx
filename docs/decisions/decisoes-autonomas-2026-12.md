@@ -2748,3 +2748,7 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Ícones no meio do texto: verbatim "Esperar (Recomendado)", dependem do desenho de imagens.
 - Linha `TEXT-RICH-REVEAL`.
 - Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, ~00:10 | Lista de corte da 1.0 versionada em docs/decisions/corte-1.0.md | decisão do líder, por AskUserQuestion, verbatim "Guardar no ramo (Recomendado)"
+- Cópia versionada do arquivo local de corte. O original local não muda. Um caminho com nome de usuário foi trocado por marcador neutro (L-28). Conferido: sem e-mail, sem segredo, sem nome civil e sem dado de criança.
+- Autor: main, a partir da resposta do líder via coordenação.

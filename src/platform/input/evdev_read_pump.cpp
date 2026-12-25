@@ -96,7 +96,7 @@ gltfx_rslt<void> evdev_record_accumulator::consume(std::span<const std::byte> ch
         return gltfx_rslt<void>::err(
             gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("chunk"));
     }
-    std::span<std::byte> window = read_window();
+    const std::span<std::byte> window = read_window();
     std::copy(chunk.begin(), chunk.end(), window.begin());
     filled(chunk.size());
     const gltfx_rslt<evdev_drain_outcome> drained = drain(reader, port, sink);

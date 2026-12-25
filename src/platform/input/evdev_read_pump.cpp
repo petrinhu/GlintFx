@@ -5,39 +5,99 @@
 #include <algorithm>
 #include <cstddef>
 
-// platform/input/evdev_read_pump.cpp - the pure read loop of GP-EVDEV-HOSTIL. The accumulator keeps
-// the tail of a read that ends inside a struct input_event and completes it on the next read, so
-// the decoder only ever sees whole records. The pump reads until the device would block or goes
-// away, retries EINTR in place, and reports a removal as an event. No allocation (R3, rung 1).
+// platform/input/evdev_read_pump.cpp - the pure read loop of GP-EVDEV-HOSTIL and GP-EVDEV-PERDA.
+// The window holds what the kernel handed over until the reader takes it; a record the sink refused
+// waits at the head of the window and is delivered first, once, on the next call. The pump reads
+// only when the window holds no whole record, retries EINTR in place, and reports a removal as an
+// event. No allocation (R3, rung 1).
 
 namespace glintfx {
+
+gltfx_rslt<bool> evdev_record_accumulator::deliver(const std::byte *record, bool &taken,
+                                                   evdev_stream_reader &reader,
+                                                   const evdev_device_port &port, evdev_sink sink) {
+    taken = false;
+    const gltfx_rslt<evdev_event> decoded = decode_evdev_record(
+        std::span<const std::byte>(record, kEvdevRecordBytes), evdev_layout::linux_lp64_le);
+    if (decoded.has_error()) {
+        return gltfx_rslt<bool>::err(decoded.err());
+    }
+    const bool was_deferred = reader.deferred();
+    const gltfx_rslt<void> fed = reader.feed_event(decoded.value(), port, sink);
+    if (fed.has_error()) {
+        return gltfx_rslt<bool>::err(fed.err());
+    }
+    taken = true;
+    return gltfx_rslt<bool>::ok(!was_deferred && reader.deferred());
+}
+
+gltfx_rslt<evdev_drain_outcome> evdev_record_accumulator::drain(evdev_stream_reader &reader,
+                                                                const evdev_device_port &port,
+                                                                evdev_sink sink) {
+    for (;;) {
+        if (m_count == kEvdevRecordBytes) {
+            // A complete record in the tail: it came first and is still waiting for the reader.
+            bool taken = false;
+            const gltfx_rslt<bool> stop = deliver(m_pending.data(), taken, reader, port, sink);
+            if (taken) {
+                m_count = 0;
+            }
+            if (stop.has_error()) {
+                return gltfx_rslt<evdev_drain_outcome>::err(stop.err());
+            }
+            if (stop.value()) {
+                return gltfx_rslt<evdev_drain_outcome>::ok(evdev_drain_outcome::deferred);
+            }
+            continue;
+        }
+        const std::size_t available = m_window_end - m_window_begin;
+        if (available == 0) {
+            return gltfx_rslt<evdev_drain_outcome>::ok(evdev_drain_outcome::need_read);
+        }
+        if (m_count == 0 && available >= kEvdevRecordBytes) {
+            bool taken = false;
+            const gltfx_rslt<bool> stop =
+                deliver(m_window.data() + m_window_begin, taken, reader, port, sink);
+            if (taken) {
+                m_window_begin += kEvdevRecordBytes;
+            }
+            if (stop.has_error()) {
+                return gltfx_rslt<evdev_drain_outcome>::err(stop.err());
+            }
+            if (stop.value()) {
+                return gltfx_rslt<evdev_drain_outcome>::ok(evdev_drain_outcome::deferred);
+            }
+            continue;
+        }
+        // A fragment of a record the read ended inside: its bytes leave the window for the tail, so
+        // the window empties and the next read can run (the tail completes from that read).
+        const std::size_t take = std::min(kEvdevRecordBytes - m_count, available);
+        std::copy_n(m_window.begin() + static_cast<std::ptrdiff_t>(m_window_begin), take,
+                    m_pending.begin() + static_cast<std::ptrdiff_t>(m_count));
+        m_count += take;
+        m_window_begin += take;
+    }
+}
+
+std::span<std::byte> evdev_record_accumulator::read_window() noexcept {
+    m_window_begin = 0;
+    m_window_end = 0;
+    return std::span<std::byte>(m_window);
+}
 
 gltfx_rslt<void> evdev_record_accumulator::consume(std::span<const std::byte> chunk,
                                                    evdev_stream_reader &reader,
                                                    const evdev_device_port &port, evdev_sink sink) {
-    std::size_t offset = 0;
-    while (offset < chunk.size()) {
-        const std::size_t want = kEvdevRecordBytes - m_count;
-        const std::size_t take = std::min(want, chunk.size() - offset);
-        for (std::size_t i = 0; i < take; ++i) {
-            m_pending[m_count + i] = chunk[offset + i];
-        }
-        m_count += take;
-        offset += take;
-        if (m_count < kEvdevRecordBytes) {
-            break; // the record is still incomplete; the rest of the chunk is consumed (all of it)
-        }
-        const gltfx_rslt<evdev_event> decoded =
-            decode_evdev_record(std::span<const std::byte>(m_pending.data(), kEvdevRecordBytes),
-                                evdev_layout::linux_lp64_le);
-        m_count = 0;
-        if (decoded.has_error()) {
-            return gltfx_rslt<void>::err(decoded.err());
-        }
-        const gltfx_rslt<void> fed = reader.feed_event(decoded.value(), port, sink);
-        if (fed.has_error()) {
-            return fed;
-        }
+    if (buffered() != 0 || chunk.size() > kEvdevWindowBytes) {
+        return gltfx_rslt<void>::err(
+            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("chunk"));
+    }
+    std::span<std::byte> window = read_window();
+    std::copy(chunk.begin(), chunk.end(), window.begin());
+    filled(chunk.size());
+    const gltfx_rslt<evdev_drain_outcome> drained = drain(reader, port, sink);
+    if (drained.has_error()) {
+        return gltfx_rslt<void>::err(drained.err());
     }
     return gltfx_rslt<void>::ok();
 }
@@ -60,13 +120,26 @@ gltfx_rslt<evdev_pump_status> evdev_pump(const evdev_read_fn &read,
     if (armed.has_error()) {
         return gltfx_rslt<evdev_pump_status>::err(armed.err());
     }
-    std::array<std::byte, 256> buffer{};
-    for (std::size_t attempt = 0; attempt < max_reads; ++attempt) {
+    std::size_t reads = 0;
+    for (;;) {
+        // Emptying the window is not a read: it costs nothing against max_reads.
+        const gltfx_rslt<evdev_drain_outcome> drained = accumulator.drain(reader, port, sink);
+        if (drained.has_error()) {
+            return gltfx_rslt<evdev_pump_status>::err(drained.err());
+        }
+        if (drained.value() == evdev_drain_outcome::deferred) {
+            return gltfx_rslt<evdev_pump_status>::ok(evdev_pump_status::more_pending);
+        }
+        if (reads == max_reads) {
+            return gltfx_rslt<evdev_pump_status>::ok(evdev_pump_status::more_pending);
+        }
+        ++reads;
+        const std::span<std::byte> window = accumulator.read_window();
         // The read is caller code: a throw from it becomes a named error here and does not cross
         // the API (GL-22), like a throw from the port or the sink.
         evdev_read_result r{};
         try {
-            r = read(std::span<std::byte>(buffer));
+            r = read(window);
         } catch (...) {
             return gltfx_rslt<evdev_pump_status>::err(
                 gltfx_err(gltfx_err_code::platform_failure).with_rejected_value("read"));
@@ -87,17 +160,12 @@ gltfx_rslt<evdev_pump_status> evdev_pump(const evdev_read_fn &read,
             accumulator.clear();
             return gltfx_rslt<evdev_pump_status>::ok(evdev_pump_status::device_removed);
         }
-        if (r.bytes > buffer.size()) {
+        if (r.bytes > window.size()) {
             return gltfx_rslt<evdev_pump_status>::err(
                 gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("bytes"));
         }
-        const gltfx_rslt<void> consumed = accumulator.consume(
-            std::span<const std::byte>(buffer.data(), r.bytes), reader, port, sink);
-        if (consumed.has_error()) {
-            return gltfx_rslt<evdev_pump_status>::err(consumed.err());
-        }
+        accumulator.filled(r.bytes);
     }
-    return gltfx_rslt<evdev_pump_status>::ok(evdev_pump_status::more_pending);
 }
 
 } // namespace glintfx

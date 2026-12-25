@@ -122,9 +122,10 @@ GLINTFX_TEST(win32_closed_read_end_returns_broken_pipe) {
     std::fprintf(stderr, "win32_standard_stream_test: mapped os_code=%d\n", result.error().os_code);
 }
 
-// Twin of open_pipe_delivers_every_byte_in_order_across_partial_writes: a payload larger than the
-// default pipe buffer, read back in order by a reader thread that owns the read end.
-GLINTFX_TEST(win32_pipe_delivers_every_byte_across_partial_writes) {
+// Partner of open_pipe_delivers_every_byte_in_order_across_partial_writes (POSIX): a payload larger
+// than the default pipe buffer, read back intact by a reader thread that owns the read end. It
+// measures delivery of a large payload; it does NOT force or observe a partial WriteFile.
+GLINTFX_TEST(win32_pipe_delivers_a_payload_larger_than_the_buffer_intact) {
     HANDLE read_raw = nullptr;
     HANDLE write_raw = nullptr;
     GLINTFX_CHECK(CreatePipe(&read_raw, &write_raw, nullptr, 0) != 0);

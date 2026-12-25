@@ -2795,3 +2795,8 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Texto da opção escolhida: "Até cerca de 67 milhões de células, com cada lado podendo chegar a 65.536; permite mapas compridos." O teto de 65.536 por lado permanece. Não há pergunta aberta sobre isso.
 - Linhas `MAP-LIMITES-TETOS` e `MAP-FMT-SPEC` atualizadas.
 - Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, 00:38 (hora do date) | Ordem das próximas etapas e posição do selo; tetos de mapa alinhados no TODO | decisões do líder, por AskUserQuestion
+- Ordem: verbatim "A do jogo (Recomendado)". Posição do selo: verbatim "No fim (Recomendado)". Registradas em `GODS_LAWS.md` (dentro da GL-32, como linha datada) e em `MAP-FMT-SPEC`.
+- `MAP-MODEL` e `MAP-FMT-SPEC` deixaram de citar 8.192 x 8.192; agora total de 67.108.864 células, cada lado até 65.536.
+- Autor: main, a partir das respostas do líder via coordenação.

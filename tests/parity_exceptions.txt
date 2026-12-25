@@ -1209,3 +1209,7 @@ example_escape_tap|windows|nenhum|SEM-PENDENCIA
 draw2d_clip_parity_test|arch|R2D-CLIP-RECT C3b (cto-clip-c3.md sec. 6): fixture do job wayland-container que prova o recorte retangular em pixel contra o KWin do container; o container so existe no Fedora (docs/plano-ci-split-per-os.md secao 2), entao a prova so roda la; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
 draw2d_clip_parity_test|cachyos|R2D-CLIP-RECT C3b (cto-clip-c3.md sec. 6): fixture do job wayland-container que prova o recorte retangular em pixel contra o KWin do container; o container so existe no Fedora (docs/plano-ci-split-per-os.md secao 2), entao a prova so roda la; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
 draw2d_clip_parity_test|ubuntu|R2D-CLIP-RECT C3b (cto-clip-c3.md sec. 6): fixture do job wayland-container que prova o recorte retangular em pixel contra o KWin do container; o container so existe no Fedora (docs/plano-ci-split-per-os.md secao 2), entao a prova so roda la; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+
+# STDIN-BYTES F0/F1 (plano-stdin.md sec. 4): nucleo de leitura POSIX do descritor de entrada, so Linux ate F4/F5.
+# O gemeo Windows e' o caso futuro de F4; o item fica aberto em TODO.md ate la.
+stdin_read_to_end_test|windows|stdin_read_to_end_win_test|STDIN-BYTES

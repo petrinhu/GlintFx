@@ -2731,3 +2731,8 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Marca de rotação da foto: verbatim "Informar a rotação (Recomendado)". Linha `CAPTURE-ONE-CALL`.
 - Tecla já em uso no remapeamento: verbatim "Perguntar e trocar (Recomendado)". Linha `CONTROLS-REBIND-SCREEN`.
 - Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, ~00:02 | Sempre por cima no Linux não é suportado; tabela de número e data voltada atrás | decisões do líder, por AskUserQuestion
+- Janela sempre por cima no Linux: verbatim "Não suportar no Linux" (funciona no Windows). Linha `WIN-ATTENTION-WINDOW`. Pesquisa do main: não existe forma padrão; há extensão que funciona no KDE, Hyprland e Sway, não no GNOME, e a janela perde a barra de tarefas e não pode ser movida nem redimensionada.
+- Exceção na GL-07 para dados da Unicode: verbatim "Voltar atrás na tabela". Revoga "Tabela própria nos dois" (decisão de ~23:55). O framework usa o formato do Windows; no Linux, o jogo formata. **A GL-07 não muda.** Linha `I18N-NUMBERS-DATES`.
+- Autor: main, a partir das respostas do líder via coordenação.

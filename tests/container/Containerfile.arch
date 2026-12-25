@@ -46,6 +46,28 @@ RUN cmake -S /build/_arch_ports_examples -B /build/examples-build -G Ninja -DCMA
         "-DCMAKE_CXX_FLAGS=-g -Wall -Wextra -Werror $GLINTFX_FIXTURE_SANITIZE" \
     && cmake --build /build/examples-build --target walk
 
+# Relay de fios (wire_relay): o run_compositor.sh o chama para publicar o socket externo. O Fedora o compila e
+# instala em /usr/local/bin/wire_relay (COPY --from=arch-ports-builder); sem este passo o Arch nunca publica o
+# socket externo e o marcador de prontidao nunca aparece (medido: "wire_relay: command not found" no
+# wire_relay.log, com o kwin ja aceitando conexao no socket interno).
+RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
+        -o /build/wire_relay_bin \
+        /build/wire_relay/wire_relay_main.cpp \
+        /build/wire_relay/wire_relay_connection_set.cpp \
+        /build/wire_relay/wire_decoder.cpp \
+        /build/wire_relay/wire_object_table.cpp \
+        /build/wire_relay/wire_rule_engine.cpp \
+        /build/wire_relay/wire_error_injector.cpp \
+        /build/wire_relay/wire_transport.cpp \
+        /build/wire_relay/wire_relay_pipeline.cpp \
+        /build/wire_relay/wire_message.cpp \
+        /build/wire_relay/wire_shm_snapshot.cpp \
+        /build/wire_relay/wire_frame_writer.cpp \
+        /build/wire_relay/wire_capture_verdict.cpp \
+        /build/alloc_counter_classify.cpp \
+        /build/alloc_counter_hook.cpp \
+    && install -m 0755 /build/wire_relay_bin /usr/local/bin/wire_relay
+
 RUN install -m 0755 /build/input_parity_test /build/window_input_facade_test /build/examples-build/walk/walk \
         /build/run_compositor.sh /usr/local/bin/
 

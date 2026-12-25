@@ -2697,3 +2697,17 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Lote B, conferência dos logs em `.trabalho/mut-fecho-b/`, pela lista de faltas de `fechar-verificacao-3.md`: `PARITY-COMPARE-PLATFORM-BLIND` e `PORTAO-LINK-CAMINHO-RELATIVO` não fecham ainda. Faltam o mutante vermelho do filtro por sistema e a varredura L-17 com resultado. `CONTIDO-PROVAS-POS-KILL` segue até repetir depois do PR 365. `PLAN-SCOPE-COLUMNS` segue com 91 de 145 linhas reprovando. Nenhuma linha recebeu ✅.
 - `REGUA-40S-DECLARADA` alinhada à decisão "Só avisar (Recomendado)" de ~07:25: a régua só avisa; o pedido de reprovar pela propriedade declarada segue não decidido.
 - Autor: main, a partir das medições e das respostas do líder via coordenação.
+
+### 24/12/2026 ~22:50 | Mapa de versão mais nova, conferência ao abrir e campos reservados | decisões do líder, por AskUserQuestion
+- Mapa de versão mais nova: verbatim "Recusar (Recomendado)".
+- Conferência ao abrir: verbatim "Por região (Recomendado)".
+- Campos reservados não zerados: verbatim "Recusar (Recomendado)".
+- Ordem das próximas ondas (saída de texto, janela e sistema, idioma e entrada, núcleo e interface): verbatim "Pergunte ao jogo". **Não aprovada**; a pergunta foi enviada pelo bus. Nenhuma onda foi escolhida aqui.
+- Registrado em `MAP-FMT-SPEC`. Autor: main, a partir das respostas do líder via coordenação.
+
+### 24/12/2026, fim da noite (~23:5x) | Quatro decisões do líder: sorteio, idioma com país, captura e formatos de imagem | decisões do líder, por AskUserQuestion
+- Sorteio de números, decisão de 25/09 sobre função compilada: verbatim "Manter a decisão". Linha `RNG-COMPILED-FN`, antes da 1.0.
+- Lista de idiomas informada ao jogo: verbatim "Com país (Recomendado)". Linha `LOCALE-READ` anotada.
+- Captura de tela: verbatim "Só o que o jogo desenhou (Recomendado)". Linha `CAPTURE-ONE-CALL` anotada.
+- Formatos além do PNG na 1.0: verbatim "Os comuns (Recomendado)" (JPEG baseline, BMP sem compressão, TGA, QOI). Progressivo e CMYK depois, em `IMG-JPEG-PROGRESSIVE-CMYK`. Linha `IMG-DECODE-JPEG-BMP-TGA-QOI` anotada.
+- Autor: main, a partir das respostas do líder via coordenação.

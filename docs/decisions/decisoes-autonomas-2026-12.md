@@ -2807,3 +2807,15 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Contagem de botões do mouse: verbatim "Fica sem a função (Recomendado)", vale desde 23/12. Registrado no ESCOPO §6 sem apagar o texto de 06/09. `MOUSE-BUTTON-CODIGO-MORTO` em andamento (PR 369).
 - Fechadas com ✅ só `ASSET-FILE-TETO` e `GFSS-TOKENIZE-TETO`, pela execução 51693153904.
 - Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, 00:51 (hora do date) | Licença: texto de LEI ZERO, GL-08 e GL-29 no PR 370 (commit f9a40807) | decisão do líder, por AskUserQuestion, verbatim "Confirmo (Recomendado)"
+- Mudança de texto de LEI ZERO, GL-08 e GL-29 no PR 370, commit `f9a40807`. Confirmada pelo líder.
+- Autor: main, a partir da resposta do líder via coordenação.
+
+### 25/12/2026, 00:51 (hora do date) | D-WP1-0540, D-WP1-0541 e D-WP1-0542: decisões técnicas do texto do mapa e da tela | a ratificar pelo líder
+- Fonte: `.trabalho/pesquisa-2412/decisoes-tecnicas-texto-mapa.md`. Números conferidos: nenhum dos três existia no registro antes desta entrada.
+- **D-WP1-0540, T11, kerning:** qual tabela vale quando a fonte traz as duas. Seção 2.1 do arquivo. A ratificar.
+- **D-WP1-0541, T13, parte técnica:** o que destrava o ícone no meio do texto. Seção 2.2 do arquivo. A ratificar.
+- **D-WP1-0542, T14, integridade por região:** o bloco final do mapa deixa de ter CRC do arquivo inteiro, e a integridade passa a ser por região: CRC de cada bloco e checagem de offsets. Seção 3.1 do arquivo. A ratificar. Corrige a expressão "CRC do arquivo todo" de `MAP-FMT-SPEC`.
+- Estado: a ratificar pelo líder (GL-10). Nada aqui é decisão ainda.
+- Autor: main.

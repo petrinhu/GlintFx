@@ -74,8 +74,22 @@ struct pipe_pair {
     pipe_pair &operator=(const pipe_pair &) = delete;
 };
 
-void write_all(int fd, const std::vector<std::byte> &bytes) {
-    (void)::write(fd, bytes.data(), bytes.size());
+// Writes every byte or reports failure: a short write continues, EINTR is retried, and any other
+// error or zero progress returns false so the calling check fails instead of passing on a partial
+// fixture.
+bool write_all(int fd, const std::vector<std::byte> &bytes) {
+    std::size_t done = 0;
+    while (done < bytes.size()) {
+        const ssize_t n = ::write(fd, bytes.data() + done, bytes.size() - done);
+        if (n < 0 && errno == EINTR) {
+            continue;
+        }
+        if (n <= 0) {
+            return false;
+        }
+        done += static_cast<std::size_t>(n);
+    }
+    return true;
 }
 
 } // namespace
@@ -132,7 +146,7 @@ GLINTFX_TEST(pipe_split_record_decodes_once_through_the_real_read) {
     const std::vector<std::byte> second = record(1, 30, 0);
     std::vector<std::byte> stream = first;
     stream.insert(stream.end(), second.begin(), second.begin() + 10);
-    write_all(p.wr, stream);
+    GLINTFX_CHECK(write_all(p.wr, stream));
     const auto r1 = glintfx::evdev_pump(glintfx::make_evdev_reader(p.rd), acc, reader, port, sink);
     GLINTFX_CHECK(r1.has_value());
     GLINTFX_CHECK(r1.value() == glintfx::evdev_pump_status::drained);
@@ -140,7 +154,7 @@ GLINTFX_TEST(pipe_split_record_decodes_once_through_the_real_read) {
     GLINTFX_CHECK(acc.pending() == 10);
 
     const std::vector<std::byte> tail(second.begin() + 10, second.end());
-    write_all(p.wr, tail);
+    GLINTFX_CHECK(write_all(p.wr, tail));
     const auto r2 = glintfx::evdev_pump(glintfx::make_evdev_reader(p.rd), acc, reader, port, sink);
     GLINTFX_CHECK(r2.has_value());
     GLINTFX_CHECK(delivered == 2);

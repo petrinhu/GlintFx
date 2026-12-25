@@ -2741,3 +2741,10 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Cor da captura: verbatim "A mesma do framework (Recomendado)". Saída: verbatim "Os pontos da imagem (Recomendado)". Linha `CAPTURE-ONE-CALL`.
 - Tecla Esc no remapeamento: verbatim "Não, Esc é fixa". Remapear controle (joystick) na 1.0: verbatim "Entra (Recomendado)". Linha `CONTROLS-REBIND-SCREEN`, com os pré-requisitos do `plano-remapear.md`.
 - Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, ~00:05 | Texto que aparece letra por letra: completar de uma vez, velocidade e ícones | decisões do líder, por AskUserQuestion
+- Completar o texto de uma vez: verbatim "Oferece (Recomendado)".
+- Preferência de velocidade do texto: verbatim "Sim, padrão 100% (Recomendado)".
+- Ícones no meio do texto: verbatim "Esperar (Recomendado)", dependem do desenho de imagens.
+- Linha `TEXT-RICH-REVEAL`.
+- Autor: main, a partir das respostas do líder via coordenação.

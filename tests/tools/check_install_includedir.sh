@@ -69,6 +69,15 @@ assert_exported_includedir_is_nondefault() {
     echo "check_install_includedir.sh: exported INTERFACE_INCLUDE_DIRECTORIES honors CMAKE_INSTALL_INCLUDEDIR=$NONDEFAULT_INCLUDEDIR"
 }
 
+assert_license_files_installed() {
+    prefix="$1"
+    for name in LICENSE STEAMWORKS-EXCEPTION.md; do
+        found="$(find "$prefix" -name "$name" -type f 2>/dev/null | head -n1)"
+        [ -n "$found" ] || fail "$name not installed under $prefix (the AGPL text and the Steamworks permission must ship together)"
+    done
+    echo "check_install_includedir.sh: LICENSE and STEAMWORKS-EXCEPTION.md are installed"
+}
+
 main() {
     require_args "$@"
     glintfx_src="$1"
@@ -83,6 +92,7 @@ main() {
     configure_glintfx_with_nondefault_includedir "$glintfx_src" "$build_dir" "$cxx"
     build_and_install_glintfx "$build_dir" "$prefix"
     assert_exported_includedir_is_nondefault "$prefix"
+    assert_license_files_installed "$prefix"
 
     echo "ok: CMAKE_INSTALL_INCLUDEDIR override propagates to the exported CMake package."
 }

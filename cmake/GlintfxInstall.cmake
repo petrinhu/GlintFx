@@ -158,6 +158,17 @@ function(glintfx_install_public_headers)
     )
 endfunction()
 
+# The AGPL text (LICENSE) and the additional permission for the Steamworks
+# SDK (STEAMWORKS-EXCEPTION.md, AGPL section 7) ship together: a copy of the
+# library without the permission file cannot be read as carrying it.
+function(glintfx_install_license_files)
+    install(FILES
+        "${PROJECT_SOURCE_DIR}/LICENSE"
+        "${PROJECT_SOURCE_DIR}/STEAMWORKS-EXCEPTION.md"
+        DESTINATION "${CMAKE_INSTALL_DOCDIR}"
+    )
+endfunction()
+
 function(glintfx_write_package_version_file)
     # COMPATIBILITY stays SameMinorVersion for now, on purpose (VER-4C
     # does NOT touch this policy - GODS_LAWS.md GL-26: "Antes da 1.0:

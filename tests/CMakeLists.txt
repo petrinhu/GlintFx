@@ -318,7 +318,7 @@ glintfx_add_test(asset_file_refusal_test)
 
 # FILE-UTF8 (TODO.md, GODS_LAWS.md GL-04/GL-20): a path longer than 260 characters reads the same
 # bytes as a short one. One CTest entry per case, so each case's result and each declared skip is
-# counted on its own (GL-40). The two cases whose precondition a runner may lack (the UNC share and
+# counted on its own (GL-40). The cases whose precondition a runner may lack (the UNC share and
 # the long current directory) match their DOWNGRADE line as a skip; every other case has no skip
 # pattern, so a failure there is a failure. See the file's own header comment.
 glintfx_add_test_executable(asset_long_path_test)

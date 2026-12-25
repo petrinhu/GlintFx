@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # run_com_armadilha.sh - roda um comando DENTRO de um bwrap (D-A27, C-1 do CTO, CI-SPLIT-PER-OS,
 # GL-09/L-50): --unshare-all (sem rede, sem sessao, sem IPC), --die-with-parent, /tmp, /var/tmp, /run

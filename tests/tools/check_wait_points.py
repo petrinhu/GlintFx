@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_wait_points.py - CI gate for GODS_LAWS.md L-17/L-36/GL-40
 # (INBOX, drenagem 06/09/2026): "a promessa publica de que o desenho e

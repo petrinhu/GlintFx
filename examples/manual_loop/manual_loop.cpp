@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // manual_loop.cpp - the advanced path of the loop (APP-EXAMPLES, part 1): no port, no callbacks.
 // The program opens the display, window, context, renderer and loop itself, then drives the loop
 // with step() and present() in its own while. Use it when your engine owns the loop; a game that

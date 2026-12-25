@@ -11,6 +11,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 ### Added
 
 - `glintfx::gltfx_utf8_is_valid()` and `glintfx::gltfx_utf8_validate()` (`core/text/utf8.hpp`): a public, `noexcept` UTF-8 check. `gltfx_utf8_validate()` returns the byte position of the first bad sequence and whether the text ends in the middle of a character. The check accepts the noncharacters and refuses overlong forms, surrogates and code points past U+10FFFF.
+- **`cmake --install` installs `LICENSE` and `STEAMWORKS-EXCEPTION.md`** in `CMAKE_INSTALL_DOCDIR` (by default `share/doc/glintfx`). Before, the install step did not install the license text. See "License files" in `PACKAGING.md`. The rest of the installed layout is the same.
+
+### Changed
+
+- **License: an additional permission for Valve's Steamworks SDK** (`STEAMWORKS-EXCEPTION.md`, a new file next to `LICENSE`). glintfx stays under AGPL-3.0-or-later, and `LICENSE` does not change. In every version that includes the new file, it gives, under section 7 of the AGPL, the permission to combine glintfx with the Steamworks SDK and with the Steam libraries that run inside the program, and to distribute the result. The source code that the AGPL asks you to give does not need to include Valve's files, but it still includes the rest of the program, your own code too: a closed-source game is still not possible. The permission gives no right in Valve's software, and the project makes no statement about Valve's terms. "License" in `README.md` sums this up; it is not legal advice. There is no API or ABI change, and a program builds and runs as before.
 
 ## [0.15.0.0] - 2026-12-24
 

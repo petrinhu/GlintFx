@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "core/easing_penner.hpp"
 
 // core/easing_penner_poly.cpp - ANIM-EASING: the polynomial Penner families (quadratic, cubic,

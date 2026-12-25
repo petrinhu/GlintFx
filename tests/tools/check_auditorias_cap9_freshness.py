@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_auditorias_cap9_freshness.py - AUDCAP9-FRESHNESS-GAP
 # (GODS_LAWS.md L-36/GL-40, TODO.md INBOX, achado do inventario de

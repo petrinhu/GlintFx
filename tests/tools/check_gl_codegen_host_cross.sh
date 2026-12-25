@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_gl_codegen_host_cross.sh - GATE-GL-CROSS-COVERAGE (revisao
 # adversarial de 23/09/2026, secao 3 de /var/tmp/glintfx-plan/

@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_display_passkey_link_selftest.sh - DISPLAY-PASSKEY-CONTROL: the
 # self-test of check_display_passkey_link.sh. It runs the REAL script

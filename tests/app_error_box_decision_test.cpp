@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/app_error_box_decision_test.cpp - APP-MAIN 2, criterion 17 (os-app-main-2.md, sections 3
 // and 4.3): when gltfx_run_main fails, does it ask for the error box, and if it asks, with which
 // text.

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check-embed.ps1 - Windows equivalent of tests/tools/check_embed.sh
 # (FIX-CONSUMO, achado A7; FIX-CONSUMO-2, achado QA-2). Proves glintfx
 # works consumed via add_subdirectory (the shape FetchContent takes

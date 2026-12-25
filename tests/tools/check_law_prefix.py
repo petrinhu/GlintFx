@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_law_prefix.py - portao do prefixo de lei (LAW-PREFIX-GUARD,
 # D-W8-2070, decisao do lider de 09/12/2026, 14:18).

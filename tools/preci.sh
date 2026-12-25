@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/preci.sh - local mirror of the CI (GODS_LAWS.md GL-23; TESTES.md
 # T15.2). Decision of the leader (GL-23): NOT wired to a git hook, so

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_no_x11.py - CI gate for GODS_LAWS.md GL-05 (Linux e Wayland
 # puro, sem X11) e GL-06 (parser de keymap proprio; libxkbcommon fora).

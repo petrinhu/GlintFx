@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # examples_pass_codemodel.py - DEMO-1 D1-fix-c (D-W8-101): the model check of
 # the examples pass. It reads the File API codemodel-v2 that a configure leaves

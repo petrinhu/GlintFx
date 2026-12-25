@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 //
 // input_api_links_from_outside_test.cpp - every public input function is exported, and a program
 // outside the library can take its address and link. check_exports.sh only rejects a symbol that is

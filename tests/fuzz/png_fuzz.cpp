@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 //
 // png_fuzz.cpp - IMG-FUZZ, commit 1 (D-WP1-0227 (1)): one libFuzzer target over every public reader
 // of the PNG, on the same bytes, in a fixed order. The rules are the ones of the hostile sweep

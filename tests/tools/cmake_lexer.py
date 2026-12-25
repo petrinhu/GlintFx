@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # cmake_lexer.py - CLAIM-CITATIONS sub-fatia E0 (docs/plano-w7c-adendo-
 # revalidacao.md sec. 3.E, decisao D-A8). Um analisador lexico de CMake

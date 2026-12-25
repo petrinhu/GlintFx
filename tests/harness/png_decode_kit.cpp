@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // png_decode_kit.cpp - the generated fixture kit of the decode (tests/fixtures/png_decode/), made
 // into one list for the tests (IMG-PNG, ordem 2.2 and decision D-WP1-0187). The kit's own file is
 // included here once, so the thirteen decode tests and the sweep do not each compile 1.2 MB of

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_version_matches_tag.py - CI gate for TODO.md item VERSION-TAG-
 # SYNC (5.33, WM1). Ties the version declared in `project(glintfx

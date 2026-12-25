@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # .github/workflows/ci-imagem-ubuntu.yml - CI-IMAGEM-UBUNTU, fatia F1 (plano do
 # CTO em .trabalho/w9b/ci-ubuntu-img/plano.md, secao 2; ordem do lider de

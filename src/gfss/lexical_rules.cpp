@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "lexical_rules.hpp"
 
 // lexical_rules.cpp - GFSS-TOKEN (GODS_LAWS.md GL-17): the four

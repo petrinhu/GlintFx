@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_facade_export_boundary.py - GODS_LAWS.md L-36/GL-40 gate.
 #
@@ -261,7 +262,7 @@ def block_lists_source(block_text, cpp_path, src_dir, root=None):
     # resolvido relativo a raiz. Vinculo para fora do repo nao tem caminho relativo: casa so' pelo nome,
     # e nunca estoura ValueError (PORTAO-LINK-CAMINHO-RELATIVO, reproduzido em repro_vinculo).
     rel = str(cpp_path.relative_to(Path(src_dir).parent))
-    if rel in block_text or cpp_path.name in block_text:
+    if _names_whole_component(block_text, rel) or _names_whole_component(block_text, cpp_path.name):
         return True
     if root is None:
         return False
@@ -269,7 +270,15 @@ def block_lists_source(block_text, cpp_path, src_dir, root=None):
         real_rel = cpp_path.resolve().relative_to(root).as_posix()
     except (ValueError, OSError):
         return False
-    return real_rel in block_text
+    return _names_whole_component(block_text, real_rel)
+
+
+def _names_whole_component(block_text, term):
+    # ADENDO 2 (SUBSTRING-NAME): the term counts only as a whole path component, so 'utf8.cpp' does
+    # not match inside 'utf16_to_utf8.cpp'. Before the term: start, space, quote, '/', ';' or '('.
+    # After it: end, space, quote, ')' or ';'.
+    pattern = r"(?<![^\s\"'/;(])" + re.escape(term) + r"(?![^\s\"');])"
+    return re.search(pattern, block_text) is not None
 
 
 def block_is_exempt(block_text):
@@ -654,6 +663,42 @@ def selftest_exempt_by_static_define_passes(tmp_dir):
     return True
 
 
+def _selftest_substring_repo(tmp_dir, name, block_source):
+    repo = Path(tmp_dir) / name
+    (repo / "include" / "glintfx").mkdir(parents=True, exist_ok=True)
+    (repo / "src" / "core" / "text").mkdir(parents=True, exist_ok=True)
+    (repo / "tests").mkdir(parents=True, exist_ok=True)
+    (repo / "include" / "glintfx" / "thing.hpp").write_text(
+        "class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n",
+        encoding="utf-8",
+    )
+    (repo / "src" / "core" / "text" / "utf8.cpp").write_text(
+        "gltfx_thing gltfx_thing::open() noexcept { return {}; }\n", encoding="utf-8"
+    )
+    (repo / "tests" / "CMakeLists.txt").write_text(
+        f'add_executable(sub_test "sub_test.cpp"\n    "{block_source}"\n)\n',
+        encoding="utf-8",
+    )
+    return repo
+
+
+def selftest_substring_name(tmp_dir):
+    """SUBSTRING-NAME (ADENDO 2): 'utf8.cpp' inside 'utf16_to_utf8.cpp' is not the boundary file."""
+    other = _selftest_substring_repo(tmp_dir, "repo_substring_other", "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp")
+    own = _selftest_substring_repo(tmp_dir, "repo_substring_own", "${PROJECT_SOURCE_DIR}/src/core/text/utf8.cpp")
+    failed = []
+    if not check_facade_export_boundary(other):
+        failed.append("(a) utf16_to_utf8.cpp reprovou sem ser fronteira")
+    if check_facade_export_boundary(own):
+        failed.append("(b) src/core/text/utf8.cpp nao reprovou sem isencao")
+    if failed:
+        for line in failed:
+            print(f"selftest: controle SUBSTRING-NAME FALHOU: {line}", file=sys.stderr)
+        return False
+    print("selftest: controle SUBSTRING-NAME OK (casa o componente inteiro do caminho)")
+    return True
+
+
 def selftest_real_tree_passes(repo_root):
     ok = check_facade_export_boundary(repo_root)
     if not ok:
@@ -1013,6 +1058,7 @@ def selftest_main():
             selftest_bracket_commented_target_never_a_phantom(tmp_dir),
             selftest_exempt_by_link_passes(tmp_dir),
             selftest_exempt_by_static_define_passes(tmp_dir),
+            selftest_substring_name(tmp_dir),
             selftest_real_tree_passes(repo_root),
             selftest_real_tree_sabotaged_reproves(repo_root, tmp_dir),
             selftest_refusal_declares_skip(tmp_dir),

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_drm_driver_table.py - GL-GPU-KIND (docs/plano-w6b-fatias-5b-
 # revisao.md sec. 3/4.3, D-W6b-30/38): proves the driver-name table

@@ -2,7 +2,8 @@
 
 <!-- DUP-BLOCK:LEI-ZERO:START -->
 
-> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é framework 2D público, não biblioteca, sob AGPL-3.0, consumido por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
+> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é framework 2D público, não biblioteca, sob AGPL-3.0 ou posterior (`AGPL-3.0-or-later`), com permissão adicional §7 para o kit Steamworks no framework inteiro (`STEAMWORKS-EXCEPTION.md`), consumido por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
+> **Alinhamento de 24/12/2026, ~20:15 a 20:19, ordens do líder via coordenação, por `AskUserQuestion`, verbatim *"Alinhar (Recomendado)"*:** o texto de regra passa a dizer AGPL-3.0 ou posterior (`AGPL-3.0-or-later`). O `LICENSE` da raiz não é tocado e continua só com o texto da AGPL; a permissão da Steam, que vale para o framework inteiro (GL-08), fica à parte, no `STEAMWORKS-EXCEPTION.md`; e os verbatim antigos ficam como estão. 
 
 <!-- DUP-BLOCK:LEI-ZERO:END -->
 
@@ -32,7 +33,7 @@
 | [GL-05](#gl-05) | tocar janela, input, display ou exemplo de internet | Linux é Wayland puro, sem X11 |
 | [GL-06](#gl-06) | implementar teclado, keymap, texto digitado | Parser XKB próprio; `libxkbcommon` está fora |
 | [GL-07](#gl-07) | adicionar dependência, `FetchContent`, vendorizar | Zero além de stdlib e API do SO |
-| [GL-08](#gl-08) | criar repo, `LICENSE`, cabeçalho de arquivo, publicar | Público no GitHub, AGPL-3.0 |
+| [GL-08](#gl-08) | criar repo, `LICENSE`, cabeçalho de arquivo, publicar | Público no GitHub, AGPL-3.0 ou posterior, com permissão §7 para o kit Steamworks (24/12) |
 | [GL-09](#gl-09) | rodar teste que abre janela, injeta input ou captura tela, ou rodar qualquer teste no computador | Janela, entrada e tela em container com compositor Wayland dentro, nunca a sessão viva; o teste sem janela roda no computador, pela fila `pesado` e com teto (26/11) |
 | [GL-10](#gl-10) | escolher entre duas abordagens, decidir design ou arquitetura | Opções ao líder via `AskUserQuestion`, sem painel lateral |
 | [GL-11](#gl-11) | `git push`, merge em `main`, criar tag, publicar release, **ou apagar ramo remoto** | Cada parte pronta é mesclada e marcada sozinha, com o OK do líder em cada versão ou com o modo autônomo do projeto ligado e dentro do prazo (20/11 e 26/11); onda com mais de 7 dias envia ao ramo só o revisado limpo, mais cópia privada diária por `git bundle` (14/11); **ramo apagado ao mesclar, provado ancestral de `main` antes**; registro de decisão só no ramo da onda (26/11); **a cada push, apagar as imagens de teste de fatias fechadas (09/10)** |
@@ -254,6 +255,12 @@ As linhas de trabalho são as `APP-ERROR-*` do `TODO.md`.
 ## GL-08
 
 **Data:** 21/08/2026, via `AskUserQuestion`.
+
+**Alinhamento de 24/12/2026, ~20:15 a 20:19, ordens do líder via coordenação, por `AskUserQuestion`, verbatim *"Alinhar (Recomendado)"*:** o texto de regra passa a dizer AGPL-3.0 ou posterior (`AGPL-3.0-or-later`). O `LICENSE` da raiz não é tocado e continua só com o texto da AGPL; a permissão da Steam, que vale para o framework inteiro (regra abaixo), fica à parte, no `STEAMWORKS-EXCEPTION.md`; e os verbatim antigos ficam como estão. 
+
+**Regra única em vigor, 25/12/2026, hora do `date` (00:09), verbatim do líder: "A decisão é só uma! Framework inteiro, agpl 3.0 ou superior com permissão do steam"**: o framework inteiro é AGPL-3.0 ou posterior, com a permissão da Steam, que vale para o framework todo. Esta regra prevalece sobre as frases antigas desta lei sobre licença; o texto de lei acima não foi apagado.
+
+**Confirmação do líder, 24/12/2026, ~20:19, por AskUserQuestion, verbatim *"No framework todo"***: a permissão adicional §7 do AGPL (para ligar ao kit Steamworks) vale para o framework inteiro. A ordem anterior, de ~20:19, que a limitava ao programa da Steam, fica substituída. O líder foi avisado de que a permissão muda a lei de publicação (GL-08), desfaz o "Basta o que já dá" de 23/12 e não se recolhe depois de publicada. 
 
 **[Migrado para `ESCOPO.md` §1 — Identidade e distribuição, 26/08/2026.]** "Repositório público no GitHub, licença AGPL-3.0" vive lá, verbatim.
 
@@ -551,6 +558,8 @@ O bus é o canal assíncrono entre as sessões do líder e o filho dele. Clone c
 **Ideia do Gus, o pipe completo:** (1) absorver; (2) **ack imediato e automático** na issue marcando `@Dragon-Drv`, sem esperar o líder, para a criança não ficar sem resposta; (3) discutir viabilidade e efeito dominó **com o líder**; (4) postar o resultado na issue, automático, **sempre honesto** e adequado a uma criança, sem inventar nada além do decidido; (5) arquivar, fechando a issue ou movendo o `.txt` para `respondidas_do_gus/`. Ideia do Gus entra na próxima onda, sem atropelar o que está em execução. **Nunca minta para ele.**
 
 **Nunca versionar** nome de batismo de menor nem segredo, mesmo em repo privado. O filho do líder aparece só como **"Gus Dragon"**, e esse apelido pode ser citado em público.
+
+**Nota de 24/12/2026, ~19:17, ordem do líder dada no chat, verbatim: *"O jogo vai pedir coisas a você e pode aceitar"*.** Sentido: pedidos do GusWorld que chegam pelo bus entram no plano sem nova pergunta ao líder. Não dá permissão de publicar, mesclar, marcar versão, gastar nem mudar lei: cada um desses segue com a lei que já o rege (GL-11, GL-26).
 
 ## GL-17
 
@@ -950,7 +959,7 @@ Tag e release continuam exigindo **aval explícito do líder no contexto** (GL-1
 
 **O que está PERMITIDO:** ler o código-fonte e a documentação de **qualquer biblioteca do mesmo tipo** (2D, gráfico, janela, entrada, interface, áudio, asset) para **aprender a técnica**: como um problema costuma ser atacado, que armadilhas existem, que estrutura de dados serve, e **qual é o jeito mais rápido e eficiente**. RmlUi e SDL3 continuam nomeados porque a GL-43 os torna piso obrigatório de toda onda, não porque sejam teto. Aprender de prior art é engenharia normal, e a lei de dependência zero (GL-07) proíbe **depender**, não proíbe **saber**.
 
-**CONTROLE QUE VEM JUNTO DA AMPLIAÇÃO, decidido pelo líder na mesma ordem (`AskUserQuestion`, opção "Ampliar e manter o controle de licença"): antes de ler uma biblioteca ainda não liberada, CONFERIR A LICENÇA NA FONTE e registrar qual é.** A razão, e ela é concreta: o estreitamento original às duas **não era arbitrário** — carregava a verificação abaixo (MIT e zlib, conferidas no repositório delas em 21/08/2026). Ampliar sem levar o controle junto perderia essa garantia justamente onde ela custa caro: bibliotecas do mesmo domínio existem sob **copyleft forte**, ler código assim para "aprender" é terreno bem mais escorregadio que ler permissivo, e este é um repositório **público sob AGPL-3.0** com o nome do líder na autoria. Custo do controle: um minuto por biblioteca nova. Forma: uma linha no commit ou no comentário dizendo qual biblioteca foi lida e sob qual licença. **Licença não conferida = biblioteca não liberada para leitura.**
+**CONTROLE QUE VEM JUNTO DA AMPLIAÇÃO, decidido pelo líder na mesma ordem (`AskUserQuestion`, opção "Ampliar e manter o controle de licença"): antes de ler uma biblioteca ainda não liberada, CONFERIR A LICENÇA NA FONTE e registrar qual é.** A razão, e ela é concreta: o estreitamento original às duas **não era arbitrário** — carregava a verificação abaixo (MIT e zlib, conferidas no repositório delas em 21/08/2026). Ampliar sem levar o controle junto perderia essa garantia justamente onde ela custa caro: bibliotecas do mesmo domínio existem sob **copyleft forte**, ler código assim para "aprender" é terreno bem mais escorregadio que ler permissivo, e este é um repositório **público sob AGPL-3.0 ou posterior** (GL-08) com o nome do líder na autoria. Custo do controle: um minuto por biblioteca nova. Forma: uma linha no commit ou no comentário dizendo qual biblioteca foi lida e sob qual licença. **Licença não conferida = biblioteca não liberada para leitura.**
 
 **Sem clonar.** Leitura pela web. Nada de `git clone`, nada de vendorizar, nada de baixar a árvore para dentro do repositório ou do disco de trabalho.
 
@@ -962,7 +971,7 @@ Tag e release continuam exigindo **aval explícito do líder no contexto** (GL-1
 
 **O que se espera em troca:** **refazer melhor, ou diferente.** Aprendida a ideia, a implementação é nossa, julgada pelos nossos critérios: dependência zero, camadas da GL-19, átomos da GL-17, ABI da GL-26, e o consumidor externo desconhecido da LEI ZERO. Se a nossa saída for igual à deles, ou não aprendemos nada, ou copiamos.
 
-**Higiene de licença, que reforça a proibição em vez de relaxá-la.** RmlUi é **MIT** e SDL3 é **zlib** (verificado na fonte em 21/08/2026: o README do RmlUi diz "published under the MIT license"; o SDL declara zlib). As duas são permissivas, então **copiar seria legalmente possível mediante atribuição**, e é justamente isso que a lei recusa. Enquanto **nenhuma linha for copiada**, nenhuma obrigação de atribuição nasce, e o projeto segue AGPL-3.0 limpo (GL-08). No instante em que alguém colar código, cria-se obrigação de aviso de licença **e** se viola esta lei.
+**Higiene de licença, que reforça a proibição em vez de relaxá-la.** RmlUi é **MIT** e SDL3 é **zlib** (verificado na fonte em 21/08/2026: o README do RmlUi diz "published under the MIT license"; o SDL declara zlib). As duas são permissivas, então **copiar seria legalmente possível mediante atribuição**, e é justamente isso que a lei recusa. Enquanto **nenhuma linha for copiada**, nenhuma obrigação de atribuição nasce, e o projeto segue limpo, sob AGPL-3.0 ou posterior (GL-08). No instante em que alguém colar código, cria-se obrigação de aviso de licença **e** se viola esta lei.
 
 **Como declarar, quando a leitura ajudar:** dizer no comentário ou no commit que a **técnica** veio de leitura de prior art, sem colar nada. Exemplo do tipo certo: *"abordagem de cascata por especificidade calculada em três dígitos, técnica comum em motores de CSS"*. Exemplo do tipo errado: colar o código deles e citar a fonte.
 
@@ -1086,6 +1095,9 @@ As perguntas saíram da revisão geral de 23/12/2026 (revisões 0 e 8 em `.traba
 - **A onda de imagens vem depois da W9.** A pergunta foi o que fazer com a `W-PNG-2`, que ficou para trás sem registro de mudança de lugar, com a imagem entrelaçada que o líder decidiu em 28/11/2026 fazer nela. Verbatim: *"Mover para depois da W9"*. **Aplicado:** o bloco da `W-PNG-2` vem depois do portão da W9, com o motivo escrito nas linhas. **Ordem respondida pelo líder no mesmo dia**, por `AskUserQuestion`, verbatim *"Consertos primeiro (Recomendado)"*: a `W9-R` vem antes da `W-PNG-2`.
 - **Cadência fixa para o trabalho que não é produto.** A pergunta foi como anda o trabalho de CI, portões e processo, que é metade do que está aberto na tabela. Verbatim: *"Cadência com teto"*. **A regra, pela descrição da opção escolhida:** uma onda de manutenção depois de cada três ondas de produto, com teto de quinze linhas cada; as linhas que não são produto e estão dentro das ondas W9 (80 na medição da revisão 8; 78 na de 23/12/2026, à tarde) saem delas para as ondas de manutenção; as sobras cosméticas de revisão são canceladas por regra; achado de portão entra como lote, nunca como linha solta. **A confirmar:** o que conta como sobra cosmética para o cancelamento, e a redistribuição das ondas `WM` de hoje e das linhas que saem da W9 em ondas de até quinze linhas, em que posição. Até isso ser fixado, nenhuma linha foi cancelada nem movida por esta regra (linha `CADENCIA-MANUTENCAO` do `TODO.md`).
 - **A fila do que espera conferência ganha teto.** A pergunta foi se as linhas feitas que esperam conferência, sem limite, ganham teto; duas delas eram de código já em versão marcada sem a revisão pesada. Verbatim: *"Zerar e pôr teto"*. **A regra:** as linhas em `🔍 Pendente verificação` são zeradas antes da próxima onda abrir, e daí em diante a fila tem teto. **A confirmar:** o valor e a forma do teto; a revisão 8 propôs "nenhuma onda abre com mais de N linhas em `🔍`".
+
+**Ordem do líder, 25/12/2026, 00:38 (hora do date), por AskUserQuestion, verbatim: "A do jogo (Recomendado)"** (ordem das próximas etapas: saída de texto para o terminal, texto na tela, mapa, telas, som e selo; janela, sistema e idioma depois), e, para a posição do selo, verbatim "No fim (Recomendado)". Não contradiz a GL-32: a ordem não põe item na trilha paralela, e a escolha de onda continua do líder. Texto acima não alterado.
+
 
 ## GL-33
 

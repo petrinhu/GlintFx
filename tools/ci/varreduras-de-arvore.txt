@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # varreduras-de-arvore.txt - lista de varreduras de arvore que o seletor le (EFIC-SELETOR, lote D-W8-1231).
 #
@@ -93,6 +94,8 @@ tests/tools/check_sibling_lists.py *
 tests/tools/check_single_test_registry.py *
 tests/tools/check_spdx.py *
 tests/tools/check_vendor_purity.py *
+tests/tools/check_utf8_single_source.py include/*
+tests/tools/check_utf8_single_source.py src/*
 tests/tools/check_win32_last_error_cleared.py -
 tests/tools/check_windows_static_parallel.py src/*
 tests/tools/ci_systems.py *

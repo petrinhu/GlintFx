@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <cassert>
 
 #include <glintfx/core/err.hpp>
@@ -34,7 +35,7 @@
 // CMAKE SUBDIRECTORY SELECTION: this file itself is compiled on every
 // platform (src/platform/window/'s own CMakeLists.txt adds it
 // unconditionally, the same reasoning window_state.cpp/window_desc_
-// validation.cpp/utf8_validation.cpp already document), so it needs
+// validation.cpp/core/text/utf8.cpp already document), so it needs
 // the SAME per-platform branch tests/header_hygiene_test.cpp and
 // src/platform/win32/display_adapter.hpp already use for exactly this
 // reason - GODS_LAWS.md GL-04's "so(UNIX)/elseif(WIN32)" shape src/

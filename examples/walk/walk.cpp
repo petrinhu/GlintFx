@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // walk.cpp - the walk example: a square the keys move. The lesson is walker.hpp; this file opens
 // the
 // window and runs the framework's loop, as first_window does.

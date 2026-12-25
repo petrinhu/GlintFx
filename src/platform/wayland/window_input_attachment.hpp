@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstdint>
@@ -53,8 +54,5 @@ void detach_window_input(seat_input &seats, const selected_window_adapter &adapt
                                        selected_window_input &input, std::uint32_t id) noexcept;
 void detach_window_input(glintfx::display_impl &display,
                          const selected_window_adapter &adapter) noexcept;
-
-// Wayland has no way to ask the seat for its button count: the answer is a refusal, never zero.
-[[nodiscard]] gltfx_rslt<std::uint32_t> system_mouse_button_count() noexcept;
 
 } // namespace glintfx::platform

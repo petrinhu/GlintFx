@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "glintfx/image/png_color.hpp"
 #include "image/png_colour_decide.hpp"
 #include "image/png_read_options.hpp"

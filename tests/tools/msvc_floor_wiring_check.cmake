@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # msvc_floor_wiring_check.cmake - S5-A-fix5 (D-W8-482): the top-level CMakeLists.txt includes
 # GlintfxToolchainFloor and, AFTER it, calls glintfx_require_msvc_floor("${MSVC_VERSION}") under

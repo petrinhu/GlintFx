@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstdint>
@@ -243,7 +244,7 @@ struct gltfx_frame_2d_report {
     std::uint64_t pieces_refused_too_many_crossings = 0;
     // Appended in R2D-CLIP-RECT C3b (L3 a, recommended; decision to ratify): the clip calls this
     // frame refused, one count per CALL, never one per misuse. It holds the calls of the frame
-    // (an invalid push, a push beyond the depth, a pop on nothing, a clip table full, a push left
+    // (an invalid push, a push beyond the depth, a pop on nothing, a push left
     // open at finish_frame()) and the calls made with no frame open since the previous report.
     // A refused clip call is not an error of the frame: the frame goes on and finish_frame()
     // still returns this report.

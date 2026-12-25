@@ -16,10 +16,12 @@ each frame with `step()` and `present()` instead of `run()`: that is the
 advanced path, not the usual one. It is **pre-1.0** and under active construction: large
 parts of the above do not exist yet, and the parts that do exist can
 still change shape without notice. It is public on GitHub, under the
-**GNU AGPL-3.0-or-later** license, which imposes real obligations on
-anyone who distributes a program built with it (see "Pinning a version"
-below, and the license itself, before assuming you can use it freely in
-a closed-source product).
+**GNU AGPL-3.0-or-later** license, with one additional permission for
+Valve's Steamworks SDK (`STEAMWORKS-EXCEPTION.md`). The license imposes
+real obligations on anyone who distributes a program built with it, and
+the permission does not remove them: read "License" in `README.md`,
+"Pinning a version" below, and the two license files before assuming you
+can use it freely in a closed-source product.
 
 ## Handing the loop your callbacks
 

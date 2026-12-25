@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # selftest_scratch.py - shared cleanup for the Python selftests' scratch folders
 # (TODO.md SELFTEST-TMP-LEAK; GODS_LAWS.md GL-40).

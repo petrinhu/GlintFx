@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // draw2d/polygon_triangulation.cpp - R2D-FILL-POLYGON, P7 (Emenda 19). The pipeline of one call,
 // stage by stage, with one work struct and one release path (every exit gives back every block).
 #include "draw2d/polygon_triangulation.hpp"

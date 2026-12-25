@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 """app_main_error_report_cp1252_selftest.py - the driver's report must print under a cp1252 console.
 
 check_app_main_error_report.py printed its FAIL lines with the codec of the console. On a Windows

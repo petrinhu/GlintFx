@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # src/platform/win32/CMakeLists.txt
 #
@@ -128,7 +129,6 @@ target_sources(glintfx_library PRIVATE
     mouse_presence.cpp
     pointer_capture.cpp
     pointer_message.cpp
-    mouse_button_count.cpp
     error_report.cpp
 )
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_dep_zero.py - CI + pre-commit gate for GODS_LAWS.md GL-07 (zero
 # dependency besides the C++23 standard library and OS APIs).

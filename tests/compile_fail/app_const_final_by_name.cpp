@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // APP-RUN 3, criterion 7a (C1, CTO D-CTO-1712-08): a const FINAL game is refused by the const
 // sentence, not by a second overload. This file MUST NOT compile, and its compiler output MUST
 // carry the sentence of the const refusal (tests/CMakeLists.txt,

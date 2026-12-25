@@ -317,9 +317,33 @@ glintfx_add_test(asset_file_ceiling_test)
 glintfx_add_test(asset_file_refusal_test)
 
 # FILE-UTF8 (TODO.md, GODS_LAWS.md GL-04/GL-20): a path longer than 260 characters reads the same
-# bytes as a short one. Expected red on Windows until the loader opens long paths. See the file's
-# own header comment.
-glintfx_add_test(asset_long_path_test)
+# bytes as a short one. One CTest entry per case, so each case's result and each declared skip is
+# counted on its own (GL-40). The two cases whose precondition a runner may lack (the UNC share and
+# the long current directory) match their DOWNGRADE line as a skip; every other case has no skip
+# pattern, so a failure there is a failure. See the file's own header comment.
+glintfx_add_test_executable(asset_long_path_test)
+foreach(long_path_case IN ITEMS
+    path_longer_than_260_chars_reads_exact_bytes
+    relative_path_longer_than_260_chars_reads_exact_bytes
+    long_path_with_slashes_dot_and_dotdot_reads_exact_bytes
+    accented_long_path_reads_exact_bytes
+    unc_long_path_reads_exact_bytes
+    missing_long_path_is_not_found
+    directory_long_path_is_invalid_argument
+    verbatim_exact_prefix_long_path_is_read_on_windows_only
+    forward_slash_verbatim_spelling_is_invalid_argument
+    device_namespace_spellings_are_refused_before_open
+    path_over_32767_units_fails_without_abort
+    long_cwd_relative_path_reads_exact_bytes
+    legacy_device_name_nul_outcome_is_pinned
+    trailing_dot_reads_like_name_without_dot)
+    add_test(NAME asset_long_path_${long_path_case} COMMAND asset_long_path_test ${long_path_case})
+    set_tests_properties(asset_long_path_${long_path_case} PROPERTIES LABELS unit)
+endforeach()
+set_tests_properties(asset_long_path_unc_long_path_reads_exact_bytes
+    PROPERTIES SKIP_REGULAR_EXPRESSION "DOWNGRADE unc_long_path_reads_exact_bytes:")
+set_tests_properties(asset_long_path_long_cwd_relative_path_reads_exact_bytes
+    PROPERTIES SKIP_REGULAR_EXPRESSION "DOWNGRADE long_cwd_relative_path_reads_exact_bytes:")
 
 # GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28): the gfss tokenizer's
 # closed token-class vocabulary and its two value types - see

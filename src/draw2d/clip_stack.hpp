@@ -5,12 +5,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <span>
 
 #include <glintfx/core/rect.hpp>
 
 #include <glintfx/draw2d/frame_2d_report.hpp>
 
 #include "draw2d/clip_rect.hpp"
+#include "draw2d/clip_shape.hpp"
 #include "draw2d/pod_buffer.hpp"
 
 // draw2d/clip_stack.hpp - R2D-CLIP-RECT, slice C2 (D1: the limit of the table is gone): the clip
@@ -74,7 +76,21 @@ class clip_stack {
     void begin_segment() noexcept;
 
     void push(const gltfx_rect_screen &rect) noexcept;
+
+    // R2D-CLIP-SHAPE F2: a turned or rounded clip. The caller has fitted the shape and taken its
+    // bounds (clip_shape.cpp, F1), so this unit does not call that file: the test targets that
+    // compile clip_stack.cpp do not link it. A refusal pushes the empty clip, as push() does.
+    void push_shape(const clip_shape &fitted, const clip_shape_extent &bounds,
+                    clip_refusal refusal) noexcept;
     void pop() noexcept;
+
+    // The open shapes of the stack now, in push order (0 for a stack of plain rectangles).
+    [[nodiscard]] std::uint32_t chain_length() const noexcept;
+
+    // The chain of an index of this segment, in push order. Empty for index 0, index 1 and any
+    // index the segment does not name. The span stays valid until the next interning or the next
+    // begin_segment().
+    [[nodiscard]] std::span<const clip_shape> chain_of(std::uint32_t index) const noexcept;
 
     // The clip in force now: the surface with no push, the empty box while the stack overflows.
     [[nodiscard]] clip_box current() const noexcept;

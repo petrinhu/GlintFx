@@ -96,6 +96,13 @@ void clip_stack::push(const gltfx_rect_screen &rect) noexcept {
     ++depth;
 }
 
+// RED STUB (R2D-CLIP-SHAPE F2, GL-20): declared, not implemented yet. The chain tests must fail.
+void clip_stack::push_shape(const clip_shape &, const clip_shape_extent &, clip_refusal) noexcept {}
+
+std::uint32_t clip_stack::chain_length() const noexcept { return 0; }
+
+std::span<const clip_shape> clip_stack::chain_of(std::uint32_t) const noexcept { return {}; }
+
 void clip_stack::pop() noexcept {
     cache_valid = false;
     if (overflow > 0) {

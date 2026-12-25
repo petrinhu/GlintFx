@@ -139,6 +139,44 @@ constexpr std::array<UINT, 6> k_counted_types = {WM_MOUSEMOVE, WM_NCMOUSEMOVE, W
 std::array<std::size_t, 6> g_type_count{};
 std::size_t g_other_count = 0;
 
+// Diagnostic state of a low-level mouse hook (WH_MOUSE_LL), installed by each fixture and only read
+// on a failure. The hook sees the input the system generates, before any thread queue: its count
+// against the WM_MOUSEMOVE the queue handed out separates "the system did not see the move" from
+// "the system saw it and the queue did not get it" (hypothesis H3). It never changes the outcome.
+struct low_level_state {
+    HHOOK handle = nullptr;
+    DWORD install_error = 0;
+    std::size_t events = 0;
+    std::size_t moves = 0;
+    LONG last_x = 0;
+    LONG last_y = 0;
+};
+low_level_state g_ll{};
+
+// Runs on the thread that installed the hook, inside the message pump. It only counts and passes
+// on.
+LRESULT CALLBACK low_level_mouse_hook(int code, WPARAM wparam, LPARAM lparam) noexcept {
+    if (code == HC_ACTION) {
+        const auto *info = reinterpret_cast<const MSLLHOOKSTRUCT *>(lparam);
+        ++g_ll.events;
+        if (wparam == WM_MOUSEMOVE) {
+            ++g_ll.moves;
+            g_ll.last_x = info->pt.x;
+            g_ll.last_y = info->pt.y;
+        }
+    }
+    return ::CallNextHookEx(nullptr, code, wparam, lparam);
+}
+
+// SetCursorPos requests of the current case that asked for the point the pointer already had
+// (client point, read just before the call). The test avoids that in place_pointer; this counter
+// measures whether any request of the case was of that kind (hypothesis H1).
+std::size_t g_same_point_requests = 0;
+
+// Ordinal of the fixture in this process: 1 is the first case that ran here. It is not reset, so a
+// failure shows whether the case was the first, second or later one of the same process (H2).
+std::size_t g_case_ordinal = 0;
+
 // A read that repeats the last sample is not recorded: the wait polls every 10 ms, and the ring
 // must keep the requests, not thousands of identical reads.
 void trace_pointer(bool requested, LONG x, LONG y) noexcept {
@@ -285,6 +323,19 @@ void report_pointer_cause(const char *what) noexcept {
         }
         (void)std::fprintf(stderr, "\n");
     }
+    // Hypothesis lines (H1, H2, H3): counters already read, no call that touches the queue.
+    (void)std::fprintf(stderr,
+                       "  H1 SetCursorPos requests to the point the pointer already had, in this "
+                       "case: %zu\n",
+                       g_same_point_requests);
+    (void)std::fprintf(stderr, "  H2 case ordinal in this process: %zu\n", g_case_ordinal);
+    (void)std::fprintf(
+        stderr,
+        "  H3 low-level hook: installed=%d install GetLastError=%lu events=%zu "
+        "WM_MOUSEMOVE seen by the hook=%zu last screen=(%ld,%ld); WM_MOUSEMOVE "
+        "handed out by the queue=%zu\n",
+        g_ll.handle != nullptr ? 1 : 0, static_cast<unsigned long>(g_ll.install_error), g_ll.events,
+        g_ll.moves, static_cast<long>(g_ll.last_x), static_cast<long>(g_ll.last_y), g_move_count);
     // Read-only on this path, after the case has already failed: none of these calls alters what
     // the next step of the test does. GetQueueStatus is the one that clears its "since the last
     // call" bits, so it runs last.
@@ -387,6 +438,12 @@ bool set_pointer(HWND hwnd, LONG x, LONG y) {
         return false;
     }
     trace_pointer(true, x, y);
+    // H1: a read only, taken before the request, to count a request for the point already held.
+    POINT held{};
+    if (::GetCursorPos(&held) != FALSE && ::ScreenToClient(hwnd, &held) != FALSE && held.x == x &&
+        held.y == y) {
+        ++g_same_point_requests;
+    }
     g_last_set = set_cursor_record{};
     g_last_set.valid = true;
     g_last_set.asked = point;
@@ -492,6 +549,18 @@ struct fixture {
         g_before = pre_request_record{};
         g_type_count = {};
         g_other_count = 0;
+        ++g_case_ordinal;
+        g_same_point_requests = 0;
+        g_ll.events = 0;
+        g_ll.moves = 0;
+        g_ll.last_x = 0;
+        g_ll.last_y = 0;
+        g_ll.install_error = 0;
+        g_ll.handle =
+            ::SetWindowsHookExW(WH_MOUSE_LL, &low_level_mouse_hook, ::GetModuleHandleW(nullptr), 0);
+        if (g_ll.handle == nullptr) {
+            g_ll.install_error = ::GetLastError();
+        }
         win32_window_desc desc{};
         desc.logical_width = 320;
         desc.logical_height = 240;
@@ -513,6 +582,10 @@ struct fixture {
     ~fixture() {
         static_cast<void>(send_mouse(MOUSEEVENTF_LEFTUP, 0));
         pump_messages();
+        if (g_ll.handle != nullptr) {
+            static_cast<void>(::UnhookWindowsHookEx(g_ll.handle));
+            g_ll.handle = nullptr;
+        }
         other.close();
         window.close();
         display.close();

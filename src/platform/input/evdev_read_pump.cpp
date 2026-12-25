@@ -25,6 +25,10 @@ gltfx_rslt<bool> evdev_record_accumulator::deliver(const std::byte *record, bool
     const bool was_deferred = reader.deferred();
     const gltfx_rslt<void> fed = reader.feed_event(decoded.value(), port, sink);
     if (fed.has_error()) {
+        // A resync that the sink refused keeps its closing SYN_REPORT in the reader (m_deferred),
+        // and the next pass runs it. That report now has one owner: the record is taken, and it
+        // must not come back from the window as a second report (GP-EVDEV-PERDA, rule 4).
+        taken = !was_deferred && reader.deferred();
         return gltfx_rslt<bool>::err(fed.err());
     }
     taken = true;

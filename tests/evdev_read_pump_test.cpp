@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <stdexcept>
 #include <vector>
 
 #include "harness/check.hpp"
@@ -451,4 +452,28 @@ GLINTFX_TEST(refused_deferred_resync_stays_pending_until_the_sink_recovers) {
     GLINTFX_CHECK(!reader.dropping());
     GLINTFX_CHECK(!col.items.empty());
     GLINTFX_CHECK(col.items.back().type == kEvSyn);
+}
+
+// The read function is caller code (std::function). A throw from it must not cross the pump: it
+// comes back as platform_failure, the same as a sink or port throw (GL-22). The escape is caught
+// here only so the failure is a recorded assertion and not a crashed test binary.
+GLINTFX_TEST(throwing_read_comes_back_as_platform_failure) {
+    evdev_record_accumulator acc;
+    evdev_stream_reader reader;
+    collector col;
+    evdev_device_port port = quiet_port();
+    const evdev_read_fn read = [](std::span<std::byte>) -> evdev_read_result {
+        throw std::runtime_error("read function threw");
+    };
+    bool escaped = false;
+    bool platform_failure = false;
+    try {
+        const auto r = glintfx::evdev_pump(read, acc, reader, port, sink_for(col));
+        platform_failure =
+            r.has_error() && r.err().code() == glintfx::gltfx_err_code::platform_failure;
+    } catch (...) {
+        escaped = true;
+    }
+    GLINTFX_CHECK(!escaped);
+    GLINTFX_CHECK(platform_failure);
 }

@@ -2690,3 +2690,10 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Proposta técnica, marcada como tal e ainda não aprovada: `gltfx_rslt<void>` e `enum gltfx_text_stream`.
 - Sem onda (GL-32). Aviso enviado ao mapeditor pelo bus, na thread `saida-texto`.
 - Autor: main, a partir da resposta do líder via coordenação.
+
+### 24/12/2026 ~22:50 | Lote B: sem ✅ por ora; permissão §7 vale para as versões com o arquivo | decisões do líder, por AskUserQuestion, verbatim "Só versões com o arquivo (Recomendado)"
+- Pergunta, levantada pelo revisor: o texto da permissão dizia "todo arquivo que distribuímos sob a AGPL", sem data, e podia ser lido como valendo para versões já lançadas.
+- Resposta do líder: "Só versões com o arquivo (Recomendado)". A permissão §7 vale para as versões que trazem o arquivo com o texto da permissão. Versões já lançadas sem o arquivo não a recebem. Registrado em `LICENCA-TEXTO-PUBLICO`.
+- Lote B, conferência dos logs em `.trabalho/mut-fecho-b/`, pela lista de faltas de `fechar-verificacao-3.md`: `PARITY-COMPARE-PLATFORM-BLIND` e `PORTAO-LINK-CAMINHO-RELATIVO` não fecham ainda. Faltam o mutante vermelho do filtro por sistema e a varredura L-17 com resultado. `CONTIDO-PROVAS-POS-KILL` segue até repetir depois do PR 365. `PLAN-SCOPE-COLUMNS` segue com 91 de 145 linhas reprovando. Nenhuma linha recebeu ✅.
+- `REGUA-40S-DECLARADA` alinhada à decisão "Só avisar (Recomendado)" de ~07:25: a régua só avisa; o pedido de reprovar pela propriedade declarada segue não decidido.
+- Autor: main, a partir das medições e das respostas do líder via coordenação.

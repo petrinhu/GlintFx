@@ -5,7 +5,7 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 #include "platform/win32/command_line_argv.hpp"
-#include "platform/window/utf8_validation.hpp"
+#include <glintfx/core/text/utf8.hpp>
 
 // win32_command_line_argv_test.cpp - APP-MAIN 1 (criterion 10 of the w9 plan), the Windows half.
 // The arguments come from the system command line (GetCommandLineW + CommandLineToArgvW), never
@@ -33,6 +33,6 @@ GLINTFX_TEST(system_command_line_yields_utf8_arguments) {
     }
     const auto views = args.value().views();
     for (const std::string_view arg : views) {
-        GLINTFX_CHECK(glintfx::platform::is_valid_utf8(arg));
+        GLINTFX_CHECK(glintfx::gltfx_utf8_is_valid(arg));
     }
 }

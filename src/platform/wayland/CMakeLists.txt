@@ -37,7 +37,7 @@
 # its own unit test before this fatia, same shape global_catalog.cpp
 # had before fatia B). window_adapter.cpp also depends on src/platform/
 # window/'s three files (window_state.cpp, window_desc_validation.cpp,
-# utf8_validation.cpp), sourced into glintfx_library from that
+# core/text/utf8.cpp), sourced into glintfx_library from that
 # directory's own CMakeLists.txt (src/platform/CMakeLists.txt's window/
 # subdirectory) - not repeated here.
 

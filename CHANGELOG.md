@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Added
+
+- `glintfx::gltfx_utf8_is_valid()` and `glintfx::gltfx_utf8_validate()` (`core/text/utf8.hpp`): a public, `noexcept` UTF-8 check. `gltfx_utf8_validate()` returns the byte position of the first bad sequence and whether the text ends in the middle of a character. The check accepts the noncharacters and refuses overlong forms, surrogates and code points past U+10FFFF.
+
 ## [0.15.0.0] - 2026-12-24
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It adds the pieces listed under "Added", and it removes one public method, `gltfx_input::mouse_button_count()`, which is a breaking change under the pre-1.0 rules (see "Removed"). `find_package(glintfx 0.15)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.14)` against it (`SameMinorVersion`), so a consumer asks for `0.15`. A program that calls `mouse_button_count()` must delete the call before it compiles again.

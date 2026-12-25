@@ -613,6 +613,36 @@ def run_selftest():
     )
 
 
+# PUBLIC-UTF8-CHECK (W9, AC6): each public UTF-8 query carries [[nodiscard]]. Dropping its result
+# must be refused by the compiler, with the same diagnostic the gltfx_rslt<T> fixtures use.
+UTF8_DISCARD_FIXTURES = (
+    ("utf8_discard_is_valid.cpp", 'glintfx::gltfx_utf8_is_valid(std::string_view{"x"});'),
+    ("utf8_discard_validate.cpp", 'glintfx::gltfx_utf8_validate(std::string_view{"x"});'),
+)
+
+
+def utf8_discard_source(call):
+    return (
+        "#include <string_view>\n"
+        "#include <glintfx/core/text/utf8.hpp>\n"
+        "int main() {\n"
+        f"    {call}\n"
+        "    return 0;\n"
+        "}\n"
+    )
+
+
+def assert_utf8_discard_fixtures_refused(
+    scratch_path, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
+):
+    for file_name, call in UTF8_DISCARD_FIXTURES:
+        src = scratch_path / file_name
+        src.write_text(utf8_discard_source(call), encoding="utf-8")
+        assert_discard_fixture_fails_naming_nodiscard(
+            src, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
+        )
+
+
 def main():
     if sys.argv[1:] == ["--selftest"]:
         run_selftest()
@@ -642,6 +672,9 @@ def main():
         )
         assert_query_control_fixture_compiles_cleanly(
             query_control_src, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
+        )
+        assert_utf8_discard_fixtures_refused(
+            scratch_path, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
         )
 
     print(

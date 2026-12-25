@@ -184,7 +184,7 @@ GLINTFX_TEST(proper_prefix_at_end_is_truncated_at_its_start) {
 GLINTFX_TEST(refusals_that_are_not_truncations) {
     struct case_t {
         std::string text;
-        bool expect_truncated;
+        bool expect_truncated{false};
     };
     const case_t cases[] = {
         {bytes({0xC2}), true},
@@ -214,8 +214,8 @@ GLINTFX_TEST(valid_text_is_never_truncated) {
 GLINTFX_TEST(is_valid_is_the_same_definition_as_validate) {
     const unsigned char interesting[] = {0x00, 0x41, 0x7F, 0x80, 0xBF, 0xC0, 0xC2, 0xDF,
                                          0xE0, 0xED, 0xEF, 0xF0, 0xF4, 0xF5, 0xFF};
-    for (unsigned char first : interesting) {
-        for (unsigned char second : interesting) {
+    for (const unsigned char first : interesting) {
+        for (const unsigned char second : interesting) {
             const std::string text = bytes({first, second});
             GLINTFX_CHECK(both_functions_agree(text));
         }

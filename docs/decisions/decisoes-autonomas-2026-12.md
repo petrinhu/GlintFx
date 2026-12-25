@@ -2826,3 +2826,9 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Conferência ao abrir, verbatim "Por região (Recomendado)": cada região é conferida quando é carregada e usada. A abertura confere só índice e framing. Corrige o texto que dizia conferir tudo ao abrir.
 - Linhas `MAP-FMT-SPEC`, `ASSET-FILE-TETO` e `GFSS-TOKENIZE-TETO` ajustadas; `plano-formato-mapa-v2.md` ajustado no mesmo sentido.
 - Autor: main.
+
+### 25/12/2026, 01:00 (hora do date), por AskUserQuestion | Caixas de erro, idioma do relatório de erro, formatação do texto e troca de telas | decisões do líder, por AskUserQuestion
+- Caixas de erro: verbatim "Ficam para a janela (Recomendado)" (a etapa 1 faz registro e texto). Idioma do relatório de erro: verbatim "Português já (Recomendado)". Linha `APP-ERROR-REPORT`.
+- Formatação do texto na tela: verbatim "Só cor e ícone (Recomendado)". Linha `TEXT-RICH-REVEAL`.
+- Troca de telas com voltar: verbatim "Entra na 1.0 (Recomendado)". Linha nova `SCREEN-STACK-BACK`, na etapa de telas, sem onda inventada.
+- Autor: main, a partir das respostas do líder via coordenação. Feito no ramo `w9c-registro-2512`, a partir de `19758d6c`.

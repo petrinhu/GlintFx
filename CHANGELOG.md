@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 ### Removed
 
 - **Internal code kept after `gltfx_input::mouse_button_count()`** (no public API or ABI change): the per-system units `platform/wayland/mouse_button_count` and `platform/win32/mouse_button_count`, the `system_mouse_button_count()` of each `window_input_attachment`, and their tests `wayland_mouse_button_count_test` and `mouse_button_count_test`. Nothing in the library called them after `0.15.0.0`. The public removal stays in `0.15.0.0`. Refs: MOUSE-BUTTON-CODIGO-MORTO, MOUSE-BUTTON-COUNT.
+
 ### Added
 
 - **`cmake --install` installs `LICENSE` and `STEAMWORKS-EXCEPTION.md`** in `CMAKE_INSTALL_DOCDIR` (by default `share/doc/glintfx`). Before, the install step did not install the license text. See "License files" in `PACKAGING.md`. The rest of the installed layout is the same.
@@ -18,7 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 ### Changed
 
 - **License: an additional permission for Valve's Steamworks SDK** (`STEAMWORKS-EXCEPTION.md`, a new file next to `LICENSE`). glintfx stays under AGPL-3.0-or-later, and `LICENSE` does not change. In every version that includes the new file, it gives, under section 7 of the AGPL, the permission to combine glintfx with the Steamworks SDK and with the Steam libraries that run inside the program, and to distribute the result. The source code that the AGPL asks you to give does not need to include Valve's files, but it still includes the rest of the program, your own code too: a closed-source game is still not possible. The permission gives no right in Valve's software, and the project makes no statement about Valve's terms. "License" in `README.md` sums this up; it is not legal advice. There is no API or ABI change, and a program builds and runs as before.
->
+
 ## [0.15.0.0] - 2026-12-24
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It adds the pieces listed under "Added", and it removes one public method, `gltfx_input::mouse_button_count()`, which is a breaking change under the pre-1.0 rules (see "Removed"). `find_package(glintfx 0.15)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.14)` against it (`SameMinorVersion`), so a consumer asks for `0.15`. A program that calls `mouse_button_count()` must delete the call before it compiles again.

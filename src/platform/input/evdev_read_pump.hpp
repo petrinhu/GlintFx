@@ -48,6 +48,15 @@ enum class evdev_drain_outcome : std::uint8_t {
     deferred = 1,
 };
 
+// Where the records of a read go: the reader that interprets them, the port it asks for key and
+// axis state, and the sink that receives the events. Grouped so the helpers take one feed, not
+// three.
+struct evdev_feed {
+    evdev_stream_reader &reader;
+    const evdev_device_port &port;
+    evdev_sink sink;
+};
+
 // The window of bytes read from the device and not yet taken by the reader, plus the tail of a
 // record that a read ended inside (at most kEvdevRecordBytes - 1 bytes). A record leaves the window
 // only when the reader has taken it: the sink accepted it, a rule discarded it, or the reader
@@ -89,9 +98,16 @@ class evdev_record_accumulator {
     // Feeds the record at `record` (kEvdevRecordBytes bytes) to the reader. `taken` says whether
     // the record leaves the window; the result is true when the reader deferred a SYN_REPORT with
     // it.
-    [[nodiscard]] gltfx_rslt<bool> deliver(const std::byte *record, bool &taken,
-                                           evdev_stream_reader &reader,
-                                           const evdev_device_port &port, evdev_sink sink);
+    [[nodiscard]] gltfx_rslt<bool> deliver(const std::byte *record, bool &taken, evdev_feed &feed);
+
+    // Delivers the whole record kept in the tail; true when the reader deferred its SYN_REPORT.
+    [[nodiscard]] gltfx_rslt<bool> deliver_tail(evdev_feed &feed);
+
+    // Delivers the whole record at the head of the window; true when the reader deferred it.
+    [[nodiscard]] gltfx_rslt<bool> deliver_head(evdev_feed &feed);
+
+    // Moves the fragment at the head of the window (at most `available` bytes) into the tail.
+    void move_fragment_to_tail(std::size_t available) noexcept;
 
     std::array<std::byte, kEvdevRecordBytes> m_pending{};
     std::size_t m_count = 0;

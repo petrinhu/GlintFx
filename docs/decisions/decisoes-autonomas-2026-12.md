@@ -2853,3 +2853,14 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - A fonte real dos totais é a resposta do líder de 25/12/2026, 00:35, verbatim "Aprovar esses totais (Recomendado)". A citação foi retirada de `MAP-LIMITES-TETOS`.
 - A entrada de 00:35 não foi editada.
 - Autor: main.
+
+### 25/12/2026, 01:26 (hora do date) | Ordem de serviço dos testes da INPUT-EVENTS em Arch, Ubuntu e CachyOS (F1 a F6) | técnicas do CTO (Caetano), a ratificar
+- D1 (escopo), técnica, a ratificar: as pernas novas rodam só o bloco INPUT-EVENTS de `tests/parity_exceptions.txt` (`input_parity_test`, `window_input_facade_test` e `walk`, em três distros). `CI-SPLIT-PER-OS` fica fora (fatia A8, pós-1.0).
+- D2 (forma), técnica, a ratificar: job novo no mesmo `ci.yml`, com matriz por distro e só a perna `plain`, em vez de eixo novo no `wayland-container` (que tem cerca de 80 passos do Fedora).
+- D3 (modo de ligação), técnica, a ratificar: nas três distros a biblioteca é montada e instalada compartilhada, e as fixturas ligam por `pkg-config --cflags --libs glintfx`, sem `--static`. O Fedora segue estático.
+- D4 (fonte única da receita), técnica, a ratificar: a lista de fontes e as flags de `input_parity_test`, `window_input_facade_test` e `wire_relay` passam a existir num lugar só, lido pelas quatro receitas (F1).
+- D5 (Ubuntu), técnica, a ratificar: `ENV KWIN_WAYLAND_NO_PERMISSION_CHECKS=1` só no Containerfile do Ubuntu, como preparo do ambiente da perna. Fora do `run_compositor.sh` e do Fedora.
+- D6 (ordem das distros), técnica, a ratificar: Arch, depois Ubuntu, depois CachyOS. Arch vem primeiro por ter o KWin mais próximo do Fedora (INF, a medir na F2).
+- Paradas ao líder, não decididas aqui: P1 (quebra de trava do `cachyos.lock`, se o KWin do CachyOS exigir) e P2 (licença, se o fecho trouxer pacote `cachyos` além de `mesa` e `python`).
+- Fonte: `.trabalho/pesquisa-2412/ordem-testes-distros.md` (arquivo local, não versionado). Fatos e inferências separados no arquivo.
+- Autor: main, a partir da ordem do CTO (passo 2 do ciclo, GL-34).

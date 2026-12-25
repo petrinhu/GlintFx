@@ -413,7 +413,7 @@ Armadilha do registro: cinco testes existentes compilam `display_adapter.cpp` so
 
 **Antes do código:** revisão de API dedicada sobre a seção 4 (cabeçalhos, nomes contra as macros dos sistemas pela R6, I1 a I12). Pode correr durante os tempos 1 a 3. Nada público entra antes do parecer.
 
-**Parte A, ligação interna.** Compõe conexão, casca e assento em `src/platform/wayland/display_backend.{hpp,cpp}`, o que fecha `WL-DISPLAY-BACKEND-SEAT` e apaga as duas ausências em `tests/parity_absences.txt`. Liga o núcleo à janela (`window_impl`, `window_facade.cpp`, `display_impl.hpp`, `display_facade.cpp`) e o fechamento do passo ao laço (`loop_engine.hpp`, `loop_ports.hpp`, `loop_facade.cpp`). Atualiza todas as linhas do Containerfile que usam a fachada.
+**Parte A, ligação interna (aceita como está pelo líder, 25/12/2026, 01:06 (hora do date), por AskUserQuestion: a ligação fica no arquivo atual, sem mover; `WL-DISPLAY-BACKEND-SEAT` em 🔍).** Compõe conexão, casca e assento em `src/platform/wayland/display_backend.{hpp,cpp}`, o que fecha `WL-DISPLAY-BACKEND-SEAT` e apaga as duas ausências em `tests/parity_absences.txt`. Liga o núcleo à janela (`window_impl`, `window_facade.cpp`, `display_impl.hpp`, `display_facade.cpp`) e o fechamento do passo ao laço (`loop_engine.hpp`, `loop_ports.hpp`, `loop_facade.cpp`). Atualiza todas as linhas do Containerfile que usam a fachada.
 
 **Parte B, pública.** Os três cabeçalhos da seção 4, `src/platform/input/input_facade.cpp`, `window.hpp`, `loop.hpp` (P3, P9 e a lista do que não se promete), `loop_bind.hpp`, `loop_callbacks_validation.cpp`, exemplo `examples/walk/`, `CHANGELOG.md`, versão.
 

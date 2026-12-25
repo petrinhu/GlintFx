@@ -2833,3 +2833,10 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Formatação do texto na tela: verbatim "Só cor e ícone (Recomendado)". Linha `TEXT-RICH-REVEAL`.
 - Troca de telas com voltar: verbatim "Entra na 1.0 (Recomendado)". Linha nova `SCREEN-STACK-BACK`, na etapa de telas, sem onda inventada.
 - Autor: main, a partir das respostas do líder via coordenação. Feito no ramo `w9c-registro-2512`, a partir de `19758d6c`.
+
+### 25/12/2026, 01:06 (hora do date), por AskUserQuestion | Testes de entrada em todos os sistemas; conexão Wayland aceita como está; pré-requisitos da etapa de texto | decisões do líder (verbatim) e técnicas do diretor, a ratificar
+- Testes de entrada: verbatim "Rodar em todos (Recomendado)". Os testes da `INPUT-EVENTS` rodam em Arch, CachyOS e Ubuntu antes de fechar.
+- Conexão Wayland: verbatim "Aceitar como está (Recomendado)". `WL-DISPLAY-BACKEND-SEAT` passa a 🔍; `plano-w9-entrada.md` (Parte A) ajustado.
+- Técnica, a ratificar: `APP-ERROR-REPORT` troca `APP-RUN` por `APP-ERROR-API`; `STDIO-BYTES` troca `APP-ERROR-REPORT` por `TEXTO-SAIDA-AVISA-FALHA`. Fonte: `.trabalho/pesquisa-2412/destravar-etapa-texto.md` §1 e §2.
+- Técnica, a ratificar: ajuste só de texto na `INPUT-EVENTS` (§5 do mesmo arquivo).
+- Autor: main, a partir das respostas do líder e do diretor técnico via coordenação.

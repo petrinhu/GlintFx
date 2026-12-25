@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# tests/container/Containerfile.arch - imagem de teste Wayland isolado na distro Arch (INPUT-EVENTS, D2/D3/D6).
+# Receita PROPRIA da distro (GL-04, item 3): nao reaproveita o dnf do Fedora. Os passos de compilacao das fixturas
+# (fixture_recipe.sh) saem do tests/container/Containerfile do Fedora, byte a byte, pelo extrator
+# extract_fixture_recipe.py, rodado aqui dentro da imagem. Montagem da biblioteca e do walk ficam escritas aqui.
+# A biblioteca e' compartilhada (BUILD_SHARED_LIBS=ON); o Fedora segue estatico (D3).
+#
+# Pacotes e versoes: repositorios Arch Linux Archive fixados em 2026/11/27 (ONDA_STAMP, tools/ci/wave-stamp.env),
+# o mesmo instante que tools/ci/env/arch.sh usa. A base e' o digest do linux/arch do ci.yml.
+
+FROM archlinux:latest@sha256:d4594bb2300cba11f41c2f27923eb56f63d9988909c402f9c95517d1e362c899
+
+ARG GLINTFX_FIXTURE_SANITIZE=""
+ARG GLINTFX_IMAGE_STAMP=""
+
+RUN printf '%s\n' 'Server = https://archive.archlinux.org/repos/2026/11/27/$repo/os/$arch' > /etc/pacman.d/mirrorlist
+RUN pacman -Syy --noconfirm \
+    && pacman -Syu --noconfirm --needed base-devel cmake ninja pkgconf python wayland wayland-protocols \
+        libglvnd mesa kwin wayland-utils dbus iproute2 lsof procps-ng
+
+RUN printf '%s\n' "$GLINTFX_IMAGE_STAMP" > /etc/glintfx-image-stamp
+
+# Contexto tests/container inteiro (ci.yml). Inclui _arch_ports_* staged por prepare_arch_ports_fixture.sh.
+WORKDIR /build
+COPY . /build
+
+# Passos de compilacao das fixturas, copiados do Containerfile do Fedora pelo extrator (nada escrito a mao).
+RUN python3 -I /build/extract_fixture_recipe.py --containerfile /build/Containerfile --out /build/fixture_recipe.sh \
+    && sh /build/fixture_recipe.sh
+
+# Biblioteca compartilhada, instalada em /build/lib-prefix. Carregador acha pela configuracao do ldconfig.
+RUN cmake -S /build/_arch_ports_lib -B /build/lib-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DBUILD_SHARED_LIBS=ON -DGLINTFX_WERROR=ON -DGLINTFX_BUILD_TESTS=OFF -DGLINTFX_BUILD_EXAMPLES=OFF \
+        -DCMAKE_INSTALL_PREFIX=/build/lib-prefix "-DCMAKE_CXX_FLAGS=$GLINTFX_FIXTURE_SANITIZE" \
+    && cmake --build /build/lib-build \
+    && cmake --install /build/lib-build \
+    && printf '%s\n' /build/lib-prefix/lib /build/lib-prefix/lib64 > /etc/ld.so.conf.d/glintfx.conf \
+    && ldconfig
+
+# Exemplo walk (captura do protocolo), so o alvo walk, como no Fedora (examples-build/walk/walk).
+RUN cmake -S /build/_arch_ports_examples -B /build/examples-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_PREFIX_PATH=/build/lib-prefix -DCMAKE_PROJECT_INCLUDE=/build/inject_alloc_counter.cmake \
+        "-DCMAKE_CXX_FLAGS=-g -Wall -Wextra -Werror $GLINTFX_FIXTURE_SANITIZE" \
+    && cmake --build /build/examples-build --target walk
+
+RUN install -m 0755 /build/input_parity_test /build/window_input_facade_test /build/examples-build/walk/walk \
+        /build/run_compositor.sh /usr/local/bin/
+
+ENTRYPOINT ["/usr/local/bin/run_compositor.sh"]
+CMD ["glintfx-test"]

@@ -131,6 +131,7 @@ EXPECTED = {
         "windows": "compilacao",
         "parity": "dependente",
         "wayland-container": "compilacao",
+        "wayland-container-arch": "compilacao",
         "lint": "compilacao",
         "ps-syntax": "curta",
         "windows-lint": "estatica_windows",

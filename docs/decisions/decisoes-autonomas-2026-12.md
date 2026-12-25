@@ -2792,6 +2792,6 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Tamanho "Grandes": verbatim "Total, lado livre (Recomendado)" (até 67.108.864 células no total).
 - Mapa grande: verbatim "Por partes (Recomendado)".
 - Totais: verbatim "Aprovar esses totais (Recomendado)": 1.048.576 objetos e marcadores, 65.536 trechos, 4.096 blocos desconhecidos, conforme `plano-formato-mapa-v2.md` (item L-e). Os números da pergunta (1 milhão, 65 mil, 4 mil) são aproximações; valem os exatos.
-- **Pergunta aberta:** "lado livre" tira o teto de 65.536 por lado, ou só o total vale? O plano recomendava cada lado até 65.536. Não decidido aqui.
+- Texto da opção escolhida: "Até cerca de 67 milhões de células, com cada lado podendo chegar a 65.536; permite mapas compridos." O teto de 65.536 por lado permanece. Não há pergunta aberta sobre isso.
 - Linhas `MAP-LIMITES-TETOS` e `MAP-FMT-SPEC` atualizadas.
 - Autor: main, a partir das respostas do líder via coordenação.

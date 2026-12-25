@@ -880,6 +880,8 @@ Em 21/08/2026 o **Gus Dragon** pediu, nomeando o GlintFx: *"GlintFx e Mapeditor 
 
 ### Teclado e mouse — ordem do líder, 06/09/2026
 
+**Decisão do líder, 25/12/2026, 00:41 (hora do date), por AskUserQuestion, verbatim "Fica sem a função (Recomendado)"** (vale desde 23/12): a contagem de botões do mouse fica sem a função. O pedido de 06/09 foi retirado; o texto abaixo, de 06/09, fica como histórico. 
+
 **Verbatim dele:**
 
 > *"teclado deve ser o informado pelo SO, não precisa novo detector. Mouse deve ser capaz de entender o máximo possível de botoes que o SO registrar nativamente, sem app acessório de mouse com botoes extras"*

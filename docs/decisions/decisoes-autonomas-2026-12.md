@@ -2800,3 +2800,10 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Ordem: verbatim "A do jogo (Recomendado)". Posição do selo: verbatim "No fim (Recomendado)". Registradas em `GODS_LAWS.md` (dentro da GL-32, como linha datada) e em `MAP-FMT-SPEC`.
 - `MAP-MODEL` e `MAP-FMT-SPEC` deixaram de citar 8.192 x 8.192; agora total de 67.108.864 células, cada lado até 65.536.
 - Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, 00:41 (hora do date) | Saída de texto puxada com a etapa 1; mapa em paralelo após o sorteio; contagem de botões do mouse sem função | decisões do líder, por AskUserQuestion
+- Saída de texto: verbatim "Puxar as duas (Recomendado)". Gravação de arquivo (`FILE-SAVE`) e relatório de erro do app (`APP-ERROR-REPORT`) entram com a etapa 1, inteiras no que o texto precisa.
+- Mapa: verbatim "Paralelo após sorteio (Recomendado)" (`MAP-MODEL`).
+- Contagem de botões do mouse: verbatim "Fica sem a função (Recomendado)", vale desde 23/12. Registrado no ESCOPO §6 sem apagar o texto de 06/09. `MOUSE-BUTTON-CODIGO-MORTO` em andamento (PR 369).
+- Fechadas com ✅ só `ASSET-FILE-TETO` e `GFSS-TOKENIZE-TETO`, pela execução 51693153904.
+- Autor: main, a partir das respostas do líder via coordenação.

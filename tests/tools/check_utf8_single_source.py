@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_utf8_single_source.py - AC4 of PUBLIC-UTF8-CHECK (W9), as amended by ADENDO 1 (24/12/2026).
 #

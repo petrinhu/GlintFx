@@ -11501,17 +11501,6 @@ target_sources(clip_shape_test PRIVATE
 # de fora. APPEND (nunca set direto) preserva qualquer ENVIRONMENT que
 # um teste especifico ja tenha declarado antes (ex.: GLINTFX_LAYERS_
 # ORACLE em layers_oracle_test).
-get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
-foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
-    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
-    # HOST-ALERT-GATE (13/10/2026): nenhum teste le a pasta de pacotes do
-    # USUARIO (~/.local/lib/python3.*/site-packages). A biblioteca tem
-    # dependencia zero, e um teste que importasse dali dependeria em silencio
-    # do que esta instalado na maquina de quem roda; desligada aqui, uma
-    # dependencia assim reprova em vez de passar so nesta maquina.
-    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
-endforeach()
-
 # TEXTO-SAIDA-AVISA-FALHA F1/F2 (GODS_LAWS.md GL-04): the pure partial-write loop runs on every
 # system; the signal and errno cases are Linux only, the Win32 cases are Windows only. Each one-sided
 # case has its twin declared in tests/parity_exceptions.txt.
@@ -11534,3 +11523,15 @@ elseif(WIN32)
     target_sources(win32_standard_stream_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/win32/standard_stream.cpp")
 endif()
+
+get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
+foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
+    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
+    # HOST-ALERT-GATE (13/10/2026): nenhum teste le a pasta de pacotes do
+    # USUARIO (~/.local/lib/python3.*/site-packages). A biblioteca tem
+    # dependencia zero, e um teste que importasse dali dependeria em silencio
+    # do que esta instalado na maquina de quem roda; desligada aqui, uma
+    # dependencia assim reprova em vez de passar so nesta maquina.
+    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
+endforeach()
+

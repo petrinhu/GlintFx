@@ -3927,6 +3927,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # A4 (D-A4, docs/plano-ci-split-per-os.md 4.5): rerun_guard, logo antes do marco `id: prep` (G6).
+      - name: Guarda de reexecucao (rerun_guard)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python3 tools/ci/rerun_guard.py
+
+      # A3c (D-A13): marco `id: prep` ANTES dos passos que rodam portao (build da imagem Arch
+      # e verificacoes depois dele): reprovacao legitima deles nao conta como falha de preparo.
+      # G3 (check_ci_step_independence.py) confere exatamente um por job.
+      - name: Preparo concluido
+        id: prep
+        run: echo "preparo concluido"
+
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # Carimbo da onda: sha256 de tools/ci/wave-stamp.env, gravado na imagem e conferido depois do build.

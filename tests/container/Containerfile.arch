@@ -25,11 +25,9 @@ RUN printf '%s\n' "$GLINTFX_IMAGE_STAMP" > /etc/glintfx-image-stamp
 WORKDIR /build
 COPY . /build
 
-# Passos de compilacao das fixturas, copiados do Containerfile do Fedora pelo extrator (nada escrito a mao).
-RUN python3 -I /build/extract_fixture_recipe.py --containerfile /build/Containerfile --out /build/fixture_recipe.sh \
-    && sh /build/fixture_recipe.sh
-
-# Biblioteca compartilhada, instalada em /build/lib-prefix. Carregador acha pela configuracao do ldconfig.
+# Biblioteca compartilhada, instalada em /build/lib-prefix ANTES das fixturas: as fixturas de API publica
+# ligam por glintfx.pc desse prefixo (como no Fedora, onde a lib sai antes do fixture_recipe). Carregador
+# acha pela configuracao do ldconfig.
 RUN cmake -S /build/_arch_ports_lib -B /build/lib-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DBUILD_SHARED_LIBS=ON -DGLINTFX_WERROR=ON -DGLINTFX_BUILD_TESTS=OFF -DGLINTFX_BUILD_EXAMPLES=OFF \
         -DCMAKE_INSTALL_PREFIX=/build/lib-prefix "-DCMAKE_CXX_FLAGS=$GLINTFX_FIXTURE_SANITIZE" \
@@ -37,6 +35,10 @@ RUN cmake -S /build/_arch_ports_lib -B /build/lib-build -G Ninja -DCMAKE_BUILD_T
     && cmake --install /build/lib-build \
     && printf '%s\n' /build/lib-prefix/lib /build/lib-prefix/lib64 > /etc/ld.so.conf.d/glintfx.conf \
     && ldconfig
+
+# Passos de compilacao das fixturas, copiados do Containerfile do Fedora pelo extrator (nada escrito a mao).
+RUN python3 -I /build/extract_fixture_recipe.py --containerfile /build/Containerfile --out /build/fixture_recipe.sh \
+    && sh /build/fixture_recipe.sh
 
 # Exemplo walk (captura do protocolo), so o alvo walk, como no Fedora (examples-build/walk/walk).
 RUN cmake -S /build/_arch_ports_examples -B /build/examples-build -G Ninja -DCMAKE_BUILD_TYPE=Release \

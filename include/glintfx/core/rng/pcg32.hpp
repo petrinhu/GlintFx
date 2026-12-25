@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <type_traits>
 
 #include <glintfx/core/rng/mode.hpp>
 
@@ -33,6 +34,9 @@ static_assert(sizeof(gltfx_pcg32) == 2 * sizeof(std::uint64_t),
               "gltfx_pcg32 footprint is frozen ABI, GL-19/GL-26 (RNG-PCG32)");
 static_assert(alignof(gltfx_pcg32) == alignof(std::uint64_t),
               "gltfx_pcg32 alignment is frozen ABI, GL-19/GL-26 (RNG-PCG32)");
+static_assert(std::is_trivially_copyable_v<gltfx_pcg32>,
+              "gltfx_pcg32 must be trivially copyable: a saved state is copied field by field "
+              "(RNG-PCG32-TRIVIALLY-COPYABLE)");
 
 namespace detail {
 // Multiplier of the 64-bit linear congruence that drives the state (the paper's constant).

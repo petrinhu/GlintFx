@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "platform/input/evdev_read_pump.hpp"
 
 #include <algorithm>
@@ -44,13 +45,17 @@ gltfx_rslt<void> evdev_record_accumulator::consume(std::span<const std::byte> ch
 gltfx_rslt<evdev_pump_status> evdev_pump(const evdev_read_fn &read,
                                          evdev_record_accumulator &accumulator,
                                          evdev_stream_reader &reader, const evdev_device_port &port,
-                                         evdev_sink sink) {
+                                         evdev_sink sink, std::size_t max_reads) {
     if (!read) {
         return gltfx_rslt<evdev_pump_status>::err(
             gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("read"));
     }
+    if (max_reads == 0) {
+        return gltfx_rslt<evdev_pump_status>::err(
+            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("max_reads"));
+    }
     std::array<std::byte, 256> buffer{};
-    for (;;) {
+    for (std::size_t attempt = 0; attempt < max_reads; ++attempt) {
         const evdev_read_result r = read(std::span<std::byte>(buffer));
         if (r.error == evdev_io_error::interrupted) {
             continue; // EINTR: the same read, again, with nothing consumed
@@ -78,6 +83,7 @@ gltfx_rslt<evdev_pump_status> evdev_pump(const evdev_read_fn &read,
             return gltfx_rslt<evdev_pump_status>::err(consumed.err());
         }
     }
+    return gltfx_rslt<evdev_pump_status>::ok(evdev_pump_status::more_pending);
 }
 
 } // namespace glintfx

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <array>
@@ -58,13 +59,22 @@ class evdev_record_accumulator {
 enum class evdev_pump_status : std::uint8_t {
     drained = 0,        // the read would block: no more data for now
     device_removed = 1, // the device went away: stop reading it, and the caller decides the rest
+    more_pending = 2,   // the read budget ran out: the device is still there and may hold more data
 };
 
-// Reads until the device has no data now or goes away. EINTR is retried in place. A removal is
-// reported as device_removed, not as an error; the pending partial record is dropped. A real I/O
-// failure is returned as io_failure with rejected value "read".
+// Default read budget of one evdev_pump call: every read attempt counts, EINTR included.
+inline constexpr std::size_t kEvdevPumpMaxReads = 64;
+
+// Reads until the device has no data now, goes away, or the read budget is spent. EINTR is retried
+// in place, but each attempt counts against max_reads. A removal is reported as device_removed,
+// not as an error; the pending partial record is dropped. With more_pending, the rest stays in the
+// kernel queue and the kept tail stays in the accumulator: call again on the next frame, without
+// waiting for the descriptor to become readable (an edge-triggered epoll gives no new signal for
+// data that was already there). max_reads == 0 is refused as invalid_argument with rejected value
+// "max_reads". A real I/O failure is returned as io_failure with rejected value "read".
 [[nodiscard]] gltfx_rslt<evdev_pump_status>
 evdev_pump(const evdev_read_fn &read, evdev_record_accumulator &accumulator,
-           evdev_stream_reader &reader, const evdev_device_port &port, evdev_sink sink);
+           evdev_stream_reader &reader, const evdev_device_port &port, evdev_sink sink,
+           std::size_t max_reads = kEvdevPumpMaxReads);
 
 } // namespace glintfx

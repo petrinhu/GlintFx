@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -244,4 +245,70 @@ GLINTFX_TEST(empty_read_function_is_refused_as_invalid_argument) {
     const auto r = glintfx::evdev_pump(none, acc, reader, port, sink_for(col));
     GLINTFX_CHECK(r.has_error());
     GLINTFX_CHECK(r.err().code() == glintfx::gltfx_err_code::invalid_argument);
+}
+
+GLINTFX_TEST(pump_stops_at_read_budget_and_reports_more_pending) {
+    script s;
+    for (int i = 0; i < 5; ++i) {
+        append(s.bytes, record(kEvKey, kKeyA, i));
+        s.steps.push_back(data(24));
+    }
+    evdev_stream_reader reader;
+    collector col;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col), 3);
+    GLINTFX_CHECK(r.has_value());
+    GLINTFX_CHECK(r.value() == evdev_pump_status::more_pending);
+    GLINTFX_CHECK(s.calls == 3);
+    GLINTFX_CHECK(col.items.size() == 3);
+}
+
+GLINTFX_TEST(pump_counts_interrupted_reads_against_the_budget) {
+    script s;
+    s.steps.assign(5, fail(evdev_io_error::interrupted));
+    evdev_stream_reader reader;
+    collector col;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col), 3);
+    GLINTFX_CHECK(r.has_value());
+    GLINTFX_CHECK(r.value() == evdev_pump_status::more_pending);
+    GLINTFX_CHECK(s.calls == 3);
+    GLINTFX_CHECK(col.items.empty());
+}
+
+GLINTFX_TEST(pump_resumes_the_kept_tail_on_the_next_call) {
+    script s;
+    s.bytes = record(kEvKey, kKeyA, 1);
+    s.steps = {data(10)};
+    evdev_stream_reader reader;
+    collector col;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    const auto first = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col), 1);
+    GLINTFX_CHECK(first.has_value());
+    GLINTFX_CHECK(first.value() == evdev_pump_status::more_pending);
+    GLINTFX_CHECK(col.items.empty());
+    GLINTFX_CHECK(acc.pending() == 10);
+    s.steps = {data(14), fail(evdev_io_error::would_block)};
+    const auto second = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
+    GLINTFX_CHECK(second.has_value());
+    GLINTFX_CHECK(second.value() == evdev_pump_status::drained);
+    GLINTFX_CHECK(col.items.size() == 1);
+    GLINTFX_CHECK(col.items[0].code == kKeyA);
+    GLINTFX_CHECK(acc.pending() == 0);
+}
+
+GLINTFX_TEST(pump_refuses_a_zero_read_budget_before_reading) {
+    script s;
+    evdev_stream_reader reader;
+    collector col;
+    evdev_device_port port = quiet_port();
+    evdev_record_accumulator acc;
+    const auto r = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col), 0);
+    GLINTFX_CHECK(r.has_error());
+    GLINTFX_CHECK(r.err().code() == glintfx::gltfx_err_code::invalid_argument);
+    GLINTFX_CHECK(r.err().rejected_value() == "max_reads");
+    GLINTFX_CHECK(s.calls == 0);
 }

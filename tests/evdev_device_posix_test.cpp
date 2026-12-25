@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <fcntl.h>
 #include <unistd.h>
 
@@ -15,7 +16,7 @@
 #include "platform/input/evdev_read_pump.hpp"
 
 // evdev_device_posix_test.cpp - GP-EVDEV-HOSTIL, the POSIX half. It never opens a device: the
-// only file opened is this test source itself (read-only, via __FILE__), and the reads come from
+// only file opened is /proc/self/status (read-only, not a device), and the reads come from
 // a pipe() the test creates (GL-09). Expected flags come from <fcntl.h>, not from the
 // implementation (GL-29).
 
@@ -85,7 +86,8 @@ GLINTFX_TEST(open_flags_are_the_fcntl_header_values) {
 }
 
 GLINTFX_TEST(opened_descriptor_is_non_blocking_and_close_on_exec) {
-    const auto opened = glintfx::open_evdev_device(__FILE__);
+    // /proc/self/status: a readable, non-device file whose path does not depend on the cwd.
+    const auto opened = glintfx::open_evdev_device("/proc/self/status");
     GLINTFX_CHECK(opened.has_value());
     const int fd = opened.value().get();
     GLINTFX_CHECK(has_bit(::fcntl(fd, F_GETFL), O_NONBLOCK));
@@ -178,4 +180,12 @@ GLINTFX_TEST(reset_closes_the_descriptor_exactly_once) {
     p.rd = -1; // now closed by evdev_fd; the pipe_pair must not close it again
     GLINTFX_CHECK(::fcntl(fd, F_GETFD) == -1);
     GLINTFX_CHECK(errno == EBADF);
+}
+
+GLINTFX_TEST(open_errno_for_a_vanished_device_is_not_found) {
+    GLINTFX_CHECK(glintfx::evdev_open_error_code(ENOENT) == glintfx::gltfx_err_code::not_found);
+    GLINTFX_CHECK(glintfx::evdev_open_error_code(ENODEV) == glintfx::gltfx_err_code::not_found);
+    GLINTFX_CHECK(glintfx::evdev_open_error_code(ENXIO) == glintfx::gltfx_err_code::not_found);
+    GLINTFX_CHECK(glintfx::evdev_open_error_code(EACCES) == glintfx::gltfx_err_code::io_failure);
+    GLINTFX_CHECK(glintfx::evdev_open_error_code(EIO) == glintfx::gltfx_err_code::io_failure);
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "platform/input/evdev_device_posix.hpp"
 
 #include <fcntl.h>
@@ -29,6 +30,13 @@ evdev_io_error evdev_classify_errno(int os_errno) noexcept {
     return evdev_io_error::other;
 }
 
+gltfx_err_code evdev_open_error_code(int os_errno) noexcept {
+    // ENODEV comes from evdev_classify_errno, the single source for "the device went away".
+    const bool gone = os_errno == ENOENT || os_errno == ENXIO ||
+                      evdev_classify_errno(os_errno) == evdev_io_error::no_device;
+    return gone ? gltfx_err_code::not_found : gltfx_err_code::io_failure;
+}
+
 void evdev_fd::reset() noexcept {
     if (m_fd >= 0) {
         ::close(m_fd);
@@ -43,9 +51,7 @@ gltfx_rslt<evdev_fd> open_evdev_device(const char *path) noexcept {
     }
     const int fd = ::open(path, evdev_open_flags());
     if (fd < 0) {
-        const int saved = errno;
-        const gltfx_err_code code =
-            saved == ENOENT ? gltfx_err_code::not_found : gltfx_err_code::io_failure;
+        const gltfx_err_code code = evdev_open_error_code(errno);
         return gltfx_rslt<evdev_fd>::err(gltfx_err(code).with_rejected_value("open"));
     }
     return gltfx_rslt<evdev_fd>::ok(evdev_fd(fd));

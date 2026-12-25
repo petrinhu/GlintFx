@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstddef>
@@ -20,6 +21,10 @@ namespace glintfx {
 
 // Classifies the errno of a failed open or read (EINTR, EAGAIN, ENODEV, EIO and the rest).
 [[nodiscard]] evdev_io_error evdev_classify_errno(int os_errno) noexcept;
+
+// Maps the errno of a failed open to the public error code. ENOENT, ENODEV and ENXIO mean the
+// device is not there any more (not_found); every other errno is io_failure.
+[[nodiscard]] gltfx_err_code evdev_open_error_code(int os_errno) noexcept;
 
 // Owns a file descriptor and closes it exactly once, on reset or destruction.
 class evdev_fd {

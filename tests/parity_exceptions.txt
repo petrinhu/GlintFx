@@ -1104,6 +1104,9 @@ window_input_test|linux|nenhum|SEM-PENDENCIA
 # entrada ser ligada a ela. No Wayland o foco só vem depois da primeira imagem e só quando os avisos são
 # lidos. Vale enquanto a entrada for ligada na abertura da janela, antes da primeira imagem.
 window_input_window_test|linux|nenhum|SEM-PENDENCIA
+# evdev é API do kernel Linux: a metade POSIX (flags de abertura, classificação de errno, posse do fd)
+# só existe em UNIX. O CMake a compila só sob if(UNIX). Não há gêmeo Windows por desenho.
+evdev_device_posix_test|windows|nenhum|SEM-PENDENCIA
 # Soltura que o sistema não avisou, achada pela leitura do estado do teclado. O Linux prova parte da
 # promessa: o foco perdido solta a tecla (wl_keyboard_test, I5). Falta provar a I14, mover a janela com
 # uma tecla apertada não a deixa presa: o KWin consome as teclas enquanto move a janela. Esse é o
@@ -1203,3 +1206,6 @@ example_escape_tap|windows|nenhum|SEM-PENDENCIA
 draw2d_clip_parity_test|arch|R2D-CLIP-RECT C3b (cto-clip-c3.md sec. 6): fixture do job wayland-container que prova o recorte retangular em pixel contra o KWin do container; o container so existe no Fedora (docs/plano-ci-split-per-os.md secao 2), entao a prova so roda la; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
 draw2d_clip_parity_test|cachyos|R2D-CLIP-RECT C3b (cto-clip-c3.md sec. 6): fixture do job wayland-container que prova o recorte retangular em pixel contra o KWin do container; o container so existe no Fedora (docs/plano-ci-split-per-os.md secao 2), entao a prova so roda la; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
 draw2d_clip_parity_test|ubuntu|R2D-CLIP-RECT C3b (cto-clip-c3.md sec. 6): fixture do job wayland-container que prova o recorte retangular em pixel contra o KWin do container; o container so existe no Fedora (docs/plano-ci-split-per-os.md secao 2), entao a prova so roda la; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+standard_stream_posix_test|windows|cano fechado (win32_closed_read_end_returns_broken_pipe) e entrega de carga maior que o buffer (win32_pipe_delivers_a_payload_larger_than_the_buffer_intact) ja cobertos do lado Windows; os casos de SIGPIPE (disposicao, mascara, pendencia) sao POSIX por natureza, sem analogo no Win32|TEXTO-SAIDA-AVISA-FALHA|PROVA-PARCIAL=win32_standard_stream_test
+standard_stream_posix_errno_test|windows|mapeamento de codigo do Win32 (win32_mapping_sends_broken_pipe_codes_to_broken_pipe, win32_mapping_sends_disk_full_codes_to_no_space) cobre a parte de mapeamento; EINTR e o syscall falso de write(2) sao POSIX por natureza, sem analogo no Win32|TEXTO-SAIDA-AVISA-FALHA|PROVA-PARCIAL=win32_standard_stream_test
+win32_standard_stream_test|linux|cano fechado, entrega de bytes e descritor invalido cobertos por standard_stream_posix_test (invalid_descriptor_returns_io_failure_with_ebadf); os codigos Win32 ERROR_NO_DATA, ERROR_DISK_FULL e ERROR_INVALID_HANDLE sao do Windows por natureza|TEXTO-SAIDA-AVISA-FALHA|PROVA-PARCIAL=standard_stream_posix_test

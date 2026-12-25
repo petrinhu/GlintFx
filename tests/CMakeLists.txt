@@ -1728,6 +1728,27 @@ target_sources(evdev_stream_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_stream.cpp"
 )
 
+# GP-EVDEV-HOSTIL: the pure read loop (partial reads, EINTR, EAGAIN, ENODEV as an event, EOF).
+# No device is touched; the bytes come from a scripted read function.
+glintfx_add_test(evdev_read_pump_test)
+target_include_directories(evdev_read_pump_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(evdev_read_pump_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_read_pump.cpp"
+)
+
+# GP-EVDEV-HOSTIL: the POSIX half (open flags, errno classification, fd ownership). UNIX only.
+# It opens only this test source and reads from a pipe(); no device node is ever opened.
+if(UNIX)
+    glintfx_add_test(evdev_device_posix_test)
+    target_include_directories(evdev_device_posix_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(evdev_device_posix_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_stream.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_read_pump.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_device_posix.cpp"
+    )
+endif()
+
 # INPUT-EVENTS commit 5 (c5): the public facade of the input and the window link. The facade test
 # reaches the internal input_impl.hpp, so it compiles the facade source in; the link test does the
 # same for window_input_link. The outside-link test and the header hygiene test use only the
@@ -5723,7 +5744,8 @@ add_test(
 set_tests_properties(hygiene_coverage_selftest PROPERTIES LABELS selftest)
 
 # SPDX header coverage gate (GODS_LAWS.md GL-08: publico no GitHub,
-# AGPL-3.0). Ported from POSIX sh (tests/tools/check_spdx.sh, invoked
+# AGPL-3.0-or-later, com a permissao §7 para o kit Steamworks). Ported
+# from POSIX sh (tests/tools/check_spdx.sh, invoked
 # directly by the ubuntu-only "leis" job in .github/workflows/ci.yml,
 # never registered here nor exercised on any other platform) to
 # python3 and registered here, WITHOUT an if(UNIX) guard, for the same
@@ -11494,6 +11516,29 @@ target_sources(clip_shape_test PRIVATE
 # de fora. APPEND (nunca set direto) preserva qualquer ENVIRONMENT que
 # um teste especifico ja tenha declarado antes (ex.: GLINTFX_LAYERS_
 # ORACLE em layers_oracle_test).
+# TEXTO-SAIDA-AVISA-FALHA F1/F2 (GODS_LAWS.md GL-04): the pure partial-write loop runs on every
+# system; the signal and errno cases are Linux only, the Win32 cases are Windows only. Each one-sided
+# case has its twin declared in tests/parity_exceptions.txt.
+glintfx_add_test(standard_stream_loop_test)
+target_include_directories(standard_stream_loop_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+if(UNIX)
+    glintfx_add_test(standard_stream_posix_test)
+    target_include_directories(standard_stream_posix_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(standard_stream_posix_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/standard_stream.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/sigpipe_guard.cpp")
+    glintfx_add_test(standard_stream_posix_errno_test)
+    target_include_directories(standard_stream_posix_errno_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(standard_stream_posix_errno_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/standard_stream.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/sigpipe_guard.cpp")
+elseif(WIN32)
+    glintfx_add_test(win32_standard_stream_test)
+    target_include_directories(win32_standard_stream_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_standard_stream_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/standard_stream.cpp")
+endif()
+
 get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
 foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
@@ -11504,3 +11549,4 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
+

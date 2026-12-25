@@ -2676,3 +2676,9 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Resposta do líder, ~20:26, por AskUserQuestion: "Escrever e avisar (Recomendado)". Efeito: a função escreve, descarrega na hora e devolve se falhou; saída padrão e de erro; igual no Linux e no Windows; antes da 1.0, cedo.
 - Linha TEXTO-SAIDA-AVISA-FALHA, sem onda (GL-32), prioridade alta, sem pontuação de WSJF.
 - Autor: main, a partir da resposta do líder via coordenação.
+
+### 24/12/2026 21:31 | Permissão §7 do AGPL vale só daqui em diante | decisão do líder, por AskUserQuestion, verbatim "Só daqui em diante (Recomendado)"
+- Pergunta: até quando vale a permissão adicional §7 do AGPL, para o framework inteiro.
+- Resposta do líder: "Só daqui em diante (Recomendado)". Não vale para as marcas até v0.15.0.0, já publicadas.
+- Efeito: a permissão §7 (para ligar ao kit Steamworks) começa nas versões depois de v0.15.0.0. A linha `LICENCA-TEXTO-PUBLICO` recebe a data de início.
+- Autor: main, a partir da resposta do líder via coordenação.

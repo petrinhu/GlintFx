@@ -808,11 +808,15 @@ Vieram de um dossiê do CTO consolidando **20 questões** de dois canais do bus:
 
 **Desdobramento técnico do CTO (planos do mapa de 24/12/2026):** a marca é o começo do nome de uma propriedade, e as propriedades de mapa, objeto e marcador cujo nome começa por ela ficam fora da assinatura. A chave que confere é pública, e saber dela não permite assinar. O selo responde se os bytes estão inteiros, e a assinatura responde se aquele é o mapa publicado; por isso o mapa cuja assinatura não confere continua abrindo, e quem consome decide o que fazer. A assinatura deixa de conferir quando muda o que ela cobre, e não porque o mapa foi gravado de novo. O algoritmo é escolha técnica do CTO, padrão e testado contra vetores oficiais, como manda a emenda de 25/08/2026.
 
+**Assinatura do mapa, decidida pelo líder em 23/12/2026 (texto do main, preservado):** a assinatura fica **dentro do `.gw.map`** (verbatim: *"Dentro do .gw.map (Recomendado)"*), e entra **antes da 1.0**. Nenhum segredo fica dentro do formato — a lib não gerencia segredo, e não vai passar a gerenciar.
+
 **O que NÃO é responsabilidade nossa:** a proteção contra trapaça mora no **save do jogador**, que é arquivo do consumidor, não nosso.
 
 **A frase que fechou a decisão, vinda do `mapeditor`:** *"editar mapa num jogo que distribui editor é **uso legítimo**; trapaça é editar o save"*. O corolário técnico, registrado como fato e não como opinião: **em projeto com o fonte publicado, DETECTAR alteração é alcançável e IMPEDIR não é.** O `mapeditor` proibiu por lei, do lado dele, desenhar qualquer mecanismo que prometa impedir edição, e declarou que **nunca** nos mandará pedido de assinatura com chave embarcada.
 
 **Consequência de escopo:** qualquer proposta futura de DRM, chave embarcada ou ofuscação no formato de mapa **é achado de revisão**, não feature — e a razão está escrita aqui para não precisar ser redescoberta. A assinatura do mapa publicado, com as chaves vindas de quem chama, é feature (acima); assinatura com segredo dentro da biblioteca continua achado (fronteira de 25/08/2026, abaixo).
+
+**Consequência de escopo:** qualquer proposta de DRM, chave embarcada ou ofuscação no formato de mapa **é achado de revisão**, não feature — e a razão está escrita aqui para não precisar ser redescoberta. A assinatura decidida em 23/12/2026 (ver acima) não entra nessa regra.
 
 **Porta de mão única:** o selo mora na taxonomia de bloco, ao lado do bit safe-to-copy da decisão 6, e o bloco da assinatura nasce junto com ele. **Nasce em `MAP-FMT-SPEC` ou não nasce.** A escolha do algoritmo concreto é do CTO, dentro da lei de dependência zero (GL-07) e implementada em casa.
 

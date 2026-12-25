@@ -823,7 +823,7 @@ GLINTFX_TEST(wheel_away_from_the_user_is_positive) {
 // the hook sees a SendInput move (so a hook that reads zero in the wheel cases can be trusted to be
 // blind, or not, for a stated reason). Whether it sees SetCursorPos is measured and printed, not
 // asserted: that is the open question of hypothesis H3, and this case does not answer it by design.
-GLINTFX_TEST(hook_control_sees_sendinput_and_setcursorpos) {
+GLINTFX_TEST(hook_control_sees_sendinput_move) {
     fixture f(true);
     GLINTFX_CHECK(f.ready);
     GLINTFX_CHECK(g_ll.handle != nullptr);

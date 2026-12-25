@@ -177,6 +177,8 @@ bool hook_requested() noexcept {
     return length == 1 && value[0] == L'1';
 }
 
+void pump_messages() noexcept;
+
 // Pumps the queue until the hook has counted at least target moves, up to the deadline. It is a
 // measurement of the control case, so it prints nothing on timeout; the caller reports the result.
 bool pump_until_moves(std::size_t target) {

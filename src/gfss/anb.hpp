@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 // anb.hpp - GFSS-SEL-PARSE-NTH (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-27;

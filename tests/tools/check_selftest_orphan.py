@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_selftest_orphan.py - TODO.md item GATE-SELFTEST-ORFAO
 # (GODS_LAWS.md L-36/GL-40, L-17).

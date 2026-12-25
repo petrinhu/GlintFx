@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "platform/input/motion_coalescer.hpp"
 
 // platform/input/motion_coalescer.cpp - atom 8 of INPUT-SEQUENCE-CORE. Only moves are held back;

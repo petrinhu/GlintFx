@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/app_failure_line_test.cpp - APP-MAIN 2, criteria 9a and 9b (os-app-main-2.md, section 3).
 // When gltfx_run_main cannot run the program, it writes ONE line to stderr that names the step
 // that failed, the error code, and the path or rejected value when there is one, and it returns

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # draw2d_include_paths.py - the path side of the draw2d direction gate (CONTRACT.md 5.3). It gives every path the
 # compiler wrote one comparable form, and holds the single rule that names the forbidden paths: the public gfss

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 //
 // header_hygiene_test.cpp - proves glintfx/core/version.hpp still
 // compiles and behaves correctly after aggressive, real-world system

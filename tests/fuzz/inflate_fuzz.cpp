@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 //
 // inflate_fuzz.cpp - IMG-FUZZ, commit 1 (D-WP1-0227 (2)): libFuzzer target over the internal
 // inflate (src/compression), with the fixed output ceiling of the inflate kit test (65536 bytes).

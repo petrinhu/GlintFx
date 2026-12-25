@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/parity/input_common.hpp - the helpers every common input case shares: a window opened
 // through the public API, a loop step that presents when the tick asks, a wait with a deadline that
 // fails, a per-step counter, and a guard that lets go of every key and button on every exit path.

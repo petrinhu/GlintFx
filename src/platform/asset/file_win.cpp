@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // file_win.cpp - ASSET-FILE-TETO: the Win32 layer of gltfx_load_file_bytes, compiled only on
 // Windows and linked into the library. It is the one place windows.h is included for the file
 // reader, so no consumer receives windows.h through include/glintfx/platform/asset/file.hpp

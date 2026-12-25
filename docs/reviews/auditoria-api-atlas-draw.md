@@ -1,4 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md -->
 
 # Auditoria de API: DRAW-ATLAS-QUAD e DRAW-ATLAS-TRIANGLES, desenho a partir de um recibo do atlas (A0)
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # armadilha_selftest.sh - prova que o envoltorio de VM (D-A27, CI-SPLIT-PER-OS, GL-09/L-50) MORDE:
 #  - virsh, virt-install, qemu-system-* , ssh e scp (bin/) registram e saem 97;

@@ -1,4 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md -->
 
 # Auditoria de API: IMG-PNG-API, a leitura de PNG das ondas W-PNG-1 e W-PNG-2
 

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # draw2d_include_disk.py - the disk side of the draw2d direction gate (CONTRACT.md 5.3). It enumerates every file under
 # src/draw2d and include/glintfx/draw2d from the disk, not from git, so an untracked new file is seen, and sorts

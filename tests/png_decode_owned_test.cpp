@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // png_decode_owned_test.cpp - IMG-PNG-LOAD, gltfx_png_decode_owned() (image/png_decode_owned.hpp):
 // the one-call form that asks for its memory on the consumer's side. The oracle of each case is the
 // column "Oraculo" of the P- rows of docs/auditoria-api-png.md (Apendice A), never the output of

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_blank_install_dir_rejected.py - CI gate proving
 # CMAKE_INSTALL_LIBDIR and CMAKE_INSTALL_INCLUDEDIR, when given empty

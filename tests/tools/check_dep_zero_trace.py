@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_dep_zero_trace.py - CI oracle for GODS_LAWS.md GL-07 (dependency
 # zero) that ASKS CMAKE WHAT IT EXECUTED instead of interpreting the

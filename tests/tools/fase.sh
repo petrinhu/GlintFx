@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # fase.sh - helper de FASE do CI-SPLIT-PER-OS A5 (F1, docs/plano-ci-split-per-os.md, DESENHO.md 3.3).
 # Todo teste pesado (que monta build aninhado) imprime `FASE configure|build|resto: X.XX s` e a linha

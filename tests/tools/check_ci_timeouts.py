@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_ci_timeouts.py - TODO.md item CI-TIMEOUTS-GATE (GODS_LAWS.md
 # GL-04/GL-17/GL-20/GL-21/GL-23/L-36/GL-40).

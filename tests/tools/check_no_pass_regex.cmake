@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check_no_pass_regex.cmake - guard against PASS_REGULAR_EXPRESSION coming back (D-W8-114, D-W8-147 to D-W8-149,
 # D-W8-163 to D-W8-165, L-36).
 #

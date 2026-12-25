@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // sprite_shadows.cpp - the GlintFx example of the shadows of standing pieces (R2D-SPRITE-SHADE):
 // one sun, the shadow of a piece projected on the ground (core/projected_shadow.hpp), a shadow
 // that darkens the ground once even where two shadows cover each other (fill_shadow), and the

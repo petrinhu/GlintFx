@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_machine_paths.py - W8 deep verification C7-1 (D-W8-2025; AUDITORIAS.md chapter 7; the leader's
 # answer of 20/11/2026: "Corrigir daqui para frente"). No tracked text file names the home directory of

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/ci/prova_checkout.sh - CI-SPLIT-PER-OS D-A14 (item 1, G2
 # estendida): prova que o checkout do job e' um clone git de verdade e

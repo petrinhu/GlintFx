@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # source_snapshot.py - E2c (VENDOR-PURITY-TRABALHO, TMPDIR-NA-ARVORE): o rascunho de um teste de
 # CMake que cai DENTRO da arvore-fonte copia essa arvore para fora dele. Sem isso, o CMake recusa

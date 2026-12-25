@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_spdx.py - CI gate for repo-wide "SPDX-License-Identifier"
-# header coverage (GODS_LAWS.md GL-08: publico no GitHub, AGPL-3.0).
+# header coverage (GODS_LAWS.md GL-08: publico no GitHub, AGPL-3.0-or-later).
 #
 # PORT of the former tests/tools/check_spdx.sh (POSIX sh + a hand-
 # written awk engine), retired in the same fatia that wrote this file
@@ -290,7 +290,7 @@ def check_spdx(root):
         if missing:
             print(
                 f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md GL-08, publico sob "
-                f"AGPL-3.0): ainda faltando '{REQUIRED_HEADER.decode()}' "
+                f"AGPL-3.0-or-later): ainda faltando '{REQUIRED_HEADER.decode()}' "
                 "nas 3 primeiras linhas em:",
                 file=sys.stderr,
             )
@@ -301,7 +301,7 @@ def check_spdx(root):
     if missing:
         print(
             f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md GL-08, publico sob "
-            f"AGPL-3.0): {len(missing)} arquivo(s) sem "
+            f"AGPL-3.0-or-later): {len(missing)} arquivo(s) sem "
             f"'{REQUIRED_HEADER.decode()}' nas 3 primeiras linhas:",
             file=sys.stderr,
         )

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/ci/env/fedora.sh - CI-SPLIT-PER-OS A3b (docs/plano-ci-split-
 # per-os.md secao 4.4): preparo do alvo Fedora (primario, GODS_LAWS.md

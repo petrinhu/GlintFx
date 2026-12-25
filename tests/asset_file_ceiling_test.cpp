@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // asset_file_ceiling_test.cpp - ASSET-FILE-TETO (TODO.md, revisao 0 T-10, GODS_LAWS.md
 // GL-20/GL-22): the declared size ceiling of gltfx_load_file_bytes(). A file larger than the
 // ceiling is refused with limit_exceeded and rejected_value "file_size", and the ceiling is checked

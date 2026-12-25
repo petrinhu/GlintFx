@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_container_kill_order.py - a regra "fatal_error_smoke roda por
 # ULTIMO entre as fixtures do container" vivia SO' como comentario em

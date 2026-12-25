@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "platform/gl/gpu_kind_exclusion.hpp"
 
 // CONSERTO (NOEXCEPT-ALLOC-B8 fatia F3, ESCOPO.md Decisao 10,

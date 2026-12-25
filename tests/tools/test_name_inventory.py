@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # test_name_inventory.py - CLAIM-CITATIONS sub-fatia E1
 # (docs/plano-w7c.md sec. 3.E, decisoes D14/D15; docs/plano-w7c-adendo-

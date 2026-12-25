@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/parity/input_driver_win32.cpp - the Windows driver of input_driver.hpp, over SendInput. It
 // finds the newest window by its title, asks for the foreground, and waits for WM_SETFOCUS before
 // the test injects anything (order section 3, rules 2 and 6). Keys are identified by scan code

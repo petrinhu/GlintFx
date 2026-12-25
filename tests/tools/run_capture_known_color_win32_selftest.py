@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # run_capture_known_color_win32_selftest.py - the controls of run_capture_known_color_win32.py, loaded
 # only by that driver's

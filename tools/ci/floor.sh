@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/ci/floor.sh - CI-SPLIT-PER-OS D-A14 (item 2): piso de ferramentas
 # do lado Linux, fonte UNICA para o job `linux` e para os 5 jobs Linux

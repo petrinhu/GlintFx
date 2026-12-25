@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/ci/imagem/ubuntu/confere_fonte.py - conferencias de fonte da imagem pronta (F1,
 # condicoes C3 e C4 do parecer do CLO, tree de .trabalho/w9b/ci-ubuntu-img/parecer-clo.md).

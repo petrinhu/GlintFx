@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # Portao (GL-40, L-45): prova por leitura da definicao libvirt que a VM Windows
 # respeita as regras de isolamento do CLAUDE.md do GlintFx (secao da
 # maquina virtual, GL-09 GODS_LAWS.md). Le a definicao, nunca interage com a VM.

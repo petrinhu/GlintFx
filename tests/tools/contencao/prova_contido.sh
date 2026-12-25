@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # prova_contido.sh - the DYNAMIC proof of tools/contido.sh (CI-SPLIT-PER-OS A5, PLANO-C1.md and
 # L34-RETRO.md R2-final, C1b v2, proofs D0 to D13). It is NOT a ctest: creating a scope from inside a

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_todo_table_shape.py - TODO-TABLE-SHAPE gate (TODO.md item
 # TABELA-DE-PENDENCIAS-NAO-TEM-PORTAO-DE-FORMA, wave WM13). The TODO.md

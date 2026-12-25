@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # tools/msvc-container/armadilhas/compare.sh
 #
 # Roda cada arquivo desta pasta pelos dois compiladores - o cruzado GNU

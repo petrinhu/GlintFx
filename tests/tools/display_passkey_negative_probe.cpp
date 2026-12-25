@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 //
 // display_passkey_negative_probe.cpp - DISPLAY-PASSKEY-CONTROL: a consumer
 // translation unit that sees ONLY the public headers and calls the internal

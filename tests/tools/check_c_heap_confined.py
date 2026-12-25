@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_c_heap_confined.py - S5C-OPEN-NOTHING-MADE, revisao R2 (A4): the test that proves a refusal
 # of open() keeps no memory counts the operator new of its binary and the C heap that the library

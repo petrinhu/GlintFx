@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # win32_capture_protocol.py - the protocol that the Windows capture tool speaks, shared by every
 # driver that launches it (tests/tools/win32_window_capture.cpp). It holds the table of verdict

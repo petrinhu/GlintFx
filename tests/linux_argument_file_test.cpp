@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/linux_argument_file_test.cpp - APP-MAIN (arguments), Linux only: the reader of the system's
 // argument block refuses a path that cannot be read, with platform_failure, and never gives a
 // guessed (empty) list in its place. The reader itself is platform/wayland/system_arguments.cpp;

@@ -1,5 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/ci/env/lock/gerar_fedora_lock.sh - CI-PIN-PKG-B (ordem do CTO, D-W8-2090, item 3):
 # roda DENTRO da imagem Fedora fixada pelo digest, no disparo manual do CI. Instala a

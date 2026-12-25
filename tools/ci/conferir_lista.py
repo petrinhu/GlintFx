@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # conferir_lista.py - conferencia da lista de testes selecionada antes do ctest (EFIC-CI-SELETIVO, E3,
 # Ordem B, decisao D2 do CTO; GODS_LAWS.md GL-40 e GL-04 do projeto). Uma unica ferramenta, a mesma em todo

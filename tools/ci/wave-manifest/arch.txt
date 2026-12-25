@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/ci/wave-manifest/arch.txt - manifesto da perna Arch (CI-PIN-PKG-A).
 # Formato: "<pacote> <versao>", no que pacman -Q <pacote> imprime.

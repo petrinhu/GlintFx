@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_self_registration_pinned.py - FACADE-PIN, G2 (docs/plano-
 # conserto-fachadas-uaf.md sec. 9, GODS_LAWS.md GL-19/L-36/GL-40): the

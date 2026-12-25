@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check_install_includedir.sh - proves that a non-default
 # CMAKE_INSTALL_INCLUDEDIR is honored by the EXPORTED CMake target set
 # (glintfxTargets.cmake), not just by the files that land on disk

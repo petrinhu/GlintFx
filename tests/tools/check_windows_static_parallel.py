@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_windows_static_parallel.py - GODS_LAWS.md GL-23 item 3: "A
 # analise estatica no Windows roda SEMPRE em paralelo" (ordem do

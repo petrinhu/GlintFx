@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check-install-packager-layout-win.ps1 - Windows twin of tests/tools/
 # check_install_packager_layout.sh (FIX-CONSUMO-2 achado QA-4;
 # FIX-CONSUMO-3 secao 5), registered as install_packager_layout_win_

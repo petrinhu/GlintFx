@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 // polygon_triangulation_oracle - R2D-FILL-POLYGON, P7 (Emenda 19, Emenda 20): the oracle and the
 // scene helpers shared by the two P7 test executables. The oracle reads the input contours only:

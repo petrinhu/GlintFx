@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_container_smokes_in_compile_db.py - LINT-CONTAINER-SMOKES
 # (TODO.md, GODS_LAWS.md GL-09/GL-40): tests/container/*.cpp are the

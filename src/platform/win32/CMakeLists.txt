@@ -131,6 +131,7 @@ target_sources(glintfx_library PRIVATE
     pointer_message.cpp
     mouse_button_count.cpp
     error_report.cpp
+    standard_stream.cpp
 )
 
 # GEMEO (L-17): cmake/GlintfxInstall.cmake's own

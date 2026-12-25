@@ -11511,3 +11511,26 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
+
+# TEXTO-SAIDA-AVISA-FALHA F1/F2 (GODS_LAWS.md GL-04): the pure partial-write loop runs on every
+# system; the signal and errno cases are Linux only, the Win32 cases are Windows only. Each one-sided
+# case has its twin declared in tests/parity_exceptions.txt.
+glintfx_add_test(standard_stream_loop_test)
+target_include_directories(standard_stream_loop_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+if(UNIX)
+    glintfx_add_test(standard_stream_posix_test)
+    target_include_directories(standard_stream_posix_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(standard_stream_posix_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/standard_stream.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/sigpipe_guard.cpp")
+    glintfx_add_test(standard_stream_posix_errno_test)
+    target_include_directories(standard_stream_posix_errno_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(standard_stream_posix_errno_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/standard_stream.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/sigpipe_guard.cpp")
+elseif(WIN32)
+    glintfx_add_test(win32_standard_stream_test)
+    target_include_directories(win32_standard_stream_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_standard_stream_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/standard_stream.cpp")
+endif()

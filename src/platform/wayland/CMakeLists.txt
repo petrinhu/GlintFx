@@ -174,3 +174,6 @@ glintfx_add_egl(glintfx_library)
 # find. Both platforms now wire their own seat mechanism into
 # glintfx_library the same way (src/platform/CMakeLists.txt's own
 # add_subdirectory(input) header comment has the full account).
+
+# TEXTO-SAIDA-AVISA-FALHA F1: the standard-stream write and its SIGPIPE guard (standard_stream.hpp).
+target_sources(glintfx_library PRIVATE standard_stream.cpp sigpipe_guard.cpp)

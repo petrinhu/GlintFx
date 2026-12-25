@@ -5751,6 +5751,17 @@ add_test(
 )
 set_tests_properties(spdx_selftest PROPERTIES LABELS selftest)
 
+# EXTRACT-FIXTURE-RECIPE (INPUT-EVENTS distro order F1, D4 emended on 25/12/2026): the extractor copies, verbatim,
+# the build subcommands of the fixture targets out of tests/container/Containerfile (the Fedora recipe, unchanged).
+# Its own --selftest: positive on the real Containerfile, missing target, duplicated target, empty target list and
+# empty scan. Runs on the host, without a window, compiler or image.
+add_test(
+    NAME extract_fixture_recipe_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/container/extract_fixture_recipe.py" --selftest
+)
+set_tests_properties(extract_fixture_recipe_selftest PROPERTIES LABELS selftest)
+
 # Seletor unico do espelho e do CI (EFIC-SELETOR, lote de eficacia, D-W8-1231): autoteste da classificacao
 # (tools/ci/seletor.py) sobre repositorios git temporarios sob TMPDIR. So biblioteca padrao (GL-07 do projeto).
 # Sem PASS_REGULAR_EXPRESSION e sem expect_exit_and_line: o codigo de saida conta.

@@ -2768,3 +2768,9 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - ~18:07, verbatim "Antes da 1.0 (Recomendado)": passagem de um lado na peça sólida (`MAP-OBJECTS`).
 - ~18:41, verbatim "Os quatro (Recomendado)": glifos ³, ≤, ⚠ e ā em `FONT-CELL-GLYPHS`.
 - Autor: main, a partir do TODO.md e do ESCOPO.md. A ordem original, com a hora exata, está nas entradas do registro de cada dia.
+
+### 25/12/2026, 00:09 (hora do `date`) | Licença: decisão única, framework inteiro, AGPL-3.0 ou posterior com a permissão da Steam | decisão do líder, por AskUserQuestion
+- Verbatim do líder: "A decisão é só uma! Framework inteiro, agpl 3.0 ou superior com permissão do steam".
+- Efeito: a regra única em vigor. Prevalece sobre as frases antigas de licença, em ESCOPO §1 e em GODS_LAWS.md (GL-08, linha datada).
+- O limite por versão ("Só versões com o arquivo") continua como fato sobre versões já publicadas, não como segunda decisão.
+- Autor: main, a partir da resposta do líder via coordenação.

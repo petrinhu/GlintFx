@@ -258,6 +258,8 @@ As linhas de trabalho são as `APP-ERROR-*` do `TODO.md`.
 
 **Alinhamento de 24/12/2026, ~20:15 a 20:19, ordens do líder via coordenação, por `AskUserQuestion`, verbatim *"Alinhar (Recomendado)"*:** o texto de regra passa a dizer AGPL-3.0 ou posterior (`AGPL-3.0-or-later`). A licença do framework não muda: o `LICENSE` da raiz não é tocado, e os verbatim antigos ficam como estão. 
 
+**Regra única em vigor, 25/12/2026, hora do `date` (00:09), verbatim do líder: "A decisão é só uma! Framework inteiro, agpl 3.0 ou superior com permissão do steam"**: o framework inteiro é AGPL-3.0 ou posterior, com a permissão da Steam, que vale para o framework todo. Esta regra prevalece sobre as frases antigas desta lei sobre licença; o texto de lei acima não foi apagado.
+
 **Confirmação do líder, 24/12/2026, ~20:19, por AskUserQuestion, verbatim *"No framework todo"***: a permissão adicional §7 do AGPL (para ligar ao kit Steamworks) vale para o framework inteiro. A ordem anterior, de ~20:19, que a limitava ao programa da Steam, fica substituída. O líder foi avisado de que a permissão muda a lei de publicação (GL-08), desfaz o "Basta o que já dá" de 23/12 e não se recolhe depois de publicada. 
 
 **[Migrado para `ESCOPO.md` §1 — Identidade e distribuição, 26/08/2026.]** "Repositório público no GitHub, licença AGPL-3.0" vive lá, verbatim.

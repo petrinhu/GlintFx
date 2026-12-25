@@ -1,4 +1,4 @@
-> **Versão versionada (24/12/2026, 25/12 00:10).** Cópia do arquivo local de corte da 1.0 (`revisao-2312/corte-1.0.md`, que não muda). Única diferença: um caminho local com nome de usuário foi trocado por marcador neutro (L-28). Conferido também: sem e-mail, sem segredo, sem nome civil e sem dado de criança.
+> **Versão versionada (24/12/2026, 25/12 00:10).** Cópia do arquivo local de corte da 1.0 (`revisao-2312/corte-1.0.md`, que não muda). Única diferença: um caminho local com nome de usuário foi trocado por marcador neutro (regra de dados sensíveis do repositório público). Conferido também: sem e-mail, sem segredo, sem nome civil e sem dado de criança.
 
 # Corte da 1.0: o que pode ficar para depois
 

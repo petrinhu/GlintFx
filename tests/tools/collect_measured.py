@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # collect_measured.py - MEASURED-COLLECTOR (docs/plano-w6a-janela.md,
 # achado do time-lead 06/09/2026): the reader for a fact this project

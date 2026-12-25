@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // first_window.cpp - the first GlintFx consumer example (DEMO-1): open a window, create its GL
 // context, open the 2D renderer and run the framework's own loop, drawing one fixed scene in every
 // frame. A living proof, not a product: it uses only the public API, and nothing here becomes a

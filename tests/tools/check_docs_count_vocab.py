@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_docs_count_vocab.py - DOCS-COUNT-VOCAB sub-fatias D2/D2b
 # (docs/plano-w7c.md sec. 3.D, decisoes D11-D14; docs/plano-w7c-

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // APP-RUN 3, criterion 7a: the twin of app_final_by_name.cpp. The same program with a NON-final
 // class MUST compile, so the refusal above is about finality and not about a broken include or a
 // broken call.

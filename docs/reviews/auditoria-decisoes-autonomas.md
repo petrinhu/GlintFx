@@ -1,4 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md -->
 # Auditoria das decisões tomadas em modo autônomo
 
 **Data real:** 06/09/2026, 21:24:39 (America/Recife, `date`). **Árvore auditada:** `ddd40b3`. **Auditor:** Caetano (CTO, `fable`), a pedido do orquestrador, sob a régua que o Líder Supremo fixou hoje.

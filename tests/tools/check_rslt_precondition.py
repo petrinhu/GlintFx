@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_rslt_precondition.py - proves BOTH halves of the debug-only
 # precondition guard on gltfx_rslt<T>::value()/error() (correction of

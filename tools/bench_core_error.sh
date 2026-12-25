@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # bench_core_error.sh - CE-7 of CORE-ERROR (TODO.md): compiles and runs
 # tools/bench/core_error_cost.cpp against a REAL, already-configured
 # glintfx build, and prints the measured numbers to stdout. This is a

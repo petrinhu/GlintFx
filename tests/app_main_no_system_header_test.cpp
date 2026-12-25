@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/app_main_no_system_header_test.cpp - APP-MAIN 2, criterion 11b (os-app-main-2.md, section
 // 3).
 //

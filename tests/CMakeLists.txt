@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tests/CMakeLists.txt
 #
@@ -11481,6 +11482,15 @@ target_sources(clip_stack_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+)
+
+# R2D-CLIP-SHAPE, F1 (GL-20, GL-17): the pure atoms of a turned, rounded clip shape - validity,
+# CSS radius fit, bounds, signed distance and coverage, reduction for huge values
+# (src/draw2d/clip_shape.cpp). No GL, no window.
+glintfx_add_test(clip_shape_test)
+target_include_directories(clip_shape_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_shape_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
 )
 
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a

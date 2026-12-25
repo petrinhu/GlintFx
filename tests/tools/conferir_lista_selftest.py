@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # conferir_lista_selftest.py - autoteste de tools/ci/conferir_lista.py (EFIC-CI-SELETIVO, E3, Ordem B,
 # decisao D2; GODS_LAWS.md GL-20 e GL-40 do projeto). Os JSON de inventario, universo e selecao saem do

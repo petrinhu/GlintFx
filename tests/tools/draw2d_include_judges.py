@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # draw2d_include_judges.py - the judges of the draw2d direction gate (CONTRACT.md 5.3). Each judge takes what the disk
 # and the build log gave it and returns violations and problems: an object judged by its closure, the probe as one more

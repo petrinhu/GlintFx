@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 //
 // gfss_keyword_detail_oom_test.cpp - TIDY23-ESCAPE (clang-tidy 23's
 // bugprone-exception-escape over the Microsoft STL, CI run

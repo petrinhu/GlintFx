@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_nodiscard_rslt.py - CE-4 of CORE-ERROR (TODO.md): proves the
 # [[nodiscard]] on glintfx::gltfx_rslt<T> is not decoration. The class

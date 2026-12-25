@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // APP-RUN 3, criterion 7a: a const game cannot be bound by name. This file MUST NOT compile, and
 // its compiler output MUST carry the sentence the framework promises (tests/CMakeLists.txt,
 // app_const_by_name_refused_test).

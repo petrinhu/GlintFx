@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check_no_target_collision.sh - proves an embedding consumer can name
 # its OWN CMake target `glintfx` (the bare name glintfx's own internal
 # library target used to have) without colliding with it (FIX-CONSUMO-2,

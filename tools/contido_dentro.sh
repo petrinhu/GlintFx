@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/contido_dentro.sh - the half of tools/contido.sh that runs INSIDE the containment
 # (CI-SPLIT-PER-OS A5, PLANO-C1.md, C1b v2 by L34-RETRO.md R2-final). It is never called by hand.
@@ -722,6 +723,11 @@ contido_inside_selftest() {
     done
     contido_matar proprio 1 /user.slice/x.scope >/dev/null 2>&1; rc=$?
     check "the kill refuses a target that is not carga or ninho-* (71)" "$([ "$rc" -eq 71 ] && echo 0 || echo 1)" "rc $rc"
+    # The TERM-ignoring grandchild of the cases below signals READY through a fifo, AFTER its `trap "" TERM` is in
+    # place; the leader blocks reading that fifo and only then exits. Without it the leader can exit before the
+    # grandchild has installed the trap, TERM arrives with the default disposition and the grandchild dies at once
+    # (the flake of CONTIDO-DENTRO-GRACA-FLAKE: "rc 0 took 38257 us"). A read on a fifo, no polling, no process per turn.
+    local ign_cmd='mkfifo "$0.pronto"; (trap "" TERM; echo "$BASHPID" >"$0"; echo ok >"$0.pronto"; exec sleep 30) >/dev/null 2>&1 & read -r _ <"$0.pronto"; exit 0'
     # 12f. a normal end costs no grace (< 1 s in total), and a leader that leaves at once while a grandchild
     #      ignores TERM ends by the KILL after ~G (the mergetrain case)
     mkdir -p "$dir/rapido" "$dir/d10b"
@@ -730,7 +736,7 @@ contido_inside_selftest() {
     tw1="${EPOCHREALTIME//[.,]/}"
     check "a normal end is fast (< 1 s with G=3)" "$([ "$rc" -eq 0 ] && [ $((tw1 - tw0)) -lt 1000000 ] && echo 0 || echo 1)" "rc $rc took $((tw1 - tw0)) us"
     tw0="${EPOCHREALTIME//[.,]/}"
-    bash "$self" herdado-pgid - 64 5 2 "$dir/d10b" -- bash -c '(trap "" TERM; exec sleep 30) >/dev/null 2>&1 & echo $! >"$0"; exit 0' "$dir/d10b/pid" >/dev/null 2>"$dir/d10b/err"; rc=$?
+    bash "$self" herdado-pgid - 64 5 2 "$dir/d10b" -- bash -c "$ign_cmd" "$dir/d10b/pid" >/dev/null 2>"$dir/d10b/err"; rc=$?
     tw1="${EPOCHREALTIME//[.,]/}"
     check "D10b: the leader leaves, a TERM-ignoring grandchild dies by the KILL after ~G (1.9 s to 3.5 s)" "$([ "$rc" -eq 0 ] && [ $((tw1 - tw0)) -ge 1900000 ] && [ $((tw1 - tw0)) -le 3500000 ] && echo 0 || echo 1)" "rc $rc took $((tw1 - tw0)) us"
     contido_alive "$(cat "$dir/d10b/pid" 2>/dev/null)"
@@ -756,7 +762,7 @@ contido_inside_selftest() {
             fi
             command kill "$@"
         }
-        contido_inside_main herdado-pgid - 64 5 2 "$dir/kill_tardio" -- bash -c '(trap "" TERM; exec sleep 30) >/dev/null 2>&1 & echo $! >"$0"; exit 0' "$dir/kill_tardio/pid"
+        contido_inside_main herdado-pgid - 64 5 2 "$dir/kill_tardio" -- bash -c "$ign_cmd" "$dir/kill_tardio/pid"
     ) >/dev/null 2>"$dir/kill_tardio/err"; rc=$?
     contido_alive "$(cat "$dir/kill_tardio/pid" 2>/dev/null)"
     check "D-C1b-6: a KILL that lands 0.6 s late is waited for (the grandchild is dead at the return)" "$([ $? -ne 0 ] && [ -s "$dir/kill_tardio/pid" ] && echo 0 || echo 1)" "the grandchild was still alive when the contido returned"
@@ -774,7 +780,7 @@ contido_inside_selftest() {
             fi
             command kill "$@"
         }
-        contido_inside_main herdado-pgid - 64 5 0 "$dir/kill_tardio_g0" -- bash -c '(trap "" TERM; exec sleep 30) >/dev/null 2>&1 & echo $! >"$0"; exit 0' "$dir/kill_tardio_g0/pid"
+        contido_inside_main herdado-pgid - 64 5 0 "$dir/kill_tardio_g0" -- bash -c "$ign_cmd" "$dir/kill_tardio_g0/pid"
     ) >/dev/null 2>"$dir/kill_tardio_g0/err"; rc=$?
     contido_alive "$(cat "$dir/kill_tardio_g0/pid" 2>/dev/null)"
     check "D-C1b-6: with G=0 the wait after the KILL still has a floor of 1 s (the grandchild is dead at the return)" "$([ $? -ne 0 ] && [ -s "$dir/kill_tardio_g0/pid" ] && [ "$rc" -eq 0 ] && echo 0 || echo 1)" "rc $rc, or the grandchild was alive when the contido returned"

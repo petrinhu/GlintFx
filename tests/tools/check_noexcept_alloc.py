@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_noexcept_alloc.py - TODO.md item NOEXCEPT-ALLOC-B8 fatia F6
 # (GODS_LAWS.md GL-22 do projeto: "nenhuma excecao cruza a API publica";

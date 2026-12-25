@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // loading_progress.hpp - the loading rule of the loading_screen example, as pure data. A part of
 // the game loads only on a tick whose frame is shown (should_render), so the bar moves with what
 // the player sees, and the frame that shows part k shows exactly k parts. The unit test of this

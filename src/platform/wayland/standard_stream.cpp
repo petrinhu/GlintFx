@@ -36,10 +36,20 @@ class posix_fd_port {
 } // namespace
 
 standard_stream_failure failure_from_errno(int os_error) noexcept {
-    return standard_stream_failure{standard_stream_error::io_failure, os_error};
+    switch (os_error) {
+    case EPIPE:
+        return {standard_stream_error::broken_pipe, os_error};
+    case ENOSPC:
+    case EDQUOT:
+        return {standard_stream_error::no_space, os_error};
+    default:
+        return {standard_stream_error::io_failure, os_error};
+    }
 }
 
 standard_stream_result write_standard_fd(int fd, std::span<const std::byte> bytes) noexcept {
+    // The guard must outlive the loop: its destructor consumes the SIGPIPE our own writes raised.
+    const sigpipe_guard guard;
     posix_fd_port port(fd, &::write);
     return write_all(port, bytes);
 }

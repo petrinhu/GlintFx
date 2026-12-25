@@ -42,14 +42,26 @@ class win32_handle_port {
 } // namespace
 
 standard_stream_failure failure_from_win32(unsigned long os_code) noexcept {
-    return standard_stream_failure{standard_stream_error::io_failure, static_cast<int>(os_code)};
+    switch (os_code) {
+    case ERROR_BROKEN_PIPE:
+    case ERROR_NO_DATA:
+        return {standard_stream_error::broken_pipe, static_cast<int>(os_code)};
+    case ERROR_DISK_FULL:
+    case ERROR_HANDLE_DISK_FULL:
+        return {standard_stream_error::no_space, static_cast<int>(os_code)};
+    default:
+        return {standard_stream_error::io_failure, static_cast<int>(os_code)};
+    }
 }
 
 standard_stream_result write_standard_handle(void *handle,
                                              std::span<const std::byte> bytes) noexcept {
-    static_cast<void>(handle);
-    static_cast<void>(bytes);
-    return {};
+    if (handle == nullptr || handle == INVALID_HANDLE_VALUE) {
+        return std::unexpected(standard_stream_failure{standard_stream_error::io_failure,
+                                                       static_cast<int>(ERROR_INVALID_HANDLE)});
+    }
+    win32_handle_port port(static_cast<HANDLE>(handle));
+    return write_all(port, bytes);
 }
 
 } // namespace glintfx::platform

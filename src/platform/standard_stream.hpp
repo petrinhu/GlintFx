@@ -38,12 +38,15 @@ concept standard_stream_port = requires(port_t &port, std::span<const std::byte>
 template <standard_stream_port port_t>
 [[nodiscard]] standard_stream_result write_all(port_t &port,
                                                std::span<const std::byte> bytes) noexcept {
-    if (bytes.empty()) {
-        return {};
-    }
-    const standard_stream_attempt attempt = port.write_some(bytes);
-    if (!attempt.has_value()) {
-        return std::unexpected(attempt.error());
+    while (!bytes.empty()) {
+        const standard_stream_attempt attempt = port.write_some(bytes);
+        if (!attempt.has_value()) {
+            return std::unexpected(attempt.error());
+        }
+        if (*attempt == 0 || *attempt > bytes.size()) {
+            return std::unexpected(standard_stream_failure{standard_stream_error::io_failure, 0});
+        }
+        bytes = bytes.subspan(*attempt);
     }
     return {};
 }

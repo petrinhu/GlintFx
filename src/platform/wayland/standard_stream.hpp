@@ -24,11 +24,17 @@ namespace glintfx::platform {
 template <typename write_syscall_t>
 [[nodiscard]] standard_stream_attempt write_some_fd(int fd, std::span<const std::byte> bytes,
                                                     write_syscall_t write_syscall) noexcept {
-    const ssize_t taken = write_syscall(fd, bytes.data(), bytes.size());
-    if (taken > 0) {
-        return static_cast<std::size_t>(taken);
+    for (;;) {
+        const ssize_t taken = write_syscall(fd, bytes.data(), bytes.size());
+        if (taken > 0) {
+            return static_cast<std::size_t>(taken);
+        }
+        const int os_error = taken < 0 ? errno : 0;
+        if (taken < 0 && os_error == EINTR) {
+            continue;
+        }
+        return std::unexpected(failure_from_errno(os_error));
     }
-    return std::unexpected(failure_from_errno(taken < 0 ? errno : 0));
 }
 
 // The Linux entry point. Blocks SIGPIPE for the call (sigpipe_guard), writes every byte, and never

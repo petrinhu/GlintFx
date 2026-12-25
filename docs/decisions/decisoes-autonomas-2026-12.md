@@ -2724,3 +2724,10 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Gestos do touchpad: verbatim "O framework (Recomendado)". Linha `INPUT-TOUCHPAD-GESTURES`.
 - Janela sempre por cima no Wayland: verbatim "Veja na web e comunidades". **Não decidida**; pesquisa em andamento. Segue em aberto em `WIN-ATTENTION-WINDOW`.
 - Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, ~00:00 | Tempo de bateria no Linux, arrastar na 1.0, rotação da foto e tecla em uso | decisões do líder, por AskUserQuestion
+- Tempo de bateria no Linux: verbatim "Serviço de energia (Recomendado)". Linha `SYS-BATTERY`.
+- Arrastar e soltar na 1.0: verbatim "Só dentro (Recomendado)". Linha `UI-DRAG-DROP`.
+- Marca de rotação da foto: verbatim "Informar a rotação (Recomendado)". Linha `CAPTURE-ONE-CALL`.
+- Tecla já em uso no remapeamento: verbatim "Perguntar e trocar (Recomendado)". Linha `CONTROLS-REBIND-SCREEN`.
+- Autor: main, a partir das respostas do líder via coordenação.

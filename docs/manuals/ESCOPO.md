@@ -966,7 +966,8 @@ O compositor entrega o keymap em texto XKB por file descriptor. **Nós escrevemo
 
 **O caso concreto que a originou, e ele não é teórico:** o jogador aperta confirmar duas vezes rápido numa tela de carregamento que dura vários quadros, e entra em dois saves ao mesmo tempo. O Gus Dragon descreveu o bug e escreveu que **a lib e o consumidor são os dois responsáveis** — e estava certo. A divisão, mudada pelo líder em 25/12/2026, é esta:
 
-- **Do framework, nos menus prontos dele:** a primeira escolha vale e a tela para de aceitar outras até terminar, e um save carregado sempre substitui o anterior inteiro, sem misturar. Vale para toque, mouse, teclado e controle, sem o jogo fazer nada.
+- **Do framework, nos menus prontos dele:** a primeira escolha vale e a tela para de aceitar outras até terminar. Vale para toque, mouse, teclado e controle, sem o jogo fazer nada.
+- **Do framework, no save:** um save carregado pelo framework sempre substitui o anterior inteiro, sem misturar e sem o jogo fazer nada. A pergunta de 14:19 tratou só da regra da primeira escolha, e esta garantia vale como a resposta de 13:05 a deu.
 - **Do consumidor:** as regras próprias de tela de carregamento continuam com o jogo, fora dos menus prontos do framework. Pedir que a lib cuide delas exigiria que ela entendesse a tela de carregamento de cada jogo, conceito de jogo que a **GL-02** recusa.
 - **Nossa, e é o que esta lei fixa:** se o mesmo evento chegar duas vezes, ou se a ordem variar entre quadros, **o guarda do consumidor deixa de ser suficiente** — ele estaria filtrando um comando duplicado que nunca deveria ter existido.
 

@@ -1089,12 +1089,6 @@ wayland_keyboard_adapter_test|windows|nenhum|SEM-PENDENCIA
 wayland_pointer_adapter_test|windows|nenhum|SEM-PENDENCIA
 wayland_seat_input_test|windows|nenhum|SEM-PENDENCIA
 wayland_seat_route_test|windows|nenhum|SEM-PENDENCIA
-# Quantos botões o mouse tem: o Wayland não informa, e a resposta decidida é a recusa "unsupported"
-# (D-WP1-0424). O Windows informa. Cada lado prova a sua resposta; nenhuma delas é pendência.
-wayland_mouse_button_count_test|windows|nenhum|SEM-PENDENCIA
-#
-# --- só no Windows ---
-mouse_button_count_test|linux|nenhum|SEM-PENDENCIA
 # Leitor do estado global do teclado. O Wayland não dá esse estado a programa nenhum, por desenho.
 key_state_reader_test|linux|nenhum|SEM-PENDENCIA
 # Quais mensagens do Win32 são de entrada, e o caminho delas do procedimento da janela até nós.
@@ -1110,6 +1104,9 @@ window_input_test|linux|nenhum|SEM-PENDENCIA
 # entrada ser ligada a ela. No Wayland o foco só vem depois da primeira imagem e só quando os avisos são
 # lidos. Vale enquanto a entrada for ligada na abertura da janela, antes da primeira imagem.
 window_input_window_test|linux|nenhum|SEM-PENDENCIA
+# evdev é API do kernel Linux: a metade POSIX (flags de abertura, classificação de errno, posse do fd)
+# só existe em UNIX. O CMake a compila só sob if(UNIX). Não há gêmeo Windows por desenho.
+evdev_device_posix_test|windows|nenhum|SEM-PENDENCIA
 # Soltura que o sistema não avisou, achada pela leitura do estado do teclado. O Linux prova parte da
 # promessa: o foco perdido solta a tecla (wl_keyboard_test, I5). Falta provar a I14, mover a janela com
 # uma tecla apertada não a deixa presa: o KWin consome as teclas enquanto move a janela. Esse é o

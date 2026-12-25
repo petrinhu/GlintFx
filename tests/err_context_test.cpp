@@ -312,6 +312,18 @@ GLINTFX_TEST(with_path_escapes_control_bytes_in_the_carried_text) {
     GLINTFX_CHECK(plain.path() == "dir\\arquivo.bin");
 }
 
+// The text passed in may be the error's own path(): the attach must read it before it replaces the
+// kept text (security review of PR #372). Under AddressSanitizer a read of freed memory fails here.
+GLINTFX_TEST(with_path_of_its_own_path_keeps_the_text) {
+    glintfx::gltfx_err err{glintfx::gltfx_err_code::not_found};
+    err.with_path("abc\nlonger/own/path.bin");
+    err.with_path(err.path());
+    GLINTFX_CHECK(err.path() == "abc\\nlonger/own/path.bin");
+    const std::string_view tail = err.path().substr(2);
+    err.with_path(tail);
+    GLINTFX_CHECK(err.path() == "c\\nlonger/own/path.bin");
+}
+
 GLINTFX_TEST(each_field_round_trips_through_its_attach_method) {
     glintfx::gltfx_err err(glintfx::gltfx_err_code::parse_failure);
     err.with_path("assets/scene.rcss")

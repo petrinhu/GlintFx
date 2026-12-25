@@ -21,6 +21,7 @@
 
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
+#include <glintfx/core/text/utf8.hpp>
 #include <glintfx/export.hpp>
 
 // Path encoding (FILE-UTF8): the path text is UTF-8 on every system. On Windows
@@ -132,95 +133,6 @@ inline constexpr bool k_path_must_be_utf8 = false;
 // overshoot the ceiling by before the check refuses it, and the check runs
 // before the chunk is kept.
 inline constexpr std::size_t k_read_chunk_bytes = std::size_t{1} << 16U;
-
-// The shape of a UTF-8 sequence, decided by its lead byte alone (RFC 3629).
-// valid_lead is false for a byte that starts no sequence; the other fields are
-// then meaningless.
-struct utf8_sequence_shape {
-    std::size_t continuation_count = 0;
-    std::uint32_t code_point = 0;
-    std::uint32_t min_code_point = 0;
-    bool valid_lead = false;
-};
-
-[[nodiscard]] inline bool is_continuation_byte(unsigned char byte) noexcept {
-    return (byte & 0xC0) == 0x80;
-}
-
-// Lead bytes with the high bit set; an ASCII byte is handled by the caller.
-[[nodiscard]] inline utf8_sequence_shape utf8_shape_of_lead(unsigned char lead) noexcept {
-    if ((lead & 0xE0) == 0xC0) {
-        return {1, lead & 0x1Fu, 0x80, true};
-    }
-    if ((lead & 0xF0) == 0xE0) {
-        return {2, lead & 0x0Fu, 0x800, true};
-    }
-    if ((lead & 0xF8) == 0xF0) {
-        return {3, lead & 0x07u, 0x10000, true};
-    }
-    return {};
-}
-
-// Reads the continuation bytes after the lead byte at lead_index into
-// shape.code_point. False when the text ends early (truncated) or one of those
-// bytes is not a continuation byte.
-[[nodiscard]] inline bool append_continuations(std::string_view text, std::size_t lead_index,
-                                               utf8_sequence_shape &shape) noexcept {
-    if (lead_index + shape.continuation_count >= text.size()) {
-        return false;
-    }
-    for (std::size_t k = 1; k <= shape.continuation_count; ++k) {
-        const auto byte = static_cast<unsigned char>(text[lead_index + k]);
-        if (!is_continuation_byte(byte)) {
-            return false;
-        }
-        shape.code_point = (shape.code_point << 6) | (byte & 0x3Fu);
-    }
-    return true;
-}
-
-// A decoded value is refused when it is overlong, a UTF-16 surrogate half, or
-// past U+10FFFF.
-[[nodiscard]] inline bool is_scalar_value(const utf8_sequence_shape &shape) noexcept {
-    if (shape.code_point < shape.min_code_point) {
-        return false;
-    }
-    if (shape.code_point >= 0xD800 && shape.code_point <= 0xDFFF) {
-        return false;
-    }
-    return shape.code_point <= 0x10FFFF;
-}
-
-// Length in bytes of the valid UTF-8 sequence starting at lead_index, or 0 when
-// it is not valid.
-[[nodiscard]] inline std::size_t utf8_sequence_length(std::string_view text,
-                                                      std::size_t lead_index) noexcept {
-    const auto lead = static_cast<unsigned char>(text[lead_index]);
-    if ((lead & 0x80) == 0x00) {
-        return 1;
-    }
-    utf8_sequence_shape shape = utf8_shape_of_lead(lead);
-    if (!shape.valid_lead || !append_continuations(text, lead_index, shape) ||
-        !is_scalar_value(shape)) {
-        return 0;
-    }
-    return shape.continuation_count + 1;
-}
-
-// Pure check: no allocation, no locale. True when the whole text is valid
-// UTF-8. Lives here provisionally, until the keyboard track moves it to core/
-// (see platform/window/utf8_validation.hpp).
-[[nodiscard]] inline bool is_valid_utf8(std::string_view text) noexcept {
-    std::size_t i = 0;
-    while (i < text.size()) {
-        const std::size_t length = utf8_sequence_length(text, i);
-        if (length == 0) {
-            return false;
-        }
-        i += length;
-    }
-    return true;
-}
 
 [[nodiscard]] inline bool is_path_separator(char byte) noexcept {
     return byte == '\\' || byte == '/';
@@ -494,7 +406,7 @@ struct unc_parts {
     }
     if constexpr (k_path_must_be_utf8) {
         const bool refused_network = !allow_network_paths && path_names_network_share(path_view);
-        if (!is_valid_utf8(path_view) || path_names_device_namespace(path_view) ||
+        if (!glintfx::gltfx_utf8_is_valid(path_view) || path_names_device_namespace(path_view) ||
             path_names_named_pipe_channel(path_view) || unc_name_is_malformed(path_view) ||
             refused_network) {
             return gltfx_rslt<void>::err(

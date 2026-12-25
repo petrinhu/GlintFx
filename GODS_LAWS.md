@@ -252,6 +252,10 @@ Por ordem do líder, o programa de caixa de diálogo do próprio ambiente (`kdia
 
 As linhas de trabalho são as `APP-ERROR-*` do `TODO.md`.
 
+**Ordem do líder, 25/12/2026, 01:07 (hora do date), por AskUserQuestion, verbatim: "Cabeçalhos do sistema (Recomendado)"**, à pergunta sobre o som no Linux: carregar o servidor de som em execução exige os cabeçalhos dele para compilar. A escolha é exceção à dependência zero, só para quem compila: quem joga não precisa de nada a mais. Texto acima não alterado.
+
+**Ordem do líder, 25/12/2026, 01:07 (hora do date), por AskUserQuestion, verbatim: "Tabela gerada (Recomendado)"**, à pergunta sobre grafemas (texto que aparece aos poucos, sem cortar letra acentuada ou emoji ao meio): a tabela é gerada da UCD por script, com o aviso da Licença Unicode levado junto, e cobre acentos, emojis e bandeiras. Texto acima não alterado.
+
 ## GL-08
 
 **Data:** 21/08/2026, via `AskUserQuestion`.

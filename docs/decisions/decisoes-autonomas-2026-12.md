@@ -2840,3 +2840,10 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Técnica, a ratificar: `APP-ERROR-REPORT` troca `APP-RUN` por `APP-ERROR-API`; `STDIO-BYTES` troca `APP-ERROR-REPORT` por `TEXTO-SAIDA-AVISA-FALHA`. Fonte: `.trabalho/pesquisa-2412/destravar-etapa-texto.md` §1 e §2.
 - Técnica, a ratificar: ajuste só de texto na `INPUT-EVENTS` (§5 do mesmo arquivo).
 - Autor: main, a partir das respostas do líder e do diretor técnico via coordenação.
+
+### 25/12/2026, 01:07 (hora do date), por AskUserQuestion | Som no Linux com cabeçalhos do sistema; grafemas por tabela gerada; transições de tela; voltar com uma tela | decisões do líder, por AskUserQuestion
+- Som no Linux: verbatim "Cabeçalhos do sistema (Recomendado)". Exceção à dependência zero só para quem compila. Linha datada na GL-07.
+- Grafemas: verbatim "Tabela gerada (Recomendado)", gerada da UCD por script, com o aviso da licença Unicode. Linha datada na GL-07; `TEXT-RICH-REVEAL` anotada.
+- Transições entre telas (esmaecer, deslizar): verbatim "Entram na 1.0 (Recomendado)". `SCREEN-STACK-BACK` anotada.
+- Voltar com uma só tela: verbatim "Avisa o jogo (Recomendado)". `SCREEN-STACK-BACK` anotada.
+- Autor: main, a partir das respostas do líder via coordenação. Ramo `w9c-registro-2512`.

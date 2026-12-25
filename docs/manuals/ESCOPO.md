@@ -100,7 +100,7 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
 
 <!-- DUP-BLOCK:L07-DEPZERO:END -->
 
-### Público, AGPL-3.0
+### Público, AGPL-3.0 ou posterior
 
 **Origem:** `GODS_LAWS.md` GL-08, 21/08/2026, via `AskUserQuestion`.
 
@@ -108,13 +108,19 @@ Repositório **público no GitHub, licença AGPL-3.0**.
 
 **Alinhado em 23/12/2026, decisão do líder por `AskUserQuestion`, verbatim *"Confirmar 'ou posterior'"*:** a licença é a AGPL-3.0 **ou posterior** (`AGPL-3.0-or-later`), que é o que todo arquivo, o README e o portão de licença já dizem e o que saiu em toda versão marcada. Quem recebe o framework pode optar por uma versão futura da licença. A frase acima, "licença AGPL-3.0", é o verbatim de 21/08/2026 e se lê assim. Não é aconselhamento jurídico.
 
+**Confirmação do líder, 24/12/2026, ~20:19, por AskUserQuestion, verbatim *"No framework todo"***: a permissão adicional §7 do AGPL (para ligar ao kit Steamworks) vale para o framework inteiro. A ordem anterior, de ~20:19, que a limitava ao programa da Steam, fica substituída. O líder foi avisado de que a permissão muda a lei de publicação (GL-08), desfaz o "Basta o que já dá" de 23/12 e não se recolhe depois de publicada. 
+
+**Decisão única da licença, 25/12/2026, hora do `date` (00:09), verbatim do líder: "A decisão é só uma! Framework inteiro, agpl 3.0 ou superior com permissão do steam"**: o framework inteiro é AGPL-3.0 ou posterior (`AGPL-3.0-or-later`), com a permissão adicional da Steam, que vale para o framework todo. Esta é a regra única em vigor, e prevalece sobre as frases antigas sobre licença, inclusive as de limite por versão, que são fato sobre versões já publicadas e não uma segunda decisão. 
+**Versões já publicadas (fato, não decisão):** a permissão da Steam não está nas versões já publicadas que não trazem o arquivo com o texto da permissão. Por isso, as versões com o arquivo a recebem, e as marcas até v0.15.0.0 não a recebem. Registro em `docs/decisions/decisoes-autonomas-2026-12.md`, e em `LICENCA-TEXTO-PUBLICO`.
+
 ### LEI ZERO — projeto para distribuição
 
 **Origem:** `GODS_LAWS.md`, blocos-âncora fora da numeração das 40 leis, 21/08/2026. Duplicada por dúvida de classificação (candidatura levantada em 26/08/2026, não decisão explícita do líder — ver `/var/tmp/glintfx-plan/separacao-leis-escopo.md` §6).
 
 <!-- DUP-BLOCK:LEI-ZERO:START -->
 
-> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é framework 2D público, não biblioteca, sob AGPL-3.0, consumido por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
+> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é framework 2D público, não biblioteca, sob AGPL-3.0 ou posterior (`AGPL-3.0-or-later`), consumido por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
+> **Alinhamento de 24/12/2026, ~20:15 a 20:19, ordens do líder via coordenação, por `AskUserQuestion`, verbatim *"Alinhar (Recomendado)"*:** o texto de regra passa a dizer AGPL-3.0 ou posterior (`AGPL-3.0-or-later`). A licença do framework não muda: o `LICENSE` da raiz não é tocado, e os verbatim antigos ficam como estão. 
 
 <!-- DUP-BLOCK:LEI-ZERO:END -->
 
@@ -672,7 +678,7 @@ Por `AskUserQuestion` (GL-10), depois de o líder mandar **buscar na web** o val
 
 ## §5 — Mapa
 
-**Origem:** `GODS_LAWS.md` GL-30 (grande parte migrada; a lei manteve só a conduta — aviso de escopo sobre pathfinding, nota sobre o editor ser projeto à parte, e a lição de método). Texto completo abaixo, verbatim.
+**Origem:** `GODS_LAWS.md` GL-30 (grande parte migrada; a lei manteve só a conduta — aviso de escopo sobre pathfinding, nota sobre o editor ser projeto à parte, e a lição de método). Texto completo abaixo, verbatim. As decisões do líder de 23/12/2026 e de 24/12/2026 nasceram nesta seção, depois da migração, e não estão na GL-30. Texto confirmado pelo líder em 24/12/2026, ~17:45, por `AskUserQuestion`, verbatim *"Aprovo (Recomendado)"*, na pergunta que mostrou o texto novo desta seção.
 
 
 **Data:** 21/08/2026, decisão do líder.
@@ -692,8 +698,32 @@ Por `AskUserQuestion` (GL-10), depois de o líder mandar **buscar na web** o val
 1. **O arquivo é binário, organizado em blocos**, com versão no cabeçalho e a regra de pular bloco desconhecido, que é o que permite evoluir sem quebrar.
 2. **Leitor e escritor são os dois públicos.** O escritor nasce de qualquer forma para os testes, e gravar e reler o mesmo mapa é a prova mais forte que o formato tem; publicá-lo evita que cada editor escreva o seu e derivem entre si.
 3. **Posição de objeto é contínua**, em unidades de célula. Marcador de porta e de teleporte continua ancorado na célula.
-4. **O mapa aceita mudança permanente** em runtime (parede destruída, porta aberta de vez), sem a lib saber o porquê. Travessia condicional por ator é outra coisa, e já está resolvida pela máscara de consulta.
+4. **O mapa aceita mudança permanente** em runtime (parede destruída, porta aberta de vez), sem a lib saber o porquê. Travessia condicional por ator é outra coisa, e já está resolvida pela máscara de consulta. **Onde a mudança fica guardada, decidido pelo líder em 24/12/2026:** no save, nunca no arquivo do mapa. Verbatim, ~16:40: *"O jogo nao deve mexer no mapa. Detalhes do mapa que nao sejam do mapa original (rotas, marcacao de inimigo que ja foi derrotado etc) ficam no save"*; e, à pergunta de como fica esta decisão 4 diante disso, ~17:10: *"fica no save e ao carregar o mapa carrega do save as mudanças. no save, você organiza por mapa"*. **Leitura registrada pelo main:** a mudança vale no mapa em memória, onde as consultas a veem; o arquivo do mapa guarda só o mapa como o autor o gravou; o save guarda as mudanças separadas por mapa, e elas voltam ao mapa quando ele é carregado de novo. A lib continua sem saber o que cada mudança significa (GL-30).
 5. **Versionamento do formato:** ver a seção "O terceiro contrato: DADO" da GL-26, que esta trilha obrigou a escrever.
+
+### Mapa em regiões, carregado por partes, decidido pelo líder em 24/12/2026
+
+**As ordens dele, verbatim:** sobre o tamanho do mapa, ~16:40, *"opcao 2. O mapa pode ser carregado aos poucos a medida que a party anda para poupar RAM/VRAM e processador?"*; à pergunta se o carregamento por partes entra já, ~17:10, *"Sim, já (Recomendado)"*; e à pergunta de como calcular a rota até um lugar que ainda não está carregado, ~17:10, *"Resumo por região (Recomendado)"*.
+
+**A regra:** o arquivo do mapa nasce dividido em regiões, e o mapa pode ficar na memória só em parte, região por região. Para a rota até um lugar que não está na memória, o mapa guarda um resumo de caminhos por região.
+
+**Desdobramento técnico do CTO (planos do mapa de 24/12/2026):**
+
+- O formato reserva desde já o lugar do resumo de caminhos, e a conta dele vem com a busca de caminho.
+- Quando carregar e quando descarregar é de quem consome, que sabe o que lhe interessa. A lib entrega carregar, descarregar e a lista do que entrou e do que saiu (GL-30).
+- Uma consulta que toca região não carregada nunca adivinha parede nem chão: ela devolve erro com a lista das regiões que faltam.
+- **Porta de mão única:** acrescentar regiões depois de existirem mapas gravados quebraria esses mapas. **Nasce em `MAP-FMT-SPEC` ou não nasce.** O desenho técnico (lado da região, índice, em que região mora cada objeto, tetos) é do CTO e mora no plano da `MAP-FMT-SPEC`.
+
+**Desdobramento do agente:**
+
+- A matriz continua finita e `x,y`, como em 21/08/2026. A região é o jeito de guardar e de carregar a matriz, e não uma grade infinita.
+- O resumo de caminhos sai do mapa como o autor o gravou e não guarda estado de uso. A rota calculada durante o uso fica fora do arquivo, como manda a decisão 4 acima.
+
+### Ligação, aviso e acionamento de botão, decididos pelo líder em 24/12/2026
+
+**Origem:** à pergunta "botão na parede abre porta", ~18:01, o líder respondeu verbatim *"Opcao 1. Busque tipos de botao na web e comunidades"* (opção 1, "Ligação e aviso"). Os tipos prontos, ~18:03, foram decididos verbatim *"Todos os nove (Recomendado)"*. Texto aprovado pelo líder em 24/12/2026, ~18:07, por `AskUserQuestion`, verbatim *"Aprovo (Recomendado)"*. Entra antes da 1.0.
+
+**A regra:** o mapa liga um objeto a outro, e o editor mostra essa ligação. O framework confere que o alvo existe e avisa o jogo quando alguém entra ou sai da área. O framework entrega os nove tipos de acionamento: uma vez; liga e desliga; com tempo; placa de pressão; toque ou tecla de interação; travado até ser liberado; vários juntos (todos ou quantidade mínima); filtro de quem aciona; e em ordem certa, em que o framework confere a ordem certa. O estado do acionamento fica no save, separado por mapa, e o arquivo do mapa não muda (decisão 4 acima). **O jogo decide o que acontece:** o framework só diz ligou ou desligou (GL-30).
 
 ### Decisões de hitbox e geometria, tomadas pelo líder em 22/08/2026
 
@@ -702,7 +732,8 @@ Vieram de necessidade levantada pelo `mapeditor` com pesquisa de prior art públ
 1. **Tamanho do volume de colisão: coordenada relativa configurável, e por padrão ele acompanha a escala do objeto.** Quem quiser controle grava dimensão própria.
 2. **Mitigação obrigatória do defeito silencioso, decidida junto:** escala **desigual** aplicada a forma **redonda** (círculo, cápsula) quebra a matemática de colisão, e o caso é estreito mas invisível. A lib **avisa alto e segue**: diagnóstico claro dizendo o que vai dar errado, sem recusar o arquivo. Não é preciosismo: a física 2D do Godot **não emite aviso nenhum** nessa situação, enquanto a 3D dele emite, e existe issue aberta lá por causa disso. **Padrão cômodo é permitido; padrão cômodo e mudo, não.**
 3. **Rotação existe**, em ponto flutuante e livre (não restrita a múltiplos de 90 graus), e **o volume pode ter rotação própria** além da do objeto, para o caso de a caixa de um ataque apontar para lado diferente do desenho. Prova negativa que sustentou a decisão: o LDtk **não** tem rotação de entidade, tem três issues abertas pedindo, e um usuário precisou criar **quinze variações rotacionadas à mão** da mesma entidade para fazer uma porta giratória.
-4. **Forma côncava não entra no formato.** Só forma simples; **quem autora o mapa é que reparte** em pedaços convexos. A biblioteca fica mais simples e rápida, e o trabalho fica com quem tem interface para fazê-lo. Consequência assumida: **todo** consumidor que grave mapa precisa saber repartir.
+4. **Polígono côncavo não entra no formato.** Só forma simples; **quem autora o mapa é que reparte** o polígono côncavo em pedaços convexos. A biblioteca fica mais simples e rápida, e o trabalho fica com quem tem interface para fazê-lo. Consequência assumida: **todo** consumidor que grave mapa precisa saber repartir. O setor e o anel não são polígonos, e entram inteiros (decisão 5, logo abaixo).
+5. **As formas de colisão são oito, decidido pelo líder em 24/12/2026:** caixa, círculo, oval, cápsula, polígono, linha fina, setor (leque) e anel. Verbatim, ~17:10, à pergunta que listava as oito, trazia o relato do `mapeditor` de que o líder tinha pedido também o setor e o anel, e dizia que a forma livre vira polígono: *"Confirmo as oito (Recomendado)"*. **Como a decisão 4 convive com elas:** o setor, de qualquer abertura, e o anel entram inteiros, cada um com conta própria. Decisão do líder, ~17:35, verbatim *"Abrir exceção (Recomendado)"*, à pergunta sobre o anel e o setor. **Desdobramento técnico do CTO:** a lista é fechada, e uma forma nova, depois de existirem mapas gravados, deixaria o leitor antigo sem abrir esses mapas. **Nasce em `MAP-FMT-SPEC` ou não nasce.**
 
 ### Identificador estável de objeto: UUID, nunca reutilizado
 
@@ -730,7 +761,7 @@ Vieram de um dossiê do CTO consolidando **20 questões** de dois canais do bus:
 
 5. **Camada única por célula na v1, RATIFICADA, com reserva normativa da evolução multicamada por chunk aditivo escrita na spec.** A decisão anterior do líder fica de pé; o que se acrescenta é o caminho escrito, porque o `mapeditor` precisa saber **agora** para não desenhar uma ferramenta de várias camadas que o formato não aceita. É aditivo puro: como o valor da célula já é opaco, camada extra é passagem sem interpretação. Prova pública que motivou: o RPG Maker MV cortou para uma camada, a comunidade sentiu como perda real, e o MZ voltou atrás.
 
-6. **Preservação de chunk desconhecido ao REGRAVAR é exigência NORMATIVA do formato**, com **bit safe-to-copy** na taxonomia de chunk (técnica do PNG). **Pular na leitura e preservar na escrita são capacidades diferentes**, e só a primeira estava decidida: pular exige saber onde o bloco acaba; preservar exige guardar os bytes originais intactos e reemiti-los. O cenário concreto: um autor com o editor **desatualizado** abre um mapa gravado por versão mais nova e salva — sem preservação, ele **destrói em silêncio** o dado de quem tinha a versão mais nova, sem aviso nenhum, porque do ponto de vista do editor aquele bloco nunca existiu. O bit safe-to-copy distingue o chunk que pode ser copiado às cegas do que ficaria **stale** após edição; sem ele, a escolha é entre perda silenciosa e corrupção silenciosa. **É o maior porta de mão única do dossiê:** o bit mora no ID do chunk, imutável depois do primeiro arquivo gravado no mundo — **nasce em `MAP-FMT-SPEC` ou não nasce.** Julgado pela lente do DADO (GL-26), a pergunta é *"quem perde o arquivo"*, e a resposta da omissão é *"o usuário final de um terceiro, sem aviso"*.
+6. **Preservação de chunk desconhecido ao REGRAVAR é exigência NORMATIVA do formato**, com **bit safe-to-copy** na taxonomia de chunk (técnica do PNG). **Pular na leitura e preservar na escrita são capacidades diferentes**, e só a primeira estava decidida: pular exige saber onde o bloco acaba; preservar exige guardar os bytes originais intactos e reemiti-los. O cenário concreto: um autor com o editor **desatualizado** abre um mapa gravado por versão mais nova e salva — sem preservação, ele **destrói em silêncio** o dado de quem tinha a versão mais nova, sem aviso nenhum, porque do ponto de vista do editor aquele bloco nunca existiu. O bit safe-to-copy distingue o chunk que pode ser copiado às cegas do que ficaria **stale** após edição; sem ele, a escolha é entre perda silenciosa e corrupção silenciosa. **É o maior porta de mão única do dossiê:** o bit mora no ID do chunk, imutável depois do primeiro arquivo gravado no mundo — **nasce em `MAP-FMT-SPEC` ou não nasce.** Julgado pela lente do DADO (GL-26), a pergunta é *"quem perde o arquivo"*, e a resposta da omissão é *"o usuário final de um terceiro, sem aviso"*. **O que conta como edição para este bit, decidido pelo líder em 24/12/2026, ~16:40:** qualquer gravação, verbatim *"qualquer gravacao"*. Gravar de novo um mapa lido, mesmo sem mudar nada, descarta com aviso todo bloco desconhecido que não pode ser copiado, e preserva sempre o que pode. **Desdobramento do agente:** a regra decide só o destino de bloco desconhecido; quando a assinatura deixa de conferir está na subseção do selo e da assinatura, abaixo.
 
 
 ### Ordem dos elementos no arquivo: campo explícito, decidido pelo líder em 24/08/2026
@@ -768,19 +799,29 @@ Vieram de um dossiê do CTO consolidando **20 questões** de dois canais do bus:
 
 **Aplicação:** a extensão entra na especificação (`MAP-FMT-SPEC`) junto do magic de 8 bytes. Extensão **não** substitui detecção por conteúdo: o arquivo se identifica pelo magic, e a extensão é conveniência do sistema de arquivos.
 
-### Selo aberto de integridade no formato, decidido pelo líder em 22/08/2026
+### Selo aberto de integridade e assinatura no formato, decididos pelo líder em 22/08/2026 e 23/12/2026
 
 **A regra em uma linha: DETECTAR no mapa, PROTEGER no save.**
 
-**O que entra no nosso formato:** um **selo aberto de integridade**, que **qualquer um verifica** e que o editor sabe gerar. Cobre **corrupção, truncamento e edição por ferramenta errada**. **Assinatura do mapa, decidida pelo líder em 23/12/2026:** a assinatura fica **dentro do `.gw.map`** (verbatim: *"Dentro do .gw.map (Recomendado)"*), e entra **antes da 1.0**. Nenhum segredo fica dentro do formato — a lib não gerencia segredo, e não vai passar a gerenciar.
+**O que entra no nosso formato:** um **selo aberto de integridade**, que **qualquer um verifica** e que o editor sabe gerar. Cobre **corrupção, truncamento e edição por ferramenta errada**. **Sem chave e sem nenhum segredo dentro do formato** — a lib não gerencia segredo, e não vai passar a gerenciar. Desde 23/12/2026 entra também a assinatura do mapa publicado (parágrafo da assinatura, abaixo), que também não põe chave nem segredo no formato.
+
+**Selo que não confere: o mapa não abre**, decidido pelo líder em 24/12/2026, ~16:40, verbatim *"REcusar sempre, avisar e mandar reeditar"*. **A regra:** o mapa não abre, e o erro diz onde está o estrago e pede que o mapa seja reeditado. **Desdobramento técnico do CTO (planos do mapa de 24/12/2026):** o "sempre" vale também para bloco opcional, e não existe leitura de recuperação; com o mapa em regiões, uma região estragada faz o mapa todo não abrir, mesmo antes de alguém pedir aquela região; e o "avisa alto e segue" da decisão 2 de 22/08 continua valendo só para a escala desigual.
+
+**A assinatura do mapa publicado mora DENTRO do `.gw.map`**, decidido pelo líder em 23/12/2026, verbatim *"Dentro do .gw.map (Recomendado)"*: um arquivo só, sem invólucro por fora. **Quando ela chega**, 24/12/2026, ~17:00, verbatim *"Formato reserva já (Recomendado)"*: o lugar dela nasce com o formato, e as funções de assinar e de conferir vêm depois, com a criptografia; até lá, o mapa sai sem assinatura. **O que fica fora dela**, 24/12/2026, ~12:25, verbatim *"Marca ajustável"* e depois *"Gravada no mapa (Recomendado)"*: quem cria o mapa escolhe a marca que diz o que fica fora da assinatura; a marca fica gravada no mapa e coberta pela assinatura; e quem confere lê a marca no mapa, nunca de parâmetro. **A chave nunca é do framework:** a assinatura é por par de chaves; quem publica assina com a chave privada dele, quem confere usa a pública, e as duas vêm de quem chama, como manda a fronteira de 25/08/2026, mais abaixo.
+
+**Desdobramento técnico do CTO (planos do mapa de 24/12/2026):** a marca é o começo do nome de uma propriedade, e as propriedades de mapa, objeto e marcador cujo nome começa por ela ficam fora da assinatura. A chave que confere é pública, e saber dela não permite assinar. O selo responde se os bytes estão inteiros, e a assinatura responde se aquele é o mapa publicado; por isso o mapa cuja assinatura não confere continua abrindo, e quem consome decide o que fazer. A assinatura deixa de conferir quando muda o que ela cobre, e não porque o mapa foi gravado de novo. O algoritmo é escolha técnica do CTO, padrão e testado contra vetores oficiais, como manda a emenda de 25/08/2026.
+
+**Assinatura do mapa, decidida pelo líder em 23/12/2026 (texto do main, preservado):** a assinatura fica **dentro do `.gw.map`** (verbatim: *"Dentro do .gw.map (Recomendado)"*), e entra **antes da 1.0**. Nenhum segredo fica dentro do formato — a lib não gerencia segredo, e não vai passar a gerenciar.
 
 **O que NÃO é responsabilidade nossa:** a proteção contra trapaça mora no **save do jogador**, que é arquivo do consumidor, não nosso.
 
 **A frase que fechou a decisão, vinda do `mapeditor`:** *"editar mapa num jogo que distribui editor é **uso legítimo**; trapaça é editar o save"*. O corolário técnico, registrado como fato e não como opinião: **em projeto com o fonte publicado, DETECTAR alteração é alcançável e IMPEDIR não é.** O `mapeditor` proibiu por lei, do lado dele, desenhar qualquer mecanismo que prometa impedir edição, e declarou que **nunca** nos mandará pedido de assinatura com chave embarcada.
 
+**Consequência de escopo:** qualquer proposta futura de DRM, chave embarcada ou ofuscação no formato de mapa **é achado de revisão**, não feature — e a razão está escrita aqui para não precisar ser redescoberta. A assinatura do mapa publicado, com as chaves vindas de quem chama, é feature (acima); assinatura com segredo dentro da biblioteca continua achado (fronteira de 25/08/2026, abaixo).
+
 **Consequência de escopo:** qualquer proposta de DRM, chave embarcada ou ofuscação no formato de mapa **é achado de revisão**, não feature — e a razão está escrita aqui para não precisar ser redescoberta. A assinatura decidida em 23/12/2026 (ver acima) não entra nessa regra.
 
-**Porta de mão única:** o selo mora na taxonomia de bloco, ao lado do bit safe-to-copy da decisão 6. **Nasce em `MAP-FMT-SPEC` ou não nasce.** A escolha do algoritmo concreto é do CTO, dentro da lei de dependência zero (GL-07) e implementada em casa.
+**Porta de mão única:** o selo mora na taxonomia de bloco, ao lado do bit safe-to-copy da decisão 6, e o bloco da assinatura nasce junto com ele. **Nasce em `MAP-FMT-SPEC` ou não nasce.** A escolha do algoritmo concreto é do CTO, dentro da lei de dependência zero (GL-07) e implementada em casa.
 
 ### EMENDA de 25/08/2026 — a fronteira nomeada substitui a proibição absoluta
 
@@ -807,7 +848,7 @@ Vieram de um dossiê do CTO consolidando **20 questões** de dois canais do bus:
 
 **O que continua sendo achado de revisão, e não feature:** DRM, ofuscação de binário, chave embarcada, assinatura com segredo dentro da biblioteca, algoritmo criptográfico **inventado** por nós, e qualquer "embaralhamento" vendido como cifra. **Ou padrão de verdade, testado contra vetores oficiais, ou nada.**
 
-**Onde a cifra mora, e isto preserva tudo que já foi congelado:** o envelope fica **POR FORA** do formato de mapa. Um mapa cifrado é o envelope embrulhando os bytes do mapa. **O formato não muda um byte** — magic, taxonomia de bloco, bit safe-to-copy e selo aberto ficam exatamente como estão, e nenhuma porta de mão única reabre.
+**Onde a cifra mora, e isto preserva tudo que já foi congelado:** o envelope fica **POR FORA** do formato de mapa. Um mapa cifrado é o envelope embrulhando os bytes do mapa. Magic, taxonomia de bloco, bit safe-to-copy e selo aberto ficam exatamente como estão, e nenhuma porta de mão única reabre. **A assinatura não é o envelope:** desde 23/12/2026 ela mora dentro do `.gw.map`, num bloco do próprio formato (subseção do selo e da assinatura, acima).
 
 **A divisão de responsabilidade, que envelheceu e agora está corrigida:** o texto acima diz que *"a proteção contra trapaça mora no save do jogador, que é arquivo do consumidor, não nosso"*. **Não vale mais**, porque a lei do jogo consumidor obriga a criptografia a vir de nós, e o líder quer o mapa canônico protegido também. **A divisão correta é: mecanismo é da biblioteca; chave e política são do consumidor.**
 
@@ -838,6 +879,8 @@ Em 21/08/2026 o **Gus Dragon** pediu, nomeando o GlintFx: *"GlintFx e Mapeditor 
 ---
 
 ### Teclado e mouse — ordem do líder, 06/09/2026
+
+**Decisão do líder, 25/12/2026, 00:41 (hora do date), por AskUserQuestion, verbatim "Fica sem a função (Recomendado)"** (vale desde 23/12): a contagem de botões do mouse fica sem a função. O pedido de 06/09 foi retirado; o texto abaixo, de 06/09, fica como histórico. 
 
 **Verbatim dele:**
 

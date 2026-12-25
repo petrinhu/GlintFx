@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/ci/wave-manifest/fedora-container.txt - manifesto do contenedor Wayland (CI-PIN-PKG-B): o KWin do estagio
 # final da imagem tests/container/Containerfile e a biblioteca de cliente que ele usa.

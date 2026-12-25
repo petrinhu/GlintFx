@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/ci/imagem/ubuntu/resolve_fontes.py - condicao C1 e C5(b) do parecer do CLO, e a
 # copia privada das fontes (decisao do CTO em .trabalho/w9b/ci-ubuntu-img/decisao-cto-c1.md).

@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/ci/env/lock/uniao_fedora.py - CI-PIN-PKG-B (ordem do CTO,
 # .trabalho/cto-w8/decisao-ci-pin-pacotes.md, item 3): a UNIAO dos pacotes

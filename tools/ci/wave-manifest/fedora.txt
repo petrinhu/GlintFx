@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/ci/wave-manifest/fedora.txt - manifesto das pontos Fedora (CI-PIN-PKG-B).
 # Formato: "<pacote> <versao-release>", no que `rpm -q --qf '%{VERSION}-%{RELEASE}'` imprime.

@@ -1,6 +1,5 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/ci/env/lock/aplicar_fedora_lock.sh - CI-PIN-PKG-B (ordem do CTO, D-W8-2090, item 3): aplica o lock Fedora da
 # onda num ponto de instalacao, ANTES do `dnf -y install` do ponto. Chamado por tools/ci/env/fedora.sh, pelos cinco

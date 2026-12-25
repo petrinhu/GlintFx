@@ -2682,3 +2682,11 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Resposta do líder: "Só daqui em diante (Recomendado)". Não vale para as marcas até v0.15.0.0, já publicadas.
 - Efeito: a permissão §7 (para ligar ao kit Steamworks) começa nas versões depois de v0.15.0.0. A linha `LICENCA-TEXTO-PUBLICO` recebe a data de início.
 - Autor: main, a partir da resposta do líder via coordenação.
+
+### 24/12/2026 22:35 | Saída de texto: uma função só, sem trocar SIGPIPE | decisão do líder, por AskUserQuestion, verbatim "Uma só, escolhe a saída (Recomendado)"
+- Pergunta: como a saída de texto que avisa a falha é organizada.
+- Resposta do líder: uma função só, `gltfx_write_text(saída normal ou de erro, texto)`, que devolve a falha e descarrega na hora.
+- Efeito: cano fechado devolve erro, sem derrubar o programa e sem mudar o resto do processo. Logo, a disposição do SIGPIPE do processo não é trocada.
+- Proposta técnica, marcada como tal e ainda não aprovada: `gltfx_rslt<void>` e `enum gltfx_text_stream`.
+- Sem onda (GL-32). Aviso enviado ao mapeditor pelo bus, na thread `saida-texto`.
+- Autor: main, a partir da resposta do líder via coordenação.

@@ -100,7 +100,7 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
 
 <!-- DUP-BLOCK:L07-DEPZERO:END -->
 
-### Público, AGPL-3.0 ou posterior
+### Público, AGPL-3.0 ou posterior, com a permissão da Steam
 
 **Origem:** `GODS_LAWS.md` GL-08, 21/08/2026, via `AskUserQuestion`.
 
@@ -119,8 +119,8 @@ Repositório **público no GitHub, licença AGPL-3.0**.
 
 <!-- DUP-BLOCK:LEI-ZERO:START -->
 
-> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é framework 2D público, não biblioteca, sob AGPL-3.0 ou posterior (`AGPL-3.0-or-later`), consumido por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
-> **Alinhamento de 24/12/2026, ~20:15 a 20:19, ordens do líder via coordenação, por `AskUserQuestion`, verbatim *"Alinhar (Recomendado)"*:** o texto de regra passa a dizer AGPL-3.0 ou posterior (`AGPL-3.0-or-later`). A licença do framework não muda: o `LICENSE` da raiz não é tocado, e os verbatim antigos ficam como estão. 
+> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é framework 2D público, não biblioteca, sob AGPL-3.0 ou posterior (`AGPL-3.0-or-later`), com permissão adicional §7 para o kit Steamworks no framework inteiro (`STEAMWORKS-EXCEPTION.md`), consumido por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
+> **Alinhamento de 24/12/2026, ~20:15 a 20:19, ordens do líder via coordenação, por `AskUserQuestion`, verbatim *"Alinhar (Recomendado)"*:** o texto de regra passa a dizer AGPL-3.0 ou posterior (`AGPL-3.0-or-later`). O `LICENSE` da raiz não é tocado e continua só com o texto da AGPL; a permissão da Steam, que vale para o framework inteiro (GL-08), fica à parte, no `STEAMWORKS-EXCEPTION.md`; e os verbatim antigos ficam como estão. 
 
 <!-- DUP-BLOCK:LEI-ZERO:END -->
 

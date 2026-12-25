@@ -5741,7 +5741,8 @@ add_test(
 set_tests_properties(hygiene_coverage_selftest PROPERTIES LABELS selftest)
 
 # SPDX header coverage gate (GODS_LAWS.md GL-08: publico no GitHub,
-# AGPL-3.0-or-later). Ported from POSIX sh (tests/tools/check_spdx.sh, invoked
+# AGPL-3.0-or-later, com a permissao §7 para o kit Steamworks). Ported
+# from POSIX sh (tests/tools/check_spdx.sh, invoked
 # directly by the ubuntu-only "leis" job in .github/workflows/ci.yml,
 # never registered here nor exercised on any other platform) to
 # python3 and registered here, WITHOUT an if(UNIX) guard, for the same

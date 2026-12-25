@@ -4771,7 +4771,8 @@ jobs:
           # GRAU DE PARALELISMO: $env:NUMBER_OF_PROCESSORS, os nucleos
           # logicos REAIS deste executor (nunca um numero chutado) - o
           # runner padrao `windows-latest` de repositorio PUBLICO (este
-          # projeto e AGPL-3.0-or-later publico, CLAUDE.md) tem 4 vCPU/16GB
+          # projeto e AGPL-3.0-or-later publico, com a permissao §7 para o
+          # kit Steamworks, CLAUDE.md) tem 4 vCPU/16GB
           # (docs.github.com/en/actions/reference/runners/larger-runners,
           # "Standard GitHub-hosted runners for public repositories"),
           # entao o valor esperado e 4; lido em runtime em vez de
@@ -7317,7 +7318,8 @@ jobs:
       # ...` nos jobs `linux` e `windows` acima, nas cinco plataformas.
       # O antigo tests/tools/check_no_x11.sh foi apagado no mesmo passo.
 
-      # GODS_LAWS.md GL-08 (publico no GitHub, AGPL-3.0-or-later) e GL-40 (piso de
+      # GODS_LAWS.md GL-08 (publico no GitHub, AGPL-3.0-or-later, com a
+      # permissao §7 para o kit Steamworks) e GL-40 (piso de
       # varredura nao-vazia) NAO estao mais aqui. Item SPDX-GATE-PY
       # (GODS_LAWS.md GL-04, decisao do lider de 02/09/2026: "O
       # comportamento deve ser igual em qualquer OS"): a logica virou

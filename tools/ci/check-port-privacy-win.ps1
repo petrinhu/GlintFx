@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check-port-privacy-win.ps1 - Windows counterpart of tests/tools/check_
 # port_privacy.sh sub-check (d) (the built artifact's own dynamic export
 # table). Read check_port_privacy.sh's own header comment in full before

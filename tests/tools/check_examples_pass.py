@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_examples_pass.py - DEMO-1 D1-fix-b (D-W8-93) and D1-fix-c (D-W8-101,
 # D-W8-102): exercises the examples pass (cmake/GlintfxExamples.cmake) on each

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_layer_direction.py - CI gate for the DIRECTION between layers (GODS_LAWS.md GL-19,
 # TODO.md LAYER-DIRECTION-GATE, docs/plans/plano-layers-l4.md section 7 and its adendo).

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # blob_selftests.py - CI-SPLIT-PER-OS A5 etapa 3 (decisao do CTO, 29/09/2026):
 # roda os `--selftest` Python sobre o ARQUIVO COMMITAVEL (o indice do git, extraido

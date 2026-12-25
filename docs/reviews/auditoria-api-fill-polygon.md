@@ -1,4 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md -->
 
 # Auditoria de API: R2D-FILL-POLYGON, preenchimento de polígono com triangulação pela biblioteca (P0)
 

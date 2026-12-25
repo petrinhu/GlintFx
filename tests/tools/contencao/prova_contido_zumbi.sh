@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # prova_contido_zumbi.sh - proves CONTIDO-ZUMBI-RESTOS (WM10). (1) The TERM grace of contido_matar, in herdado-pgid
 # mode, ends as soon as the group has only ZOMBIES: a container whose PID 1 does not reap keeps them forever, and the

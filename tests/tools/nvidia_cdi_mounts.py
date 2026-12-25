@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # nvidia_cdi_mounts.py - QA-COMPOSED-PHOTOS G4a (errata D-W8-1745). Reads the NVIDIA CDI specification whose
 # --host-driver-version equals the loaded driver, and prints the read-only bind mounts that the GeForce photo

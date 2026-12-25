@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_single_test_registry.py - DEMO-1 D1-fix-a (D-W8-91, achado I-3 da revisao
 # da D1): tests/CMakeLists.txt e' o UNICO registro de teste deste projeto. Dezenas

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/parity/input_keyboard_test.cpp - the keyboard promises both systems keep (section 6): the
 // short tap (I4), two directions at once (I3), losing the focus cancels the key (I5), a Shift held
 // across a focus change without a press (I6), and a window closed with a key down is not used after

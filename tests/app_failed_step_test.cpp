@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/app_failed_step_test.cpp - APP-MAIN 2, criterion 9b (os-app-main-2.md, sections 3, 4.3, 6):
 // the run must NAME the step that failed. Each case checks two things: the event registry names
 // the step, and the failed_step parameter of app_run_engine() carries the same name. The steps are

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // shapes.cpp - the GlintFx example of the 2D shapes (R2D-SHAPES): the plain-colour shapes the 2D
 // renderer fills or outlines that this example draws, side by side, in one fixed scene drawn in
 // every frame. Not every plain-colour shape is here: fill_polygon and fill_shadow are not drawn.

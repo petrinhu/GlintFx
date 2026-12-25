@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_gl_codegen_host_leak.py - CI gate for GL-CODEGEN-HOST-TOOL's H-5
 # (TODO.md, D-11 of docs/plano-fecho-w7b.md, GODS_LAWS.md GL-19/GL-40): a

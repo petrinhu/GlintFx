@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_host_alerts.py - HOST-ALERT-GATE (13/10/2026; alertas-fix1, alertas-fix2 e o
 # redesenho do selftest, 14/10/2026):

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # ctest_aggregate.py - CI-SPLIT-PER-OS A2 (achados 4 e A1 da revisao do
 # CTO, 29/09/2026): o resultado agregado de um job de ctest, MEDIDO da

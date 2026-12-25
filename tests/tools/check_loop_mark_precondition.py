@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_loop_mark_precondition.py - proves BOTH halves of camada 4's
 # own debug-only liveness guard (LOOP-CONTEXT-MARK, S1d, docs/plano-

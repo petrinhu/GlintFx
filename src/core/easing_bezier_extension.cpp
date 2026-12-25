@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "core/easing_bezier.hpp"
 
 // core/easing_bezier_extension.cpp - ANIM-EASING: the cubic-bezier() curve outside [0, 1], by the

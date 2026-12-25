@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # harness_zero_cases_reproves.cmake - proves that a test executable with ZERO registered cases refuses to pass
 # FOR THE RIGHT REASON (HARNESS-ZERO-CASOS, GL-40).
 #

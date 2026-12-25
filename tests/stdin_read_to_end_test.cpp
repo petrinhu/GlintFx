@@ -191,3 +191,16 @@ GLINTFX_TEST(closed_descriptor_reports_its_errno_without_abort) {
     GLINTFX_CHECK(!result.has_value());
     GLINTFX_CHECK(!result.has_value() && result.error() == EBADF);
 }
+
+// GL-22: an allocation the system refuses is an error value, never an exception through the core. A
+// chunk size beyond the largest vector the allocator accepts must come back as ENOMEM, with no read
+// done.
+GLINTFX_TEST(impossible_chunk_size_reports_enomem_without_throwing) {
+    int fds[2] = {-1, -1};
+    GLINTFX_CHECK(::pipe(fds) == 0);
+    fd_guard read_end(fds[0]);
+    fd_guard write_end(fds[1]);
+    const auto result = glintfx::platform::read_fd_to_end(read_end.get(), SIZE_MAX);
+    GLINTFX_CHECK(!result.has_value());
+    GLINTFX_CHECK(!result.has_value() && result.error() == ENOMEM);
+}

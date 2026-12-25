@@ -55,3 +55,7 @@ target_sources(glintfx_library PRIVATE atlas_allocator.cpp atlas_allocator_impl.
 # APP-MAIN 1 (w9 plan, criterion 10): the pure atoms that carry the program's arguments as UTF-8.
 # Both touch no operating-system header (GL-19), so they build on every platform.
 target_sources(glintfx_library PRIVATE argument_list.cpp printable_escape.cpp utf16_to_utf8.cpp)
+
+# PUBLIC-UTF8-CHECK (W9): the public UTF-8 check, gltfx_utf8_is_valid and gltfx_utf8_validate, pure
+# and in core/ (GODS_LAWS.md GL-19); the one atom the file loader and the window title both use.
+target_sources(glintfx_library PRIVATE text/utf8.cpp)

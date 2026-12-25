@@ -166,6 +166,7 @@
 #include <glintfx/core/rng/xoshiro256ss.hpp>
 #include <glintfx/core/rng/xoshiro_state.hpp>
 #include <glintfx/core/segment.hpp>
+#include <glintfx/core/text/utf8.hpp>
 #include <glintfx/core/time.hpp>
 #include <glintfx/core/transform.hpp>
 #include <glintfx/core/vec2.hpp>

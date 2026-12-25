@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_dup_laws.py - CI gate for the mitigation proposed in
 # /var/tmp/glintfx-plan/separacao-leis-escopo.md section 5, applied in

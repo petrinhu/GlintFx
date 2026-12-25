@@ -117,13 +117,19 @@ Three parts of glintfx are installed with its headers but marked **experimental*
 ## A word about the license, before you invest time
 
 glintfx is licensed under the **GNU Affero General Public License v3.0 or
-later (AGPL-3.0-or-later)**. In short, and in plain language: you can use,
-study, and modify glintfx freely, but if you distribute a program built
-with it (including running it as a network service others connect to), you
-must also make the complete source code of your own program available
-under the same license. This is a real, meaningful obligation for
-commercial or closed-source use, not a formality - read the
-[full license text](https://github.com/petrinhu/GlintFx/blob/main/LICENSE)
-and the README's own "License" section before deciding to build on
-glintfx, especially if what you are building will not itself be open
-source.
+later (AGPL-3.0-or-later)**, with one additional permission for Valve's
+Steamworks SDK. In short, and in plain language: you can use, study, and
+modify glintfx freely, but if you distribute a program built with it
+(including running it as a network service others connect to), you must
+also make the complete source code of your own program available under the
+same license. The additional permission lets that program also use the
+Steamworks SDK, without Valve's own files in the source code you share. It
+does not let you keep your own code closed, and it gives you no right in
+Valve's software: you get the SDK from Valve and follow Valve's terms
+yourself. This is a real, meaningful obligation for commercial or
+closed-source use, not a formality: read the
+[full license text](https://github.com/petrinhu/GlintFx/blob/main/LICENSE),
+the [additional permission](https://github.com/petrinhu/GlintFx/blob/main/STEAMWORKS-EXCEPTION.md)
+and the README's own ["License"](https://github.com/petrinhu/GlintFx#license)
+section before deciding to build on glintfx, especially if what you are
+building will not itself be open source.

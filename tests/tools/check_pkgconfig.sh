@@ -357,16 +357,21 @@ configure_glintfx_with_absolute_dirs() {
         -DGLINTFX_BUILD_EXAMPLES=OFF
 }
 
-# No --prefix, deliberately: CMake's install() ignores any prefix for a
-# DESTINATION that is already absolute (GNUInstallDirs semantics), and
-# both CMAKE_INSTALL_LIBDIR and CMAKE_INSTALL_INCLUDEDIR are absolute
-# in this scenario - passing a --prefix here would be decorative, and
-# its absence is itself part of what this scenario proves (the files
-# land exactly at the absolute paths given, nothing else involved).
-build_and_install_glintfx_no_prefix() {
+# --prefix to a staging dir, not the cached /usr/local, and not DESTDIR:
+# the license files (CMAKE_INSTALL_DOCDIR, share/doc/glintfx) are a RELATIVE
+# destination, so they resolve against the install prefix. Without an override
+# they land in /usr/local, which needs write access the test does not have.
+# DESTDIR was rejected for this scenario on purpose: it would move the absolute
+# LIBDIR/INCLUDEDIR too, so the glintfx.pc paths would point outside the staging
+# tree and the consumer compiled below (which uses the real absolute paths)
+# would not find the library. --prefix does not move absolute destinations
+# (GNUInstallDirs semantics), so the property under test - the files land
+# exactly at the absolute paths given - is unchanged.
+build_and_install_glintfx_absolute_dirs() {
     build_dir="$1"
+    stage_prefix="$2"
     cmake --build "$build_dir"
-    cmake --install "$build_dir"
+    cmake --install "$build_dir" --prefix "$stage_prefix"
 }
 
 # Scenario 6 (DESTDIR, Fedora format) configure step - and, since
@@ -896,7 +901,7 @@ run_absolute_dirs_scenario() {
     abs_libdir="${scratch}/abs-install/lib64"
     abs_includedir="${scratch}/abs-install/include"
     configure_glintfx_with_absolute_dirs "$glintfx_src" "$build_dir" "$cxx" "$abs_libdir" "$abs_includedir" "$INERT_PREFIX"
-    build_and_install_glintfx_no_prefix "$build_dir"
+    build_and_install_glintfx_absolute_dirs "$build_dir" "${scratch}/absolute-dirs-stage"
 
     pkgconfig_dir="${abs_libdir}/pkgconfig"
     assert_pkgconfig_finds_glintfx "$pkgconfig_dir"

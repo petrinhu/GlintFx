@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/contido_dentro.sh - the half of tools/contido.sh that runs INSIDE the containment
 # (CI-SPLIT-PER-OS A5, PLANO-C1.md, C1b v2 by L34-RETRO.md R2-final). It is never called by hand.

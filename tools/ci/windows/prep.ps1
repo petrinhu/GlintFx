@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # prep.ps1 - CI-SPLIT-PER-OS D-A14 (item 2): preparo + piso de ferramentas
 # do lado Windows, fonte UNICA para os 4 jobs Windows (windows,
 # windows-lint, windows-sanitizer, windows-debug). Antes desta fatia, a

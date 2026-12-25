@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # ci_systems.py - CI-SPLIT-PER-OS A3a (D-A12, docs/plano-ci-split-per-
 # os.md): carregador da FONTE UNICA de sistemas (tools/ci/systems.txt).

@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check_output_name.sh - proves the OUTPUT_NAME contract that
 # cmake/GlintfxLibrary.cmake sets (FIX-CONSUMO-3, achado QA-2-2 da
 # revisao adversarial): the COMPILED ARTIFACT basename must stay

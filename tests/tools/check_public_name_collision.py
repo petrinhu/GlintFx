@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_public_name_collision.py - CI gate for docs/api-conventions.md
 # R6 ("Nome publico nunca colide com macro de sistema nem com nome ja

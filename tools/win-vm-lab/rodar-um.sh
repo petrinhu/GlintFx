@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # Roda UM binario pelo NOME (resolvido para C:\Users\glintfx\<nome>) no
 # convidado via guest-exec, espera terminar (poll ate 'exited:true' ou o
 # PRAZO esgotar), e imprime nome, exitcode, stdout e stderr - devolvendo

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # CMakeLists.txt - root of glintfx (FUND-1).
 #
@@ -129,6 +130,7 @@ if(GLINTFX_INSTALL)
     glintfx_install_library_target(glintfx_library)
     glintfx_install_public_headers()
     glintfx_install_cmake_package()
+    glintfx_install_license_files()
 
     # PKG-WIN-SCOPE, revertido por ordem do lider: a fatia original
     # (decisao do CTO, ja assinada) tinha guardado as duas chamadas

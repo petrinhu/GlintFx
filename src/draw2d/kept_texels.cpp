@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "draw2d/kept_texels.hpp"
 
 // draw2d/kept_texels.cpp - R2D-TEXTURE, fatia T3: the ownership of kept_texels.hpp. One block at a

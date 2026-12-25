@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/git-hooks/pre-commit - thin caller, zero logic of its own
 # (GODS_LAWS.md GL-17: single subject). Installed by

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # extract_oracle_report.py - TODO.md item LAYERS-ORACLE-REPORT, sub-
 # fatia J1 (docs/plano-w7c-adendo-revalidacao.md secao 3.J, achado N8,

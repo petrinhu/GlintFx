@@ -230,7 +230,8 @@ copy_real_sources() {
 # records four times). Stages EVERY file (not only .hpp/.cpp: CMakeLists.txt, *.cmake, *.in, gl.xml ...) of
 # exactly the roots the CMake configure reads - the root CMakeLists.txt, cmake/, src/, include/, the codegen
 # tools/gl_registry_codegen/ and third_party/. A file the configure needs that is NOT here makes the configure
-# in the image FAIL LOUD; it is never a silent option turned off (errata sec. 25, care 2). Counts both ends
+# in the image FAIL LOUD; it is never a silent option turned off (errata sec. 25, care 2). The two license
+# files of the source root are staged as well (the install rule reads them). Counts both ends
 # (GODS_LAWS.md L-36/GL-40), like copy_source_tree().
 stage_lib_tree() {
     repo_root="$1"
@@ -240,6 +241,16 @@ stage_lib_tree() {
     cp "$repo_root/CMakeLists.txt" "$lib_target/CMakeLists.txt" ||
         fail "CMakeLists.txt da raiz nao pode ser estagiado"
     lib_found=1
+    # The install rule (cmake/GlintfxInstall.cmake, glintfx_install_license_files) reads the two license
+    # files from the source root, so the configure of this tree fails loud without them: stage them too,
+    # counted like every other root file (GODS_LAWS.md L-36/GL-40).
+    for root_file in LICENSE STEAMWORKS-EXCEPTION.md; do
+        [ -f "$repo_root/$root_file" ] || fail "$root_file nao existe na raiz do repositorio"
+        cp "$repo_root/$root_file" "$lib_target/$root_file" ||
+            fail "$root_file nao pode ser estagiado para a arvore do CMake"
+        [ -f "$lib_target/$root_file" ] || fail "$root_file nao apareceu no estagio da arvore do CMake"
+        lib_found=$((lib_found + 1))
+    done
     for rel_root in cmake src include tools/gl_registry_codegen third_party; do
         [ -d "$repo_root/$rel_root" ] || fail "raiz do CMake nao encontrada: $rel_root"
         mkdir -p "$lib_target/$rel_root"

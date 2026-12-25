@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_layers_oracle.py - oraculo diferencial do portao de camadas
 # (GODS_LAWS.md projeto L-5, docs/plano-layers-l5.md - o plano e' a

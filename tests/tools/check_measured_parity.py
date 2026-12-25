@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_measured_parity.py - the READER half of MEASURED-COLLECTOR
 # (docs/plano-w6a-janela.md, achado do time-lead 06/09/2026). Lives in

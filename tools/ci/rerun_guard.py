@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # rerun_guard.py - CI-SPLIT-PER-OS A4 (docs/plano-ci-split-per-os.md secao
 # 4.5 e D-A4): "no maximo uma reexecucao" e "so' falha de infraestrutura"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/argument_list_nul_separated_test.cpp - APP-MAIN (arguments): the pure atom that reads a
 // block of NUL-separated bytes (the /proc/self/cmdline form) into an argument list. The first
 // element is the program name and is dropped. Each NUL ends one argument; a last argument with no

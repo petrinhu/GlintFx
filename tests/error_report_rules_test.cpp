@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/error_report_rules_test.cpp - APP-MAIN 2 error report, the pure rules (os-app-main-2.md,
 // criteria 9a, 9b and 17; plan "caixa de erro A", DC-5 and DC-6). The console and stderr facts are
 // plain values here, so the table is proved on every system (GODS_LAWS.md GL-04). No handle, no

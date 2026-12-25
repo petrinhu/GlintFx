@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check_configure_ack_trace.py - WL-ACK-CONFIGURE-SEGUINTES: judges a WAYLAND_DEBUG=1 trace of one client against
 # what xdg-shell.xml asks of xdg_surface.ack_configure. The compositor in the test container (KWin) never complains
 # about a missing ack (docs/plano-w7c.md, F4), so only the trace can say whether the library acknowledged at all.

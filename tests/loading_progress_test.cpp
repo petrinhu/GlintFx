@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // Unit test of loading_example::loading_progress (examples/loading_screen/loading_progress.hpp).
 // No window and no input: the rule is pure. Every expected value below is written from the rule
 // (order of service APP-EXAMPLES, L1), never copied from the implementation.

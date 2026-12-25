@@ -1,5 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # Checagem estrutural: o codigo nao pode chamar API de libwayland mais nova
 # que 1.22 (Ubuntu 24.04), e o wl_display da janela so pode ser gravado
 # DEPOIS do ultimo passo que pode falhar em window_adapter.cpp open().

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // Unit test of walk_example::walker::update (examples/walk/walker.hpp). The input is a real
 // gltfx_input built from a real input_step, so the keys are the library's own key facts.
 

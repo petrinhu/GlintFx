@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check-no-undef-glintfx-win.ps1 - Windows counterpart of tests/tools/
 # check_no_undef_glintfx.py (LIB-NO-UNDEF gate). Read that file's own
 # header comment in full before touching this one - it documents the

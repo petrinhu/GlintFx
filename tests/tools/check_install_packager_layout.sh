@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check_install_packager_layout.sh - proves find_package(glintfx) works
 # against a Debian-multiarch-style install layout (CMAKE_INSTALL_LIBDIR
 # and CMAKE_INSTALL_INCLUDEDIR both non-default), the scenario named by

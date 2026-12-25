@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 // win_crt_dialog_suppress.hpp - VERMELHO 3 (04/09/2026, run 33910349281,

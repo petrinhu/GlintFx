@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # precondition_probe.py - the shared mechanics of the precondition gates
 # (check_rslt_precondition.py, check_loop_mark_precondition.py and

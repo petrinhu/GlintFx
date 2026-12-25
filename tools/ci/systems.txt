@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/ci/systems.txt - CI-SPLIT-PER-OS A3a (D-A12, docs/plano-ci-
 # split-per-os.md): a FONTE UNICA dos sistemas suportados pela matriz

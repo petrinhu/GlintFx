@@ -2734,7 +2734,7 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 
 ### 25/12/2026, ~00:02 | Não suportar no Linux (sempre por cima); tabela de número e data voltada atrás | decisões do líder, por AskUserQuestion, verbatim "Não suportar no Linux"
 - Janela sempre por cima no Linux: verbatim "Não suportar no Linux" (funciona no Windows). Linha `WIN-ATTENTION-WINDOW`. Pesquisa do main: não existe forma padrão; há extensão que funciona no KDE, Hyprland e Sway, não no GNOME, e a janela perde a barra de tarefas e não pode ser movida nem redimensionada.
-- Exceção na GL-07 para dados da Unicode: verbatim "Voltar atrás na tabela". Revoga "Tabela própria nos dois" (decisão de ~23:55). O framework usa o formato do Windows; no Linux, o jogo formata. **A GL-07 não muda.** Linha `I18N-NUMBERS-DATES`.
+- Tabela de número, data e dinheiro: verbatim "Voltar atrás na tabela". Revoga "Tabela própria nos dois" (decisão de ~23:55). O framework usa o formato do Windows; no Linux, o jogo formata. **A GL-07 não muda, e não há exceção para dados da Unicode.** Linha `I18N-NUMBERS-DATES`.
 - Autor: main, a partir das respostas do líder via coordenação.
 
 ### 25/12/2026, ~00:03 | Captura de tela, Esc fixa no remapeamento e remapear controle na 1.0 | decisões do líder, por AskUserQuestion
@@ -2774,3 +2774,16 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Efeito: a regra única em vigor. Prevalece sobre as frases antigas de licença, em ESCOPO §1 e em GODS_LAWS.md (GL-08, linha datada).
 - O limite por versão ("Só versões com o arquivo") continua como fato sobre versões já publicadas, não como segunda decisão.
 - Autor: main, a partir da resposta do líder via coordenação.
+
+### 25/12/2026, 00:33 (hora do `date`) | Ordem das próximas etapas e posição do selo | decisões do líder, por AskUserQuestion, verbatim "A do jogo (Recomendado)" e "No fim (Recomendado)"
+- Ordem: "A do jogo (Recomendado)": saída de texto para o terminal, texto na tela, mapa, telas, som e selo. Janela, sistema e idioma ficam depois.
+- Posição do selo: "No fim (Recomendado)".
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, 00:33 (hora do `date`) | D-WP1-0537, D-WP1-0538 e D-WP1-0539: decisões técnicas de janela e sistema | a ratificar pelo líder
+- Fonte: `.trabalho/pesquisa-2412/janela-sistema-decisoes.md`, seções T1, T2 e T3. Números conferidos: nenhum dos três existia no registro antes desta entrada.
+- **D-WP1-0537, transparência da janela inteira no Windows (T1, Q1):** método descrito na seção T1 do arquivo, dentro da decisão do líder "Janela inteira (Recomendado)". Ratificação pendente.
+- **D-WP1-0538, bateria no Linux quando o serviço de energia falta (T2, Q2):** o caminho principal é o UPower, pelo cliente D-Bus próprio (decisão de 24/12, D-Bus "Conta"). Ratificação pendente.
+- **D-WP1-0539, núcleos que o jogo pode usar: afinidade e cota de CPU (T3, Q4):** escolha descrita na seção T3 do arquivo. Ratificação pendente.
+- Estado: a ratificar pelo líder (GL-10). Nada aqui é decisão do líder ainda.
+- Autor: main.

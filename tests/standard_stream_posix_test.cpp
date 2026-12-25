@@ -307,3 +307,13 @@ GLINTFX_TEST(two_threads_writing_one_closed_pipe_both_get_broken_pipe_without_ha
     }
     GLINTFX_CHECK(wrong_answers.load() == 0);
 }
+
+// Twin of win32_null_and_invalid_handles_fail_as_io_failure: an invalid descriptor is an
+// io_failure.
+GLINTFX_TEST(invalid_descriptor_returns_io_failure_with_ebadf) {
+    GLINTFX_CHECK(sigpipe_is_default());
+    const auto result = write_standard_fd(-1, one_byte_payload());
+    GLINTFX_CHECK(!result.has_value());
+    GLINTFX_CHECK(result.error().kind == standard_stream_error::io_failure);
+    GLINTFX_CHECK(result.error().os_code == EBADF);
+}

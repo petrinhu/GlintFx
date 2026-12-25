@@ -5,6 +5,8 @@
 #include <cstddef>
 #include <cstdio>
 #include <span>
+#include <thread>
+#include <vector>
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -118,4 +120,42 @@ GLINTFX_TEST(win32_closed_read_end_returns_broken_pipe) {
     GLINTFX_CHECK(!result.has_value());
     GLINTFX_CHECK(result.error().kind == standard_stream_error::broken_pipe);
     std::fprintf(stderr, "win32_standard_stream_test: mapped os_code=%d\n", result.error().os_code);
+}
+
+// Twin of open_pipe_delivers_every_byte_in_order_across_partial_writes: a payload larger than the
+// default pipe buffer, read back in order by a reader thread that owns the read end.
+GLINTFX_TEST(win32_pipe_delivers_every_byte_across_partial_writes) {
+    HANDLE read_raw = nullptr;
+    HANDLE write_raw = nullptr;
+    GLINTFX_CHECK(CreatePipe(&read_raw, &write_raw, nullptr, 0) != 0);
+    handle_owner read_end(read_raw);
+
+    std::vector<std::byte> payload(std::size_t{200} * 1024);
+    for (std::size_t i = 0; i < payload.size(); ++i) {
+        payload[i] = static_cast<std::byte>(i % 251U);
+    }
+    std::vector<std::byte> received;
+    received.reserve(payload.size());
+    std::jthread reader([&received, handle = read_end.get()] {
+        std::array<std::byte, 4096> chunk{};
+        for (;;) {
+            const auto capacity = static_cast<DWORD>(chunk.size());
+            DWORD got = 0;
+            const BOOL ok = ReadFile(handle, chunk.data(), capacity, &got, nullptr);
+            if (ok == 0 || got == 0) {
+                return;
+            }
+            received.insert(received.end(), chunk.begin(),
+                            chunk.begin() + static_cast<std::ptrdiff_t>(got));
+        }
+    });
+
+    // Declared after the reader on purpose: if a check throws, the write end closes first, the
+    // reader sees the broken pipe, and the jthread destructor's join cannot block forever.
+    handle_owner write_end(write_raw);
+    const auto result = write_standard_handle(write_end.get(), payload);
+    GLINTFX_CHECK(result.has_value());
+    write_end.release_now();
+    reader.join();
+    GLINTFX_CHECK(received == payload);
 }

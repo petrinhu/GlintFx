@@ -2717,3 +2717,10 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Preferências de acessibilidade informadas ao jogo na 1.0: verbatim "Movimento e contraste (Recomendado)". Linha `A11Y-PREFS-READ`.
 - Remapear controles: verbatim "A tecla de cada ação (Recomendado)". Quem grava o remapeamento: verbatim "O jogo (Recomendado)". Linha `CONTROLS-REBIND-SCREEN`, com `FILE-SAVE` tirado do pré-requisito.
 - Autor: main, a partir das respostas do líder via coordenação.
+
+### 24/12/2026, 23:55 | Transparência no Windows, fila de tarefas, gestos do touchpad e sempre por cima no Wayland | decisões do líder, por AskUserQuestion
+- Transparência da janela no Windows: verbatim "Janela inteira (Recomendado)". Linha `WIN-ATTENTION-WINDOW`.
+- Fila de tarefas em paralelo: verbatim "Só do framework (Recomendado)". Linha `TASK-QUEUE-PARALLEL`.
+- Gestos do touchpad: verbatim "O framework (Recomendado)". Linha `INPUT-TOUCHPAD-GESTURES`.
+- Janela sempre por cima no Wayland: verbatim "Veja na web e comunidades". **Não decidida**; pesquisa em andamento. Segue em aberto em `WIN-ATTENTION-WINDOW`.
+- Autor: main, a partir das respostas do líder via coordenação.

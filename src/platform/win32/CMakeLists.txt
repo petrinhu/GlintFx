@@ -129,7 +129,6 @@ target_sources(glintfx_library PRIVATE
     mouse_presence.cpp
     pointer_capture.cpp
     pointer_message.cpp
-    mouse_button_count.cpp
     error_report.cpp
 )
 

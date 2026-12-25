@@ -8,8 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Removed
+
+- **Internal code kept after `gltfx_input::mouse_button_count()`** (no public API or ABI change): the per-system units `platform/wayland/mouse_button_count` and `platform/win32/mouse_button_count`, the `system_mouse_button_count()` of each `window_input_attachment`, and their tests `wayland_mouse_button_count_test` and `mouse_button_count_test`. Nothing in the library called them after `0.15.0.0`. The public removal stays in `0.15.0.0`. Refs: MOUSE-BUTTON-CODIGO-MORTO, MOUSE-BUTTON-COUNT.
+
 ### Added
 
+- `glintfx::gltfx_utf8_is_valid()` and `glintfx::gltfx_utf8_validate()` (`core/text/utf8.hpp`): a public, `noexcept` UTF-8 check. `gltfx_utf8_validate()` returns the byte position of the first bad sequence and whether the text ends in the middle of a character. The check accepts the noncharacters and refuses overlong forms, surrogates and code points past U+10FFFF.
 - **`cmake --install` installs `LICENSE` and `STEAMWORKS-EXCEPTION.md`** in `CMAKE_INSTALL_DOCDIR` (by default `share/doc/glintfx`). Before, the install step did not install the license text. See "License files" in `PACKAGING.md`. The rest of the installed layout is the same.
 
 ### Changed

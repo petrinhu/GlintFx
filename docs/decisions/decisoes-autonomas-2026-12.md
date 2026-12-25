@@ -2735,7 +2735,7 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 
 ### 25/12/2026, ~00:02 | Não suportar no Linux (sempre por cima); tabela de número e data voltada atrás | decisões do líder, por AskUserQuestion, verbatim "Não suportar no Linux"
 - Janela sempre por cima no Linux: verbatim "Não suportar no Linux" (funciona no Windows). Linha `WIN-ATTENTION-WINDOW`. Pesquisa do main: não existe forma padrão; há extensão que funciona no KDE, Hyprland e Sway, não no GNOME, e a janela perde a barra de tarefas e não pode ser movida nem redimensionada.
-- Exceção na GL-07 para dados da Unicode: verbatim "Voltar atrás na tabela". Revoga "Tabela própria nos dois" (decisão de ~23:55). O framework usa o formato do Windows; no Linux, o jogo formata. **A GL-07 não muda.** Linha `I18N-NUMBERS-DATES`.
+- Tabela de número, data e dinheiro: verbatim "Voltar atrás na tabela". Revoga "Tabela própria nos dois" (decisão de ~23:55). O framework usa o formato do Windows; no Linux, o jogo formata. **A GL-07 não muda, e não há exceção para dados da Unicode.** Linha `I18N-NUMBERS-DATES`.
 - Autor: main, a partir das respostas do líder via coordenação.
 
 ### 25/12/2026, ~00:03 | Captura de tela, Esc fixa no remapeamento e remapear controle na 1.0 | decisões do líder, por AskUserQuestion
@@ -2775,3 +2775,60 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Efeito: a regra única em vigor. Prevalece sobre as frases antigas de licença, em ESCOPO §1 e em GODS_LAWS.md (GL-08, linha datada).
 - O limite por versão ("Só versões com o arquivo") continua como fato sobre versões já publicadas, não como segunda decisão.
 - Autor: main, a partir da resposta do líder via coordenação.
+
+### 25/12/2026, 00:33 (hora do `date`) | Ordem das próximas etapas e posição do selo | decisões do líder, por AskUserQuestion, verbatim "A do jogo (Recomendado)" e "No fim (Recomendado)"
+- Ordem: "A do jogo (Recomendado)": saída de texto para o terminal, texto na tela, mapa, telas, som e selo. Janela, sistema e idioma ficam depois.
+- Posição do selo: "No fim (Recomendado)".
+- Registro completo da pergunta de 25/12/2026, ~00:33 (transcrição do coordenador, para conferência):
+  - Pergunta: "O selo de proteção está no fim da ordem. O jogo lembra que ele abre o pacote selado antes de ler o mapa, e que o teste em família leva o conteúdo selado. Onde fica o selo?"
+  - Opção 1: "No fim (Recomendado)", descrição "Mantém a sua ordem; o mapa nasce sem selo e o selo entra antes do teste em família."
+  - Opção 2: "Junto do mapa", descrição "O pacote já nasce selado, e o mapa demora mais a ficar pronto."
+  - Resposta do líder: "No fim (Recomendado)" (opção 1).
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, 00:33 (hora do `date`) | D-WP1-0543, D-WP1-0544 e D-WP1-0545: decisões técnicas de janela e sistema | a ratificar pelo líder
+- Fonte: `.trabalho/pesquisa-2412/janela-sistema-decisoes.md`, seções T1, T2 e T3. Renumeradas: as IDs originais D-WP1-0537 a 0539 já existiam em `docs/decisoes_autopilot.md` (23/12/2026, com outro sentido: 0537 argv do APP-MAIN, 0538 PR #222, 0539 CI). Esta entrada usa 0543 a 0545.
+- **D-WP1-0543 (era 0537), transparência da janela inteira no Windows (T1, Q1):** método descrito na seção T1 do arquivo, dentro da decisão do líder "Janela inteira (Recomendado)". Ratificação pendente.
+- **D-WP1-0544 (era 0538), bateria no Linux quando o serviço de energia falta (T2, Q2):** o caminho principal é o UPower, pelo cliente D-Bus próprio (decisão de 24/12, D-Bus "Conta"). Ratificação pendente.
+- **D-WP1-0545 (era 0539), núcleos que o jogo pode usar: afinidade e cota de CPU (T3, Q4):** escolha descrita na seção T3 do arquivo. Ratificação pendente.
+- Estado: a ratificar pelo líder (GL-10). Nada aqui é decisão do líder ainda.
+- Autor: main.
+
+### 25/12/2026, 00:35 (hora do `date`) | Tamanho Grandes, mapa grande por partes e totais do mapa | decisões do líder, por AskUserQuestion
+- Tamanho "Grandes": verbatim "Total, lado livre (Recomendado)" (até 67.108.864 células no total).
+- Mapa grande: verbatim "Por partes (Recomendado)".
+- Totais: verbatim "Aprovar esses totais (Recomendado)": 1.048.576 objetos e marcadores, 65.536 trechos, 4.096 blocos desconhecidos, conforme `plano-formato-mapa-v2.md` (item L-e). Os números da pergunta (1 milhão, 65 mil, 4 mil) são aproximações; valem os exatos.
+- Texto da opção escolhida: "Até cerca de 67 milhões de células, com cada lado podendo chegar a 65.536; permite mapas compridos." O teto de 65.536 por lado permanece. Não há pergunta aberta sobre isso.
+- Linhas `MAP-LIMITES-TETOS` e `MAP-FMT-SPEC` atualizadas.
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, 00:38 (hora do date) | Ordem das próximas etapas e posição do selo; tetos de mapa alinhados no TODO | decisões do líder, por AskUserQuestion
+- Ordem: verbatim "A do jogo (Recomendado)". Posição do selo: verbatim "No fim (Recomendado)". Registradas em `GODS_LAWS.md` (dentro da GL-32, como linha datada) e em `MAP-FMT-SPEC`.
+- `MAP-MODEL` e `MAP-FMT-SPEC` deixaram de citar 8.192 x 8.192; agora total de 67.108.864 células, cada lado até 65.536.
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, 00:41 (hora do date) | Saída de texto puxada com a etapa 1; mapa em paralelo após o sorteio; contagem de botões do mouse sem função | decisões do líder, por AskUserQuestion
+- Saída de texto: verbatim "Puxar as duas (Recomendado)". Gravação de arquivo (`FILE-SAVE`) e relatório de erro do app (`APP-ERROR-REPORT`) entram com a etapa 1, inteiras no que o texto precisa.
+- Mapa: verbatim "Paralelo após sorteio (Recomendado)" (`MAP-MODEL`).
+- Contagem de botões do mouse: verbatim "Fica sem a função (Recomendado)", vale desde 23/12. Registrado no ESCOPO §6 sem apagar o texto de 06/09. `MOUSE-BUTTON-CODIGO-MORTO` em andamento (PR 369).
+- Fechadas com ✅ só `ASSET-FILE-TETO` e `GFSS-TOKENIZE-TETO`, pela execução 51693153904.
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, 00:51 (hora do date) | Licença: texto de LEI ZERO, GL-08 e GL-29 no PR 370 (commit f9a40807) | decisão do líder, por AskUserQuestion, verbatim "Confirmo (Recomendado)"
+- Mudança de texto de LEI ZERO, GL-08 e GL-29 no PR 370, commit `f9a40807`. Confirmada pelo líder.
+- Autor: main, a partir da resposta do líder via coordenação.
+
+### 25/12/2026, 00:51 (hora do date) | D-WP1-0546, D-WP1-0547 e D-WP1-0542: decisões técnicas do texto do mapa e da tela | a ratificar pelo líder
+- Fonte: `.trabalho/pesquisa-2412/decisoes-tecnicas-texto-mapa.md`. Renumeradas: as IDs originais D-WP1-0540 e 0541 já existiam em `docs/decisoes_autopilot.md` (23/12/2026: 0540 leitura do controle no Linux, 0541 forma pública do controle). Esta entrada usa 0546 e 0547. D-WP1-0542 não existia antes e fica como está.
+- **D-WP1-0546 (era 0540), T11, kerning:** qual tabela vale quando a fonte traz as duas. Seção 2.1 do arquivo. A ratificar.
+- **D-WP1-0547 (era 0541), T13, parte técnica:** o que destrava o ícone no meio do texto. Seção 2.2 do arquivo. A ratificar.
+- **D-WP1-0542, T14, integridade por região:** o bloco final do mapa deixa de ter CRC do arquivo inteiro, e a integridade passa a ser por região: CRC de cada bloco e checagem de offsets. Seção 3.1 do arquivo. A ratificar. Corrige a expressão "CRC do arquivo todo" de `MAP-FMT-SPEC`.
+- Estado: a ratificar pelo líder (GL-10). Nada aqui é decisão ainda.
+- Autor: main.
+
+### 25/12/2026, 00:57 (hora do date) | Correção da entrada de 00:38 sobre a posição do selo, e alcance da conferência por região | correção do main, por ordem do líder
+- A frase "o selo entra no fim do formato, depois do conteúdo" estava na linha MAP-FMT-SPEC do TODO (commit 606fceef), não na entrada de 00:38, que não a continha. Essa linha já foi corrigida (commit 19758d6c); esta entrada registra a correção.
+- Pergunta, opções e resposta inteiras: na entrada de 00:33 ("Ordem das próximas etapas e posição do selo"). Resposta: "No fim (Recomendado)". O selo é a última etapa, não o fim do arquivo.
+- Conferência ao abrir, verbatim "Por região (Recomendado)": cada região é conferida quando é carregada e usada. A abertura confere só índice e framing. Corrige o texto que dizia conferir tudo ao abrir.
+- Linhas `MAP-FMT-SPEC`, `ASSET-FILE-TETO` e `GFSS-TOKENIZE-TETO` ajustadas; `plano-formato-mapa-v2.md` ajustado no mesmo sentido.
+- Autor: main.

@@ -312,3 +312,43 @@ GLINTFX_TEST(pump_refuses_a_zero_read_budget_before_reading) {
     GLINTFX_CHECK(r.err().rejected_value() == "max_reads");
     GLINTFX_CHECK(s.calls == 0);
 }
+
+// A hostile device alternates SYN_DROPPED and SYN_REPORT inside one read. Each SYN_REPORT used to
+// trigger a full re-read (EVIOCGKEY plus one EVIOCGABS per known axis), so one 240-byte read could
+// cost many ioctls while max_reads counted only the reads. A pump call now spends at most one
+// resync; the rest stays pending and runs at the start of the next call, so no state is lost.
+GLINTFX_TEST(drop_storm_in_one_read_costs_at_most_one_resync_per_pump_call) {
+    constexpr std::uint16_t kEvSyn = 0;
+    constexpr std::uint16_t kSynReport = 0;
+    constexpr std::uint16_t kSynDropped = 3;
+    std::size_t key_reads = 0;
+    evdev_device_port port = quiet_port();
+    port.read_keys = [&key_reads](evdev_key_bits &) {
+        ++key_reads;
+        return gltfx_rslt<void>::ok();
+    };
+    script s;
+    std::vector<std::byte> storm;
+    for (int i = 0; i < 5; ++i) {
+        append(storm, record(kEvSyn, kSynDropped, 0));
+        append(storm, record(kEvSyn, kSynReport, 0));
+    }
+    s.bytes = storm;
+    s.steps = {data(storm.size())};
+    evdev_stream_reader reader;
+    collector col;
+    evdev_record_accumulator acc;
+    const auto first = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
+    GLINTFX_CHECK(first.has_value());
+    GLINTFX_CHECK(key_reads == 1);
+    GLINTFX_CHECK(reader.dropping());
+    // The next call starts with the deferred resync, before its first read. The device is quiet.
+    const auto second = glintfx::evdev_pump(scripted(s), acc, reader, port, sink_for(col));
+    GLINTFX_CHECK(second.has_value());
+    GLINTFX_CHECK(second.value() == evdev_pump_status::drained);
+    GLINTFX_CHECK(key_reads == 2);
+    GLINTFX_CHECK(!reader.dropping());
+    GLINTFX_CHECK(!col.items.empty());
+    GLINTFX_CHECK(col.items.back().type == kEvSyn);
+    GLINTFX_CHECK(col.items.back().code == kSynReport);
+}

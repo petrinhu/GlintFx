@@ -2819,3 +2819,10 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **D-WP1-0542, T14, integridade por região:** o bloco final do mapa deixa de ter CRC do arquivo inteiro, e a integridade passa a ser por região: CRC de cada bloco e checagem de offsets. Seção 3.1 do arquivo. A ratificar. Corrige a expressão "CRC do arquivo todo" de `MAP-FMT-SPEC`.
 - Estado: a ratificar pelo líder (GL-10). Nada aqui é decisão ainda.
 - Autor: main.
+
+### 25/12/2026, 00:57 (hora do date) | Correção da entrada de 00:38 sobre a posição do selo, e alcance da conferência por região | correção do main, por ordem do líder
+- A entrada de 00:38 dizia que o selo fica no fim do formato. Essa parte está corrigida aqui.
+- Pergunta feita ao líder em 25/12: "O selo de proteção está no fim da ordem... Onde fica o selo?". Opção escolhida, verbatim: "No fim (Recomendado)" = "Mantém a sua ordem; o mapa nasce sem selo e o selo entra antes do teste em família". O selo é a última etapa, não o fim do arquivo.
+- Conferência ao abrir, verbatim "Por região (Recomendado)": cada região é conferida quando é carregada e usada. A abertura confere só índice e framing. Corrige o texto que dizia conferir tudo ao abrir.
+- Linhas `MAP-FMT-SPEC`, `ASSET-FILE-TETO` e `GFSS-TOKENIZE-TETO` ajustadas; `plano-formato-mapa-v2.md` ajustado no mesmo sentido.
+- Autor: main.

@@ -9,6 +9,7 @@
 
 #include "core/heap_c.hpp"
 #include "draw2d/clip_rect.hpp"
+#include "draw2d/clip_shape.hpp"
 #include "draw2d/clip_stack.hpp"
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
@@ -405,7 +406,118 @@ void invalid_push_beyond_the_ceiling_counts_once_and_names_the_value() {
     GLINTFX_CHECK(stack.first_refusal() == glintfx::gltfx_clip_refusal::none);
 }
 
+// R2D-CLIP-SHAPE F2. A hard shape with one radius on every corner; its bounds are passed by the
+// test as literals (the caller of push_shape takes them from clip_shape.cpp in production).
+using glintfx::draw2d::clip_shape;
+using glintfx::draw2d::clip_shape_corners;
+using glintfx::draw2d::clip_shape_edge;
+using glintfx::draw2d::clip_shape_extent;
+using glintfx::draw2d::clip_shape_radius;
+
+clip_shape rounded_hard(double x, double y, double w, double h, double radius) {
+    clip_shape shape;
+    shape.x = x;
+    shape.y = y;
+    shape.w = w;
+    shape.h = h;
+    const clip_shape_radius r{radius, radius};
+    shape.corners = clip_shape_corners{r, r, r, r};
+    shape.edge = clip_shape_edge::hard;
+    return shape;
+}
+
+// The same rectangle with no radius and no turn: a plain hard rectangle.
+clip_shape plain_hard(double x, double y, double w, double h) {
+    return rounded_hard(x, y, w, h, 0.0);
+}
+
+// Shape then rect: one shape in the chain, and the table carries it by index.
+void shape_then_rect_is_a_chain_of_one() {
+    clip_stack stack;
+    stack.reset_frame(k_width, k_height);
+    stack.push_shape(rounded_hard(10.0, 10.0, 40.0, 30.0, 5.0),
+                     clip_shape_extent{10.0, 10.0, 50.0, 40.0}, clip_refusal::none);
+    stack.push(rect(0.0f, 0.0f, 50.0f, 50.0f));
+    GLINTFX_CHECK_EQ(stack.chain_length(), std::uint32_t{1});
+    const std::uint32_t index = stack.current_index();
+    GLINTFX_CHECK(same_box(stack.box_of(index), clip_box{10, 10, 40, 30}));
+    GLINTFX_CHECK_EQ(stack.chain_of(index).size(), std::size_t{1});
+    GLINTFX_CHECK_EQ(stack.chain_of(index)[0].w, 40.0);
+}
+
+// Two shapes and a pop: the chain is the one shape left, and its index names that shape.
+void two_shapes_and_a_pop_leave_a_chain_of_one() {
+    clip_stack stack;
+    stack.reset_frame(k_width, k_height);
+    stack.push_shape(rounded_hard(10.0, 10.0, 40.0, 30.0, 5.0),
+                     clip_shape_extent{10.0, 10.0, 50.0, 40.0}, clip_refusal::none);
+    stack.push_shape(rounded_hard(20.0, 15.0, 30.0, 20.0, 3.0),
+                     clip_shape_extent{20.0, 15.0, 50.0, 35.0}, clip_refusal::none);
+    GLINTFX_CHECK_EQ(stack.chain_length(), std::uint32_t{2});
+    stack.pop();
+    GLINTFX_CHECK_EQ(stack.chain_length(), std::uint32_t{1});
+    const std::uint32_t index = stack.current_index();
+    GLINTFX_CHECK_EQ(stack.chain_of(index).size(), std::size_t{1});
+    GLINTFX_CHECK_EQ(stack.chain_of(index)[0].x, 10.0);
+}
+
+// A shape whose box misses its parent's box is the empty clip, index 1.
+void shape_missing_its_parent_is_the_empty_clip() {
+    clip_stack stack;
+    stack.reset_frame(k_width, k_height);
+    stack.push(rect(0.0f, 0.0f, 10.0f, 10.0f));
+    stack.push_shape(rounded_hard(50.0, 0.0, 10.0, 10.0, 2.0),
+                     clip_shape_extent{50.0, 0.0, 60.0, 10.0}, clip_refusal::none);
+    GLINTFX_CHECK_EQ(stack.current_index(), std::uint32_t{1});
+}
+
+// Same box, different chains: two indices. The unchanged clip keeps its one index.
+void same_box_other_chain_gets_its_own_index() {
+    clip_stack stack;
+    stack.reset_frame(k_width, k_height);
+    stack.push_shape(rounded_hard(10.0, 10.0, 40.0, 30.0, 5.0),
+                     clip_shape_extent{10.0, 10.0, 50.0, 40.0}, clip_refusal::none);
+    const std::uint32_t first = stack.current_index();
+    GLINTFX_CHECK_EQ(first, std::uint32_t{2});
+    GLINTFX_CHECK_EQ(stack.current_index(), first);
+    stack.pop();
+    stack.push_shape(rounded_hard(10.0, 10.0, 40.0, 30.0, 10.0),
+                     clip_shape_extent{10.0, 10.0, 50.0, 40.0}, clip_refusal::none);
+    const std::uint32_t second = stack.current_index();
+    GLINTFX_CHECK_EQ(second, std::uint32_t{3});
+    GLINTFX_CHECK(same_box(stack.box_of(first), clip_box{10, 10, 40, 30}));
+    GLINTFX_CHECK(same_box(stack.box_of(second), clip_box{10, 10, 40, 30}));
+}
+
+// A hard shape with no turn and no radius takes the index of the equivalent rectangle.
+void plain_hard_shape_has_the_index_of_its_rect() {
+    clip_stack by_rect;
+    by_rect.reset_frame(k_width, k_height);
+    by_rect.push(rect(10.0f, 10.0f, 40.0f, 30.0f));
+    clip_stack by_shape;
+    by_shape.reset_frame(k_width, k_height);
+    by_shape.push_shape(plain_hard(10.0, 10.0, 40.0, 30.0),
+                        clip_shape_extent{10.0, 10.0, 50.0, 40.0}, clip_refusal::none);
+    GLINTFX_CHECK_EQ(by_rect.current_index(), std::uint32_t{2});
+    GLINTFX_CHECK_EQ(by_shape.current_index(), std::uint32_t{2});
+    GLINTFX_CHECK_EQ(by_shape.chain_length(), std::uint32_t{0});
+}
+
 } // namespace
+
+GLINTFX_TEST(clip_stack_shape_then_rect_is_a_chain_of_one) { shape_then_rect_is_a_chain_of_one(); }
+GLINTFX_TEST(clip_stack_two_shapes_and_a_pop_leave_a_chain_of_one) {
+    two_shapes_and_a_pop_leave_a_chain_of_one();
+}
+GLINTFX_TEST(clip_stack_shape_missing_its_parent_is_the_empty_clip) {
+    shape_missing_its_parent_is_the_empty_clip();
+}
+GLINTFX_TEST(clip_stack_same_box_other_chain_gets_its_own_index) {
+    same_box_other_chain_gets_its_own_index();
+}
+GLINTFX_TEST(clip_stack_plain_hard_shape_has_the_index_of_its_rect) {
+    plain_hard_shape_has_the_index_of_its_rect();
+}
 
 GLINTFX_TEST(clip_stack_box_of_gives_back_the_interned_box) {
     box_of_gives_back_the_interned_box();

@@ -165,6 +165,13 @@
 #include <glintfx/core/rng/unit_from_bits.hpp>
 #include <glintfx/core/rng/xoshiro256ss.hpp>
 #include <glintfx/core/rng/xoshiro_state.hpp>
+
+#include <glintfx/core/rng/impl/distributions_body.hpp>
+#include <glintfx/core/rng/impl/pcg32_body.hpp>
+#include <glintfx/core/rng/impl/splitmix64_body.hpp>
+#include <glintfx/core/rng/impl/state_bytes_body.hpp>
+#include <glintfx/core/rng/impl/xoshiro256ss_body.hpp>
+#include <glintfx/core/rng/mode.hpp>
 #include <glintfx/core/segment.hpp>
 #include <glintfx/core/time.hpp>
 #include <glintfx/core/transform.hpp>

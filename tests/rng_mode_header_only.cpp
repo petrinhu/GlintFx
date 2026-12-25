@@ -75,6 +75,15 @@ void keep_every_header_only_copy() {
     (void)p16;
     (void)p17;
     (void)p18;
+    // The three unguarded bodies are reached only through the guards at -O2; take their addresses
+    // too, so this object defines every header-only symbol the gate counts (RNG-COMPILED-FN, 21 of
+    // 21).
+    volatile auto p19 = &glintfx::detail::rng_u32_below_unguarded;
+    volatile auto p20 = &glintfx::detail::rng_u64_below_unguarded;
+    volatile auto p21 = &glintfx::detail::rng_bernoulli_unguarded;
+    (void)p19;
+    (void)p20;
+    (void)p21;
 }
 
 } // namespace rng_mode_probe

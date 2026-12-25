@@ -55,3 +55,12 @@ target_sources(glintfx_library PRIVATE atlas_allocator.cpp atlas_allocator_impl.
 # APP-MAIN 1 (w9 plan, criterion 10): the pure atoms that carry the program's arguments as UTF-8.
 # Both touch no operating-system header (GL-19), so they build on every platform.
 target_sources(glintfx_library PRIVATE argument_list.cpp printable_escape.cpp utf16_to_utf8.cpp)
+
+# RNG-COMPILED-FN (TODO.md W9-D, GL-19/GL-20/GL-26): the generator of core/rng.hpp is compiled into
+# this library (GLINTFX_API) and the public spelling of each body is declared in its header. The
+# definition below selects that mode for the library and for every target that links it (PUBLIC);
+# a program that only includes the headers gets the inline spelling under rng_header_only
+# (core/rng/mode.hpp). One body per subject, in core/rng/impl/, is compiled from rng/*.cpp.
+target_compile_definitions(glintfx_library PUBLIC GLINTFX_RNG_COMPILED)
+target_sources(glintfx_library PRIVATE rng/pcg32.cpp rng/splitmix64.cpp rng/xoshiro256ss.cpp
+                                       rng/distributions.cpp rng/state_bytes.cpp)

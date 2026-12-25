@@ -154,6 +154,8 @@ Five targets are tested today, each with its own entry in continuous integration
 | CachyOS | Portability target, **not** covered by the Arch job (different toolchain, repositories, and default flags). A green Arch build does not mean CachyOS is supported. |
 | Windows | Portability target. Has its own platform layer now (`src/platform/win32/`, see "Status" above for exactly what it does and does not do yet), and is no longer a build-only target: license header coverage, public-header hygiene, static analysis (`clang-tidy` against `src/platform/win32/`), a dedicated AddressSanitizer run, and inspection of the real compiled binary's own imports and exports all run against it in CI, the same as the Linux targets. |
 
+Every target above is built and tested in continuous integration as 64-bit x86 only (`x86_64` on Linux, `x64` on Windows); no 32-bit build is tested.
+
 On Linux, glintfx targets **Wayland only**. There is no X11 backend and none is planned: a session running X11 is not a supported target, by design, not by omission.
 
 **Planned, not yet tested.** The maintainer has decided to extend support to more Linux distributions: Debian, Linux Mint, Manjaro, openSUSE Tumbleweed, Pop!_OS, Rocky Linux, Ubuntu 24, and Zorin OS. None of them has its own CI job yet, so **none of them is supported today**. Each one becomes supported only when its own job is green, under the same rule as the table above, and the exact version of each is fixed when that job is written. Some of them ship a default compiler older than the C++23 floor below; for those, the CI job will bring its own compiler. Progress is tracked in [`TODO.md`](TODO.md) under `PLATFORMS-ASTRO-PARITY` (in Portuguese).

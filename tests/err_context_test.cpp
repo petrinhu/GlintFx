@@ -294,6 +294,24 @@ class allocator_reach_probe {
 
 } // namespace
 
+// The path text the error carries never holds a raw control byte: a line break, a NUL or another
+// ASCII control becomes \n, \r, \t or \xHH, on every system (security review of PR #372). Printable
+// text, and the backslash, are copied as they are.
+GLINTFX_TEST(with_path_escapes_control_bytes_in_the_carried_text) {
+    glintfx::gltfx_err err{glintfx::gltfx_err_code::not_found};
+    err.with_path("a\nb\x01"
+                  "c");
+    GLINTFX_CHECK(err.path() == "a\\nb\\x01c");
+
+    glintfx::gltfx_err nul{glintfx::gltfx_err_code::not_found};
+    nul.with_path(std::string_view("x\0y", 3));
+    GLINTFX_CHECK(nul.path() == "x\\x00y");
+
+    glintfx::gltfx_err plain{glintfx::gltfx_err_code::not_found};
+    plain.with_path("dir\\arquivo.bin");
+    GLINTFX_CHECK(plain.path() == "dir\\arquivo.bin");
+}
+
 GLINTFX_TEST(each_field_round_trips_through_its_attach_method) {
     glintfx::gltfx_err err(glintfx::gltfx_err_code::parse_failure);
     err.with_path("assets/scene.rcss")

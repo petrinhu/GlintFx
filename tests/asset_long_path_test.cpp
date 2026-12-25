@@ -359,7 +359,9 @@ GLINTFX_TEST(unc_long_path_reads_exact_bytes) {
         share_root + (deepest / k_file_name).string().substr(drive.size());
     const std::u8string call_text(long_text.begin(), long_text.end());
     GLINTFX_CHECK(call_text.size() > k_max_path_chars);
-    const glintfx::gltfx_rslt<std::vector<std::byte>> result = load(call_text);
+    // A network share is refused by default; this case opts in explicitly.
+    const glintfx::gltfx_rslt<std::vector<std::byte>> result =
+        glintfx::asset::gltfx_load_file_bytes(utf8_view(call_text), 0, true);
     GLINTFX_CHECK(result.has_value());
     GLINTFX_CHECK(result.value() == content);
 #else

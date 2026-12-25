@@ -5,8 +5,11 @@
 #include <atomic>
 #include <cstdint>
 #include <new>
+#include <span>
 #include <string>
 #include <string_view>
+
+#include "core/printable_escape.hpp"
 
 // err.cpp - CE-2/CE-3 of CORE-ERROR (TODO.md, GODS_LAWS.md GL-19):
 // defines err_context and every gltfx_err member that needs its
@@ -203,7 +206,15 @@ gltfx_err &gltfx_err::with_path(std::string_view path) noexcept {
         return *this;
     }
     try {
-        m_context->path.assign(path);
+        // The text is neutralised by the one rule of the report (core/printable_escape.hpp): a
+        // line break, a NUL or another control byte never reaches a log line raw (security review
+        // of PR #372). The buffer is sized for the worst case (an escape is at most 4 bytes per
+        // input byte) before anything is written, so a failed allocation leaves the old path.
+        std::string &kept = m_context->path;
+        kept.resize(path.size() * 4);
+        const core::printable_escape_result written =
+            core::printable_escape(path, std::span<char>(kept.data(), kept.size()));
+        kept.resize(written.written);
     } catch (const std::bad_alloc &) { // NOLINT(bugprone-empty-catch) reason: intentionally empty,
                                        // best-effort attach
         // `path` keeps whatever value it held before this call (unset,

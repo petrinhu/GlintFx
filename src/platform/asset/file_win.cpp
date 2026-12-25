@@ -166,23 +166,65 @@ HANDLE handle_of(native_fd fd) noexcept {
     return is_reserved_device_component(first, end);
 }
 
-// Resolves path with GetFullPathNameW and, for a drive path or a UNC share, adds the prefix.
-// open_path receives the path to pass to CreateFileW: a pointer into resolved when the prefix was
-// added, or the caller's original path otherwise (a verbatim drive or UNC path, a legacy device
-// name, and any shape that is neither a drive path nor a UNC share). Returns false with os_code set
-// on any failure.
-[[nodiscard]] bool resolve_for_open(const wchar_t *path, heap_buffer &resolved,
-                                    const wchar_t *&open_path, unsigned long *os_code) noexcept {
-    open_path = path;
-    if (starts_with_verbatim(path)) {
-        if (std::wcslen(path) > k_windows_path_units) {
-            *os_code = ERROR_FILENAME_EXCED_RANGE;
-            return false;
-        }
+// True when the resolved text is an absolute drive path, X:\ (the length is in UTF-16 units).
+[[nodiscard]] bool is_drive_path(const wchar_t *full_text, std::size_t length) noexcept {
+    return length >= 3 && is_drive_letter(full_text[0]) && full_text[1] == L':' &&
+           full_text[2] == L'\\';
+}
+
+// True when the resolved text is a UNC share: two leading separators, then a host that is not a
+// device spelling (. or ?).
+[[nodiscard]] bool is_unc_share(const wchar_t *full_text, std::size_t length) noexcept {
+    return length >= 3 && full_text[0] == L'\\' && full_text[1] == L'\\' && full_text[2] != L'\\' &&
+           full_text[2] != L'.' && full_text[2] != L'?';
+}
+
+// Builds prefix followed by text (text_length units, then its NUL) in resolved, and points
+// open_path at it. Refused with os_code when the result passes the ceiling or the heap refuses.
+[[nodiscard]] bool add_prefix(const wchar_t *prefix, std::size_t prefix_units, const wchar_t *text,
+                              std::size_t text_length, heap_buffer &resolved,
+                              const wchar_t *&open_path, unsigned long *os_code) noexcept {
+    if (prefix_units + text_length > k_windows_path_units) {
+        *os_code = ERROR_FILENAME_EXCED_RANGE;
+        return false;
+    }
+    if (!resolved.allocate(prefix_units + text_length + 1)) {
+        *os_code = ERROR_NOT_ENOUGH_MEMORY;
+        return false;
+    }
+    std::wmemcpy(resolved.get(), prefix, prefix_units);
+    std::wmemcpy(resolved.get() + prefix_units, text, text_length + 1);
+    open_path = resolved.get();
+    return true;
+}
+
+// Adds the \\?\ prefix when the resolved text is a drive path. Any other shape returns true with
+// open_path unchanged.
+[[nodiscard]] bool prefix_drive(const wchar_t *full_text, std::size_t length, heap_buffer &resolved,
+                                const wchar_t *&open_path, unsigned long *os_code) noexcept {
+    if (!is_drive_path(full_text, length)) {
         return true;
     }
+    return add_prefix(k_verbatim_drive, k_verbatim_drive_units, full_text, length, resolved,
+                      open_path, os_code);
+}
 
-    heap_buffer full;
+// Adds the \\?\UNC\ prefix when the resolved text is a UNC share. The two leading separators are
+// left out of the copy: \\host\share becomes \\?\UNC\host\share, so the tail starts after them.
+// Any other shape returns true with open_path unchanged.
+[[nodiscard]] bool prefix_unc(const wchar_t *full_text, std::size_t length, heap_buffer &resolved,
+                              const wchar_t *&open_path, unsigned long *os_code) noexcept {
+    if (!is_unc_share(full_text, length)) {
+        return true;
+    }
+    return add_prefix(k_verbatim_unc, k_verbatim_unc_units, full_text + 2, length - 2, resolved,
+                      open_path, os_code);
+}
+
+// Resolves path with GetFullPathNameW into full, and reports its length in length (UTF-16 units,
+// without the NUL). Returns false with os_code set on any failure.
+[[nodiscard]] bool resolve_full_path(const wchar_t *path, heap_buffer &full, std::size_t &length,
+                                     unsigned long *os_code) noexcept {
     DWORD needed = ::GetFullPathNameW(path, 0, nullptr, nullptr);
     if (needed == 0) {
         *os_code = ::GetLastError();
@@ -214,54 +256,41 @@ HANDLE handle_of(native_fd fd) noexcept {
         *os_code = ERROR_BAD_PATHNAME;
         return false;
     }
+    length = got;
+    return true;
+}
 
-    const wchar_t *full_text = full.get();
-    const std::size_t length = got;
+// Resolves path with GetFullPathNameW and, for a drive path or a UNC share, adds the prefix.
+// open_path receives the path to pass to CreateFileW: a pointer into resolved when the prefix was
+// added, or the caller's original path otherwise (a verbatim drive or UNC path, a legacy device
+// name, and any shape that is neither a drive path nor a UNC share). Returns false with os_code set
+// on any failure.
+[[nodiscard]] bool resolve_for_open(const wchar_t *path, heap_buffer &resolved,
+                                    const wchar_t *&open_path, unsigned long *os_code) noexcept {
+    open_path = path;
+    if (starts_with_verbatim(path)) {
+        if (std::wcslen(path) > k_windows_path_units) {
+            *os_code = ERROR_FILENAME_EXCED_RANGE;
+            return false;
+        }
+        return true;
+    }
+
+    heap_buffer full;
+    std::size_t length = 0;
+    if (!resolve_full_path(path, full, length, os_code)) {
+        return false;
+    }
 
     // A legacy device name keeps the caller's own spelling: open_path stays the original path.
-    if (last_component_is_reserved(full_text, length)) {
+    if (last_component_is_reserved(full.get(), length)) {
         return true;
     }
 
-    if (length >= 3 && is_drive_letter(full_text[0]) && full_text[1] == L':' &&
-        full_text[2] == L'\\') {
-        if (length + k_verbatim_drive_units > k_windows_path_units) {
-            *os_code = ERROR_FILENAME_EXCED_RANGE;
-            return false;
-        }
-        if (!resolved.allocate(length + k_verbatim_drive_units + 1)) {
-            *os_code = ERROR_NOT_ENOUGH_MEMORY;
-            return false;
-        }
-        std::wmemcpy(resolved.get(), k_verbatim_drive, k_verbatim_drive_units);
-        std::wmemcpy(resolved.get() + k_verbatim_drive_units, full_text, length + 1);
-        open_path = resolved.get();
-        return true;
-    }
-
-    // A UNC share: two leading separators, then a host that is not a device spelling (. or ?).
-    if (length >= 3 && full_text[0] == L'\\' && full_text[1] == L'\\' && full_text[2] != L'\\' &&
-        full_text[2] != L'.' && full_text[2] != L'?') {
-        // The share keeps its two leading separators out of the prefix: \\host\share becomes
-        // \\?\UNC\host\share, so the copied tail starts after them.
-        const std::size_t tail = length - 2;
-        if (tail + k_verbatim_unc_units > k_windows_path_units) {
-            *os_code = ERROR_FILENAME_EXCED_RANGE;
-            return false;
-        }
-        if (!resolved.allocate(tail + k_verbatim_unc_units + 1)) {
-            *os_code = ERROR_NOT_ENOUGH_MEMORY;
-            return false;
-        }
-        std::wmemcpy(resolved.get(), k_verbatim_unc, k_verbatim_unc_units);
-        std::wmemcpy(resolved.get() + k_verbatim_unc_units, full_text + 2, tail + 1);
-        open_path = resolved.get();
-        return true;
-    }
-
-    // Any other shape (a device name, an empty result, a form not seen before) opens the path the
-    // caller gave, unchanged: that is the behaviour before this layer normalised anything.
-    return true;
+    // The drive and UNC shapes exclude each other, so at most one of the two adds a prefix. A
+    // shape that is neither falls through with open_path unchanged.
+    return prefix_drive(full.get(), length, resolved, open_path, os_code) &&
+           prefix_unc(full.get(), length, resolved, open_path, os_code);
 }
 
 // Reads only the attributes of a name, to tell a directory from a file after ERROR_ACCESS_DENIED.

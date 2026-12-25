@@ -3938,6 +3938,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
@@ -3988,6 +3989,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
     )
@@ -4038,6 +4040,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
@@ -5315,6 +5318,7 @@ if(WIN32)
         # reads the monotonic clock directly to measure the hidden
         # stretch, and loop_facade.cpp links it anyway.
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/log/severity.cpp"
@@ -5363,6 +5367,7 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp"
         # Units the two facades above call since the input entry (INPUT-EVENTS): time, the input layer
         # that input_facade.cpp needs, and the win32 window input. Without them, the link fails with 12
@@ -5719,6 +5724,7 @@ target_sources(png_read_no_alloc_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/image/png_read_text.cpp"
     "${PROJECT_SOURCE_DIR}/src/image/png_read_refusal.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp")
 target_include_directories(png_read_no_alloc_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(png_read_no_alloc_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)

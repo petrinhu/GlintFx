@@ -104,8 +104,43 @@ bool is_written_out(std::uint32_t cp) noexcept {
            cp == 0x2029;
 }
 
+bool is_lower_hex(char c) noexcept { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); }
+
+// A backslash that opens an escape already written out: \n, \r, \t, or \xHH with lowercase hex
+// (the form the error path uses, see gltfx_err::with_path). The whole token passes as one unit, so
+// a cut never splits it. Any other backslash is one character, as before.
+unit written_escape_unit(std::string_view text, std::size_t pos) noexcept {
+    unit u;
+    u.consumed = 1;
+    u.length = 1;
+    u.text[0] = '\\';
+    if (pos + 1 >= text.size()) {
+        return u;
+    }
+    const char next = text[pos + 1];
+    std::size_t width = 0;
+    if (next == 'n' || next == 'r' || next == 't') {
+        width = 2;
+    } else if (next == 'x' && pos + 3 < text.size() && is_lower_hex(text[pos + 2]) &&
+               is_lower_hex(text[pos + 3])) {
+        width = 4;
+    }
+    if (width == 0) {
+        return u;
+    }
+    u.consumed = width;
+    u.length = width;
+    for (std::size_t k = 0; k < width; ++k) {
+        u.text[k] = text[pos + k];
+    }
+    return u;
+}
+
 unit describe(std::string_view text, std::size_t pos) noexcept {
     const auto byte = static_cast<unsigned char>(text[pos]);
+    if (byte == '\\') {
+        return written_escape_unit(text, pos);
+    }
     if (byte >= 0x20 && byte < 0x7F) {
         unit u;
         u.consumed = 1;

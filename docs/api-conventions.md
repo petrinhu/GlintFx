@@ -216,6 +216,19 @@ The promise belongs to each function whose own header cites R11, never to every 
 
 ---
 
+## R12: Checking UTF-8 is a query: `gltfx_utf8_is_valid` and `gltfx_utf8_validate`
+
+Checking text for UTF-8 validity is a pure query, so it does not return `gltfx_rslt<T>`. Both functions are `noexcept`, allocate nothing, and take time linear in the length of the text (`include/glintfx/core/text/utf8.hpp`).
+
+- `gltfx_utf8_is_valid(text)` returns `true` when the whole text is valid. It is the same as `gltfx_utf8_validate(text).valid_up_to == text.size()`.
+- `gltfx_utf8_validate(text)` returns a `gltfx_utf8_check` with two fields. `valid_up_to` is the byte index where the first bad sequence starts, or the text size when the text is valid. `truncated` is `true` only when the text is invalid and the bytes from `valid_up_to` to the end are a proper prefix of a valid sequence, for example `E2 82` at the end. A streaming reader should wait for more bytes in that case.
+
+What is accepted: every scalar value from U+0000 to U+10FFFF except the surrogates U+D800 to U+DFFF, in the shortest form. The noncharacters (U+FFFE, U+FFFF, U+FDD0 to U+FDEF) are valid, as Unicode Corrigendum #9 requires. The embedded NUL (U+0000) is valid and is not a terminator.
+
+What is refused: overlong forms (`C0 80`, `E0 80 80`), surrogate halves (`ED A0 80`), code points past U+10FFFF (`F4 90 80 80`), and the bytes `C0`, `C1` and `F5` to `FF`.
+
+---
+
 ## Collision audit (CE-8, 2026-08-25)
 
 Complete enumeration, not a targeted search (`GODS_LAWS.md` GL-27/GL-40, "enumerate the small space"), of every public name `CORE-ERROR` (CE-1 through CE-7) had frozen as of this commit, checked name by name against the two catalogs from R6.

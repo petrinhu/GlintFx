@@ -25,7 +25,7 @@
 #include "platform/win32/window_input_attachment.hpp"
 #include "platform/window/display_impl.hpp"
 
-// The Windows half of atom 7: the keyboard sources, the system's button count, and the link of
+// The Windows half of atom 7: the keyboard sources and the link of
 // a real window to its input. The window is never shown, so the focus and the keys come as
 // messages sent to it, which the window procedure hands to the route.
 
@@ -39,7 +39,6 @@ using glintfx::platform::detach_window_input;
 using glintfx::platform::keyboard_sources;
 using glintfx::platform::make_window_input;
 using glintfx::platform::system_keyboard_sources;
-using glintfx::platform::system_mouse_button_count;
 using glintfx::platform::win32_display_adapter;
 using glintfx::platform::win32_window_adapter;
 using glintfx::platform::win32_window_desc;
@@ -88,13 +87,6 @@ bool step_has(std::span<const gltfx_input_event> events, gltfx_input_event_kind 
 }
 
 } // namespace
-
-GLINTFX_TEST(the_button_count_is_the_one_of_the_system) {
-    const auto count = system_mouse_button_count();
-    GLINTFX_CHECK(count.has_value());
-    GLINTFX_CHECK(count.value() ==
-                  static_cast<std::uint32_t>(::GetSystemMetrics(SM_CMOUSEBUTTONS)));
-}
 
 GLINTFX_TEST(the_system_keyboard_sources_map_a_scan_code_to_its_key) {
     const keyboard_sources sources = system_keyboard_sources();

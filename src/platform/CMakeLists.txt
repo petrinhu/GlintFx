@@ -27,7 +27,7 @@ add_subdirectory(port)
 target_sources(glintfx_library PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/error_report_rules.cpp")
 
 # window/ is added unconditionally too, same reasoning as port/ above:
-# window_state/window_desc_validation/utf8_validation (W-C', docs/
+# window_state/window_desc_validation/core/text/utf8 (W-C', docs/
 # plano-w6a-janela.md fatia 4) touch no operating-system header either -
 # they are the ONE shared value type and the two validation atoms both
 # backends (wayland/ today, win32/ WIN-WINDOW) write into and read from.

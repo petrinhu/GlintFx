@@ -2606,3 +2606,229 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - Lista 2 de perguntas abertas, 24/12/2026: "Nova referência" 14:11; "Baixar e provar" 12:20; "Continua" 14:55; "Adiar produto" 14:59 (`WL-RELAY-FAULTS`); Pro Controller "Incluir o Pro" 13:37; "Mesma regra" para nomes de botão; "Não" para exceção às 100 colunas. Exceção de HEADER-DOC-PATHS aceita às 10:36.
 - Respostas do líder, 24/12/2026 ~14h: proteção "Subir já" (primeira manutenção depois da W9-R); sistemas da 1.0 "confirmo" (GL-04 e ESCOPO §1 só mudam com o texto novo visto por ele antes; lei não editada agora); sorteio "Letra por letra" (cópia restaurada byte a byte).
 - Líder, 24/12/2026 ~15:15, por AskUserQuestion, "Liberar o arquivo (Recomendado)": a cópia verbatim do sorteio, docs/decisions/decisoes-rng-especificacao-do-lider.md, fica isenta do portão law_prefix (entrada em check_law_prefix_frozen.txt, feita à mão, só essa linha; a cópia é verbatim por ordem do líder de 24/12).
+
+### 24/12/2026 18:06 | PUBLIC-UTF8-CHECK: decisões do CTO sobre o plano de conferência UTF-8 (GL-49) | a ratificar
+- Dúvida: a conferência de UTF-8 pedida pelo mapeditor vira função pública (`is_valid_utf8` hoje em `glintfx::asset::detail`). Onde mora, em que camada, exportada ou inline, qual o nome, o que devolve, em que onda.
+- Classificação (GL-49, passo 1): 1a cabeçalho, 3 mover para `core/` e 4 exportada são técnicas, decididas pelo CTO. 1b nome, 2 o que devolve, 5 onda e 6 tag são do líder.
+- As 10 exigências com fonte (plano `decisao-utf8.md` no scratchpad): (1) recusar forma longa `C0 80` e `C1 xx`, RFC 3629 §3 e §10; (2) recusar surrogate `D800..DFFF`, RFC 3629 §3 e CESU-8; (3) recusar acima de U+10FFFF e bytes `F5..FF`, RFC 3629 §4; (4) distinguir truncado de inválido, Rust `Utf8Error::error_len`; (5) aceitar os não-caracteres, Unicode Corrigendum #9, sem usar o verificador de Kuhn como oráculo; (6) oferecer bool `noexcept`, Qt `isValidUtf8`, Go `utf8.Valid`, simdutf; (7) oferecer também posição e tamanho da sequência ruim, simdutf `validate_utf8_with_errors`, Rust `valid_up_to`; (8) tamanho pela "maximal subpart", Unicode PRI #121; (9) vetores da especificação, não de porte, Höhrmann e Glaze; (10) lógica compilada na biblioteca, KDE Binary Compatibility e Qt `QtPrivate::isValidUtf8`.
+- Escolhas do CTO (a ratificar):
+  - 1a: cabeçalho público em `include/glintfx/core/text/utf8.hpp`, implementação em `src/core/text/utf8.cpp`. Motivo: GL-19 faz de `core/` o núcleo puro; `check_layers.py` reprova `core` incluindo `platform`.
+  - 3: mover para `core/` já nesta fatia, sem esperar a trilha de teclado. Motivo: a espera nasceu no D-W6a-23 do plano da janela, escrito em modo autônomo, sem ordem do líder, e desfeito sem custo. Consequência: `src/platform/window/utf8_validation.{hpp,cpp}` sai e os dois comentários "until the keyboard track" saem.
+  - 4: exportada com `GLINTFX_API`, definida no `.cpp`. Motivo: `docs/api-conventions.md:84` só permite inline para retorno por valor pela fronteira; o validador tem cerca de 30 linhas e quatro auxiliares. Custo: um símbolo novo antes da 1.0, portão `tests/tools/check_exports.sh`.
+- Respostas do líder, 24/12/2026 ~18:09, por AskUserQuestion: nome "gltfx_utf8_is_valid (Recomendado)" (ponto 1b); devolve "Sim/não e posição (Recomendado)" (ponto 2); onda "Na fase atual (Recomendado)", W9, em série com FILE-UTF8 e PATH-ENCODING-WINDOWS-TWIN, que mexem no mesmo arquivo (ponto 5). Ponto 6, tag, não foi perguntado e segue como estava.
+- Ponto em aberto para confirmar antes da ordem de serviço: a opção recomendada pelo CTO no ponto 2 era bool mais uma consulta com posição, tamanho e truncado (`gltfx_utf8_validate`). A resposta "Sim/não e posição" casa com bool mais posição, mas não diz se tamanho e truncado entram.
+- Ficou de fora: a função só de posição, sem bool (foge da forma que Qt, Go e simdutf oferecem); a tag desta fatia (fica para o fechamento da onda, com OK do líder).
+- Se o líder reverter 1a: o cabeçalho volta para `platform/asset/`, e a trilha de teclado precisa mover o átomo depois, quebrando um cabeçalho já publicado. Se reverter 3: a lógica fica em `platform/`, e `core/` não pode chamá-la. Se reverter 4: os auxiliares vão para um `detail` no cabeçalho, sem símbolo, e uma correção passa a exigir recompilação do consumidor.
+- Autor: Caetano (CTO), registrado pelo main. Plano-fonte: `decisao-utf8.md` no scratchpad da sessão.
+
+### 24/12/2026 19:12 | D-Bus conta como interface do sistema, na dependência zero, falado com código próprio | decisão do líder
+- Pergunta: o D-Bus é interface do sistema que a dependência zero (GL-07) aceita, como o `libwayland-client`?
+- Resposta do líder, 24/12/2026, ~19:12, por AskUserQuestion: "Conta (Recomendado)".
+- Efeito: o D-Bus conta como API do sistema. O framework fala o protocolo com código próprio, sem biblioteca. Linhas que o usam: `SCREEN-KEEP-AWAKE` (tela acesa, quando o Wayland não tiver o protocolo próprio), `UI-A11Y-NAME-ROLE` (leitor de tela), `SYS-OPEN-URL` (abrir endereço, depois da 1.0), `FILE-OPEN-SAVE-DIALOG` (janela de abrir e salvar, depois da 1.0).
+- Se o líder reverter: essas linhas perdem o caminho pelo D-Bus e ficam sem interface do sistema para o caso sem protocolo do Wayland.
+- Dúvida de editor e jogo, mesma data, ~19:12: "Nenhum (Recomendado)" (Tiled e LDtk, Aseprite e encaixe automático ficam fora do framework). Nada a registrar nas linhas.
+- Publicação e depuração, mesma data, ~19:12: idioma e acesso antes da 1.0 (número, data e dinheiro por idioma; preferências de acessibilidade); o resto da publicação e a depuração ficam depois da 1.0; câmera, notificação, MIDI, download, atualização sozinha e envio de relatório não entram. Registrado nas linhas `I18N-NUMBERS-DATES`, `A11Y-PREFS-READ`, `SYS-CAMERA`, `SYS-NOTIFY-TRAY`, `AUDIO-MIDI`, `NET-DOWNLOAD-SAFE`, `UPDATE-SELF`, `NET-SEND-REPORT`.
+- Conflito anotado: MIDI aparece nos dois grupos, "depois" (áudio) e "não entra" (confirmo). Registrado como não entra em `AUDIO-MIDI`, a confirmar.
+- Autor: registrado pelo main, a partir das respostas do líder via coordenação. Os textos dos grupos chegaram sem verbatim anexado.
+
+### 24/12/2026 19:15 | Pedidos do GusWorld aceitos pelo bus, ordem do líder 19:17 ("O jogo vai pedir coisas a você e pode aceitar") | decisão do líder
+- Aceitos, com a linha onde caem: 1, idioma do sistema (`LOCALE-READ`, anotado); 2, relato de travamento (`CRASH-REPORT`, anotado); 3, impedir dois saves (`SAVE-DOUBLE-OPEN-LOCK`, nova, antes da 1.0); 4, programa ajudante da Steam (`STEAM-HELPER-OWNER`, nova, 🎨: licença e lugar são decisão do líder, com o risco da Valve registrado); 5 a 7, passam para antes da 1.0 (`R2D-POST-CRT`, `R2D-FILTER-DITHER`, `R2D-POST-BLOOM`, `R2D-TEXTURE-FILTER-CUBIC`, com a cobertura de redução a confirmar); 8, prova no Windows 10 (`PROVA-WIN10`, antes, depende de `WIN10-BANCADA`, que está em PÓS-1.0: conflito a confirmar) e Steam Deck (`PROVA-STEAMDECK`, depois); 9, rever a recusa do TPM (`SAVE-TPM-REVIEW`, 🎨, a revisão volta ao líder).
+- Correção de 19:19, ordem do líder: o Ubuntu 24.04 saiu da prova antes da 1.0, e a linha ficou só com o Windows 10 (`PROVA-WIN10`). Nenhuma linha nem job do Ubuntu 24.04 que existia antes foi tocado.
+- Citação corrigida: `CRYPTO-SEALED-ENVELOPE` citava "ESCOPO ~:803" para a recusa de ler o aparelho, e essa citação não se confirma no ESCOPO. A recusa do TPM fica em `SAVE-TPM-REVIEW`.
+- Não dá permissão de publicar, mesclar, marcar, gastar nem mudar lei (nota na GL-16, 19:17).
+- Autor: main, registrado a partir do bus e das ordens do líder via coordenação.
+
+### 24/12/2026 19:17 | Trocar cores da interface por área, com o jogo aberto | inferência do main, não decidida pelo líder
+- Pedido do GusWorld pelo bus, aceito pela ordem do líder de 19:17. Linha nova `UI-THEME-SWAP`.
+- Fase antes da 1.0: por INFERÊNCIA, porque a linha depende só de `GFSS-RESOLVE`, que já é antes da 1.0. O líder não disse essa fase.
+
+### 24/12/2026 20:01 | Correção da entrada de 19:17 sobre a recusa do TPM na proteção do save | correção do main, sem editar a entrada antiga
+- A entrada anterior, de 19:17, dizia que a recusa do TPM "não se confirma" e que a citação "ESCOPO ~:803" não existe. Essa afirmação estava errada, e a entrada antiga não é editada.
+- Fato conferido agora: a recusa existe em `.trabalho/revisao-2312/save-protecao.md:54` (arquivo local, não versionado). Ela recusa o TPM como **contador contra cópia antiga** (exige permissão, é lento e se gasta, pode ser voltado no fTPM, e cria diferença entre sistemas, GL-04). Não é recusa de prender o save ao computador.
+- O GusWorld recebeu o mesmo texto em `.trabalho/revisao-2312/gusworld-mensagem-save.md:27`.
+- A frase do ESCOPO próxima do tema está em `docs/manuals/ESCOPO.md:834` ("A lib não guarda, não gera política, não deriva de identidade, não embarca chave"). A linha 803 não contém a frase; a citação anterior estava errada.
+- Linha `SAVE-TPM-REVIEW` corrigida no mesmo commit. `CRYPTO-SEALED-ENVELOPE` passa a citar `ESCOPO.md:834`.
+- Autor: main, após conferir os arquivos citados.
+
+### 24/12/2026 20:02 | Recusa do chip de segurança (TPM) na proteção do save: mantida, nos dois usos | decisão do líder
+- Pergunta (por AskUserQuestion, com a pesquisa do main): o jogo pediu rever a recusa do TPM. Pesquisa: no Fedora um jogador comum não tem acesso ao chip; no Windows tem; atualizar a placa ou limpar o chip apaga a chave para sempre. O save já é preso por um valor que o jogo entrega.
+- Resposta do líder, 24/12/2026, ~20:02, verbatim: "Manter sem o chip (Recomendado)".
+- Texto da opção: o save do modo difícil copiado para outro computador é recusado; ao reinstalar ou trocar peça, o jogo avisa antes; igual no Linux e no Windows; devolver cópia antiga no mesmo computador continua passando.
+- Efeito: a recusa do TPM fica nos dois usos, como contador contra cópia antiga e como prender o save ao computador. A linha `SAVE-TPM-REVIEW` fecha como `🚫 Cancelado` (decidida, nada a fazer). O valor que o jogo entrega (`CRYPTO-SEALED-ENVELOPE`) continua sendo o único vínculo ao computador.
+- Autor: main, a partir da resposta do líder via coordenação.
+
+### 24/12/2026 20:19 | Licença: AGPL-3.0 ou posterior no framework todo; programa ajudante da Steam com permissão extra só nele | decisão do líder
+- Ordem de ~20:15, verbatim: "quero que fique no framework e que mude a licença para agpl 3.0 ou superior", e à pergunta sobre permissão extra, "agpl 3.0 ou superior no framework todo". Registrada como nenhuma permissão extra.
+- Ordem de ~20:19, verbatim: "coloque a permissao extra". Substitui a de ~20:15 nesse ponto: a permissão adicional (AGPL §7) para ligar ao kit Steamworks vale **só** no programa ajudante da Steam. O framework todo segue AGPL-3.0-or-later, sem exceção. (Leitura do main, pelo contexto da pergunta feita.)
+- O texto da permissão é redigido pelo CLO e entra quando o ajudante for escrito.
+- Alinhamento de textos de regra, verbatim *"Alinhar (Recomendado)"*: LEI ZERO e GL-08 em `GODS_LAWS.md` (tabela e corpo), `CLAUDE.md` do projeto e `docs/manuals/ESCOPO.md` (título e cópia da LEI ZERO). Não mudam: o `LICENSE`, os verbatim antigos e os registros históricos. A linha 107 do ESCOPO, verbatim de 21/08/2026, fica como está.
+- Efeito conhecido do ajudante, sem permissão, pela leitura comum: não poderia ser distribuído ligado ao kit fechado da Valve. Fonte: https://partner.steamgames.com/doc/sdk/uploading/distributing_opensource. Não é parecer jurídico; questão em aberto antes de distribuir.
+- Autor: main, a partir das ordens do líder via coordenação.
+
+### 24/12/2026 ~20:19 | Correção da entrada de 20:19: a permissão extra §7 vale para o framework inteiro | decisão do líder, por AskUserQuestion, verbatim "No framework todo"
+- A entrada de 20:19 dizia que a permissão valia só no programa ajudante da Steam. Essa parte está substituída.
+- Ordem final: a permissão adicional §7 do AGPL (para ligar ao kit Steamworks) vale para o framework inteiro. O líder confirmou depois de ser avisado de que ela muda a lei de publicação (GL-08), desfaz o "Basta o que já dá" de 23/12 e não se recolhe depois de publicada.
+- Efeitos registrados: GL-08 emendada com nota e verbatim; ESCOPO §1 com nota (a linha 107, verbatim de 21/08/2026, fica como está); `LICENCA-TEXTO-PUBLICO` recebe a exigência; `STEAM-HELPER-OWNER` perde o efeito "não pode distribuir", que deixa de valer.
+- Pendente: o arquivo com o texto da permissão ainda não existe, porque o CLO está redigindo. Não entra neste commit.
+- Autor: main, a partir da confirmação do líder via coordenação.
+
+### 24/12/2026 20:26 | Saída de texto que avisa falha de escrita | decisão do líder, por AskUserQuestion, verbatim "Escrever e avisar (Recomendado)"
+- Pedido do mapeditor, 24/12/2026, 20:24: o framework escreve na saída de texto do programa e avisa quando a escrita falha. Hoje, com disco cheio, o texto some e o programa diz que deu certo.
+- Resposta do líder, ~20:26, por AskUserQuestion: "Escrever e avisar (Recomendado)". Efeito: a função escreve, descarrega na hora e devolve se falhou; saída padrão e de erro; igual no Linux e no Windows; antes da 1.0, cedo.
+- Linha TEXTO-SAIDA-AVISA-FALHA, sem onda (GL-32), prioridade alta, sem pontuação de WSJF.
+- Autor: main, a partir da resposta do líder via coordenação.
+
+### 24/12/2026 21:31 | Permissão §7 do AGPL vale só daqui em diante | decisão do líder, por AskUserQuestion, verbatim "Só daqui em diante (Recomendado)"
+- Pergunta: até quando vale a permissão adicional §7 do AGPL, para o framework inteiro.
+- Resposta do líder: "Só daqui em diante (Recomendado)". Não vale para as marcas até v0.15.0.0, já publicadas.
+- Efeito: a permissão §7 (para ligar ao kit Steamworks) começa nas versões depois de v0.15.0.0. A linha `LICENCA-TEXTO-PUBLICO` recebe a data de início.
+- Autor: main, a partir da resposta do líder via coordenação.
+
+### 24/12/2026 22:35 | Saída de texto: uma função só, sem trocar SIGPIPE | decisão do líder, por AskUserQuestion, verbatim "Uma só, escolhe a saída (Recomendado)"
+- Pergunta: como a saída de texto que avisa a falha é organizada.
+- Resposta do líder: uma função só, `gltfx_write_text(saída normal ou de erro, texto)`, que devolve a falha e descarrega na hora.
+- Efeito: cano fechado devolve erro, sem derrubar o programa e sem mudar o resto do processo. Logo, a disposição do SIGPIPE do processo não é trocada.
+- Proposta técnica, marcada como tal e ainda não aprovada: `gltfx_rslt<void>` e `enum gltfx_text_stream`.
+- Sem onda (GL-32). Aviso enviado ao mapeditor pelo bus, na thread `saida-texto`.
+- Autor: main, a partir da resposta do líder via coordenação.
+
+### 24/12/2026 ~22:50 | Lote B: sem ✅ por ora; permissão §7 vale para as versões com o arquivo | decisões do líder, por AskUserQuestion, verbatim "Só versões com o arquivo (Recomendado)"
+- Pergunta, levantada pelo revisor: o texto da permissão dizia "todo arquivo que distribuímos sob a AGPL", sem data, e podia ser lido como valendo para versões já lançadas.
+- Resposta do líder: "Só versões com o arquivo (Recomendado)". A permissão §7 vale para as versões que trazem o arquivo com o texto da permissão. Versões já lançadas sem o arquivo não a recebem. Registrado em `LICENCA-TEXTO-PUBLICO`.
+- Lote B, conferência dos logs em `.trabalho/mut-fecho-b/`, pela lista de faltas de `fechar-verificacao-3.md`: `PARITY-COMPARE-PLATFORM-BLIND` e `PORTAO-LINK-CAMINHO-RELATIVO` não fecham ainda. Faltam o mutante vermelho do filtro por sistema e a varredura L-17 com resultado. `CONTIDO-PROVAS-POS-KILL` segue até repetir depois do PR 365. `PLAN-SCOPE-COLUMNS` segue com 91 de 145 linhas reprovando. Nenhuma linha recebeu ✅.
+- `REGUA-40S-DECLARADA` alinhada à decisão "Só avisar (Recomendado)" de ~07:25: a régua só avisa; o pedido de reprovar pela propriedade declarada segue não decidido.
+- Autor: main, a partir das medições e das respostas do líder via coordenação.
+
+### 24/12/2026 ~22:50 | Mapa de versão mais nova, conferência ao abrir e campos reservados | decisões do líder, por AskUserQuestion
+- Mapa de versão mais nova: verbatim "Recusar (Recomendado)".
+- Conferência ao abrir: verbatim "Por região (Recomendado)".
+- Campos reservados não zerados: verbatim "Recusar (Recomendado)".
+- Ordem das próximas ondas (saída de texto, janela e sistema, idioma e entrada, núcleo e interface): verbatim "Pergunte ao jogo". **Não aprovada**; a pergunta foi enviada pelo bus. Nenhuma onda foi escolhida aqui.
+- Registrado em `MAP-FMT-SPEC`. Autor: main, a partir das respostas do líder via coordenação.
+
+### 24/12/2026, fim da noite (~23:5x) | Quatro decisões do líder: sorteio, idioma com país, captura e formatos de imagem | decisões do líder, por AskUserQuestion
+- Sorteio de números, decisão de 25/09 sobre função compilada: verbatim "Manter a decisão". Linha `RNG-COMPILED-FN`, antes da 1.0.
+- Lista de idiomas informada ao jogo: verbatim "Com país (Recomendado)". Linha `LOCALE-READ` anotada.
+- Captura de tela: verbatim "Só o que o jogo desenhou (Recomendado)". Linha `CAPTURE-ONE-CALL` anotada.
+- Formatos além do PNG na 1.0: verbatim "Os comuns (Recomendado)" (JPEG baseline, BMP sem compressão, TGA, QOI). Progressivo e CMYK depois, em `IMG-JPEG-PROGRESSIVE-CMYK`. Linha `IMG-DECODE-JPEG-BMP-TGA-QOI` anotada.
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 24/12/2026, ~23:55 | Números, datas e dinheiro por idioma, preferências de acessibilidade e remapeamento de controles | decisões do líder, por AskUserQuestion
+- Número, data e dinheiro por idioma na 1.0: verbatim "Tabela própria nos dois" (não era a recomendada). Inclui conferir a licença da tabela antes de copiar dado de terceiro. Linha `I18N-NUMBERS-DATES`.
+- Preferências de acessibilidade informadas ao jogo na 1.0: verbatim "Movimento e contraste (Recomendado)". Linha `A11Y-PREFS-READ`.
+- Remapear controles: verbatim "A tecla de cada ação (Recomendado)". Quem grava o remapeamento: verbatim "O jogo (Recomendado)". Linha `CONTROLS-REBIND-SCREEN`, com `FILE-SAVE` tirado do pré-requisito.
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 24/12/2026, 23:55 | Transparência no Windows, fila de tarefas, gestos do touchpad e sempre por cima no Wayland | decisões do líder, por AskUserQuestion
+- Transparência da janela no Windows: verbatim "Janela inteira (Recomendado)". Linha `WIN-ATTENTION-WINDOW`.
+- Fila de tarefas em paralelo: verbatim "Só do framework (Recomendado)". Linha `TASK-QUEUE-PARALLEL`.
+- Gestos do touchpad: verbatim "O framework (Recomendado)". Linha `INPUT-TOUCHPAD-GESTURES`.
+- Janela sempre por cima no Wayland: verbatim "Veja na web e comunidades". **Não decidida**; pesquisa em andamento. Segue em aberto em `WIN-ATTENTION-WINDOW`.
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, ~00:00 | Tempo de bateria no Linux, arrastar na 1.0, rotação da foto e tecla em uso | decisões do líder, por AskUserQuestion
+- Tempo de bateria no Linux: verbatim "Serviço de energia (Recomendado)". Linha `SYS-BATTERY`.
+- Arrastar e soltar na 1.0: verbatim "Só dentro (Recomendado)". Linha `UI-DRAG-DROP`.
+- Marca de rotação da foto: verbatim "Informar a rotação (Recomendado)". Linha `CAPTURE-ONE-CALL`.
+- Tecla já em uso no remapeamento: verbatim "Perguntar e trocar (Recomendado)". Linha `CONTROLS-REBIND-SCREEN`.
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, ~00:02 | Não suportar no Linux (sempre por cima); tabela de número e data voltada atrás | decisões do líder, por AskUserQuestion, verbatim "Não suportar no Linux"
+- Janela sempre por cima no Linux: verbatim "Não suportar no Linux" (funciona no Windows). Linha `WIN-ATTENTION-WINDOW`. Pesquisa do main: não existe forma padrão; há extensão que funciona no KDE, Hyprland e Sway, não no GNOME, e a janela perde a barra de tarefas e não pode ser movida nem redimensionada.
+- Tabela de número, data e dinheiro: verbatim "Voltar atrás na tabela". Revoga "Tabela própria nos dois" (decisão de ~23:55). O framework usa o formato do Windows; no Linux, o jogo formata. **A GL-07 não muda, e não há exceção para dados da Unicode.** Linha `I18N-NUMBERS-DATES`.
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, ~00:03 | Captura de tela, Esc fixa no remapeamento e remapear controle na 1.0 | decisões do líder, por AskUserQuestion
+- Cor da captura: verbatim "A mesma do framework (Recomendado)". Saída: verbatim "Os pontos da imagem (Recomendado)". Linha `CAPTURE-ONE-CALL`.
+- Tecla Esc no remapeamento: verbatim "Não, Esc é fixa". Remapear controle (joystick) na 1.0: verbatim "Entra (Recomendado)". Linha `CONTROLS-REBIND-SCREEN`, com os pré-requisitos do `plano-remapear.md`.
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, ~00:05 | Texto que aparece letra por letra: completar de uma vez, velocidade e ícones | decisões do líder, por AskUserQuestion
+- Completar o texto de uma vez: verbatim "Oferece (Recomendado)".
+- Preferência de velocidade do texto: verbatim "Sim, padrão 100% (Recomendado)".
+- Ícones no meio do texto: verbatim "Esperar (Recomendado)", dependem do desenho de imagens.
+- Linha `TEXT-RICH-REVEAL`.
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, ~00:10 | Lista de corte da 1.0 versionada em docs/decisions/corte-1.0.md | decisão do líder, por AskUserQuestion, verbatim "Guardar no ramo (Recomendado)"
+- Cópia versionada do arquivo local de corte. O original local não muda. Um caminho com nome de usuário foi trocado por marcador neutro (L-28). Conferido: sem e-mail, sem segredo, sem nome civil e sem dado de criança.
+- Autor: main, a partir da resposta do líder via coordenação.
+
+### 24/12/2026, registro retroativo das decisões de mapa, de manhã e de tarde | decisões do líder, por AskUserQuestion
+- Registro retroativo, feito em 25/12/2026, a partir do TODO.md e do ESCOPO.md. Horas aproximadas onde o registro original só dá a faixa.
+- ~07:25, verbatim "Só avisar (Recomendado)": a régua de 40 s só avisa, não reprova (`REGUA-40S-DECLARADA`).
+- ~08:10 a 09:05, verbatim "Consertar antes": o job do Ubuntu 24.04 e o `egl_context_adapter` são consertados antes da marca v0.15.0.0 (`UBUNTU-2404-EGL-ADAPTER`).
+- ~17:00, verbatim "Confirmo as oito (Recomendado)": formas de objeto de mapa, caixa, círculo, oval e as demais.
+- ~17:10, verbatim "Sim, já (Recomendado)": carga do mapa por partes entra já (`MAP-REGION-STREAM`).
+- ~17:14, verbatim "Publicar, antes da 1.0 (Recomendado)": conferência de UTF-8 na API pública (`PUBLIC-UTF8-CHECK`).
+- ~17:35, verbatim "Abrir exceção (Recomendado)": anel e setor entram como forma de objeto e de colisão, exceção à decisão 4 de 22/08.
+- ~18:01, verbatim "Opcao 1. Busque tipos de botao na web e comunidades": ligação e aviso no mapa (`MAP-LINK-MODEL`).
+- ~18:03, verbatim "Todos os nove (Recomendado)": os nove tipos de acionamento (`MAP-TRIG-STATE` e as linhas irmãs).
+- ~18:07, verbatim "Aprovo (Recomendado)": texto dos botões em ESCOPO §5.
+- ~18:07, verbatim "Nos dois (Recomendado)": terreno modificador pesa na busca e no tempo de percurso (`MAP-MODEL`).
+- ~18:07, verbatim "Antes da 1.0 (Recomendado)": passagem de um lado na peça sólida (`MAP-OBJECTS`).
+- ~18:41, verbatim "Os quatro (Recomendado)": glifos ³, ≤, ⚠ e ā em `FONT-CELL-GLYPHS`.
+- Autor: main, a partir do TODO.md e do ESCOPO.md. A ordem original, com a hora exata, está nas entradas do registro de cada dia.
+
+### 25/12/2026, 00:09 (hora do `date`) | Licença: decisão única, framework inteiro, AGPL-3.0 ou posterior com a permissão da Steam | decisão do líder, por AskUserQuestion
+- Verbatim do líder: "A decisão é só uma! Framework inteiro, agpl 3.0 ou superior com permissão do steam".
+- Efeito: a regra única em vigor. Prevalece sobre as frases antigas de licença, em ESCOPO §1 e em GODS_LAWS.md (GL-08, linha datada).
+- O limite por versão ("Só versões com o arquivo") continua como fato sobre versões já publicadas, não como segunda decisão.
+- Autor: main, a partir da resposta do líder via coordenação.
+
+### 25/12/2026, 00:33 (hora do `date`) | Ordem das próximas etapas e posição do selo | decisões do líder, por AskUserQuestion, verbatim "A do jogo (Recomendado)" e "No fim (Recomendado)"
+- Ordem: "A do jogo (Recomendado)": saída de texto para o terminal, texto na tela, mapa, telas, som e selo. Janela, sistema e idioma ficam depois.
+- Posição do selo: "No fim (Recomendado)".
+- Registro completo da pergunta de 25/12/2026, ~00:33 (transcrição do coordenador, para conferência):
+  - Pergunta: "O selo de proteção está no fim da ordem. O jogo lembra que ele abre o pacote selado antes de ler o mapa, e que o teste em família leva o conteúdo selado. Onde fica o selo?"
+  - Opção 1: "No fim (Recomendado)", descrição "Mantém a sua ordem; o mapa nasce sem selo e o selo entra antes do teste em família."
+  - Opção 2: "Junto do mapa", descrição "O pacote já nasce selado, e o mapa demora mais a ficar pronto."
+  - Resposta do líder: "No fim (Recomendado)" (opção 1).
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, 00:33 (hora do `date`) | D-WP1-0543, D-WP1-0544 e D-WP1-0545: decisões técnicas de janela e sistema | a ratificar pelo líder
+- Fonte: `.trabalho/pesquisa-2412/janela-sistema-decisoes.md`, seções T1, T2 e T3. Renumeradas: as IDs originais D-WP1-0537 a 0539 já existiam em `docs/decisoes_autopilot.md` (23/12/2026, com outro sentido: 0537 argv do APP-MAIN, 0538 PR #222, 0539 CI). Esta entrada usa 0543 a 0545.
+- **D-WP1-0543 (era 0537), transparência da janela inteira no Windows (T1, Q1):** método descrito na seção T1 do arquivo, dentro da decisão do líder "Janela inteira (Recomendado)". Ratificação pendente.
+- **D-WP1-0544 (era 0538), bateria no Linux quando o serviço de energia falta (T2, Q2):** o caminho principal é o UPower, pelo cliente D-Bus próprio (decisão de 24/12, D-Bus "Conta"). Ratificação pendente.
+- **D-WP1-0545 (era 0539), núcleos que o jogo pode usar: afinidade e cota de CPU (T3, Q4):** escolha descrita na seção T3 do arquivo. Ratificação pendente.
+- Estado: a ratificar pelo líder (GL-10). Nada aqui é decisão do líder ainda.
+- Autor: main.
+
+### 25/12/2026, 00:35 (hora do `date`) | Tamanho Grandes, mapa grande por partes e totais do mapa | decisões do líder, por AskUserQuestion
+- Tamanho "Grandes": verbatim "Total, lado livre (Recomendado)" (até 67.108.864 células no total).
+- Mapa grande: verbatim "Por partes (Recomendado)".
+- Totais: verbatim "Aprovar esses totais (Recomendado)": 1.048.576 objetos e marcadores, 65.536 trechos, 4.096 blocos desconhecidos, conforme `plano-formato-mapa-v2.md` (item L-e). Os números da pergunta (1 milhão, 65 mil, 4 mil) são aproximações; valem os exatos.
+- Texto da opção escolhida: "Até cerca de 67 milhões de células, com cada lado podendo chegar a 65.536; permite mapas compridos." O teto de 65.536 por lado permanece. Não há pergunta aberta sobre isso.
+- Linhas `MAP-LIMITES-TETOS` e `MAP-FMT-SPEC` atualizadas.
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, 00:38 (hora do date) | Ordem das próximas etapas e posição do selo; tetos de mapa alinhados no TODO | decisões do líder, por AskUserQuestion
+- Ordem: verbatim "A do jogo (Recomendado)". Posição do selo: verbatim "No fim (Recomendado)". Registradas em `GODS_LAWS.md` (dentro da GL-32, como linha datada) e em `MAP-FMT-SPEC`.
+- `MAP-MODEL` e `MAP-FMT-SPEC` deixaram de citar 8.192 x 8.192; agora total de 67.108.864 células, cada lado até 65.536.
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, 00:41 (hora do date) | Saída de texto puxada com a etapa 1; mapa em paralelo após o sorteio; contagem de botões do mouse sem função | decisões do líder, por AskUserQuestion
+- Saída de texto: verbatim "Puxar as duas (Recomendado)". Gravação de arquivo (`FILE-SAVE`) e relatório de erro do app (`APP-ERROR-REPORT`) entram com a etapa 1, inteiras no que o texto precisa.
+- Mapa: verbatim "Paralelo após sorteio (Recomendado)" (`MAP-MODEL`).
+- Contagem de botões do mouse: verbatim "Fica sem a função (Recomendado)", vale desde 23/12. Registrado no ESCOPO §6 sem apagar o texto de 06/09. `MOUSE-BUTTON-CODIGO-MORTO` em andamento (PR 369).
+- Fechadas com ✅ só `ASSET-FILE-TETO` e `GFSS-TOKENIZE-TETO`, pela execução 51693153904.
+- Autor: main, a partir das respostas do líder via coordenação.
+
+### 25/12/2026, 00:51 (hora do date) | Licença: texto de LEI ZERO, GL-08 e GL-29 no PR 370 (commit f9a40807) | decisão do líder, por AskUserQuestion, verbatim "Confirmo (Recomendado)"
+- Mudança de texto de LEI ZERO, GL-08 e GL-29 no PR 370, commit `f9a40807`. Confirmada pelo líder.
+- Autor: main, a partir da resposta do líder via coordenação.
+
+### 25/12/2026, 00:51 (hora do date) | D-WP1-0546, D-WP1-0547 e D-WP1-0542: decisões técnicas do texto do mapa e da tela | a ratificar pelo líder
+- Fonte: `.trabalho/pesquisa-2412/decisoes-tecnicas-texto-mapa.md`. Renumeradas: as IDs originais D-WP1-0540 e 0541 já existiam em `docs/decisoes_autopilot.md` (23/12/2026: 0540 leitura do controle no Linux, 0541 forma pública do controle). Esta entrada usa 0546 e 0547. D-WP1-0542 não existia antes e fica como está.
+- **D-WP1-0546 (era 0540), T11, kerning:** qual tabela vale quando a fonte traz as duas. Seção 2.1 do arquivo. A ratificar.
+- **D-WP1-0547 (era 0541), T13, parte técnica:** o que destrava o ícone no meio do texto. Seção 2.2 do arquivo. A ratificar.
+- **D-WP1-0542, T14, integridade por região:** o bloco final do mapa deixa de ter CRC do arquivo inteiro, e a integridade passa a ser por região: CRC de cada bloco e checagem de offsets. Seção 3.1 do arquivo. A ratificar. Corrige a expressão "CRC do arquivo todo" de `MAP-FMT-SPEC`.
+- Estado: a ratificar pelo líder (GL-10). Nada aqui é decisão ainda.
+- Autor: main.
+
+### 25/12/2026, 00:57 (hora do date) | Correção da entrada de 00:38 sobre a posição do selo, e alcance da conferência por região | correção do main, por ordem do líder
+- A frase "o selo entra no fim do formato, depois do conteúdo" estava na linha MAP-FMT-SPEC do TODO (commit 606fceef), não na entrada de 00:38, que não a continha. Essa linha já foi corrigida (commit 19758d6c); esta entrada registra a correção.
+- Pergunta, opções e resposta inteiras: na entrada de 00:33 ("Ordem das próximas etapas e posição do selo"). Resposta: "No fim (Recomendado)". O selo é a última etapa, não o fim do arquivo.
+- Conferência ao abrir, verbatim "Por região (Recomendado)": cada região é conferida quando é carregada e usada. A abertura confere só índice e framing. Corrige o texto que dizia conferir tudo ao abrir.
+- Linhas `MAP-FMT-SPEC`, `ASSET-FILE-TETO` e `GFSS-TOKENIZE-TETO` ajustadas; `plano-formato-mapa-v2.md` ajustado no mesmo sentido.
+- Autor: main.

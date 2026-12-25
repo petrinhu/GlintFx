@@ -138,9 +138,9 @@ inline constexpr std::size_t kEvdevPumpMaxReads = 64;
 // Each call spends at most one SYN_DROPPED re-read (kEvdevResyncsPerPass), counted in re-reads and
 // not in reads: a deferred re-read runs first, at the start of the call, and the rest waits for the
 // next call (GP-EVDEV-HOSTIL). A failure of that re-read is returned like any other.
-[[nodiscard]] gltfx_rslt<evdev_pump_status>
-evdev_pump(const evdev_read_fn &read, evdev_record_accumulator &accumulator,
-           evdev_stream_reader &reader, const evdev_device_port &port, evdev_sink sink,
-           std::size_t max_reads = kEvdevPumpMaxReads);
+[[nodiscard]] gltfx_rslt<evdev_pump_status> evdev_pump(const evdev_read_fn &read,
+                                                       evdev_record_accumulator &accumulator,
+                                                       const evdev_feed &feed,
+                                                       std::size_t max_reads = kEvdevPumpMaxReads);
 
 } // namespace glintfx

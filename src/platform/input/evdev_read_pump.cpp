@@ -54,7 +54,7 @@ using pump_rslt = gltfx_rslt<evdev_pump_status>;
 // already be drained (the caller ran drain() and got need_read before the first read). Emptying the
 // window is not a read: it costs nothing against max_reads.
 pump_rslt read_until_done(const evdev_read_fn &read, evdev_record_accumulator &accumulator,
-                          evdev_feed &feed, std::size_t max_reads) {
+                          const evdev_feed &feed, std::size_t max_reads) {
     std::size_t reads = 0;
     for (;;) {
         const auto drained = accumulator.drain(feed.reader, feed.port, feed.sink);
@@ -204,19 +204,17 @@ gltfx_rslt<void> evdev_record_accumulator::consume(std::span<const std::byte> ch
 
 gltfx_rslt<evdev_pump_status> evdev_pump(const evdev_read_fn &read,
                                          evdev_record_accumulator &accumulator,
-                                         evdev_stream_reader &reader, const evdev_device_port &port,
-                                         evdev_sink sink, std::size_t max_reads) {
+                                         const evdev_feed &feed, std::size_t max_reads) {
     const gltfx_rslt<void> checked = check_pump_args(read, max_reads);
     if (checked.has_error()) {
         return gltfx_rslt<evdev_pump_status>::err(checked.err());
     }
     // Arms the resync budget of this pass and runs a re-read deferred by the previous one, before
     // the first read. The pass therefore costs at most one re-read, whatever the device sends.
-    const gltfx_rslt<void> armed = reader.begin_pass(port, sink);
+    const gltfx_rslt<void> armed = feed.reader.begin_pass(feed.port, feed.sink);
     if (armed.has_error()) {
         return gltfx_rslt<evdev_pump_status>::err(armed.err());
     }
-    evdev_feed feed{reader, port, sink};
     return read_until_done(read, accumulator, feed, max_reads);
 }
 

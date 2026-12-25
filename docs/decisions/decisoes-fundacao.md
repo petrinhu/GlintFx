@@ -43,4 +43,4 @@ O `xdg-shell.xml` está em `/usr/share/wayland-protocols/stable/xdg-shell/`, e o
 | Linguagem e build | **C++23 + CMake** |
 | Plataformas | **Fedora 44 (primário)**, Ubuntu, CachyOS, Arch, Windows, **mais as distros que o projeto astrometrica varre, com suporte pleno (ampliação do líder, 24/09/2026: lista e regras na GL-04 e em `ESCOPO.md` §1)**. No Linux, **apenas Wayland** |
 | Dependências | **Zero além da stdlib e da API do SO** |
-| Licença e visibilidade | **Público no GitHub, AGPL-3.0** |
+| Licença e visibilidade | **Público no GitHub, AGPL-3.0**, **hoje AGPL-3.0 ou posterior, com permissão adicional §7 para o kit Steamworks no framework inteiro (decisão única do líder, 25/12/2026: regra na GL-08 e em `ESCOPO.md` §1; texto da permissão em `STEAMWORKS-EXCEPTION.md`)** |

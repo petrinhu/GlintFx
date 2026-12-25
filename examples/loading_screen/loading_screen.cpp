@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // loading_screen.cpp - the loading screen example (APP-EXAMPLES, part 1): the one-call port. main()
 // hands a game to gltfx_run_app() and the framework runs the loop. The game loads a part of its
 // scene per frame that is shown, so the loading screen stays on the screen while the parts come in.

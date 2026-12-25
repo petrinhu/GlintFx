@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check_port_privacy.sh - CI gate for the ARCH-PORTS gatilho de parada
 # (GODS_LAWS.md GL-19/GL-40): proves, mechanically, two of the three
 # conditions the CTO plan named as the stop-and-report trigger for this

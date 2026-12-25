@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 """check_app_main_error_report.py - APP-MAIN 2 error report, end-to-end driver (plan "caixa de erro A").
 
 Runs the children of tests/app_main_error_report_child.cpp and checks what they do. Every expected

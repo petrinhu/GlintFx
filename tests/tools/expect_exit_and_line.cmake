@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # expect_exit_and_line.cmake - executor of the selftest registrations (D-W8-114).
 #
 # Form, inside a plain add_test(...) block (blob_selftests.py and check_selftest_orphan.py

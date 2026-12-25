@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # ctest_p1_compare.py - CI-SPLIT-PER-OS A5 etapa 3 (docs/plano-ci-split-per-os.md
 # 4.8, P1 a P3 e regra 4; decisoes do CTO em D-A24, 29/09/2026): compara as 6

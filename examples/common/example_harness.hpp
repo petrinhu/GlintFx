@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // example_harness.hpp - what every GlintFx example shares to run WITHOUT a person (the CI, a
 // replay): the command line (--frames N), the ready line a capture tool waits for, the line of a
 // failed step, and the tally of what each frame reported. It is not part of the framework and it is

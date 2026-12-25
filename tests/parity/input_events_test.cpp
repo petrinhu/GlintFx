@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/parity/input_events_test.cpp - the event list and the callbacks both systems keep: the
 // events of a step reach on_event before on_frame of that same step (I2), and the queries of the
 // window tell the same story as its event list over every step until the key is released (I3).

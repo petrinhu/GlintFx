@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # dentro_da_sandbox.sh - metade de DENTRO de run_com_armadilha.sh (D-A27): roda sob bwrap.
 # 1) PROVA o isolamento (senao sai 1): /tmp, /run e /home sao tmpfs privados e /var/tmp entra VAZIO (salvo o ponto de montagem da raiz); nao

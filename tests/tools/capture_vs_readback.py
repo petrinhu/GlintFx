@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # capture_vs_readback.py - QA-SCREEN-CAPTURE P3 (D-W8-33): compares the
 # wire relay's capture of a frame against the client's own glReadPixels

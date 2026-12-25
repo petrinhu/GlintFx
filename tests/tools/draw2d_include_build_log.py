@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # draw2d_include_build_log.py - the build side of the draw2d direction gate (CONTRACT.md 5.3). It reads what the
 # compiler already wrote during the build: compile_commands.json gives each source its objects, and `ninja -t deps`

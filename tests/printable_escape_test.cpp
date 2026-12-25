@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/printable_escape_test.cpp - the one escape rule of core/printable_escape.hpp, checked on
 // the byte level: each class of byte, the lead-byte table of UTF-8, the cut that keeps units whole,
 // and the no-allocation guarantee, which is measured by counting, not assumed.

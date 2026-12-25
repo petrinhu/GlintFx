@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // renderer_2d_impl::fill_polygon (R2D-FILL-POLYGON, P8): the one call of a filled polygon. The call
 // is checked in the order of D-WP1-0214; its points are moved to pixel positions by the batch
 // transform and rounded to single precision; the P7 pipeline gives the triangles, which go to the

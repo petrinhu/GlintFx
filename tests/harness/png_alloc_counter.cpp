@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // png_alloc_counter.cpp - the replacement of the global operator new and delete behind
 // png_alloc_counter.hpp. Linked into png_decode_owned_test and png_load_file_test only: each test
 // is its own executable (cmake/GlintfxTest.cmake), so the replacement never reaches another test.

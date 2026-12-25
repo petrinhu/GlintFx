@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_layers.py - CI gate for GODS_LAWS.md GL-19 ("a CI gate reproves
 # the violation" instead of trusting the discipline of whoever writes

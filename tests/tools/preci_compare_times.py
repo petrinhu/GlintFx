@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # preci_compare_times.py - infra trail C3 (30/09/2026): compares the
 # per-test durations of the local preci run against the last GREEN run of

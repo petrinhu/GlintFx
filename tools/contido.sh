@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/contido.sh - run any command inside a process-count ceiling (CI-SPLIT-PER-OS A5,
 # PLANO-C1.md, CONTENCAO.md). C1a decides (contido_decide); C1b executes (contido_run_*).

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 """check_app_main_arguments.py - APP-MAIN (arguments), end-to-end driver.
 
 Runs each child variant of tests/app_main_arguments_child.cpp, one at a time, with a time limit, and

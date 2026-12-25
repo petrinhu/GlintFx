@@ -17,6 +17,8 @@ Issues and pull requests are welcome. Please treat everyone with respect.
 - **Code copied from another project**, even when its license allows it. You may
   read other projects to learn. Check the license first, and name the project
   and its license in the commit message.
+- **A file of the Steamworks SDK**, or any other file from Valve. The repository
+  does not contain the SDK. To build with it, get it from Valve.
 - **An exception that leaves the public API.** A public function that can fail
   returns [`gltfx_rslt<T>`](/docs/api-conventions.md).
 - **Behavior that is different on Linux and on Windows.**
@@ -82,8 +84,9 @@ and name a rule of [`GODS_LAWS.md`](/GODS_LAWS.md) (also in Portuguese). The
 project does not promise a response time.
 
 By sending a change, you agree to publish it under
-[AGPL-3.0-or-later](/LICENSE), the license of glintfx.
+[AGPL-3.0-or-later](/LICENSE), the license of glintfx, with the
+[additional permission for the Steamworks SDK](/STEAMWORKS-EXCEPTION.md).
 
 ---
 
-Last reviewed: 2026-12-11. Owner: the glintfx maintainers.
+Last reviewed: 2026-12-24. Owner: the glintfx maintainers.

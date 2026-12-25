@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_macro_balance.py - CI gate for TODO.md's HDR-MACRO-BALANCE
 # ("Nenhum portao detecta header publico que esqueca um #undef, deixando

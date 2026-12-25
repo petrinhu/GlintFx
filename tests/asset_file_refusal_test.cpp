@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // asset_file_refusal_test.cpp - ASSET-FILE-TETO, revisao automatica de
 // 23/12/2026: the paths the file reader refuses before it reads anything. Three
 // families are covered.

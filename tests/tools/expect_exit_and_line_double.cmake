@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # expect_exit_and_line_double.cmake - test double of expect_exit_and_line.cmake (D-W8-114).
 #
 # Writes EMIT on its own line EMIT_TIMES times, through message(NOTICE) (stderr), then exits

@@ -1,5 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # registrar.sh - corpo unico da armadilha (D-A27): registra "<ferramenta> <argumentos>" em
 # $GLINTFX_ARMADILHA_LOG e sai 97. Chamado pelos wrappers em bin/.

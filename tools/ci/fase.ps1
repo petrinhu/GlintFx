@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # fase.ps1 - helper de FASE do CI-SPLIT-PER-OS A5 (F1, DESENHO.md 3.3), gemeo de tests/tools/fase.sh e
 # tests/tools/fase.py. Imprime `FASE <nome>: X.XX s` e `paralelismo aninhado: <n|ausente>` na saida

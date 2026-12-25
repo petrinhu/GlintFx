@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // png_load_file_test.cpp - IMG-PNG-LOAD, gltfx_png_load_file() (platform/asset/png_file.hpp): the
 // one-call form that reads a PNG file and decodes it. The oracle of each case is the column
 // "Oraculo" of the P- rows of docs/auditoria-api-png.md (Apendice A), never the output of the form

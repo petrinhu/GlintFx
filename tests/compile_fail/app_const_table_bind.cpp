@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // APP-RUN 3 (revisao do #119, item 2): an explicit table gltfx_app_methods<const Game>, bound to a
 // const game, is refused by the framework's sentence, not by an error from inside the body. This
 // file MUST NOT compile, and its compiler output MUST carry the sentence of the refusal

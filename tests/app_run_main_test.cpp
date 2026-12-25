@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/app_run_main_test.cpp - APP-MAIN 2, step 4 (os-app-main-2.md, section 6): the body of
 // gltfx_run_main through the run_main_with seam, with fake ports. No window, no display, no
 // operating system call: every case runs on all systems.

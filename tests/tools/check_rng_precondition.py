@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_rng_precondition.py - proves both halves of the debug-only
 # preconditions of the distributions of core/rng.hpp (RNG-DIST,

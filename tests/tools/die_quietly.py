@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # die_quietly.py <SINAL> - TEST-CRASH-QUIET: morre pelo sinal dado (SEGV,
 # ABRT, ...) SEM gerar core dump, para os controles negativos que provam a

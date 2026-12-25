@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "core/easing_penner.hpp"
 
 // core/easing_penner_bounce.cpp - ANIM-EASING: the bounce ("quique") family. bounce_out is the

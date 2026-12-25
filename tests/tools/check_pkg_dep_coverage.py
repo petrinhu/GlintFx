@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_pkg_dep_coverage.py - CI gate for a regression medida ao vivo
 # em 06/09/2026 (GHA run 34056358894, commit 40c2622): a fatia D-W6b-3

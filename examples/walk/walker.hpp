@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // walker.hpp - the lesson of the walk example: a square that the keys move. The same code the
 // common test of both systems (input_parity_test) exercises with a real key, so the lesson is
 // what is tested. The unit test of update() is tests/walker_update_test.cpp.

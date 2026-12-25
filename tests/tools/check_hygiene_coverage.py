@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_hygiene_coverage.py - mechanical coverage gate for
 # tests/header_hygiene_test.cpp (HDR-HYGIENE-FIX-2). Turns the "every

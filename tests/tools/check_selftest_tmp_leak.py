@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 """Control for SELFTEST-TMP-LEAK: the Python selftests leave no scratch folder.
 
 Each listed script runs its own `--selftest` in a subprocess whose TMPDIR is

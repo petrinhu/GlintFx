@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check-install-includedir-win.ps1 - Windows twin of tests/tools/
 # check_install_includedir.sh (FIX-CONSUMO-2, achado QA-1), registered
 # as install_includedir_win_test (tests/CMakeLists.txt, if(WIN32)) and

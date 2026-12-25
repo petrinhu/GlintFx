@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "draw2d/renderer_2d_impl.hpp"
 
 // draw2d/renderer_2d_impl_clip.cpp - R2D-CLIP-RECT C3a: the clip methods of the interior, split

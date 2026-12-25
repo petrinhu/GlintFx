@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_dash_pubdoc.py - CI gate for the house rule against the long
 # dash (em dash U+2014 and en dash U+2013 "-") in text this project's own CLAUDE.md

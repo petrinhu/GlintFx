@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tests/tools/check_wave_manifest.py - CI-PIN-PKG-A (ordem do CTO,
 # .trabalho/cto-w8/decisao-ci-pin-pacotes.md, item 2): portao de manifesto

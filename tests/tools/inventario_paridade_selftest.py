@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # inventario_paridade_selftest.py - autoteste de tools/ci/inventario_paridade.py (CI-TEXTO-LEVE, parte
 # paridade; GODS_LAWS.md GL-40 e GL-20 do projeto). Controles em memoria: nenhum ctest real.

@@ -26,8 +26,10 @@ GlintFx project offers to give you the complete corresponding source code:
 - **Cost:** at most the cost of physically making and sending the copy.
 - **What you receive:** the source of the exact package versions listed in
   `/etc/glintfx-ci/dpkg-ubuntu.txt`, even if the Ubuntu snapshot described below
-  is no longer available. The project keeps a private copy of that source for the
-  period above.
+  is no longer available. The project publishes that copy as the container image
+  `ghcr.io/petrinhu/glintfx-ci-ubuntu-fontes`, tag `sha256-<digest>`, where
+  `<digest>` is the hexadecimal part of the digest of the image you pulled, and
+  keeps it for the period above.
 
 [ADVOGADO] This offer has not yet had a review by a human lawyer. Do not treat it
 as final until that review is done.
@@ -49,7 +51,7 @@ snapshot, is what the project commits to.
 Packages that come from the base image (`ubuntu:latest` pinned by digest in the
 Dockerfile) and the `ca-certificates` set are installed from the live archive on
 the day of the build, and may not be in the snapshot above. Their source is covered
-by the written offer and the project's private copy, not by the snapshot.
+by the written offer and the project's source copy (see above), not by the snapshot.
 
 The exact list of installed binary packages and versions is in the image at
 `/etc/glintfx-ci/dpkg-ubuntu.txt`, one `package version` per line. Each package's

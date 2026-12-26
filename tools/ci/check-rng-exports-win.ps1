@@ -52,8 +52,8 @@ function Get-FoundCount([string[]]$Lines) {
 
 function Invoke-SelfTest() {
     $patterns = Get-ExportPatterns
-    $positive = @($patterns | ForEach-Object { "      1    0 00012345 $_x" })
-    $negative = @($patterns | Select-Object -First ($patterns.Count - 1) | ForEach-Object { "      1    0 00012345 $_x" })
+    $positive = @($patterns | ForEach-Object { "      1    0 00012345 $($_)x" })
+    $negative = @($patterns | Select-Object -First ($patterns.Count - 1) | ForEach-Object { "      1    0 00012345 $($_)x" })
     $empty = @()
     $failures = @()
     if ((Get-FoundCount $positive) -ne $Expected) { $failures += "controle positivo: 18 nomes nao contados" }

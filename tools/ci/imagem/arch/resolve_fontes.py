@@ -815,11 +815,15 @@ def _controle_conferir(texto, esperado_ok):
     return (rc == 0) == esperado_ok
 
 
-def _controle_licencas(licenca, com_pasta, spdx, esperado_ok, nome="alvo", base="alvo"):
+def _controle_licencas(licenca, com_pasta, spdx, esperado_ok, nome="alvo", base="alvo", aviso=False):
     import confere_fonte
 
     with tempfile.TemporaryDirectory() as tmp:
         raiz = Path(tmp)
+        if aviso:
+            alvo = raiz / "usr" / "share" / "licenses" / nome
+            alvo.mkdir(parents=True, exist_ok=True)
+            (alvo / "NOTICE").write_text("notice", encoding="utf-8")
         (raiz / "lista.txt").write_text(f"{nome} 1-1\n", encoding="utf-8")
         desc = raiz / "var" / "lib" / "pacman" / "local" / f"{nome}-1-1"
         desc.mkdir(parents=True)
@@ -862,9 +866,13 @@ def _controles():
         ("licence: old Arch name without a text fails", lambda: _controle_licencas(
             "GPL", False, ["GPL-2.0-only"], False)),
         ("licence: named gap of a needed package passes", lambda: _controle_licencas(
-            "MIT", False, [], True, nome="e2fsprogs", base="e2fsprogs")),
+            "FSFULLR", False, [], True, nome="libassuan", base="libassuan")),
         ("licence: another gap of a named package fails", lambda: _controle_licencas(
-            "Zlib", False, [], False, nome="e2fsprogs", base="e2fsprogs")),
+            "Zlib", False, [], False, nome="libassuan", base="libassuan")),
+        ("licence: e2fsprogs without its notice fails", lambda: _controle_licencas(
+            "MIT", False, [], False, nome="e2fsprogs", base="e2fsprogs")),
+        ("licence: e2fsprogs with its notice passes", lambda: _controle_licencas(
+            "MIT", False, [], True, nome="e2fsprogs", base="e2fsprogs", aviso=True)),
         ("tag_de with epoch", lambda: tag_de("1:1.8.13-1") == "1-1.8.13-1"),
         ("tag_de without epoch", lambda: tag_de("1.26-2") == "1.26-2"),
         ("tag_de turns ~ into .", lambda: tag_de("1~rc1-1") == "1.rc1-1"),

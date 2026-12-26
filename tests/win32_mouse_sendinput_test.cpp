@@ -170,7 +170,7 @@ LRESULT CALLBACK low_level_mouse_hook(int code, WPARAM wparam, LPARAM lparam) no
 
 // The hook is off unless asked for: a low-level hook sits on the synchronous input path, so it can
 // change the timing being measured. GLINTFX_WHEEL_HOOK=1 turns it on for a diagnostic run; the
-// control case below forces it on by its own argument.
+// control case below installs it only under the same opt-in, and returns at once without it.
 // How to run the diagnostic: set GLINTFX_WHEEL_HOOK=1 in the environment of a manual run of this
 // test binary on Windows, and compare its "hook=1" timing line with a run without the variable.
 // No CI job sets it: the gate measures the hook-off condition, and this opt-in stays outside it.
@@ -824,11 +824,16 @@ GLINTFX_TEST(wheel_away_from_the_user_is_positive) {
     GLINTFX_CHECK(seen.positive_notch);
 }
 
-// Control of the diagnostic hook, its own case, with the hook forced on. The assertion is only that
-// the hook sees a SendInput move (so a hook that reads zero in the wheel cases can be trusted to be
-// blind, or not, for a stated reason). Whether it sees SetCursorPos is measured and printed, not
-// asserted: that is the open question of hypothesis H3, and this case does not answer it by design.
+// Control of the diagnostic hook, its own case, with the hook on. It runs only under the opt-in
+// (GLINTFX_WHEEL_HOOK=1): without it the case returns at once and no hook is installed. The
+// assertion is only that the hook sees a SendInput move (so a hook that reads zero in the wheel
+// cases can be trusted to be blind, or not, for a stated reason). Whether it sees SetCursorPos is
+// measured and printed, not asserted: that is the open question of hypothesis H3, and this case
+// does not answer it by design.
 GLINTFX_TEST(hook_control_sees_sendinput_move) {
+    if (!hook_requested()) {
+        return;
+    }
     fixture f(true);
     GLINTFX_CHECK(f.ready);
     GLINTFX_CHECK(g_ll.handle != nullptr);

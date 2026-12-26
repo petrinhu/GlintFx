@@ -793,18 +793,18 @@ def _controle_conferir(texto, esperado_ok):
     return (rc == 0) == esperado_ok
 
 
-def _controle_licencas(licenca, com_pasta, spdx, esperado_ok):
+def _controle_licencas(licenca, com_pasta, spdx, esperado_ok, nome="alvo", base="alvo"):
     import confere_fonte
 
     with tempfile.TemporaryDirectory() as tmp:
         raiz = Path(tmp)
-        (raiz / "lista.txt").write_text("alvo 1-1\n", encoding="utf-8")
-        desc = raiz / "var" / "lib" / "pacman" / "local" / "alvo-1-1"
+        (raiz / "lista.txt").write_text(f"{nome} 1-1\n", encoding="utf-8")
+        desc = raiz / "var" / "lib" / "pacman" / "local" / f"{nome}-1-1"
         desc.mkdir(parents=True)
-        (desc / "desc").write_text(f"%NAME%\nalvo\n\n%LICENSE%\n{licenca}\n\n", encoding="utf-8")
+        (desc / "desc").write_text(f"%NAME%\n{nome}\n\n%BASE%\n{base}\n\n%LICENSE%\n{licenca}\n\n", encoding="utf-8")
         (raiz / "usr" / "share" / "licenses" / "spdx").mkdir(parents=True)
         if com_pasta:
-            (raiz / "usr" / "share" / "licenses" / "alvo").mkdir()
+            (raiz / "usr" / "share" / "licenses" / (base if com_pasta == "base" else nome)).mkdir()
         for nome in spdx:
             (raiz / "usr" / "share" / "licenses" / "spdx" / f"{nome}.txt").write_text("x", encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()):
@@ -833,6 +833,16 @@ def _controles():
             "GPL-2.0-only OR MIT", False, ["GPL-2.0-only", "MIT"], True)),
         ("licence: no directory and missing SPDX fails", lambda: _controle_licencas(
             "GPL-2.0-only AND MIT", False, ["MIT"], False)),
+        ("licence: directory of the pkgbase passes", lambda: _controle_licencas(
+            "MIT", "base", [], True, nome="alvo-libs")),
+        ("licence: old Arch name with its texts passes", lambda: _controle_licencas(
+            "GPL", False, ["GPL-2.0-only", "GPL-3.0-only"], True)),
+        ("licence: old Arch name without a text fails", lambda: _controle_licencas(
+            "GPL", False, ["GPL-2.0-only"], False)),
+        ("licence: named gap of a needed package passes", lambda: _controle_licencas(
+            "MIT", False, [], True, nome="e2fsprogs", base="e2fsprogs")),
+        ("licence: another gap of a named package fails", lambda: _controle_licencas(
+            "Zlib", False, [], False, nome="e2fsprogs", base="e2fsprogs")),
         ("tag_de with epoch", lambda: tag_de("1:1.8.13-1") == "1-1.8.13-1"),
         ("tag_de without epoch", lambda: tag_de("1.26-2") == "1.26-2"),
         ("tag_de turns ~ into .", lambda: tag_de("1~rc1-1") == "1.rc1-1"),

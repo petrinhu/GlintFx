@@ -24,6 +24,7 @@
 #include <iterator>
 #include <span>
 #include <string>
+#include <sys/mman.h>
 #include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
@@ -154,19 +155,13 @@ GLINTFX_TEST(tiny_chunks_reassemble_the_exact_input) {
 // F1: a regular file descriptor (the case of `< arquivo`) gives the file's exact bytes. The
 // expected bytes come from an ifstream, a different reader from the one under test.
 GLINTFX_TEST(regular_file_descriptor_yields_its_exact_bytes) {
-    std::ifstream stream(__FILE__, std::ios::binary);
-    const std::vector<std::byte> expected = [&stream] {
-        const std::string text((std::istreambuf_iterator<char>(stream)),
-                               std::istreambuf_iterator<char>());
-        std::vector<std::byte> bytes(text.size());
-        for (std::size_t i = 0; i < text.size(); ++i) {
-            bytes[i] = static_cast<std::byte>(text[i]);
-        }
-        return bytes;
-    }();
-    GLINTFX_CHECK(!expected.empty());
-    const fd_guard file(::open(__FILE__, O_RDONLY));
+    // An anonymous in-memory file: a regular file descriptor with no path on disk, so the test does
+    // not depend on the directory the runner starts it in (a relative __FILE__ failed under ctest).
+    const fd_guard file(::memfd_create("stdin_regular_file", 0));
     GLINTFX_CHECK(file.get() >= 0);
+    const std::vector<std::byte> expected = patterned_input(4096 * 3 + 17);
+    write_all(file.get(), expected);
+    GLINTFX_CHECK(::lseek(file.get(), 0, SEEK_SET) == 0);
     const auto result = glintfx::platform::read_fd_to_end(file.get(), 4096);
     GLINTFX_CHECK(result.has_value());
     GLINTFX_CHECK(result.has_value() && *result == expected);

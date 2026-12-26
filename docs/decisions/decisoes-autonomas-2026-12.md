@@ -3561,3 +3561,74 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
   - O post de 15/07/2016 é outro, *"Trying to recover from enhancement software that generates fake input incorrectly"*. Ele diz *"When the enhancement software recognizes the gesture, it sends a WM_MOUSEWHEEL message to the foreground window."* e não fala da janela sob o ponteiro nem do Windows 10: https://devblogs.microsoft.com/oldnewthing/20160715-00/?p=93885
   - Nota do registro, sem conclusão: a busca trata do destino da roda, e nesta run faltou o `WM_MOUSEMOVE`, na preparação, antes de a roda ser enviada.
 - Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+### 26/12/2026, 03:07 (hora do `date` no relatório do CTO; registro feito às 03:24, hora do `date`) | Recorte com forma, F3: as formas sobem uma vez por segmento, com tabela de offsets e sem teto novo (D-WP1-0602), e a bisseção do canto usa 64 passos fixos (D-WP1-0603) | a primeira, técnica do CTO (Caetano); a segunda, proposta do implementador, sem C-level que conste; as duas a ratificar; nada sobe ao líder
+- Fonte: o transcript da sessão `78ceddba`, nos subagentes. O relatório do implementador da F3 (`engine-graphics-programmer`) e a ordem do main ao CTO são das 06:03 UTC, e o relatório do CTO é das 06:07 UTC; tudo foi convertido para -03, e o CTO leu a hora no `date` (*"26/12/2026 03:07 -03"*). Não há parecer de 26/12 gravado em `.trabalho/pesquisa-2412/`: o arquivo mais novo dali é de 25/12, 13:05, e o do recorte, `decisao-recorte-f3-2512.md`, é de 25/12, 07:01. Código lido em `.trabalho/w9/recorte-f3-2512`. Linha `R2D-CLIP-SHAPE`.
+- Continua a D-WP1-0598 e a D-WP1-0601, que não mudam. A D-WP1-0603 fixa o número de passos que a D-WP1-0599 deixou para a F5.
+- **D-WP1-0602, o envio das formas por segmento:**
+  - De onde veio a dúvida: o implementador parou o laço da F3 e pediu a escolha ao main às 03:03, verbatim: *"DECISÃO PARA O COORDENADOR: o upload por segmento precisa de tabela cadeia→offset, e o número de cadeias distintas por segmento não tem teto (cabe ao líder, GL-10). Opção (a), recomendada: reenviar a cadeia a cada troca de cadeia no mesmo offset 0 (um glBufferSubData e um glBindBufferRange por troca, sem tabela, sem alocação); custo por troca, correto. Opção (b): tabela de offsets por segmento com teto de chamadas por quadro (teto novo, exige decisão). Sem a escolha, não escrevo o laço."*
+  - O main levou a dúvida ao CTO às 03:03, em inglês e com a mesma premissa: *"(b) per-segment chain->offset table, which needs a new cap (only the leader sets caps)"*. Pediu também o custo de atualizar várias vezes a mesma faixa do UBO no GL 3.3, e se havia variante da (a) correta e mais rápida, sem teto novo nem API pública.
+  - Quem decidiu: Caetano (CTO), pela GL-44. A ordem do main dizia que o líder dormia, em modo autônomo, ligado às 01:51 (entrada das 01:46 deste registro). A decisão vale pelo passo 1 da GL-49, que manda resolver sem o líder a dúvida estritamente técnica, e fica a ratificar pelo passo 5. Não é decisão do líder.
+  - Escolha: a (b), sem teto novo.
+    - Um envio por segmento, num buffer que cresce dobrando, como o `send_to_buffer` de `vertex_stream.cpp`. O CTO sugere expor essa função num cabeçalho interno e mantê-la com a escolha de técnica R-B6, sem criar um segundo caminho de envio (GL-17).
+    - Um `glBindBufferRange` por trecho, num offset alinhado, e uma tabela de offsets com um `uint32` por entrada, que cresce pelo `batch_allocator`.
+    - Se o alocador recusar, vale o `clip_index_unavailable`; se o GL der `GL_OUT_OF_MEMORY`, vale o mapeamento que o `vertex_stream` já faz.
+    - Cada ligação usa o bloco inteiro, `sizeof(clip_block)`, e por isso o fim do buffer leva um enchimento de 4112 bytes.
+  - A premissa do teto, para o CTO, é INFERÊNCIA sem fonte (GL-27), e ele a derruba com fatos do código e do plano. Conferido neste registro às 03:12 (hora do `date`), só por leitura:
+    - `clip_stack.hpp:45`: *"There is no limit on the distinct clips of a segment: the table grows through the allocator."*
+    - `clip_stack.hpp:51-53`: a recusa do alocador dá `clip_index_unavailable`, e a peça não é desenhada.
+    - `clip_stack.hpp:137-142` e `:161`: cada `clip_entry` guarda `first` e `count`, e as cadeias do segmento vêm *"packed one after another"*.
+    - `plano-recorte-forma.md:114-115` (§4): as cadeias empacotadas, um `glBindBufferRange` por trecho no offset alinhado, e o UBO preferido ao `glTexBuffer` porque o tamanho total dele não tem teto fixo.
+    - `plano-recorte-forma.md:166`: o caso vermelho (b), em que o trecho seguinte com a mesma cadeia não liga nada novo.
+    - `decisao-recorte-f3-2512.md:293`: *"Pelo UBO, a subida é uma só por segmento, e a troca de cadeia custa um `glBindBufferRange`."*
+    - De `vertex_stream.cpp:119-147` só se leu a linha 119, que abre o comentário do envio que cresce por dobramento.
+  - Do parecer, sem conferência aqui:
+    - O único limite do GL é o `MAX_UNIFORM_BLOCK_SIZE` sobre a faixa ligada (4112 bytes, abaixo dos 16 KiB), e não sobre o buffer inteiro.
+    - INFERÊNCIA do CTO, que não leu o texto da especificação 3.3: ligar uma faixa menor que o bloco é comportamento indefinido. O apoio é um relato do Stack Overflow, o erro de driver da Imagination e o conserto do Flutter.
+    - Que a tabela sem teto é o que o "Tirar o limite" do líder pede é leitura do plano (§4, linha 115) e do CTO, e não palavra do líder sobre esta tabela.
+  - Por que a (a) perde, pelo parecer: ela é correta pela especificação, mas é o antipadrão documentado.
+    - Escrever na faixa que desenhos ainda na fila leem obriga o driver a esperar a placa ou a copiar o buffer a cada escrita (Mesa, `buffermapping`).
+    - No Mozilla 1826134, o `glBufferSubData` intercalado com desenhos ocupava cerca de 50% da CPU em placas Mali, e a Arm recomenda não misturar atualização com desenho.
+    - A (a) também desfaria duas decisões escritas: o caso vermelho (b) do plano e o envio único por segmento do parecer anterior do CTO, ambos citados acima.
+    - A (b) é o padrão do NanoVG GL3: `glBufferData` do array inteiro por flush, `glBindBufferRange` por chamada e `realloc` sem máximo.
+  - Ficou de fora: a (a) e as variantes dela, que não vencem o empacotamento.
+    - O órfão antes de cada escrita evita a espera, mas põe uma alocação do driver em cada troca de cadeia.
+    - Mapear sem sincronizar, com o offset subindo, é empacotar aos poucos: precisa do mesmo crescimento, reenvia as cadeias que se repetem e foi achado lento no Adreno pelo Mozilla 1827591, citado no texto do parecer e fora da lista de fontes.
+  - Fontes do parecer: 9, e não as 10 recomendações ordenadas do passo 3 da GL-49. O CTO não as numerou nem completou a lista, e este registro também não:
+    1. NanoVG, `nanovg_gl.h`: https://raw.githubusercontent.com/memononen/nanovg/master/src/nanovg_gl.h
+    2. Mesa, `buffermapping`: https://docs.mesa3d.org/gallium/buffermapping.html
+    3. Mozilla, bug 1826134: https://bugzilla.mozilla.org/show_bug.cgi?id=1826134
+    4. Blog da Arm sobre a Mali: https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/mali-performance-6-efficiently-updating-dynamic-resources
+    5. Wiki do OpenGL, que respondeu 403; o conteúdo veio do resumo da busca: https://www.opengl.org/wiki/Buffer_Object_Streaming
+    6. Página de referência do `glBufferSubData` (ES 3.0): https://registry.khronos.org/OpenGL-Refpages/es3.0/html/glBufferSubData.xhtml
+    7. Fórum da Imagination, o erro de driver: https://forums.imgtec.com/t/validate-programuniformblockbindings/3603
+    8. Flutter, o conserto: https://flutter.googlesource.com/mirrors/flutter/+/7adec80e233871bb04efba1b7419edbea32b2e2d%5E%21/
+    9. gamedev.net, `glUniform` contra UBO: https://gamedev.net/forums/topic/655969-speed-gluniform-vs-uniform-buffer-objects/5153076/
+    - O relato do Stack Overflow e o Mozilla 1827591 aparecem só no texto, sem URL.
+  - Se o líder reverter, o custo é baixo, pelo parecer: tudo é interno à F3, sem ABI congelada (`clip_shape_buffer`, `clip_block_binding` e o laço). Voltar à (a) é apagar a tabela e ligar no offset 0; das variantes, a mais segura é a com órfão a cada escrita, e o relatório precisa declarar a reversão. FATO deste registro: a F3b4 e a F3b5 já foram escritas pela (b) (ligação abaixo), e voltariam junto.
+  - Nada sobe ao líder, pelo parecer: não há API pública, teto nem ABI. Subiria só se a revisão concluir que é preciso um teto, porque teto é do líder, e ele já tirou um limite.
+  - Leis citadas pelo CTO: GL-44, GL-27, GL-31 (tudo é core no 3.3) e GL-10 (a decisão é técnica e reversível, sem pergunta nova).
+- **D-WP1-0603, o número de passos da bisseção no shader:**
+  - Dúvida: a D-WP1-0599 (regra 4) exige número fixo de passos, que não dependa do pixel nem da forma, e deixou o número para a F5. A INFERÊNCIA do architect ali é que N = 48 em float cobre a faixa com folga. O implementador, às 02:12: *"o número de passos do Eberly não está fixado no registro, proponho 64 a confirmar na F5"*.
+  - Escolha: bisseção de Eberly com 64 passos fixos, numa constante nomeada, a confirmar na F5. Proposta do implementador às 02:27, verbatim: *"Número de passos: fixar bisseção de Eberly com N=64 passos (constante nomeada), a confirmar na F5."* Entrou no commit `d83b0f98` (F3b2, às 02:57, hora do commit), cujo vermelho é o `85f3c6ac`.
+  - Quem decidiu: não consta decisão de C-level. É proposta do implementador, relatada pelo main a este registro, e o parecer do CTO das 03:07 não trata do número de passos. Fica a ratificar (GL-49, passo 5).
+  - Relação com a D-WP1-0599: 64 fica acima dos 48 que o architect inferiu e não contradiz a inferência dele. A regra 4 se cumpre, porque o laço tem limite literal.
+  - FATO lido neste registro entre 03:12 e 03:17 (horas do `date`), em `src/draw2d/clip_shape_glsl.cpp`, no topo `6ed6bdfc`. O arquivo não mudou desde o `d83b0f98` e seguia igual no topo local `ad1015b4`, às 03:23:
+    - A constante `k_clip_steps = 64` está declarada no trecho GLSL, na linha 18.
+    - O laço da bisseção, em `clip_ellipse_signed` (linha 39), usa o literal `64`, como o laço da cadeia (linha 85), que é o teto "Até 64".
+    - Fora da declaração, a constante só aparece no comentário da linha 11.
+    - Pela leitura, mudar o valor de `k_clip_steps` na F5 não muda o número de passos. O conserto cabe a agente especialista, não a este registro.
+  - Fontes: 3, e não 10 (GL-49, passo 3). As URLs vêm do transcript do implementador; o commit cita só os nomes:
+    1. Geometric Tools, `DistancePointEllipseEllipsoid`, seção 2.8 (bisseção primeiro). Pelo implementador, só o índice das seções 2.7 a 2.9 saiu legível, e o texto do PDF não: http://www.geometrictools.com/Documentation/DistancePointEllipseEllipsoid.pdf
+    2. Inigo Quilez, `ellipsedist`, com Newton de 5 iterações, sem prova; não escolhido: https://iquilezles.org/articles/ellipsedist
+    3. Guo et al., pôster do ICPR, com Newton convergente a partir de um ponto inicial; não escolhido: https://ailb-web.ing.unimore.it/icpr/media/posters/11475.pdf
+    - O relato das 02:58 diz, das fontes, *"Citado no cabeçalho e no commit."*; o cabeçalho do arquivo (linhas 4 a 13) nomeia só a forma normalizada de Eberly.
+  - Ficou de fora: Newton, pelas fontes 2 e 3.
+  - Prova, pelo relato do implementador e não rodada aqui: 5/5 casos estruturais, e o `glslangValidator` aceita o trecho com `#version 330 core` (rc 0). O valor de pixel só se prova na F5, no contêiner (GL-09).
+  - Se o líder reverter, ou se a F5 pedir outro número: troca-se o número no trecho GLSL, hoje em dois lugares, a constante e o literal do laço. É interno à F3, sem API pública.
+- Ligação: ramo local `w9c-clip-forma-f3-2512` (cópia de trabalho `.trabalho/w9/recorte-f3-2512`); horas dos commits.
+  - A F3b4, o payload do segmento pela (b), é `ef9251fe` (vermelho, 03:08) e `b6d595a7` (verde, 03:09).
+  - A F3b5, a ligação run a run pela (b), é `c8e7dd99` (vermelho) e `6ed6bdfc` (verde), ambos às 03:10.
+  - No remoto, o ramo seguia em `c03271e9` às 03:23 (medido por `git ls-remote`).
+  - O envio do payload ao GL não foi conferido aqui. No topo `6ed6bdfc`, o `send_to_buffer` só aparece em `vertex_stream.cpp`.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.

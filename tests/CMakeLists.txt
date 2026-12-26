@@ -11661,3 +11661,41 @@ target_sources(clip_chain_binding_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_binding.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
 )
+
+# R2D-CLIP-SHAPE F3: the clip shapes in the draw loop, read as the order of the GL calls of the frame output against a
+# table of FAKE GL functions. No window, no driver.
+glintfx_add_test(gl_frame_output_clip_test)
+add_dependencies(gl_frame_output_clip_test glintfx_gl_functions_generated)
+target_include_directories(gl_frame_output_clip_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(gl_frame_output_clip_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_frame_output.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_state_contract.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_stencil_contract.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/shadow_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/srgb_encoding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_batch.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/piece_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/draw_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/frame_report_tally.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/frame_2d_report.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_buffer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_block_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_glsl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_segment.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+target_compile_definitions(gl_frame_output_clip_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)

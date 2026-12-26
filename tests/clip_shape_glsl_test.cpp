@@ -63,6 +63,15 @@ void every_loop_has_a_literal_bound() {
     GLINTFX_CHECK(!has(loops, "u_"));
 }
 
+// The bisection loop of the ellipse root takes its bound from the C++ constant, so that changing
+// k_clip_steps changes the GLSL: the loop names the identifier, and the declaration carries the
+// value of the constant, not a second literal.
+void bisection_loop_is_driven_by_the_constant() {
+    const std::string_view text = clip_shape_glsl_source();
+    GLINTFX_CHECK(has(text, "for (int i = 0; i < k_clip_steps; ++i)"));
+    GLINTFX_CHECK(has(text, "const int k_clip_steps = " + std::to_string(k_clip_steps) + ";"));
+}
+
 void clip_code_takes_no_derivative_and_no_texture() {
     const std::string_view text = clip_shape_glsl_source();
     GLINTFX_CHECK(
@@ -84,6 +93,9 @@ void adds_no_discard_of_its_own() {
 
 GLINTFX_TEST(clip_shape_glsl_block_declared) { declares_the_clip_block_of_sixty_four_shapes(); }
 GLINTFX_TEST(clip_shape_glsl_fixed_steps) { names_the_fixed_step_count_of_sixty_four(); }
+GLINTFX_TEST(clip_shape_glsl_bisection_driven_by_constant) {
+    bisection_loop_is_driven_by_the_constant();
+}
 GLINTFX_TEST(clip_shape_glsl_literal_loop_bounds) { every_loop_has_a_literal_bound(); }
 GLINTFX_TEST(clip_shape_glsl_no_derivative) { clip_code_takes_no_derivative_and_no_texture(); }
 GLINTFX_TEST(clip_shape_glsl_no_discard) { adds_no_discard_of_its_own(); }

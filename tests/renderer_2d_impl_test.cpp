@@ -101,8 +101,13 @@ struct fake_card {
     GLuint uniform_buffer = 0;       // the id the last GL_UNIFORM_BUFFER upload went to
     int uniform_uploads = 0;         // glBufferData on GL_UNIFORM_BUFFER
     int uniform_buffers_deleted = 0; // glDeleteBuffers of uniform_buffer
-    int clip_block_bindings = 0;     // glUniformBlockBinding to binding point 0
-    std::vector<std::string> calls;  // "clear", "upload", "draw", "use_program" in order
+    // R2D-CLIP-SHAPE F4-1: the card refuses the shape data sent to GL_UNIFORM_BUFFER (its own
+    // out-of-memory, queued after the send, as a driver reports it).
+    bool refuse_uniform_upload = false;
+    int uniform_range_binds = 0;    // glBindBufferRange of point 0 on GL_UNIFORM_BUFFER
+    int uniform_base_binds = 0;     // glBindBufferBase of point 0 on GL_UNIFORM_BUFFER
+    int clip_block_bindings = 0;    // glUniformBlockBinding to binding point 0
+    std::vector<std::string> calls; // "clear", "upload", "draw", "use_program" in order
     std::array<float, 4> clear_color{};
     std::vector<unsigned char> vertex_bytes; // the last sub-data sent to the array buffer
     // N5b-1 fixture: every sub-data sent to an array buffer, keyed by the buffer bound when it was
@@ -275,6 +280,21 @@ void GLINTFX_GL_APIENTRY f_uniform_block_binding(GLuint, GLuint, GLuint binding)
         ++card.clip_block_bindings;
     }
 }
+// R2D-CLIP-SHAPE F4-1: a run of shaped pieces binds its chain with glBindBufferRange, and the end
+// of a shaped frame releases point 0 with glBindBufferBase. Both are counted, not simulated.
+void GLINTFX_GL_APIENTRY f_bind_buffer_range(GLenum target, GLuint binding_point, GLuint, GLintptr,
+                                             GLsizeiptr) {
+    GLINTFX_COUNT();
+    if (target == k_uniform_buffer && binding_point == 0) {
+        ++card.uniform_range_binds;
+    }
+}
+void GLINTFX_GL_APIENTRY f_bind_buffer_base(GLenum target, GLuint binding_point, GLuint) {
+    GLINTFX_COUNT();
+    if (target == k_uniform_buffer && binding_point == 0) {
+        ++card.uniform_base_binds;
+    }
+}
 void GLINTFX_GL_APIENTRY f_bind_array(GLuint id) {
     GLINTFX_COUNT();
     card.current_vao = id;
@@ -292,6 +312,9 @@ void GLINTFX_GL_APIENTRY f_buffer_data(GLenum target, GLsizeiptr, const void *, 
 }
 void GLINTFX_GL_APIENTRY f_sub_data(GLenum target, GLintptr, GLsizeiptr size, const void *data) {
     GLINTFX_COUNT();
+    if (target == k_uniform_buffer && card.refuse_uniform_upload) {
+        card.error_queue.push_back(k_out_of_memory);
+    }
     if (target == k_array_buffer) {
         card.calls.emplace_back("upload");
         card.vertex_bytes.assign(static_cast<const unsigned char *>(data),
@@ -489,6 +512,8 @@ gl_function_table fake_table() {
     t.glGetFramebufferAttachmentParameteriv = &f_attachment;
     t.glGetUniformBlockIndex = &f_uniform_block_index;
     t.glUniformBlockBinding = &f_uniform_block_binding;
+    t.glBindBufferRange = &f_bind_buffer_range;
+    t.glBindBufferBase = &f_bind_buffer_base;
     return t;
 }
 
@@ -6614,6 +6639,80 @@ void one_clip_block_buffer_is_shared_by_both_variants() {
     GLINTFX_CHECK_EQ(card.uniform_buffers_deleted, 1);
 }
 
+// R2D-CLIP-SHAPE F4-1: a rounded shape, four corners of radius 5 on a 40 x 40 box at the origin.
+glintfx::draw2d::clip_shape rounded_clip_shape() {
+    glintfx::draw2d::clip_shape shape;
+    shape.x = 0.0;
+    shape.y = 0.0;
+    shape.w = 40.0;
+    shape.h = 40.0;
+    const glintfx::draw2d::clip_shape_radius corner{5.0, 5.0};
+    shape.corners = {corner, corner, corner, corner};
+    return shape;
+}
+
+// The internal push of a shape (F4-1) counts a NaN as invalid_value, once, and pushes the empty
+// clip; a valid shape adds one chain, uploaded once at the close of the frame.
+void a_shape_push_is_refused_when_not_a_number_and_uploaded_when_valid() {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    GLINTFX_CHECK(renderer != nullptr);
+    if (renderer == nullptr) {
+        return;
+    }
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    glintfx::draw2d::clip_shape bad = rounded_clip_shape();
+    bad.w = std::numeric_limits<double>::quiet_NaN();
+    renderer->push_clip_shape(bad);
+    renderer->pop_clip();
+    renderer->push_clip_shape(rounded_clip_shape());
+    renderer->fill_rect(rect(0, 0, 40, 40), k_red, k_layer_0);
+    renderer->pop_clip();
+    const int uploads_before = card.uniform_uploads;
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_value());
+    if (report.has_value()) {
+        GLINTFX_CHECK_EQ(report.value().clip_calls_refused, std::uint64_t{1});
+        GLINTFX_CHECK(static_cast<int>(report.value().first_clip_refusal) ==
+                      static_cast<int>(glintfx::gltfx_clip_refusal::invalid_value));
+    }
+    GLINTFX_CHECK_EQ(card.uniform_uploads, uploads_before + 1);
+    GLINTFX_CHECK(card.uniform_range_binds >= 1);
+    renderer_2d_impl::destroy(renderer);
+}
+
+// R2D-CLIP-SHAPE F4-1, the tally path: a card that refuses the shape data sends nothing of its
+// segment. The shaped piece and the unshaped piece of the same flush are not drawn: no draw call,
+// both count in pieces_dropped_graphics_failure, and finish_frame() says out_of_memory with the
+// card's own code (promise of frame_2d_report.hpp, decision of the CTO of 26/12).
+void a_refused_shape_upload_draws_none_of_its_flush() {
+    reset();
+    renderer_2d_impl *renderer = make(true);
+    GLINTFX_CHECK(renderer != nullptr);
+    if (renderer == nullptr) {
+        return;
+    }
+    renderer->begin_frame(gltfx_frame_2d_desc{});
+    renderer->fill_rect(rect(0, 0, 40, 40), k_red, k_layer_0);
+    renderer->push_clip_shape(rounded_clip_shape());
+    renderer->fill_rect(rect(0, 0, 40, 40), k_blue, k_layer_0);
+    renderer->pop_clip();
+    card.refuse_uniform_upload = true;
+    const auto report = renderer->finish_frame();
+    GLINTFX_CHECK(report.has_error());
+    if (report.has_error()) {
+        GLINTFX_CHECK(report.err().code() == gltfx_err_code::out_of_memory);
+        GLINTFX_CHECK_EQ(report.err().os_error_code(), std::int64_t{k_out_of_memory});
+    }
+    const auto last = renderer->last_frame_report();
+    GLINTFX_CHECK(card.draw_counts.empty());
+    GLINTFX_CHECK_EQ(last.draw_calls, std::uint64_t{0});
+    GLINTFX_CHECK_EQ(last.pieces_drawn, std::uint64_t{0});
+    GLINTFX_CHECK_EQ(last.pieces_dropped_graphics_failure, std::uint64_t{2});
+    GLINTFX_CHECK(ends_add_up(last));
+    renderer_2d_impl::destroy(renderer);
+}
+
 } // namespace
 
 GLINTFX_TEST(renderer_2d_impl_clip_two_thousand_clips_all_drawn) {
@@ -6630,4 +6729,10 @@ GLINTFX_TEST(renderer_2d_impl_clip_a_push_left_open_is_counted_once) {
 }
 GLINTFX_TEST(renderer_2d_impl_clip_block_one_buffer_shared_by_both_variants) {
     one_clip_block_buffer_is_shared_by_both_variants();
+}
+GLINTFX_TEST(renderer_2d_impl_clip_shape_push_refused_when_nan_and_uploaded_when_valid) {
+    a_shape_push_is_refused_when_not_a_number_and_uploaded_when_valid();
+}
+GLINTFX_TEST(renderer_2d_impl_clip_shape_refused_upload_draws_none_of_its_flush) {
+    a_refused_shape_upload_draws_none_of_its_flush();
 }

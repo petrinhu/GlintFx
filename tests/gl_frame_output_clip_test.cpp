@@ -397,21 +397,18 @@ void a_chain_without_memory_counts_the_piece_as_out_of_memory() {
     GLINTFX_CHECK_EQ(s.report().pieces_dropped_out_of_memory, std::uint64_t{2});
 }
 
-// The payload upload fails: the error comes back, the frame is still drawn with the shaped run
-// empty, and the uniform point is released.
-void a_failed_upload_draws_the_shape_empty_and_releases() {
+// The payload upload fails: the error comes back, the segment is NOT drawn (the flush is atomic,
+// CTO decision of 26/12, section 2a), and the uniform point is released.
+void a_failed_upload_draws_nothing_and_releases() {
     scene s;
     s.shape(10.0);
     s.quad();
     card.error_after_uniform_data = 0x0505;
     const auto result = s.draw();
-    GLINTFX_CHECK(result.has_value());
-    GLINTFX_CHECK(result.value().clip_sent.has_error());
-    GLINTFX_CHECK_EQ(result.value().counts.calls, std::uint64_t{1});
-    const int draw = find("draw ");
-    GLINTFX_CHECK(draw >= 0 && program_at(draw) == "use common");
+    GLINTFX_CHECK(result.has_error());
+    GLINTFX_CHECK_EQ(count("draw "), 0);
     GLINTFX_CHECK_EQ(count("range "), 0);
-    GLINTFX_CHECK(find("base 0 0") > draw);
+    GLINTFX_CHECK_EQ(count("base 0 0"), 1);
 }
 
 // A refused draw still releases the uniform point.
@@ -439,7 +436,5 @@ GLINTFX_TEST(gl_frame_output_clip_refused_chain) { a_refused_chain_draws_under_t
 GLINTFX_TEST(gl_frame_output_clip_no_memory_for_the_chain) {
     a_chain_without_memory_counts_the_piece_as_out_of_memory();
 }
-GLINTFX_TEST(gl_frame_output_clip_upload_error) {
-    a_failed_upload_draws_the_shape_empty_and_releases();
-}
+GLINTFX_TEST(gl_frame_output_clip_upload_error) { a_failed_upload_draws_nothing_and_releases(); }
 GLINTFX_TEST(gl_frame_output_clip_draw_error) { a_failed_draw_releases_the_uniform_point(); }

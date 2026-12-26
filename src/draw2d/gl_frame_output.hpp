@@ -42,7 +42,6 @@ struct clip_segment {
 // the clip block send, which does not stop the draw.
 struct segment_draw {
     batch_draw_counts counts{};
-    gltfx_rslt<void> clip_sent = gltfx_rslt<void>::ok();
 };
 
 class gl_frame_output {
@@ -74,8 +73,8 @@ class gl_frame_output {
     // Uploads the batch and draws it on a surface of the given size. The counts of the draw, or
     // the first error of the upload or of the draw.
     // `segment.clips` is the clip table of the segment being drawn: every run is scissored to its
-    // box, and the chains of its shapes are sent once, before the draw. A failed send still draws
-    // the segment, the shaped runs under the empty clip, and comes back in `clip_sent`.
+    // box, and the chains of its shapes are sent once, before the draw. A failed send draws nothing
+    // of the segment and comes back as the error: no draw call of it counts (CTO decision 26/12).
     [[nodiscard]] gltfx_rslt<segment_draw> upload_and_draw(const clip_segment &segment) noexcept;
     // The closed list of what is left in GL after a draw, on a surface of the given size.
     void leave_state(std::uint32_t width, std::uint32_t height) noexcept;

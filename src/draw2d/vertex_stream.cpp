@@ -384,9 +384,14 @@ namespace {
 
 // What every step of one draw_batch() call reads and writes.
 struct draw_context {
+    // The references are bound here: a reference member has no default, so the constructor is
+    // what gives cppcheck (uninitMemberVarNoCtor) the initialisation it asks for.
+    draw_context(const render::gl_function_table &table, const batch_uniforms &uniform_values)
+        : gl(table), uniforms(uniform_values) {}
     const render::gl_function_table &gl;
     const batch_uniforms &uniforms;
-    run_state state; // one batch is one segment, and every cursor starts as the batch found GL
+    // One batch is one segment, and every cursor starts as the batch found GL.
+    run_state state{};
 };
 
 // A switch of buffer or of variant is a switch of program: the array of the buffer and the program
@@ -449,7 +454,7 @@ gltfx_rslt<batch_draw_counts> draw_batch(const render::gl_function_table &gl,
                                          const triangle_batch &batch,
                                          const batch_uniforms &uniforms) noexcept {
     batch_draw_counts counts;
-    draw_context context{gl, uniforms, run_state{}};
+    draw_context context{gl, uniforms};
     const run_state &state = context.state;
     for (const draw_run &run : batch.runs()) {
         draw_one_run(context, run, counts);

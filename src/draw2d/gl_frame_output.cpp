@@ -255,6 +255,13 @@ gltfx_rslt<segment_draw> gl_frame_output::upload_and_draw(const clip_segment &se
     const bool shaped = !chains.payload().empty();
     const gltfx_rslt<void> clip_sent =
         shaped ? send_clip_chains(width, height) : gltfx_rslt<void>::ok();
+    if (clip_sent.has_error()) {
+        // The card refused the shape data: the whole segment is not drawn, so no draw call and no
+        // texture switch counts for it (the flush is atomic, CTO decision of 26/12, section 2a).
+        clip_chain_cursor point_zero; // the line of the closed list for uniform point 0
+        release_clip_chain(gl, point_zero);
+        return gltfx_rslt<segment_draw>::err(clip_sent.err());
+    }
     const gltfx_rslt<batch_draw_counts> drawn =
         draw_batch(gl, batch, uniforms_of_draw(clips, height));
     if (shaped) {
@@ -264,7 +271,7 @@ gltfx_rslt<segment_draw> gl_frame_output::upload_and_draw(const clip_segment &se
     if (drawn.has_error()) {
         return gltfx_rslt<segment_draw>::err(drawn.err());
     }
-    return gltfx_rslt<segment_draw>::ok(segment_draw{drawn.value(), clip_sent});
+    return gltfx_rslt<segment_draw>::ok(segment_draw{drawn.value()});
 }
 
 void gl_frame_output::leave_state(std::uint32_t width, std::uint32_t height) noexcept {

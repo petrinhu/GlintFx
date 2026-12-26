@@ -389,10 +389,6 @@ bool renderer_2d_impl::upload_and_draw_batch() noexcept {
     tally.draw_calls_issued(counts.calls);
     tally.texture_switched(counts.texture_switches);
     tally.shadow_segments_closed(counts.shadow_segments);
-    // The segment was drawn: a clip send that failed is said, and no piece counts as lost by it.
-    if (drawn.value().clip_sent.has_error()) {
-        remember_error(drawn.value().clip_sent.err());
-    }
     return true;
 }
 

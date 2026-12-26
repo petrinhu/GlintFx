@@ -190,9 +190,9 @@ struct text_part {
 // Where the result goes: the heap block that holds it, the pointer CreateFileW receives, and the
 // error code of a refusal. Passed as one object so no helper takes more than four parameters.
 struct prefix_out {
-    heap_buffer &resolved;
-    const wchar_t *&open_path;
-    unsigned long *os_code;
+    heap_buffer *resolved = nullptr;
+    const wchar_t **open_path = nullptr;
+    unsigned long *os_code = nullptr;
 };
 
 // Builds prefix followed by the text part (its NUL included) in out.resolved, and points
@@ -204,13 +204,13 @@ struct prefix_out {
         *out.os_code = ERROR_FILENAME_EXCED_RANGE;
         return false;
     }
-    if (!out.resolved.allocate(prefix_units + part.length + 1)) {
+    if (!out.resolved->allocate(prefix_units + part.length + 1)) {
         *out.os_code = ERROR_NOT_ENOUGH_MEMORY;
         return false;
     }
-    std::wmemcpy(out.resolved.get(), prefix, prefix_units);
-    std::wmemcpy(out.resolved.get() + prefix_units, part.text, part.length + 1);
-    out.open_path = out.resolved.get();
+    std::wmemcpy(out.resolved->get(), prefix, prefix_units);
+    std::wmemcpy(out.resolved->get() + prefix_units, part.text, part.length + 1);
+    *out.open_path = out.resolved->get();
     return true;
 }
 
@@ -303,7 +303,7 @@ struct prefix_out {
     // The drive and UNC shapes exclude each other, so at most one of the two adds a prefix. A
     // shape that is neither falls through with open_path unchanged.
     const text_part full_text{full.get(), length};
-    const prefix_out out{resolved, open_path, os_code};
+    const prefix_out out{&resolved, &open_path, os_code};
     return prefix_drive(full_text, out) && prefix_unc(full_text, out);
 }
 

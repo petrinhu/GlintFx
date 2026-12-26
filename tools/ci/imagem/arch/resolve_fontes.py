@@ -740,6 +740,14 @@ def _controle_minimo_de_confianca():
     return any("verify-tag" in c and "gpg.minTrustLevel=fully" in c for c in duble.chamadas)
 
 
+def _controle_pastas_portaveis():
+    """An epoch must not leave ':' in any path of the copy (Windows and artifacts refuse it)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        rc, _, _ = _rodar(_cenario(), tmp)
+        partes = [p.name for p in (Path(tmp) / "copia").rglob("*")]
+    return rc == 0 and _T in partes and not any(":" in n for n in partes)
+
+
 def _controle_conferir(texto, esperado_ok):
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "MANIFESTO.txt").write_text(texto, encoding="utf-8")
@@ -788,7 +796,8 @@ def _controles():
         ("tag_de turns ~ into .", lambda: tag_de("1~rc1-1") == "1.rc1-1"),
         ("positive: checksum", lambda: _espera(_cenario(), ["OK_SOMA", "OK_PGP"])),
         ("positive: VCS source and submodule", lambda: _espera(principal, ["OK_SOMA", "OK_SUBMODULO"])),
-        ("savannah aliases are one origin", lambda: mesma_origem(
+        ("version folder is portable", _controle_pastas_portaveis),
+        ("savannah aliases are one origin",lambda: mesma_origem(
             "git://git.sv.gnu.org/gnulib.git", "git+https://git.savannah.gnu.org/git/gnulib.git")),
         ("another host is another origin", lambda: not mesma_origem(
             "git://git.sv.gnu.org/gnulib.git", "git+https://exemplo.invalid/git/gnulib.git")),

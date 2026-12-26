@@ -84,7 +84,7 @@ glintfx::platform::read_result read_through_pipe(std::span<const std::byte> inpu
                                                  std::size_t chunk_bytes,
                                                  std::size_t max_bytes = 0) {
     // A reader that stops early must not kill the process with SIGPIPE; the writer then just stops.
-    std::signal(SIGPIPE, SIG_IGN);
+    static_cast<void>(std::signal(SIGPIPE, SIG_IGN));
     int fds[2] = {-1, -1};
     if (::pipe(fds) != 0) {
         return std::unexpected(errno);
@@ -165,7 +165,7 @@ GLINTFX_TEST(regular_file_descriptor_yields_its_exact_bytes) {
         return bytes;
     }();
     GLINTFX_CHECK(!expected.empty());
-    fd_guard file(::open(__FILE__, O_RDONLY));
+    const fd_guard file(::open(__FILE__, O_RDONLY));
     GLINTFX_CHECK(file.get() >= 0);
     const auto result = glintfx::platform::read_fd_to_end(file.get(), 4096);
     GLINTFX_CHECK(result.has_value());
@@ -176,8 +176,8 @@ GLINTFX_TEST(regular_file_descriptor_yields_its_exact_bytes) {
 GLINTFX_TEST(zero_chunk_size_is_refused_without_reading) {
     int fds[2] = {-1, -1};
     GLINTFX_CHECK(::pipe(fds) == 0);
-    fd_guard read_end(fds[0]);
-    fd_guard write_end(fds[1]);
+    const fd_guard read_end(fds[0]);
+    const fd_guard write_end(fds[1]);
     const auto result = glintfx::platform::read_fd_to_end(read_end.get(), 0);
     GLINTFX_CHECK(!result.has_value());
     GLINTFX_CHECK(!result.has_value() && result.error() == EINVAL);
@@ -188,7 +188,7 @@ GLINTFX_TEST(zero_chunk_size_is_refused_without_reading) {
 GLINTFX_TEST(closed_descriptor_reports_its_errno_without_abort) {
     int fds[2] = {-1, -1};
     GLINTFX_CHECK(::pipe(fds) == 0);
-    fd_guard write_end(fds[1]);
+    const fd_guard write_end(fds[1]);
     ::close(fds[0]);
     const auto result = glintfx::platform::read_fd_to_end(fds[0], k_pipe_chunk_bytes);
     GLINTFX_CHECK(!result.has_value());
@@ -201,8 +201,8 @@ GLINTFX_TEST(closed_descriptor_reports_its_errno_without_abort) {
 GLINTFX_TEST(impossible_chunk_size_reports_enomem_without_throwing) {
     int fds[2] = {-1, -1};
     GLINTFX_CHECK(::pipe(fds) == 0);
-    fd_guard read_end(fds[0]);
-    fd_guard write_end(fds[1]);
+    const fd_guard read_end(fds[0]);
+    const fd_guard write_end(fds[1]);
     const auto result = glintfx::platform::read_fd_to_end(read_end.get(), SIZE_MAX);
     GLINTFX_CHECK(!result.has_value());
     GLINTFX_CHECK(!result.has_value() && result.error() == ENOMEM);
@@ -257,12 +257,12 @@ GLINTFX_TEST(closed_stdin_descriptor_reports_ebadf_in_child) {
 GLINTFX_TEST(terminal_input_is_refused_without_reading) {
     const int master_fd = ::posix_openpt(O_RDWR | O_NOCTTY);
     GLINTFX_CHECK(master_fd >= 0);
-    fd_guard master(master_fd);
+    const fd_guard master(master_fd);
     GLINTFX_CHECK(::grantpt(master.get()) == 0);
     GLINTFX_CHECK(::unlockpt(master.get()) == 0);
     const char *slave_name = ::ptsname(master.get());
     GLINTFX_CHECK(slave_name != nullptr);
-    fd_guard slave(slave_name != nullptr ? ::open(slave_name, O_RDWR | O_NOCTTY) : -1);
+    const fd_guard slave(slave_name != nullptr ? ::open(slave_name, O_RDWR | O_NOCTTY) : -1);
     GLINTFX_CHECK(slave.get() >= 0);
     const std::byte ctrl_d{0x04};
     GLINTFX_CHECK(::write(master.get(), &ctrl_d, 1) == 1);

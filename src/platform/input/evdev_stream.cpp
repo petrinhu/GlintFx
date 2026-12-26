@@ -167,11 +167,14 @@ gltfx_rslt<void> evdev_stream_reader::feed_event(const evdev_event &event,
             // Inside a drop everything is discarded until the next SYN_REPORT, which ends it and
             // triggers the re-read. Any other EV_SYN code (SYN_MT_REPORT, ...) is discarded too.
             if (event.type == kEvdevEvSyn && event.code == kEvdevSynReport) {
-                const gltfx_rslt<void> done = resync(port, m_keys, m_abs, event, sink);
-                if (done.has_error()) {
-                    return done;
+                if (m_capped && m_resync_budget == 0) {
+                    // This pass has spent its re-reads: the drop stays open and the next pass runs
+                    // it.
+                    m_deferred = true;
+                    m_deferred_report = event;
+                    return gltfx_rslt<void>::ok();
                 }
-                m_dropping = false;
+                return close_drop(port, event, sink);
             }
             return gltfx_rslt<void>::ok();
         }
@@ -201,6 +204,49 @@ gltfx_rslt<void> evdev_stream_reader::feed_event(const evdev_event &event,
     } catch (...) {
         // The port and the sink are caller code: a throw from either becomes a named error here
         // and does not cross this function (GL-22).
+        return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::platform_failure));
+    }
+}
+
+gltfx_rslt<void> evdev_stream_reader::close_drop(const evdev_device_port &port,
+                                                 const evdev_event &report, evdev_sink sink) {
+    if (m_capped) {
+        --m_resync_budget; // the caller checked that the budget is not spent
+    }
+    gltfx_rslt<void> done = resync(port, m_keys, m_abs, report, sink);
+    if (done.has_error()) {
+        // The drop stays open and this report is kept: the next begin_pass finishes the re-read
+        // even if the device never sends another SYN_REPORT. The state already confirmed is not
+        // replayed.
+        m_deferred = true;
+        m_deferred_report = report;
+        return done;
+    }
+    m_dropping = false;
+    m_deferred = false;
+    return gltfx_rslt<void>::ok();
+}
+
+gltfx_rslt<void> evdev_stream_reader::begin_pass(const evdev_device_port &port, evdev_sink sink) {
+    if (!port.read_keys || !port.read_abs) {
+        return gltfx_rslt<void>::err(
+            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("port"));
+    }
+    if (sink.emit == nullptr) {
+        return gltfx_rslt<void>::err(
+            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("sink"));
+    }
+    m_capped = true;
+    m_resync_budget = kEvdevResyncsPerPass;
+    if (!m_deferred) {
+        return gltfx_rslt<void>::ok();
+    }
+    // The deferred re-read runs before this pass reads anything, so a quiet device cannot keep the
+    // held keys stale. The port and the sink are caller code: a throw becomes a named error
+    // (GL-22).
+    try {
+        return close_drop(port, m_deferred_report, sink);
+    } catch (...) {
         return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::platform_failure));
     }
 }

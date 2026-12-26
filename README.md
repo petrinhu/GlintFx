@@ -140,7 +140,7 @@ This section states what actually exists in the source tree today, not what is p
 
 **Experimental:** three installed parts of the public headers are marked experimental. One is reading a whole file into memory (`include/glintfx/platform/asset/file.hpp`), which reports a missing or unreadable file as an error. Another, built on it, reads a PNG file from disk and decodes it in one call (`include/glintfx/platform/asset/png_file.hpp`); decoding a PNG you already hold in memory is not experimental. The third is the style-sheet pieces under `include/glintfx/gfss/`: the token and tokenizer types, the value and keyword types, and the property registry. Experimental means you can use them, but they are outside the compatibility contracts described in "Versioning and compatibility" below: their functions and types may change, or be removed, in any later release, without a `MAJOR` bump. One promise in `gfss/property.hpp` stays in force all the same: a numeric property identity that has already been published keeps its meaning. Each of those headers says this at its top.
 
-**Several versions have been tagged; the most recent at the time of writing is `v0.15.0.0`, cut 24/12/2026.** To see all of them, newest first, run `git tag --list 'v*' --sort=-v:refname` against a clone, or open the repository's [Tags page](https://github.com/petrinhu/GlintFx/tags). None of them is accompanied by a formal GitHub Release: there is no entry on the repository's releases page for any tag (checked directly against the repository, not assumed from this file), so each tag's own annotated message, together with [`CHANGELOG.md`](CHANGELOG.md), is the authoritative description of what it marks and what it does not guarantee. There is still no ABI (the compiled binary interface that programs link against) or file-format compatibility guarantee across a `MAJOR` bump before `1.0.0.0`; see "Versioning" below for exactly what that means, and "Pinning a version" below for what a consumer can do with a tag today.
+**Several versions have been tagged; the most recent at the time of writing is `v0.16.0.0`, cut 25/12/2026.** To see all of them, newest first, run `git tag --list 'v*' --sort=-v:refname` against a clone, or open the repository's [Tags page](https://github.com/petrinhu/GlintFx/tags). None of them is accompanied by a formal GitHub Release: there is no entry on the repository's releases page for any tag (checked directly against the repository, not assumed from this file), so each tag's own annotated message, together with [`CHANGELOG.md`](CHANGELOG.md), is the authoritative description of what it marks and what it does not guarantee. There is still no ABI (the compiled binary interface that programs link against) or file-format compatibility guarantee across a `MAJOR` bump before `1.0.0.0`; see "Versioning" below for exactly what that means, and "Pinning a version" below for what a consumer can do with a tag today.
 
 ## Supported platforms
 
@@ -153,6 +153,8 @@ Five targets are tested today, each with its own entry in continuous integration
 | Arch Linux | Portability target. |
 | CachyOS | Portability target, **not** covered by the Arch job (different toolchain, repositories, and default flags). A green Arch build does not mean CachyOS is supported. |
 | Windows | Portability target. Has its own platform layer now (`src/platform/win32/`, see "Status" above for exactly what it does and does not do yet), and is no longer a build-only target: license header coverage, public-header hygiene, static analysis (`clang-tidy` against `src/platform/win32/`), a dedicated AddressSanitizer run, and inspection of the real compiled binary's own imports and exports all run against it in CI, the same as the Linux targets. |
+
+Every target above is built and tested in continuous integration as 64-bit x86 only (`x86_64` on Linux, `x64` on Windows); no 32-bit build is tested.
 
 On Linux, glintfx targets **Wayland only**. There is no X11 backend and none is planned: a session running X11 is not a supported target, by design, not by omission.
 
@@ -189,7 +191,7 @@ ctest --test-dir build -LE host --output-on-failure
 
 `-LE host` leaves out `host_alert_gate_test`, a Linux test that can fail because of the setup of your computer. CI skips it too.
 
-Or, with CMake presets (`CMakePresets.json`), pick a mode by name: `cmake --preset release-shared` (the default), `release-static`, `debug` or `release-werror`, then `cmake --build build-<name>`.
+Or, with CMake presets (`CMakePresets.json`), pick a mode by name: `cmake --preset release-shared` (a Release build of the shared library, which is the default kind of library), `release-static`, `debug` or `release-werror`, then `cmake --build build-<name>`.
 
 **On Ubuntu**, if your compiler is the package `g++-14` (the one that CI installs there, and that the wiki's [Getting Started](https://github.com/petrinhu/GlintFx/wiki/Getting-Started) page lists), add `-DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_C_COMPILER=gcc-14` to the `cmake -S . -B build` command. CMake does not look for the name `g++-14` on its own: without these two options, the configure step stops with "No CMAKE_CXX_COMPILER could be found".
 
@@ -232,14 +234,14 @@ glintfx tracks **three separate compatibility contracts**, not two, because a bi
 
 "Pinning" means telling your build to always use one exact, specific copy of glintfx, instead of whatever the latest commit happens to be at the moment you build. **If you do not pin, a later build of your own project can silently pull in a glintfx that compiles differently, links differently, or behaves differently than the one you tested against** - before 1.0 (see the table above), that is not a rare edge case, it is the expected state of this repository at any given moment.
 
-**The most recent tag at the time of writing is `v0.15.0.0`** (see "Status" above). Pin to it, or to any earlier tag (`git tag --list 'v*' --sort=-v:refname` against a clone lists them all, newest first) - `GIT_TAG` takes a tag name exactly the way it takes a commit SHA:
+**The most recent tag at the time of writing is `v0.16.0.0`** (see "Status" above). Pin to it, or to any earlier tag (`git tag --list 'v*' --sort=-v:refname` against a clone lists them all, newest first) - `GIT_TAG` takes a tag name exactly the way it takes a commit SHA:
 
 ```cmake
 include(FetchContent)
 FetchContent_Declare(
   glintfx
   GIT_REPOSITORY https://github.com/petrinhu/GlintFx.git
-  GIT_TAG        v0.15.0.0
+  GIT_TAG        v0.16.0.0
 )
 FetchContent_MakeAvailable(glintfx)
 ```

@@ -173,6 +173,7 @@
 #include <glintfx/core/rng/impl/xoshiro256ss_body.hpp>
 #include <glintfx/core/rng/mode.hpp>
 #include <glintfx/core/segment.hpp>
+#include <glintfx/core/text/utf8.hpp>
 #include <glintfx/core/time.hpp>
 #include <glintfx/core/transform.hpp>
 #include <glintfx/core/vec2.hpp>

@@ -94,6 +94,8 @@ tests/tools/check_sibling_lists.py *
 tests/tools/check_single_test_registry.py *
 tests/tools/check_spdx.py *
 tests/tools/check_vendor_purity.py *
+tests/tools/check_utf8_single_source.py include/*
+tests/tools/check_utf8_single_source.py src/*
 tests/tools/check_win32_last_error_cleared.py -
 tests/tools/check_windows_static_parallel.py src/*
 tests/tools/ci_systems.py *

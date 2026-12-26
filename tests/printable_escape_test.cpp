@@ -152,6 +152,21 @@ GLINTFX_TEST(printable_escape_passes_printable_and_other_utf8_unchanged) {
 }
 
 // The budget counts output bytes, and a unit is written whole or not at all.
+// Text already escaped (the path an error carries) passes through unchanged, and a cut never splits
+// one of its escapes: \n, \r, \t and lowercase \xHH are each one unit.
+GLINTFX_TEST(printable_escape_passes_written_escapes_whole) {
+    const std::string written = "a\\x1bb\\rc\\nd\\te";
+    std::array<char, 64> out{};
+    const printable_escape_result whole = printable_escape(written, out);
+    GLINTFX_CHECK(whole.consumed);
+    GLINTFX_CHECK(std::string_view(out.data(), whole.written) == written);
+
+    std::array<char, 5> small{};
+    const printable_escape_result cut = printable_escape("a\\x1bb", small);
+    GLINTFX_CHECK(!cut.consumed);
+    GLINTFX_CHECK(std::string_view(small.data(), cut.written) == "a\\x1b");
+}
+
 GLINTFX_TEST(printable_escape_cut_never_splits_a_unit) {
     struct cut {
         std::string in;

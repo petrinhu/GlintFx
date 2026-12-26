@@ -64,3 +64,6 @@ target_sources(glintfx_library PRIVATE argument_list.cpp printable_escape.cpp ut
 target_compile_definitions(glintfx_library PUBLIC GLINTFX_RNG_COMPILED)
 target_sources(glintfx_library PRIVATE rng/pcg32.cpp rng/splitmix64.cpp rng/xoshiro256ss.cpp
                                        rng/distributions.cpp rng/state_bytes.cpp)
+# PUBLIC-UTF8-CHECK (W9): the public UTF-8 check, gltfx_utf8_is_valid and gltfx_utf8_validate, pure
+# and in core/ (GODS_LAWS.md GL-19); the one atom the file loader and the window title both use.
+target_sources(glintfx_library PRIVATE text/utf8.cpp)

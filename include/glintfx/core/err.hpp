@@ -268,6 +268,9 @@ class gltfx_err {
     // declared here and DEFINED in err.cpp, exported. Absent always
     // reads back empty/zero - see the "DIAGNOSTIC CONTEXT" paragraph
     // above.
+    // path() returns the NEUTRALISED text: with_path() writes the path through the report's escape
+    // rule (\n, \r, \t and \xHH for the other control bytes, printable text as it is), so a line
+    // break or a NUL in a path never reaches a log line raw. The caller's bytes are not kept.
     [[nodiscard]] GLINTFX_API std::string_view path() const noexcept;
     [[nodiscard]] GLINTFX_API std::uint32_t line() const noexcept;
     [[nodiscard]] GLINTFX_API std::uint32_t column() const noexcept;

@@ -10,12 +10,15 @@
 # Exit codes: 0 allows (a visible warning is printed when the check could not run, never silent green);
 # 2 blocks, with the reason on stderr in pt-br, which Claude Code shows to the model.
 #
-# Read-only API use per push or rerun: one run list, then one job list per attempt of each failed run
-# (at most VIEW_CAP failed runs). Cancelled runs do not count.
+# Read-only API use per push or rerun: the runs of the last 30 days (paged, at most MAX_PAGES pages), then
+# the paged job list of each attempt of the failed runs (at most VIEW_CAP runs). Only jobs completed in the
+# last 24 h, and only runs of petrinhu/GlintFx (head_repository), count. Cancelled runs do not count.
+# The shell command is split with shlex: every simple command is evaluated; an unresolved target runs the check.
 
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -25,14 +28,21 @@ from datetime import datetime, timezone
 
 REPO_SLUG = "petrinhu/GlintFx"
 WINDOW_S = 24 * 3600
+LOOKBACK_S = 30 * 24 * 3600
+PAGE = 100
+MAX_PAGES = 10
 FAILED = "failure"
 VIEW_CAP = 10
 STATE_REL = os.path.join(".trabalho", "trava-busca", "ultima-busca")
 SEARCH_TOOLS = {"WebSearch", "WebFetch", "mcp__claude_ai_Firecrawl__firecrawl_search"}
 
-PUSH_RE = re.compile(r"""(?:^|[\s;&|(])git\s+(?:-C\s+("[^"]*"|'[^']*'|\S+)\s+)?push(?=\s|$)""")
-RERUN_RE = re.compile(r"(?:^|[\s;&|(])gh\s+run\s+rerun(?=\s|$)")
-REPO_FLAG_RE = re.compile(r"(?:^|\s)(?:-R|--repo)(?:\s+|=)(\S+)")
+SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9 ._()/-]")
+GIT_OPTS_WITH_VALUE = {"-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
+PUSH_OPTS_WITH_VALUE = {"-o", "--push-option", "--receive-pack", "--exec"}
+REPO_FLAGS = ("-R", "--repo")
+WRAPPERS = {"env", "command", "exec", "nohup", "time"}
+ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+SHELL_PUNCT = set("();<>|&")
 
 
 class GhError(Exception):
@@ -48,6 +58,8 @@ def parse_ts(text):
 
 
 def git_out(args, cwd):
+    if cwd is None:
+        return None
     try:
         proc = subprocess.run(["git", "-C", cwd] + args, capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
@@ -55,12 +67,34 @@ def git_out(args, cwd):
     return proc.stdout.strip() if proc.returncode == 0 else None
 
 
-def origin_slug(cwd):
-    url = git_out(["remote", "get-url", "origin"], cwd)
-    if not url:
+def normalize_slug(text):
+    """host/owner/repo in lowercase from a URL, scp-like or HOST/OWNER/REPO form; None if not a repo address."""
+    text = text.strip().strip("\"'")
+    text = re.sub(r"^[a-z][a-z0-9+.-]*://", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"^[^@/]+@", "", text)
+    if re.match(r"^[^/]*:", text):
+        text = text.replace(":", "/", 1)
+    parts = [p for p in text.strip("/").split("/") if p]
+    if len(parts) == 3:
+        host, owner, repo = parts
+    elif len(parts) == 2:
+        host, (owner, repo) = "github.com", parts
+    else:
         return None
-    match = re.search(r"github\.com[:/]([^/\s]+)/([^/\s]+?)(?:\.git)?/?$", url, re.IGNORECASE)
-    return "%s/%s" % (match.group(1), match.group(2)) if match else None
+    if repo.lower().endswith(".git"):
+        repo = repo[:-4]
+    return "%s/%s/%s" % (host.lower(), owner.lower(), repo.lower())
+
+
+def is_glint(slug):
+    return slug == "github.com/" + REPO_SLUG.lower()
+
+
+def origin_slug(cwd):
+    if cwd is None:
+        return None
+    url = git_out(["remote", "get-url", "origin"], cwd)
+    return normalize_slug(url) if url else None
 
 
 def main_root(cwd):
@@ -73,18 +107,116 @@ def main_root(cwd):
     return None
 
 
-def target_of(command, cwd):
-    """Return (kind, directory, repo_flag) for a push or rerun of this kind, else None."""
-    match = PUSH_RE.search(command)
-    if match:
-        directory = match.group(1).strip("\"'") if match.group(1) else cwd
-        if not os.path.isabs(directory):
-            directory = os.path.normpath(os.path.join(cwd, directory))
-        return ("push", directory, None)
-    if RERUN_RE.search(command):
-        flag = REPO_FLAG_RE.search(command)
-        return ("rerun", cwd, flag.group(1).strip("\"'") if flag else None)
-    return None
+def resolve_dir(base, target):
+    """Directory after cd or -C, relative to base; None when it cannot be known statically."""
+    if base is None or target == "-" or any(c in target for c in "$`"):
+        return None
+    target = os.path.expanduser(target)
+    return os.path.normpath(target if os.path.isabs(target) else os.path.join(base, target))
+
+
+def split_commands(command):
+    """Simple commands as token lists, split at shell operators; None when the text does not parse."""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    try:
+        tokens = list(lexer)
+    except ValueError:
+        return None
+    segments, current = [], []
+    for tok in tokens:
+        if tok and set(tok) <= SHELL_PUNCT:
+            if current:
+                segments.append(current)
+            current = []
+        else:
+            current.append(tok)
+    if current:
+        segments.append(current)
+    return segments
+
+
+def remote_slug(remote, directory):
+    """Slug of the push target: a URL given as is, or the URL of a remote name (--push). None if unresolved."""
+    if any(c in remote for c in ":/@"):
+        return normalize_slug(remote)
+    url = git_out(["remote", "get-url", "--push", remote], directory)
+    return normalize_slug(url) if url else None
+
+
+def push_slug(args, directory):
+    positional = []
+    i = 0
+    while i < len(args):
+        if args[i] == "--":
+            positional += args[i + 1:]
+            break
+        if args[i].startswith("-"):
+            i += 2 if args[i] in PUSH_OPTS_WITH_VALUE else 1
+            continue
+        positional.append(args[i])
+        i += 1
+    remote = positional[0] if positional else (
+        git_out(["config", "--get", "remote.pushDefault"], directory) or "origin")
+    return remote_slug(remote, directory)
+
+
+def rerun_slug(args, directory):
+    """The -R of this gh run rerun only; without it, the origin of the directory."""
+    repo = None
+    i = 0
+    while i < len(args):
+        tok = args[i]
+        if tok in REPO_FLAGS and i + 1 < len(args):
+            repo = args[i + 1]
+            i += 2
+            continue
+        if tok.startswith("--repo="):
+            repo = tok.split("=", 1)[1]
+        elif tok.startswith("-R") and len(tok) > 2:
+            repo = tok[2:]
+        i += 1
+    if repo is not None:
+        return normalize_slug(repo)
+    return origin_slug(directory)
+
+
+def git_parts(tokens, directory):
+    """Skip git global options (-C dir moves the directory, -c k=v and --no-pager are dropped)."""
+    i = 1
+    while i < len(tokens) and tokens[i].startswith("-"):
+        if tokens[i] == "-C" and i + 1 < len(tokens):
+            directory = resolve_dir(directory, tokens[i + 1])
+            i += 2
+            continue
+        i += 2 if tokens[i] in GIT_OPTS_WITH_VALUE else 1
+    if i >= len(tokens):
+        return directory, "", []
+    return directory, tokens[i], tokens[i + 1:]
+
+
+def targets_of(command, cwd):
+    """(kind, slug, directory) for each push or rerun of the command; slug None means unresolved."""
+    segments = split_commands(command)
+    if segments is None:
+        return [("unparsed", None, cwd)] if re.search(r"\b(?:git|gh)\b", command) else []
+    found = []
+    directory = cwd
+    for tokens in segments:
+        while tokens and (ASSIGN_RE.match(tokens[0]) or os.path.basename(tokens[0]) in WRAPPERS):
+            tokens = tokens[1:]
+        if not tokens:
+            continue
+        head = os.path.basename(tokens[0])
+        if head == "cd":
+            directory = resolve_dir(directory, tokens[1] if len(tokens) > 1 else "~")
+        elif head == "git":
+            seg_dir, sub, rest = git_parts(tokens, directory)
+            if sub == "push":
+                found.append(("push", push_slug(rest, seg_dir), seg_dir))
+        elif head == "gh" and tokens[1:3] == ["run", "rerun"]:
+            found.append(("rerun", rerun_slug(tokens[3:], directory), directory))
+    return found
 
 
 def gh_argv():
@@ -109,22 +241,44 @@ def gh_api(path):
         raise GhError("resposta do gh nao e JSON")
 
 
+def paged(path, key):
+    """All items of a paginated gh list, PAGE per call and at most MAX_PAGES calls; returns (items, total)."""
+    items = []
+    page = 1
+    sep = "&" if "?" in path else "?"
+    while True:
+        payload = gh_api("%s%sper_page=%d&page=%d" % (path, sep, PAGE, page))
+        try:
+            batch = payload[key]
+            total = int(payload["total_count"])
+        except (KeyError, TypeError, ValueError):
+            raise GhError("lista do gh com formato inesperado")
+        items.extend(batch)
+        if not batch or len(items) >= total or page >= MAX_PAGES:
+            return items, total
+        page += 1
+
+
 def gather_failures(now):
-    """Return (failures, notes): failures is a list of (job name, epoch) for failed attempts in 24 h."""
+    """Return (failures, notes): failures is a list of (job name, epoch) for failed attempts completed in 24 h."""
     since = now - WINDOW_S
-    listing = gh_api("repos/%s/actions/runs?per_page=100&created=%s"
-                     % (REPO_SLUG, urllib.parse.quote(">=" + iso(since), safe="")))
-    try:
-        runs = listing["workflow_runs"]
-        total = int(listing["total_count"])
-        recent = [r for r in runs if parse_ts(r["updated_at"]) >= since]
-    except (KeyError, TypeError, ValueError):
-        raise GhError("lista de execucoes com formato inesperado")
+    created = urllib.parse.quote(">=" + iso(now - LOOKBACK_S), safe="")
+    runs, total = paged("repos/%s/actions/runs?created=%s" % (REPO_SLUG, created), "workflow_runs")
     notes = []
     if total > len(runs):
-        notes.append("a lista do gh veio truncada (%d de %d execucoes)" % (len(runs), total))
-    failed = sorted((r for r in recent if r.get("conclusion") == FAILED),
-                    key=lambda r: r["updated_at"], reverse=True)
+        notes.append("execucoes conferidas: %d de %d dos ultimos 30 dias (teto de %d paginas)"
+                     % (len(runs), total, MAX_PAGES))
+    try:
+        # head_repository is untrusted CI data: a fork's run never counts, only this repository's.
+        own = [r for r in runs
+               if str(((r.get("head_repository") or {}).get("full_name")) or "").lower() == REPO_SLUG.lower()]
+        # A job completed in the window implies its run was updated in it, so older runs are skipped here;
+        # the job completion time is checked again below.
+        failed = sorted((r for r in own if r.get("conclusion") == FAILED
+                         and parse_ts(r["updated_at"]) >= since),
+                        key=lambda r: r["updated_at"], reverse=True)
+    except (KeyError, TypeError, ValueError, AttributeError):
+        raise GhError("lista de execucoes com formato inesperado")
     if len(failed) > VIEW_CAP:
         notes.append("so as %d execucoes falhas mais recentes foram conferidas" % VIEW_CAP)
         failed = failed[:VIEW_CAP]
@@ -132,16 +286,22 @@ def gather_failures(now):
     for run in failed:
         attempts = int(run.get("run_attempt") or 1)
         for number in range(1, attempts + 1):
-            payload = gh_api("repos/%s/actions/runs/%s/attempts/%d/jobs" % (REPO_SLUG, run["id"], number))
+            jobs, _ = paged("repos/%s/actions/runs/%s/attempts/%d/jobs" % (REPO_SLUG, run["id"], number), "jobs")
             try:
-                jobs = payload["jobs"]
                 for job in jobs:
-                    if job.get("conclusion") == FAILED:
-                        when = job.get("completed_at") or run["updated_at"]
-                        failures.append((job["name"], parse_ts(when)))
+                    if job.get("conclusion") != FAILED:
+                        continue
+                    when = parse_ts(job.get("completed_at") or run["updated_at"])
+                    if when >= since:
+                        failures.append((str(job["name"]), when))
             except (KeyError, TypeError, ValueError):
                 raise GhError("lista de jobs com formato inesperado")
     return failures, notes
+
+
+def safe_name(name):
+    """Job name as printed: letters, digits, space and ._()/- only, at most 80 characters."""
+    return SAFE_NAME_RE.sub("", name)[:80]
 
 
 def blocking_jobs(failures, last_search):
@@ -176,13 +336,11 @@ def pre(event):
         return 0
     command = (event.get("tool_input") or {}).get("command") or ""
     cwd = event.get("cwd") or os.getcwd()
-    target = target_of(command, cwd)
-    if target is None:
+    # An unresolved target (None slug) runs the check too: unknown never means allowed.
+    pending = [d for _, slug, d in targets_of(command, cwd) if slug is None or is_glint(slug)]
+    if not pending:
         return 0
-    kind, directory, repo_flag = target
-    slug = repo_flag if (kind == "rerun" and repo_flag) else origin_slug(directory)
-    if not slug or slug.lower() != REPO_SLUG.lower():
-        return 0
+    directory = pending[0] or cwd
     now = time.time()
     root = main_root(directory) or directory
     last_search = read_state(os.path.join(root, STATE_REL))
@@ -193,7 +351,7 @@ def pre(event):
         return 0
     blocks = blocking_jobs(failures, last_search)
     if blocks:
-        names = "; ".join("'%s' (%d falhas)" % (name, count) for name, count in blocks)
+        names = "; ".join("'%s' (%d falhas)" % (safe_name(name), count) for name, count in blocks)
         sys.stderr.write(
             "TRAVA GL-42: job repetido nas ultimas 24 h: %s. Sem busca na web depois da ultima falha. "
             "Antes de enviar ou repetir o CI, faca uma busca na web (WebSearch ou WebFetch) sobre o erro "
@@ -214,7 +372,7 @@ def post(event):
         with open(path, "w", encoding="utf-8") as handle:
             handle.write(repr(time.time()))
     except OSError as exc:
-        sys.stderr.write("AVISO: nao gravou a busca na web da trava GL-42 (%s)\n" % exc)
+        warn("nao gravou a busca na web da trava GL-42 (%s)" % exc)
     return 0
 
 
@@ -260,13 +418,20 @@ if spec.get("gh_fail"):
 if spec.get("garbage"):
     print("<<not json>>")
     sys.exit(0)
-path = sys.argv[2] if len(sys.argv) > 2 else ""
-if "/attempts/" in path:
-    run_id = path.split("/runs/")[1].split("/")[0]
-    number = path.split("/attempts/")[1].split("/")[0]
-    print(json.dumps({"jobs": spec["attempts"].get(run_id + "/" + number, [])}))
+from urllib.parse import parse_qs, urlsplit
+url = urlsplit(sys.argv[2] if len(sys.argv) > 2 else "")
+query = parse_qs(url.query)
+per_page = int(query.get("per_page", ["30"])[0])
+page = int(query.get("page", ["1"])[0])
+def window(items):
+    return items[(page - 1) * per_page:page * per_page]
+if "/attempts/" in url.path:
+    run_id = url.path.split("/runs/")[1].split("/")[0]
+    number = url.path.split("/attempts/")[1].split("/")[0]
+    jobs = spec["attempts"].get(run_id + "/" + number, [])
+    print(json.dumps({"total_count": len(jobs), "jobs": window(jobs)}))
 else:
-    print(json.dumps({"total_count": len(spec["runs"]), "workflow_runs": spec["runs"]}))
+    print(json.dumps({"total_count": len(spec["runs"]), "workflow_runs": window(spec["runs"])}))
 '''
 
 
@@ -288,7 +453,8 @@ def fixture(name, origin_url, runs=(), attempts=None, gh_fail=False, garbage=Fal
 
 def run_rec(run_id, conclusion, hours_ago, attempt=1):
     return {"id": run_id, "name": "ci", "conclusion": conclusion, "run_attempt": attempt,
-            "updated_at": iso(time.time() - hours_ago * 3600), "head_branch": "main"}
+            "updated_at": iso(time.time() - hours_ago * 3600), "head_branch": "main",
+            "head_repository": {"full_name": "petrinhu/GlintFx"}}
 
 
 def job_rec(name, conclusion, hours_ago):
@@ -447,6 +613,139 @@ def _c_post_records():
     assert rc == 0, "rc %d" % rc
     value = read_state(os.path.join(directory, STATE_REL))
     assert value is not None and abs(value - time.time()) < 600, "estado nao gravado"
+
+
+@control("cd para outro repositorio antes do push passa")
+def _c_cd_other():
+    runs, attempts = repeated_failure_runs()
+    directory, fake = fixture("cdother", GLINT_URL, runs, attempts)
+    other, _ = fixture("cdother_repo", OTHER_URL)
+    rc, _, err = invoke("pre", directory, fake, command="cd %s && git push origin main" % shlex.quote(other))
+    assert rc == 0, "rc %d: %s" % (rc, err)
+    assert gh_calls(directory) == 0, "chamou gh apos cd para outro repositorio"
+
+
+@control("git com -c antes do push nao esconde o push")
+def _c_git_dash_c():
+    runs, attempts = repeated_failure_runs()
+    directory, fake = fixture("dashc_opt", GLINT_URL, runs, attempts)
+    rc, _, err = invoke("pre", directory, fake, command="git -c user.name=x push origin w9c-x")
+    assert rc == 2, "rc %d" % rc
+
+
+@control("push por URL de outro repositorio resolve o alvo, nao a origin")
+def _c_push_url_other():
+    runs, attempts = repeated_failure_runs()
+    directory, fake = fixture("pushurl", GLINT_URL, runs, attempts)
+    rc, _, err = invoke("pre", directory, fake,
+                        command="git push git@github.com:petrinhu/gusworld_ia_autocomm.git main")
+    assert rc == 0, "rc %d: %s" % (rc, err)
+    assert gh_calls(directory) == 0, "chamou gh para push por URL alheia"
+
+
+@control("push para remoto nao resolvido roda a checagem")
+def _c_push_unresolved():
+    runs, attempts = repeated_failure_runs()
+    directory, fake = fixture("unresolved", OTHER_URL, runs, attempts)
+    rc, _, err = invoke("pre", directory, fake, command="git push $DEST main")
+    assert rc == 2, "rc %d: %s" % (rc, err)
+
+
+@control("-R de outro segmento nao vale para o gh run rerun")
+def _c_repo_flag_other_segment():
+    runs, attempts = repeated_failure_runs()
+    directory, fake = fixture("rflag", GLINT_URL, runs, attempts)
+    rc, _, err = invoke("pre", directory, fake,
+                        command="gh run list -R petrinhu/gusworld_ia_autocomm && gh run rerun 123")
+    assert rc == 2, "rc %d: %s" % (rc, err)
+
+
+@control("-R em forma de HOST/OWNER/REPO ou URL e normalizado")
+def _c_repo_flag_forms():
+    runs, attempts = repeated_failure_runs()
+    directory, fake = fixture("rforms", GLINT_URL, runs, attempts)
+    for flag in ("github.com/PetrinHu/GlintFx", "--repo=https://github.com/petrinhu/glintfx.git"):
+        rc, _, err = invoke("pre", directory, fake, command="gh run rerun 123 -R " + flag)
+        assert rc == 2, "%s: rc %d" % (flag, rc)
+
+
+@control("execucao de fork (head_repository alheio) nao conta")
+def _c_fork_not_counted():
+    runs, attempts = repeated_failure_runs()
+    for run in runs:
+        run["head_repository"] = {"full_name": "outro/GlintFx"}
+    directory, fake = fixture("fork", GLINT_URL, runs, attempts)
+    rc, _, err = invoke("pre", directory, fake, command="git push origin w9c-x")
+    assert rc == 0, "rc %d: %s" % (rc, err)
+
+
+@control("falha na segunda pagina de jobs conta")
+def _c_jobs_paged():
+    runs = [run_rec(2, FAILED, 1), run_rec(1, FAILED, 2)]
+    attempts = {"2/1": [job_rec("ok%d" % i, "success", 1) for i in range(100)] + [job_rec("build", FAILED, 1)],
+                "1/1": [job_rec("build", FAILED, 2)]}
+    directory, fake = fixture("jobspaged", GLINT_URL, runs, attempts)
+    rc, _, err = invoke("pre", directory, fake, command="git push origin w9c-x")
+    assert rc == 2, "rc %d: %s" % (rc, err)
+
+
+@control("falha na segunda pagina de execucoes conta")
+def _c_runs_paged():
+    runs = [run_rec(100 + i, "success", 1) for i in range(100)]
+    runs += [run_rec(2, FAILED, 1), run_rec(1, FAILED, 2)]
+    _, attempts = repeated_failure_runs()
+    directory, fake = fixture("runspaged", GLINT_URL, runs, attempts)
+    rc, _, err = invoke("pre", directory, fake, command="git push origin w9c-x")
+    assert rc == 2, "rc %d: %s" % (rc, err)
+
+
+@control("listagem de execucoes cobre 30 dias")
+def _c_window_30d():
+    directory, fake = fixture("win30", GLINT_URL, [run_rec(3, "success", 1)])
+    invoke("pre", directory, fake, command="git push origin w9c-x")
+    with open(os.path.join(directory, "calls.log"), encoding="utf-8") as handle:
+        first = handle.read().splitlines()[0]
+    match = re.search(r"created=([^&\s]+)", first)
+    assert match, "sem filtro created: %s" % first
+    value = urllib.parse.unquote(match.group(1))
+    assert value.startswith(">="), value
+    expected = time.time() - 30 * 86400
+    assert abs(parse_ts(value[2:]) - expected) < 600, "janela diferente de 30 dias: %s" % value
+
+
+@control("job falho ha mais de 24 h nao conta, mesmo com run recente")
+def _c_job_time_window():
+    runs = [run_rec(2, FAILED, 1), run_rec(1, FAILED, 2)]
+    attempts = {"2/1": [job_rec("build", FAILED, 30)], "1/1": [job_rec("build", FAILED, 2)]}
+    directory, fake = fixture("jobtime", GLINT_URL, runs, attempts)
+    rc, _, err = invoke("pre", directory, fake, command="git push origin w9c-x")
+    assert rc == 0, "rc %d: %s" % (rc, err)
+
+
+@control("nome de job e saneado e limitado antes de imprimir")
+def _c_sanitize():
+    for raw, shown in (("build\x1b[31m\nFAKE", "build31mFAKE"), ("x" * 200, "x" * 80)):
+        runs, _ = repeated_failure_runs()
+        attempts = {"2/1": [job_rec(raw, FAILED, 1)], "1/1": [job_rec(raw, FAILED, 2)]}
+        directory, fake = fixture("sanitize", GLINT_URL, runs, attempts)
+        rc, _, err = invoke("pre", directory, fake, command="git push origin w9c-x")
+        assert rc == 2, "rc %d" % rc
+        assert "\x1b" not in err, "escape ANSI impresso"
+        assert "'%s'" % shown in err, "nome nao saneado: %r" % err
+        assert "'%s'" % ("x" * 81) not in err, "nome nao limitado"
+
+
+@control("aviso do post sai como systemMessage no stdout, nao no stderr")
+def _c_post_stdout():
+    directory, fake = fixture("poststdout", GLINT_URL)
+    blocked = os.path.join(directory, ".trabalho", "trava-busca")
+    os.makedirs(os.path.dirname(blocked), exist_ok=True)
+    with open(blocked, "w", encoding="utf-8") as handle:
+        handle.write("arquivo no lugar do diretorio")
+    rc, out, err = invoke("post", directory, fake, tool="WebSearch")
+    assert rc == 0, "rc %d" % rc
+    assert err == "", "aviso no stderr: %r" % err
+    assert "systemMessage" in json.loads(out), "sem systemMessage: %r" % out
 
 
 def selftest():

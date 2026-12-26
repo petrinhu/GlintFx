@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "draw2d/clip_shape_glsl.hpp"
 
-#include <string>
+#include <array>
+#include <cstddef>
 
 // draw2d/clip_shape_glsl.cpp - R2D-CLIP-SHAPE, slice F3b2: the GLSL 330 core text of the clip
 // coverage. The text has no #version: the caller splices it after the version line of the clip
@@ -17,12 +18,12 @@ namespace glintfx::draw2d {
 
 namespace {
 
-// The snippet, with the C++ constant k_clip_steps spliced into its declaration, so that the value
-// of the bisection bound has one source: draw2d/clip_shape_glsl.hpp.
-std::string build_clip_shape_glsl() {
-    std::string text = "\nconst int k_clip_steps = ";
-    text += std::to_string(k_clip_steps);
-    text += R"GLSL(;
+// The snippet is built at compile time: the C++ constant k_clip_steps is written as decimal digits
+// between the two halves of the text, so the value has one source (draw2d/clip_shape_glsl.hpp) and
+// the function allocates nothing and cannot throw.
+constexpr std::string_view k_decl_prefix = "\nconst int k_clip_steps = ";
+
+constexpr std::string_view k_body = R"GLSL(;
 
 struct clip_entry {
     vec4 a; // centre x, centre y, half width, half height
@@ -98,14 +99,44 @@ float clip_coverage(vec2 pixel) {
     return cov;
 }
 )GLSL";
-    return text;
+
+constexpr std::size_t decimal_digits(int value) noexcept {
+    std::size_t count = 1;
+    while (value >= 10) {
+        value /= 10;
+        ++count;
+    }
+    return count;
 }
+
+constexpr std::size_t k_source_size =
+    k_decl_prefix.size() + decimal_digits(k_clip_steps) + k_body.size();
+
+constexpr std::array<char, k_source_size> build_clip_shape_glsl() noexcept {
+    std::array<char, k_source_size> out{};
+    std::size_t pos = 0;
+    for (const char c : k_decl_prefix) {
+        out[pos++] = c;
+    }
+    const std::size_t digits = decimal_digits(k_clip_steps);
+    int value = k_clip_steps;
+    for (std::size_t i = digits; i > 0; --i) {
+        out[pos + i - 1] = static_cast<char>('0' + value % 10);
+        value /= 10;
+    }
+    pos += digits;
+    for (const char c : k_body) {
+        out[pos++] = c;
+    }
+    return out;
+}
+
+constexpr std::array<char, k_source_size> k_clip_shape_glsl = build_clip_shape_glsl();
 
 } // namespace
 
 std::string_view clip_shape_glsl_source() noexcept {
-    static const std::string source = build_clip_shape_glsl();
-    return source;
+    return std::string_view(k_clip_shape_glsl.data(), k_clip_shape_glsl.size());
 }
 
 } // namespace glintfx::draw2d

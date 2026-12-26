@@ -12,8 +12,9 @@
 // THE RULES THE SNIPPET OBEYS (checked by tests/clip_shape_glsl_test.cpp, and by the pixel proof of
 // F5 in the container):
 //   - no derivative (fwidth, dFdx, dFdy, textureGrad, texture) inside the clip code;
-//   - every loop of the clip code has a literal constant bound; the ellipse root is found with a
-//     FIXED count of bisection steps, k_clip_steps = 64, named in the snippet;
+//   - every loop of the clip code has a constant bound: the shape loop has the literal 64 (the
+//     shape capacity); the ellipse root is found with a FIXED count of bisection steps, bounded by
+//     k_clip_steps, whose value the snippet receives from the C++ constant below;
 //   - the snippet adds no discard of its own; the caller multiplies its coverage into the colour
 //     after every texture read and before the stencil discard and the sRGB encoding.
 

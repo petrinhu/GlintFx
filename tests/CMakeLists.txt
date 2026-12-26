@@ -11636,6 +11636,18 @@ target_sources(clip_chain_segment_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_segment.cpp"
 )
 
+# R2D-CLIP-SHAPE, F3 item (1) (GL-20): the one upload of a segment's payload, through send_to_buffer, against fake GL.
+glintfx_add_test(clip_chain_upload_test)
+add_dependencies(clip_chain_upload_test glintfx_gl_functions_generated)
+target_include_directories(clip_chain_upload_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(clip_chain_upload_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_upload.cpp"
+)
+
 # R2D-CLIP-SHAPE, F3b5 (GL-20): the binding of the clip block run by run, against fake GL functions.
 glintfx_add_test(clip_chain_binding_test)
 add_dependencies(clip_chain_binding_test glintfx_gl_functions_generated)

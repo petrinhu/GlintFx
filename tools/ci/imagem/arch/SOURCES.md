@@ -60,7 +60,8 @@ packaging repository does not ship), the source is accepted only if the signed
 package. A source without that checksum is rejected.
 
 **Official second address:** if the download fails, `cmake` is fetched from
-`github.com/Kitware/CMake` and `gdbm` from `git.savannah.gnu.org`. The checksum of
+`github.com/Kitware/CMake`, `gdbm` from `git.savannah.gnu.org` and `gmp` from
+`ftp.gnu.org`. The checksum of
 the signed `PKGBUILD` is the same for both addresses.
 
 ## Packages whose exact source was not obtained

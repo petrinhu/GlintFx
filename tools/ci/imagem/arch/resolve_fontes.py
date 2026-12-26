@@ -94,6 +94,12 @@ def projeto_de(pkgbase):
     return re.sub(r"([a-zA-Z0-9]+)\+([a-zA-Z]+)", r"\1-\2", pkgbase).replace("+", "plus")
 
 
+# Official second address of a plain file (URL prefix). gmplib.org refuses the CI runners.
+ESPELHOS_ARQUIVO = {
+    "https://gmplib.org/download/gmp/": "https://ftp.gnu.org/gnu/gmp/",
+}
+
+
 def resumo_de(caminho, algoritmo="sha256"):
     h = hashlib.new(algoritmo)
     with open(caminho, "rb") as f:
@@ -264,7 +270,16 @@ class Pacote:
                 raise Falha(f"nome de fonte recusado: {f.nome!r}")
         return fontes, chaves
 
-    def makepkg(self):
+    def baixar_do_espelho(self, fontes):
+        """makepkg keeps a file already in SRCDEST, and still checks its sums."""
+        for f in fontes:
+            destino = self.srcdest / f.nome
+            for velho, novo in ESPELHOS_ARQUIVO.items():
+                if f.url.startswith(velho) and not destino.is_file():
+                    self.rodar(["curl", "--fail", "--location", "--silent", "--show-error", "--proto", "=https",
+                                "--max-time", "600", "-o", str(destino), novo + f.url[len(velho):]])
+
+    def makepkg(self, fontes):
         self.srcdest.mkdir(exist_ok=True)
         ambiente = dict(self.env)
         for espera in self.cfg["esperas"] + (0,):
@@ -278,6 +293,7 @@ class Pacote:
             config.write_text("[include]\n\tpath = /etc/makepkg.d/gitconfig\n" + "".join(f'[url "{novo}"]\n\tinsteadOf = {velho}\n'
                                       for velho, novo in ESPELHOS.items()), encoding="utf-8")
             ambiente["MAKEPKG_GIT_CONFIG"] = str(config)
+            self.baixar_do_espelho(fontes)
         if rc == 0:
             return
         erros = [l for l in (out + err).splitlines() if "ERROR" in l or "FAILED" in l or "fatal:" in l]
@@ -418,7 +434,7 @@ class Pacote:
             raise Falha(f"archive do empacotamento rc {rc}: {ultima(err)}")
         self.linha("OK_PGP", pacote, f"{RAIZ_GITLAB}/{projeto_de(self.pkgbase)}/-/tree/{tag}")
         self.importar_chaves(chaves)
-        self.makepkg()
+        self.makepkg(fontes)
         esperados = {f.nome for f in fontes if not f.local}
         plantados = sorted(p.name for p in self.srcdest.iterdir() if p.name not in esperados)
         if plantados:

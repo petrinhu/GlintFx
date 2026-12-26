@@ -450,7 +450,7 @@ gltfx_rslt<batch_draw_counts> draw_batch(const render::gl_function_table &gl,
                                          const batch_uniforms &uniforms) noexcept {
     batch_draw_counts counts;
     draw_context context{gl, uniforms, run_state{}};
-    run_state &state = context.state;
+    const run_state &state = context.state;
     for (const draw_run &run : batch.runs()) {
         draw_one_run(context, run, counts);
     }

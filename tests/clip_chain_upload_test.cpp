@@ -42,7 +42,7 @@ constexpr GLuint k_buffer = 41;
 constexpr std::size_t k_block_bytes = 4112; // sizeof(clip_block): the header plus 64 shapes
 constexpr std::size_t k_payload_bytes = k_block_bytes + 256;
 
-enum class op { bind, data, sub_data, map, unmap, get_error };
+enum class op : std::uint8_t { bind, data, sub_data, map, unmap, get_error };
 
 struct record {
     op kind = op::bind;

@@ -99,7 +99,7 @@ void three_hundred_chains_stride_by_alignment() {
         GLINTFX_CHECK(r.offset == 256U * i);
     }
     GLINTFX_CHECK(segment.offset_of(2 + 299) == 256U * 299U);
-    GLINTFX_CHECK(segment.payload().size() == 256U * 299U + k_clip_block_bytes);
+    GLINTFX_CHECK(segment.payload().size() == std::size_t{256} * 299 + k_clip_block_bytes);
 }
 
 // --- The allocator refuses the growth: nothing is packed, the payload stays empty, the refusal

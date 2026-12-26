@@ -858,7 +858,7 @@ void clip_program_refuses_a_program_without_the_block() {
     buffers_deleted = 0;
     block_present = false;
     gl_function_table table = fake_table();
-    auto result = glintfx::draw2d::create_clip_program(table);
+    const auto result = glintfx::draw2d::create_clip_program(table);
     GLINTFX_CHECK(result.has_error());
     GLINTFX_CHECK(!driver.program_alive);
     GLINTFX_CHECK_EQ(live_shaders(), 0);
@@ -957,7 +957,7 @@ void clip_frame_program_refuses_a_program_without_the_block() {
     buffers_deleted = 0;
     block_present = false;
     gl_function_table table = fake_table();
-    auto result = glintfx::draw2d::create_clip_frame_program(table);
+    const auto result = glintfx::draw2d::create_clip_frame_program(table);
     GLINTFX_CHECK(result.has_error());
     GLINTFX_CHECK(!driver.program_alive);
     GLINTFX_CHECK_EQ(live_shaders(), 0);

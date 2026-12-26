@@ -43,6 +43,7 @@ MAX_PAGES = 10
 FAILED = "failure"
 VIEW_CAP = 10
 STATE_REL = os.path.join(".trabalho", "trava-busca", "ultima-busca")
+REVIEW_REL = os.path.join(".trabalho", "trava-busca", "revisoes")
 SEARCH_TOOLS = {"WebSearch", "WebFetch", "mcp__claude_ai_Firecrawl__firecrawl_search"}
 
 SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9 ._()/-]")
@@ -323,8 +324,10 @@ def job_rec(name, conclusion, hours_ago):
     return {"name": name, "conclusion": conclusion, "completed_at": iso(time.time() - hours_ago * 3600)}
 
 
-def invoke(mode, directory, fake, command=None, tool=None):
-    if mode == "pre":
+def invoke(mode, directory, fake, command=None, tool=None, tool_input=None):
+    if tool_input is not None:
+        event = {"tool_name": tool, "tool_input": tool_input, "cwd": directory}
+    elif mode == "pre":
         event = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": directory}
     else:
         event = {"tool_name": tool, "tool_input": {}, "cwd": directory}
@@ -664,6 +667,134 @@ def _c_negative_controls():
     expect_allow("neg_ls", "ls")
     expect_allow("neg_order_push", "echo push; git status")
     expect_allow("neg_order_rerun", "gh rerun run")
+
+
+# Revisoes (GL-42, terceira revisao): a chave da fatia vem do titulo, em minusculas.
+SLICE_KEY = "d1-fix-b"
+
+
+def review_input(title, tool="Agent"):
+    if tool == "SendMessage":
+        return {"to": "agente-1", "summary": title, "message": "revise de novo"}
+    return {"description": title, "subagent_type": "bigtech:qa-engineer", "prompt": "Revise o diff."}
+
+
+def dispatch(directory, fake, title, tool="Agent"):
+    """Pre, e o Post que grava a revisao se o pre deixou passar; devolve (rc, stderr)."""
+    tool_input = review_input(title, tool)
+    rc, _, err = invoke("pre", directory, fake, tool=tool, tool_input=tool_input)
+    if rc == 0:
+        invoke("post", directory, fake, tool=tool, tool_input=tool_input)
+    return rc, err
+
+
+def system_message(out):
+    try:
+        return str(json.loads(out)["systemMessage"])
+    except (ValueError, KeyError, TypeError):
+        return ""
+
+
+def write_reviews(directory, rows):
+    path = os.path.join(directory, REVIEW_REL)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a", encoding="utf-8") as handle:
+        for key, when in rows:
+            handle.write("%s\t%r\n" % (key, when))
+
+
+@control("terceira revisao sem busca bloqueia; as duas primeiras passam; sem gh")
+def _c_review_third_blocks():
+    directory, fake = fixture("review3", GLINT_URL)
+    for _ in range(2):
+        rc, err = dispatch(directory, fake, "Revisão adversarial da D1-fix-b")
+        assert rc == 0, "revisao passou com rc %d: %s" % (rc, err)
+    rc, err = dispatch(directory, fake, "Revisão adversarial da D1-fix-b")
+    assert rc == 2, "3a revisao sem busca: rc %d" % rc
+    assert "TRAVA GL-42" in err and "revis" in err.lower(), err
+    assert gh_calls(directory) == 0, "revisao consultou o gh"
+
+
+@control("busca depois da segunda revisao libera a terceira")
+def _c_review_search_after():
+    directory, fake = fixture("review_after", GLINT_URL)
+    for _ in range(2):
+        dispatch(directory, fake, "Revisão adversarial da D1-fix-b")
+    invoke("post", directory, fake, tool="WebSearch")
+    rc, err = dispatch(directory, fake, "Revisão adversarial da D1-fix-b")
+    assert rc == 0, "rc %d: %s" % (rc, err)
+
+
+@control("busca entre o despacho e a conclusao da segunda revisao ainda bloqueia")
+def _c_review_search_before():
+    directory, fake = fixture("review_before", GLINT_URL)
+    now = time.time()
+    write_reviews(directory, [(SLICE_KEY, now - 3600), (SLICE_KEY, now - 1800)])
+    state = os.path.join(directory, STATE_REL)
+    os.makedirs(os.path.dirname(state), exist_ok=True)
+    with open(state, "w", encoding="utf-8") as handle:
+        handle.write(repr(now - 2700))
+    rc, err = dispatch(directory, fake, "Revisão adversarial da D1-fix-b")
+    assert rc == 2, "rc %d" % rc
+
+
+@control("revisoes de PRs diferentes nao somam")
+def _c_review_keys_apart():
+    directory, fake = fixture("review_keys", GLINT_URL)
+    for _ in range(2):
+        rc, err = dispatch(directory, fake, "Revisão do PR #10")
+        assert rc == 0, "rc %d: %s" % (rc, err)
+    rc, err = dispatch(directory, fake, "Revisão do PR #11")
+    assert rc == 0, "PR #11 contou PR #10: rc %d: %s" % (rc, err)
+
+
+@control("dispatch que nao e revisao nao conta")
+def _c_review_non_review_ignored():
+    directory, fake = fixture("review_non", GLINT_URL)
+    for _ in range(3):
+        rc, err = dispatch(directory, fake, "Implementar D1-fix-b")
+        assert rc == 0, "rc %d: %s" % (rc, err)
+    assert not os.path.exists(os.path.join(directory, REVIEW_REL)), "implementacao foi gravada como revisao"
+
+
+@control("revisao sem chave avisa e libera")
+def _c_review_no_key():
+    directory, fake = fixture("review_nokey", GLINT_URL)
+    rc, out, err = invoke("pre", directory, fake, tool="Agent", tool_input=review_input("Revisão geral"))
+    assert rc == 0, "rc %d: %s" % (rc, err)
+    assert "sem PR ou fatia" in system_message(out), out
+
+
+@control("arquivo de revisoes ilegivel avisa e libera, sem derrubar o hook")
+def _c_review_unreadable():
+    directory, fake = fixture("review_bad", GLINT_URL)
+    os.makedirs(os.path.join(directory, REVIEW_REL))
+    rc, out, err = invoke("pre", directory, fake, tool="Agent",
+                          tool_input=review_input("Revisão da D1-fix-b"))
+    assert rc == 0, "rc %d: %s" % (rc, err)
+    assert "nao rodou" in system_message(out), out
+
+
+@control("linha corrompida nao esconde as revisoes validas")
+def _c_review_corrupt_line():
+    directory, fake = fixture("review_corrupt", GLINT_URL)
+    now = time.time()
+    write_reviews(directory, [(SLICE_KEY, now - 3600)])
+    with open(os.path.join(directory, REVIEW_REL), "a", encoding="utf-8") as handle:
+        handle.write("lixo sem tabulacao\n")
+    write_reviews(directory, [(SLICE_KEY, now - 1800)])
+    rc, err = dispatch(directory, fake, "Revisão adversarial da D1-fix-b")
+    assert rc == 2, "linha corrompida escondeu as revisoes: rc %d" % rc
+
+
+@control("SendMessage que pede revisao conta como revisao")
+def _c_review_send_message():
+    directory, fake = fixture("review_send", GLINT_URL)
+    for _ in range(2):
+        rc, err = dispatch(directory, fake, "Revisão da D1-fix-b", tool="SendMessage")
+        assert rc == 0, "rc %d: %s" % (rc, err)
+    rc, err = dispatch(directory, fake, "Revisão da D1-fix-b", tool="SendMessage")
+    assert rc == 2, "3a mensagem de revisao sem busca: rc %d" % rc
 
 
 def selftest():

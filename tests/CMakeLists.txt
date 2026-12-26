@@ -8617,6 +8617,15 @@ add_test(
 )
 set_tests_properties(auditoria_manifesto_selftest PROPERTIES LABELS selftest)
 
+# GL-42 (ordem do lider, 26/12/2026): trava de busca na web para job de CI repetido. Os
+# controles rodam o proprio hook como subprocesso, com um gh falso e sem rede. Python puro.
+add_test(
+    NAME trava_busca_na_web_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tools/hooks/trava_busca_na_web.py" --selftest
+)
+set_tests_properties(trava_busca_na_web_selftest PROPERTIES LABELS selftest)
+
 add_test(
     NAME auditoria_manifesto_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"

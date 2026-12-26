@@ -1074,11 +1074,6 @@ jobs:
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor' && needs.mudancas.outputs.so_documento != 'true'  # VERSION-TAG-SYNC, ver on:push:tags acima; CI-TEXTO-LEVE: so' documento sai pelo trabalho `texto`
     needs: mudancas
-    # H3 (diagnostico do flake WIN32-MOUSE-WHEEL-FLAKE): liga o hook WH_MOUSE_LL que o teste
-    # win32_mouse_sendinput_test le em GLINTFX_WHEEL_HOOK. Nenhum outro lugar define a variavel
-    # (CMake e scripts conferidos: so o proprio teste a le). Escopo: so este job.
-    env:
-      GLINTFX_WHEEL_HOOK: "1"
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
       matrix:

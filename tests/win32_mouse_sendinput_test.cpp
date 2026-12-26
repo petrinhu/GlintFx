@@ -171,6 +171,9 @@ LRESULT CALLBACK low_level_mouse_hook(int code, WPARAM wparam, LPARAM lparam) no
 // The hook is off unless asked for: a low-level hook sits on the synchronous input path, so it can
 // change the timing being measured. GLINTFX_WHEEL_HOOK=1 turns it on for a diagnostic run; the
 // control case below forces it on by its own argument.
+// How to run the diagnostic: set GLINTFX_WHEEL_HOOK=1 in the environment of a manual run of this
+// test binary on Windows, and compare its "hook=1" timing line with a run without the variable.
+// No CI job sets it: the gate measures the hook-off condition, and this opt-in stays outside it.
 bool hook_requested() noexcept {
     wchar_t value[4]{};
     const DWORD length = ::GetEnvironmentVariableW(L"GLINTFX_WHEEL_HOOK", value, 4);

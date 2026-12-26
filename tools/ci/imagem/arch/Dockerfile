@@ -48,6 +48,10 @@ RUN GITHUB_ENV=/dev/null bash /opt/glintfx-ci/tools/ci/env/arch.sh
 # SOURCES.md: onde esta a fonte de cada pacote. A RUN final confere que ele cita a onda.
 COPY tools/ci/imagem/arch/SOURCES.md /usr/share/doc/glintfx-ci/SOURCES.md
 
+# Aviso de licenca que o pacote do Arch nao traz (lib/et e lib/ss, MIT). O portao
+# `licencas` abaixo exige o arquivo.
+COPY tools/ci/imagem/arch/e2fsprogs-NOTICE.md /usr/share/licenses/e2fsprogs/NOTICE
+
 # A marca e as listas da imagem. A lista e' a do pacman (nome e versao exatos) e o
 # mapa para o pkgbase, que e' a unidade do PKGBUILD no repositorio de empacotamento.
 RUN set -eu; \

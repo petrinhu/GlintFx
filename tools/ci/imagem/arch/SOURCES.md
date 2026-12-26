@@ -18,6 +18,8 @@ same commit of the GlintFx repository. The image also carries its labels
 For each package in this image that is licensed under the GPL or the LGPL, the
 GlintFx project offers to give you the complete corresponding source code:
 
+(The source is also published next to the image: see "Where the source is".)
+
 - **Who offers it:** the GlintFx project, at `https://github.com/petrinhu/GlintFx`.
   Ask by opening an issue in that repository.
 - **For how long:** for at least three years from the last time each version of
@@ -26,12 +28,24 @@ GlintFx project offers to give you the complete corresponding source code:
 - **What you receive:** the source of the exact package versions listed in
   `/etc/glintfx-ci/pacman-arch.txt`, with the pkgbase map in
   `/etc/glintfx-ci/pkgbase-arch.txt`, even if the Arch archive described below is no
-  longer available. The project keeps a private copy of that source for the period above.
+  longer available. The project keeps that copy in its container registry for the
+  period above.
 
 [ADVOGADO] This offer has not yet had a review by a human lawyer. Do not treat it
 as final until that review is done.
 
 ## Where the source is, and how to fetch it yourself
+
+**The source copy of this image** is published by the project as the container image
+`ghcr.io/petrinhu/glintfx-ci-arch-fontes`, tag `sha256-<digest>`, where `<digest>` is
+the hexadecimal part of the digest of the image you pulled
+(`ghcr.io/petrinhu/glintfx-ci-arch@sha256:<digest>`):
+
+    docker pull ghcr.io/petrinhu/glintfx-ci-arch-fontes:sha256-<digest>
+
+The files are under `/fontes/` in that image, with `MANIFESTO.txt` and `RESUMO.md`.
+
+**The same source upstream:**
 
 - **Archive date:** `2026/11/27`, from the wave stamp `20261127T000000Z`.
 - **Archive:** `https://archive.archlinux.org/repos/2026/11/27/`.
@@ -76,6 +90,9 @@ A package without a complete source stops the publication (`--conferir`).
 
 ## Licence texts that the image does not ship
 
-`confere_fonte.py licencas` accepts three named gaps: `e2fsprogs` (MIT),
-`libassuan` (FSFULLR) and `licenses` (LicenseRef-None). The licence column of the
-packaging is not a legal reading, and the CLO review decides it ([ADVOGADO]).
+`confere_fonte.py licencas` accepts two named gaps: `libassuan` (FSFULLR) and
+`licenses` (LicenseRef-None). The licence column of the packaging is not a legal
+reading, and the CLO review decides it ([ADVOGADO]).
+
+The Arch package `e2fsprogs` ships no licence notice. The image adds it at
+`/usr/share/licenses/e2fsprogs/NOTICE`, taken from the e2fsprogs source.

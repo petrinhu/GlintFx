@@ -14,7 +14,8 @@
 #       todos os identificadores do campo %LICENSE% em <raiz>/usr/share/licenses/spdx/
 #       (convencao do Arch; os nomes antigos do Arch valem pelos textos SPDX da
 #       tabela NOMES_ANTIGOS). So os ids de LACUNAS_NOMEADAS podem faltar, e saem
-#       no log. Reprova o resto, e a lista vazia (GL-40).
+#       no log. Os pacotes de AVISOS_EXIGIDOS precisam do arquivo de aviso deles
+#       na imagem. Reprova o resto, e a lista vazia (GL-40).
 
 import argparse
 import re
@@ -90,9 +91,15 @@ NOMES_ANTIGOS["LGPL2.1"] = ("LGPL-2.1-only",)
 # Packages whose image ships no text for these ids: needed by the runner tests, kept by the
 # leader's order of 26/12/2026 and listed in SOURCES.md. Closed table, printed on every run.
 LACUNAS_NOMEADAS = dict(
-    e2fsprogs=("MIT",),
     libassuan=("FSFULLR",),
     licenses=("LicenseRef-None",),
+)
+
+
+# Packages whose licence asks for a notice that Arch does not ship: the image adds the file
+# (Dockerfile) and the gate requires it. The value is (file, ids that the file covers).
+AVISOS_EXIGIDOS = dict(
+    e2fsprogs=("NOTICE", ("MIT",)),
 )
 
 
@@ -120,7 +127,14 @@ def cmd_licencas(lista, raiz):
         valores = licencas_de(raiz_db, nome, versao)
         base = pkgbase_de(raiz_db, nome, versao) or nome
         lacunas = [i for i in pedacos(valores) if i in LACUNAS_NOMEADAS.get(nome, ())]
-        if (pasta / nome).is_dir() or (pasta / base).is_dir():
+        if nome in AVISOS_EXIGIDOS:
+            arquivo, cobertos = AVISOS_EXIGIDOS[nome]
+            aviso = pasta / nome / arquivo
+            if aviso.is_file() and aviso.stat().st_size and spdx_presentes(valores, pasta / "spdx", cobertos):
+                com_pasta += 1
+            else:
+                sem.append(f"{nome} (falta {arquivo} ou texto de {', '.join(valores)})")
+        elif (pasta / nome).is_dir() or (pasta / base).is_dir():
             com_pasta += 1
         elif spdx_presentes(valores, pasta / "spdx"):
             por_spdx += 1

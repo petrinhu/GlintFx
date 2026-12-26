@@ -131,6 +131,7 @@ EXPECTED = {
         "windows": "compilacao",
         "parity": "dependente",
         "wayland-container": "compilacao",
+        "wayland-container-arch": "compilacao",
         "lint": "compilacao",
         "ps-syntax": "curta",
         "windows-lint": "estatica_windows",
@@ -677,6 +678,8 @@ def selftest_arvore_real(dir_path):
     muda a contagem real, nunca depois. 21 em wpng1-windebug-split: o job
     `windows-debug-varredura` (a varredura hostil sai do `windows-debug`).
     27 em CI-IMAGEM-UBUNTU F1: quatro jobs do workflow ci-imagem-ubuntu.yml.
+    29 em W9 input-distros: o job `wayland-container-arch` entrou no ci.yml
+    sem atualizar este literal, no mesmo commit que o pos (rodada 2 do PR 383).
     28 em CI-TEXTO-LEVE (11/12/2026): job `texto`, classe `curta`, no ci.yml."""
     if not os.path.isdir(dir_path):
         print(f"selftest: ARVORE REAL - diretorio nao encontrado ({dir_path}), controle pulado")
@@ -685,7 +688,7 @@ def selftest_arvore_real(dir_path):
     if rc != 0:
         print(f"selftest: ARVORE REAL FALHOU: rc={rc} saida={saida!r}", file=sys.stderr)
         return False
-    if "28 job(s), 28 com teto declarado" not in saida:
+    if "29 job(s), 29 com teto declarado" not in saida:
         print(f"selftest: ARVORE REAL FALHOU (contagem inesperada): {saida!r}", file=sys.stderr)
         return False
     print(f"selftest: ARVORE REAL OK: {saida.strip()}")

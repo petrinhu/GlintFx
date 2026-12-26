@@ -7570,6 +7570,40 @@ if(UNIX AND BUILD_SHARED_LIBS)
     set_tests_properties(display_passkey_link_selftest PROPERTIES LABELS "selftest")
 endif()
 
+# DISPLAY-PASSKEY-CONTROL, static half: the same consumer translation unit,
+# linked against the STATIC archive. The shared control above says nothing
+# about the archive, which has no dynamic export table. This test measures the
+# static outcome and PRINTS it (LINKED or NOT LINKED, see
+# tests/tools/check_display_passkey_static.sh). Whether LINKED is acceptable is
+# a policy decision for the maintainer. Static build only.
+if(UNIX AND NOT BUILD_SHARED_LIBS)
+    # glintfx-build-dir: private-subdir - tests/display_passkey_static_link/ (own subdirectory: holds only the probe object, the binary that is not produced, and the linker error)
+    add_test(
+        NAME display_passkey_static_link_test
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_static.sh"
+            "${CMAKE_CXX_COMPILER}"
+            "${CMAKE_NM}"
+            "${PROJECT_SOURCE_DIR}/include"
+            "${PROJECT_BINARY_DIR}/generated/include"
+            "$<TARGET_FILE:glintfx_library>"
+            "${PROJECT_BINARY_DIR}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/display_passkey_negative_probe.cpp"
+            "${CMAKE_CURRENT_BINARY_DIR}/display_passkey_static_link"
+    )
+    set_tests_properties(display_passkey_static_link_test PROPERTIES LABELS "consume")
+    # DISPLAY-PASSKEY-CONTROL, static half: self-test of the script above. It runs
+    # the real script against fake compiler, nm and pkg-config doubles.
+    # glintfx-blob: fora - registered only in static mode (if(UNIX AND NOT BUILD_SHARED_LIBS)); the blob stage runs in the shared preci build, where this registration does not exist
+    add_test(
+        NAME display_passkey_static_selftest
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_static_selftest.sh" --selftest
+    )
+    set_tests_properties(display_passkey_static_selftest PROPERTIES LABELS "selftest")
+    # The self-test takes its scratch directory from TMPDIR and refuses to run without it,
+    # so it never falls back to /tmp. The build tree is the directory handed to it here.
+    set_tests_properties(display_passkey_static_selftest PROPERTIES ENVIRONMENT "TMPDIR=${CMAKE_CURRENT_BINARY_DIR}")
+endif()
+
 # E2c: o autoteste do auxiliar que copia a fonte para o rascunho (tests/tools/source_snapshot.py).
 # D-W8-1282 (27/11/2026): saiu do if(UNIX), pois o autoteste e' Python puro e roda nos dois sistemas
 # (GL-04: o mesmo comportamento em todo sistema, cada um provando). Ver source_snapshot.py para o
@@ -8616,6 +8650,15 @@ add_test(
         "${PROJECT_SOURCE_DIR}/tools/auditoria_manifesto.py" --selftest
 )
 set_tests_properties(auditoria_manifesto_selftest PROPERTIES LABELS selftest)
+
+# GL-42 (ordem do lider, 26/12/2026): trava de busca na web para job de CI repetido. Os
+# controles rodam o proprio hook como subprocesso, com um gh falso e sem rede. Python puro.
+add_test(
+    NAME trava_busca_na_web_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tools/hooks/trava_busca_na_web.py" --selftest
+)
+set_tests_properties(trava_busca_na_web_selftest PROPERTIES LABELS selftest)
 
 add_test(
     NAME auditoria_manifesto_test

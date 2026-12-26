@@ -11565,6 +11565,14 @@ target_sources(clip_block_binding_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_block_binding.cpp"
 )
 
+# R2D-CLIP-SHAPE, F3b2 (GL-20): the structure of the clip coverage snippet (block, fixed steps, literal
+# loop bounds, no derivative, no discard of its own). The pixel values are proved in F5, in the container.
+glintfx_add_test(clip_shape_glsl_test)
+target_include_directories(clip_shape_glsl_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_shape_glsl_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_glsl.cpp"
+)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -

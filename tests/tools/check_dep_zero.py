@@ -216,6 +216,14 @@ SO_HEADER_ALLOWLIST = frozenset(
         # glibc exposes this POSIX type through <sys/un.h>, same "API
         # do sistema" category sys/socket.h/sys/uio.h already are.
         "sys/un.h",
+        # SIGPIPE-GUARD (liberado pelo lider em 25/12/2026, ~15:38, por AskUserQuestion, verbatim
+        # "Liberar (Recomendado)"; GODS_LAWS.md GL-07): sigset_t, pthread_sigmask, sigpending,
+        # sigtimedwait and sigaction
+        # are POSIX and come with glibc through <signal.h>, the same "API do sistema" category
+        # unistd.h already is. Used ONLY by src/platform/wayland/sigpipe_guard.{hpp,cpp} and
+        # tests/standard_stream_posix_test.cpp, and it never changes the process disposition of
+        # SIGPIPE (no SIG_IGN, temporary or permanent).
+        "signal.h",
         "sys/stat.h",
         "sys/sysmacros.h",
         "sys/types.h",

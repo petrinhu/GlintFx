@@ -4,8 +4,6 @@
 
 #include "platform/window/display_impl.hpp"
 
-#include "platform/wayland/mouse_button_count.hpp"
-
 namespace glintfx::platform {
 
 selected_window_input make_window_input(const selected_window_adapter &adapter) noexcept {
@@ -34,11 +32,6 @@ bool attach_window_input(glintfx::display_impl &display, selected_window_adapter
 void detach_window_input(glintfx::display_impl &display,
                          const selected_window_adapter &adapter) noexcept {
     detach_window_input(display.backend.input(), adapter);
-}
-
-gltfx_rslt<std::uint32_t> system_mouse_button_count() noexcept {
-    // One answer for the whole Wayland side: the same function the Wayland mouse uses.
-    return mouse_button_count();
 }
 
 } // namespace glintfx::platform

@@ -28,6 +28,9 @@ inline constexpr std::size_t kEvdevRecordBytes = 24;
 inline constexpr std::size_t kEvdevKeyBitBytes = 96;
 // ABS_CNT = ABS_MAX + 1 = 0x40 axes (input-event-codes.h).
 inline constexpr std::uint16_t kEvdevAbsCount = 64;
+// SYN_DROPPED re-reads (EVIOCGKEY plus EVIOCGABS per known axis) one read pass may spend. Counted
+// in re-reads, not in read() calls: one 240-byte read can hold five drops (GP-EVDEV-HOSTIL).
+inline constexpr std::size_t kEvdevResyncsPerPass = 1;
 
 // Event types and codes, as published in input-event-codes.h.
 inline constexpr std::uint16_t kEvdevEvSyn = 0;
@@ -104,17 +107,40 @@ struct evdev_sink {
 // axes that carried an EV_ABS before the drop. An axis never seen before the drop is not re-read,
 // so a change to it made during the drop is not reported. The reader is seeded with every axis at
 // open time in GP-EVDEV EV-3, which closes this gap; until then the gap is declared here.
+//
+// Read-pass budget: once begin_pass() has run (evdev_pump calls it at the start of every pass), a
+// pass spends at most kEvdevResyncsPerPass re-reads. A SYN_REPORT that would start a further one is
+// deferred: the drop stays open, the report is remembered, and the next begin_pass() runs the
+// deferred re-read before its first read. A reader that never saw begin_pass() keeps the unbounded
+// behaviour above. A hostile device can therefore not turn one read into an unbounded number of
+// ioctls (EVIOCGKEY and EVIOCGABS).
 class evdev_stream_reader {
   public:
     [[nodiscard]] gltfx_rslt<void> feed_event(const evdev_event &event,
                                               const evdev_device_port &port, evdev_sink sink);
 
+    // Starts a read pass: arms the per-pass budget, and runs a re-read deferred by the previous
+    // pass first. A failure keeps the deferred re-read pending for the next call.
+    [[nodiscard]] gltfx_rslt<void> begin_pass(const evdev_device_port &port, evdev_sink sink);
+
     [[nodiscard]] bool dropping() const noexcept { return m_dropping; }
 
+    // True while a SYN_REPORT that closes a drop is deferred to the next pass (the budget is
+    // spent).
+    [[nodiscard]] bool deferred() const noexcept { return m_deferred; }
+
   private:
+    // Runs the SYN_DROPPED re-read closed by `report` and, on success, ends the drop.
+    [[nodiscard]] gltfx_rslt<void> close_drop(const evdev_device_port &port,
+                                              const evdev_event &report, evdev_sink sink);
+
     bool m_dropping = false;
     evdev_key_bits m_keys{};
     std::array<std::optional<std::int32_t>, kEvdevAbsCount> m_abs{};
+    bool m_capped = false;           // begin_pass() has run: the per-pass budget applies
+    std::size_t m_resync_budget = 0; // re-reads still allowed in the current pass
+    bool m_deferred = false;         // a SYN_REPORT closing a drop was deferred to the next pass
+    evdev_event m_deferred_report{}; // that SYN_REPORT, the template of the re-read's events
 };
 
 // Normalises a raw axis value into [-1, 1] from its minimum and maximum (the centre maps to 0).

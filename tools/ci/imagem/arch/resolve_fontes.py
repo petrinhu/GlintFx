@@ -1,48 +1,95 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# tools/ci/imagem/arch/resolve_fontes.py - copia das fontes da imagem Arch
-# (CI-IMAGEM-ARCH, ordem do lider de 26/12/2026, "Igual ao ubuntu!").
+# tools/ci/imagem/arch/resolve_fontes.py - copy of the sources of the Arch image
+# (CI-IMAGEM-ARCH, leader's order of 26/12/2026, "Igual ao ubuntu!").
 #
-# Para cada pkgbase da imagem (lista "<nome> <pkgbase> <versao>", gerada por
-# confere_fonte.py pkgbase), clona o repositorio de empacotamento do Arch no tag
-# <pkgver>-<pkgrel> (sem epoca: o git nao aceita ':' em tag) e roda
-# `makepkg --verifysource`, que baixa cada fonte e confere o checksum do PKGBUILD.
-# Fonte que nao confere ou nao baixa vai para a lista de FALHAS, impressa e
-# gravada no MANIFESTO; nada e' escondido (GL-40).
+# Chain of trust, one pkgbase at a time:
+#   1. fontes.lock pins pkgbase, version, tag and commit of the packaging repository.
+#   2. The tag is signed: `git verify-tag` with gpg.minTrustLevel=fully against a
+#      throwaway copy of the pacman keyring, and the signed message has to say
+#      "Package release <version>".
+#   3. .SRCINFO is read as data first: a source scheme other than https, git+https
+#      or hg+https, or a local file that is not in the tree, fails before makepkg.
+#   4. keys/pgp of the authenticated tree are imported and must cover validpgpkeys;
+#      `makepkg --verifysource` runs with PGP on.
+#   5. Every copied file is checked again here with hashlib against .SRCINFO, and a
+#      VCS source becomes an archive with the same recipe makepkg uses.
+#   6. The packaging repository itself (PKGBUILD, patches) is part of the copy.
+# The PKGBUILD is third-party shell code: this script runs only inside a disposable
+# unprivileged container (see ci-imagem-arch.yml), never on a host.
 #
-#   --lista <pkgbase-arch.txt> --destino <dir> [--tempo-limite S]
-#       Copia os arquivos que conferiram em <dir>/<pkgbase>/<versao>/ e grava
-#       <dir>/MANIFESTO.txt: uma linha por fonte, "STATUS pkgbase versao arquivo
-#       sha256 origem", e uma linha "FALHA ..." por pacote sem fonte exata.
-#   --conferir <dir>
-#       Reprova se o MANIFESTO faltar, se estiver vazio, ou se algum arquivo OK
-#       nao existir ou tiver sha256 diferente do gravado.
-#
-# Fonte git (ex.: gcc, commit fixo no PKGBUILD) nao vira tarball: fica registrada
-# como "GIT" com a URL e o commit, e a copia completa e' pendencia declarada.
+#   --lista <pkgbase-arch.txt> --destino <dir> --lock <fontes.lock> --logs <dir>
+#       Writes <dir>/<pkgbase>/<version>/, <dir>/MANIFESTO.txt ("STATUS pkgbase
+#       version file sha256 origin", or "FALHA pkgbase version reason") and
+#       <dir>/RESUMO.md (counts per class). Any FALHA makes it exit 1.
+#   --conferir <dir> [--lista <pkgbase-arch.txt>]
+#       Rejects a missing or empty MANIFESTO, a FALHA, an unknown status, a missing,
+#       changed or unlisted file and, with --lista, a pkgbase without any line.
+#   --selftest       doubles for git, makepkg and gpg; no network.
+#   --selftest-gpg   real git and gpg: a key without certification is rejected.
 
 import argparse
 import contextlib
 import hashlib
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
+from urllib.parse import urljoin
 
 RAIZ_GITLAB = "https://gitlab.archlinux.org/archlinux/packaging/packages"
+CHAVEIRO_PACMAN = "/etc/pacman.d/gnupg"
+# GitLab limits anonymous clones; the waits before each new attempt.
+ESPERAS = (0, 30, 90, 240)
+CLASSES_OK = ("OK_SOMA", "OK_COMMIT", "OK_PGP", "OK_SUBMODULO", "ASSINATURA")
+ESQUEMAS = ("https", "git+https", "hg+https")
+SOMAS_FORTES = (("b2sums", "blake2b"), ("sha512sums", "sha512"), ("sha384sums", "sha384"),
+                ("sha256sums", "sha256"), ("sha224sums", "sha224"))
+EXT_ASSINATURA = (".sig", ".sign", ".asc")
+
+
+class Falha(Exception):
+    """One reason why a pkgbase has no complete checked source."""
+
+
+def executar_real(cmd, cwd=None, env=None, timeout=None, saida=None):
+    """Returns (rc, stdout, stderr); with `saida`, stdout goes to that file."""
+    try:
+        if saida is None:
+            p = subprocess.run(cmd, cwd=cwd, env=env, timeout=timeout, capture_output=True, text=True,
+                               errors="replace", check=False)
+            return p.returncode, p.stdout, p.stderr
+        with open(saida, "wb") as destino:
+            p = subprocess.run(cmd, cwd=cwd, env=env, timeout=timeout, stdout=destino,
+                               stderr=subprocess.PIPE, check=False)
+        return p.returncode, "", p.stderr.decode(errors="replace")
+    except subprocess.TimeoutExpired:
+        return 124, "", f"timeout after {timeout}s"
+    except OSError as erro:
+        return 127, "", str(erro)
+
+
+EXECUTAR = executar_real
 
 
 def tag_de(versao):
-    # GitLab nao aceita ':' em tag; a epoca ("1:3.6.2-1") nao entra no tag do empacotamento.
-    return versao.split(":", 1)[-1]
+    # Packaging tags: the epoch separator ':' becomes '-' and '~' becomes '.'.
+    return versao.replace(":", "-").replace("~", ".")
 
 
-def sha256(caminho):
-    h = hashlib.sha256()
+def projeto_de(pkgbase):
+    # GitLab project paths do not take '+'.
+    return re.sub(r"([a-zA-Z0-9]+)\+([a-zA-Z]+)", r"\1-\2", pkgbase).replace("+", "plus")
+
+
+def resumo_de(caminho, algoritmo="sha256"):
+    h = hashlib.new(algoritmo)
     with open(caminho, "rb") as f:
         for bloco in iter(lambda: f.read(1 << 20), b""):
             h.update(bloco)
@@ -54,116 +101,516 @@ def ler_pares(lista):
     for linha in Path(lista).read_text(encoding="utf-8").splitlines():
         partes = linha.split()
         if len(partes) == 3:
-            pares.append((partes[1], partes[2]))  # (pkgbase, versao); nome do binario nao muda a fonte
+            pares.append((partes[1], partes[2]))  # (pkgbase, version)
     return sorted(set(pares))
 
 
-def resolver_um(pkgbase, versao, trabalho, tempo_limite):
-    """Devolve (ok, linhas_manifesto, arquivos_copiados). Funcao de E/S, testada na prova."""
-    tag = tag_de(versao)
-    alvo = Path(trabalho) / pkgbase
-    fontes = Path(trabalho) / "src" / pkgbase
-    fontes.mkdir(parents=True, exist_ok=True)
-    url = f"{RAIZ_GITLAB}/{pkgbase}.git"
-    try:
-        subprocess.run(["git", "clone", "--depth", "1", "--branch", tag, url, str(alvo)],
-                       check=True, timeout=tempo_limite, capture_output=True)
-    except (subprocess.SubprocessError, OSError) as erro:
-        return False, [f"FALHA {pkgbase} {versao} clone do tag {tag}: {erro}"], []
-    try:
-        # --skippgpcheck: a assinatura PGP dos upstream nao fecha sem o chaveiro
-        # importado (medido em 26/12: 115 de 158 falharam so' por PGP). O checksum
-        # sha256/b2 do PKGBUILD continua conferido pelo makepkg; a falta da PGP e'
-        # declarada em SOURCES.md (secao "Packages whose exact source was not obtained").
-        proc = subprocess.run(["makepkg", "--verifysource", "--noconfirm", "--skippgpcheck"],
-                              cwd=str(alvo), timeout=tempo_limite, capture_output=True, text=True,
-                              env={**os.environ, "SRCDEST": str(fontes)})
-    except subprocess.TimeoutExpired:
-        return False, [f"FALHA {pkgbase} {versao} makepkg estourou {tempo_limite}s"], []
-    if proc.returncode != 0:
-        ultima = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["sem saida"]
-        return False, [f"FALHA {pkgbase} {versao} makepkg rc {proc.returncode}: {ultima[0]}"], []
-    # SRCDEST separado do repositorio de empacotamento: so' entra na copia o que o
-    # PKGBUILD baixou (fonte), nunca LICENSE, README ou o proprio PKGBUILD.
-    linhas, arquivos = [], []
-    for arq in sorted(p for p in fontes.iterdir() if p.is_file()):
-        linhas.append(f"OK {pkgbase} {versao} {arq.name} {sha256(arq)} {RAIZ_GITLAB}/{pkgbase}/-/tree/{tag}")
-        arquivos.append(arq)
-    for arq in sorted(p for p in fontes.iterdir() if p.is_dir()):
-        linhas.append(f"GIT {pkgbase} {versao} {arq.name} - {RAIZ_GITLAB}/{pkgbase}/-/tree/{tag} (fonte git: copia completa pendente)")
-    return True, linhas, arquivos
+def ler_lock(caminho):
+    travas = {}
+    for linha in Path(caminho).read_text(encoding="utf-8").splitlines():
+        partes = linha.split()
+        if not partes or partes[0].startswith("#"):
+            continue
+        if len(partes) != 4 or not re.fullmatch(r"[0-9a-f]{40}", partes[3]) or partes[0] in travas:
+            raise ValueError(f"linha invalida ou repetida no lock: {linha}")
+        travas[partes[0]] = tuple(partes[1:])
+    return travas
 
 
-def cmd_resolver(lista, destino, tempo_limite):
+class Fonte:
+    """One entry of a source array of .SRCINFO, with its sums."""
+
+    def __init__(self, entrada, somas):
+        nome, separador, url = entrada.partition("::")
+        if not separador:
+            nome, url = "", entrada
+        self.local = "://" not in url
+        self.esquema = "" if self.local else url.split("://", 1)[0]
+        self.vcs = self.esquema.split("+")[0] if "+" in self.esquema else ""
+        self.url, _, fragmento = url.partition("#")
+        self.assinada = "?signed" in url
+        fragmento = fragmento.split("?")[0]
+        self.chave_fragmento, _, self.valor_fragmento = fragmento.partition("=")
+        self.url = self.url.split("?")[0] if self.vcs else url.split("#")[0]
+        if nome:
+            self.nome = nome
+        elif self.vcs:
+            self.nome = self.url.rstrip("/").rsplit("/", 1)[-1]
+            if self.vcs == "git":
+                self.nome = self.nome.split(".git")[0]
+        else:
+            self.nome = entrada.rsplit("/", 1)[-1]
+        self.somas = somas
+
+    def forte(self):
+        """(algorithm, value) of the strongest real checksum, or None."""
+        for chave, algoritmo in SOMAS_FORTES:
+            if self.somas.get(chave, "SKIP") != "SKIP":
+                return algoritmo, self.somas[chave]
+        return None
+
+
+def ler_srcinfo(texto):
+    """Returns (sources, validpgpkeys) of the global section of .SRCINFO."""
+    campos = {}
+    for linha in texto.splitlines():
+        if linha.startswith("pkgname"):
+            break
+        chave, separador, valor = linha.strip().partition(" = ")
+        if separador:
+            campos.setdefault(chave, []).append(valor)
+    fontes = []
+    for sufixo in ("", "_x86_64"):
+        entradas = campos.get("source" + sufixo, [])
+        for i, entrada in enumerate(entradas):
+            somas = {}
+            for chave in ("b2sums", "sha512sums", "sha384sums", "sha256sums", "sha224sums", "sha1sums",
+                          "md5sums"):
+                lista = campos.get(chave + sufixo, [])
+                if lista:
+                    if len(lista) != len(entradas):
+                        raise Falha(f"{chave}{sufixo}: {len(lista)} somas para {len(entradas)} fontes")
+                    somas[chave] = lista[i]
+            fontes.append(Fonte(entrada, somas))
+    chaves = [c.replace(" ", "").upper().rstrip("!") for c in campos.get("validpgpkeys", [])]
+    return fontes, chaves
+
+
+class Pacote:
+    """Resolution of one pkgbase. Every command and its output go to the log."""
+
+    def __init__(self, pkgbase, versao, cfg):
+        self.pkgbase, self.versao, self.cfg = pkgbase, versao, cfg
+        self.raiz = Path(cfg["trabalho"]) / pkgbase
+        self.repo = self.raiz / "repo"
+        self.srcdest = self.raiz / "src"
+        self.gnupg = self.raiz / "g"
+        self.pasta = Path(cfg["destino"]) / pkgbase / versao
+        self.log = Path(cfg["logs"]) / f"{pkgbase}.log"
+        self.linhas = []
+        self.env = {**os.environ, "GNUPGHOME": str(self.gnupg), "SRCDEST": str(self.srcdest),
+                    "GIT_TERMINAL_PROMPT": "0"}
+
+    def rodar(self, cmd, cwd=None, env=None, saida=None, registrar=True):
+        rc, out, err = EXECUTAR(cmd, cwd=cwd, env=env or self.env, timeout=self.cfg["tempo_limite"],
+                                saida=saida)
+        with open(self.log, "a", encoding="utf-8") as log:
+            log.write(f"$ {' '.join(cmd)}\n{out if registrar else ''}{err}[rc {rc}]\n")
+        return rc, out, err
+
+    def git(self, repo, *args, **kwargs):
+        ambiente = {**self.env, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+        return self.rodar(["git", "-c", "core.abbrev=no", "-C", str(repo), *args], env=ambiente, **kwargs)
+
+    def linha(self, classe, arquivo, origem):
+        self.linhas.append(f"{classe} {self.pkgbase} {self.versao} {arquivo.name} {resumo_de(arquivo)} {origem}")
+
+    def clonar(self, tag):
+        url = f"{RAIZ_GITLAB}/{projeto_de(self.pkgbase)}.git"
+        for espera in self.cfg["esperas"]:
+            time.sleep(espera)
+            shutil.rmtree(self.repo, ignore_errors=True)
+            rc, _, err = self.rodar(["git", "clone", "--depth", "1", "--branch", tag, url, str(self.repo)])
+            if rc == 0:
+                return
+        raise Falha(f"clone do tag {tag} rc {rc}: {ultima(err)}")
+
+    def autenticar(self, tag, commit):
+        rc, out, _ = self.git(self.repo, "rev-parse", "HEAD")
+        if rc != 0 or out.strip() != commit:
+            raise Falha(f"commit do tag {out.strip() or '?'} diferente do lock {commit}")
+        self.gnupg.mkdir(mode=0o700)
+        for nome in ("pubring.gpg", "pubring.kbx", "trustdb.gpg"):
+            origem = Path(self.cfg["chaveiro"]) / nome
+            if origem.is_file():
+                shutil.copy(origem, self.gnupg / nome)
+        erro = autenticar_tag(self.git, self.repo, tag, self.versao, commit)
+        if erro:
+            raise Falha(erro)
+
+    def importar_chaves(self, chaves):
+        arquivos = sorted(str(p) for p in (self.repo / "keys" / "pgp").glob("*.asc"))
+        if arquivos:
+            self.rodar(["gpg", "--batch", "--import", *arquivos])
+        if not chaves:
+            return
+        rc, out, _ = self.rodar(["gpg", "--batch", "--list-keys", "--with-colons", "--fingerprint",
+                                 "--fingerprint"], registrar=False)
+        presentes = {l.split(":")[9] for l in out.splitlines() if l.startswith("fpr:")}
+        faltam = [c for c in chaves if c not in presentes]
+        if rc != 0 or faltam:
+            raise Falha(f"chave de validpgpkeys ausente do keys/pgp: {' '.join(faltam) or 'gpg falhou'}")
+
+    def ler_antes_de_executar(self):
+        info = self.repo / ".SRCINFO"
+        if not info.is_file():
+            raise Falha("sem .SRCINFO no repositorio de empacotamento")
+        fontes, chaves = ler_srcinfo(info.read_text(encoding="utf-8", errors="replace"))
+        for f in fontes:
+            if f.local:
+                alvo = (self.repo / f.url).resolve()
+                if not alvo.is_file() or self.repo.resolve() not in alvo.parents:
+                    raise Falha(f"fonte local ausente da arvore: {f.url}")
+            elif f.esquema not in ESQUEMAS:
+                raise Falha(f"esquema de fonte recusado ({f.esquema}): {f.url}")
+            if not f.nome or "/" in f.nome or f.nome.startswith(".") or f.nome.split() != [f.nome]:
+                raise Falha(f"nome de fonte recusado: {f.nome!r}")
+        return fontes, chaves
+
+    def makepkg(self):
+        self.srcdest.mkdir(exist_ok=True)
+        rc, out, err = self.rodar(["makepkg", "--verifysource", "--noconfirm", "--nodeps"], cwd=str(self.repo))
+        if rc != 0:
+            erros = [l for l in (out + err).splitlines() if "ERROR" in l or "FAILED" in l or "fatal:" in l]
+            raise Falha(f"makepkg rc {rc}: {'; '.join(erros[-4:]) or ultima(err or out)}")
+
+    def conferir_arquivo(self, f, fontes, conferidos):
+        """A plain file: downloaded by makepkg or carried in the packaging tree."""
+        caminho = self.srcdest / f.nome
+        na_arvore = not caminho.is_file()
+        if na_arvore:
+            caminho = self.repo / (f.url if f.local else f.nome)
+        if not caminho.is_file():
+            raise Falha(f"arquivo da fonte nao foi obtido: {f.nome}")
+        forte = f.forte()
+        if forte and resumo_de(caminho, forte[0]) != forte[1]:
+            raise Falha(f"soma diferente do .SRCINFO: {f.nome}")
+        if f.local or na_arvore:
+            return  # part of the packaging archive
+        if forte:
+            classe = "OK_SOMA"
+        elif f.nome.endswith(EXT_ASSINATURA) and base_assinada(f.nome, fontes):
+            classe = "ASSINATURA"
+        elif any(o.nome in {f.nome + e for e in EXT_ASSINATURA} for o in fontes):
+            classe = "OK_PGP"  # makepkg verified the detached signature
+        else:
+            raise Falha(f"fonte sem soma forte e sem assinatura: {f.nome}")
+        self.copiar(classe, caminho, f.url)
+        conferidos.add(f.nome)
+
+    def copiar(self, classe, origem, endereco):
+        alvo = self.pasta / origem.name
+        shutil.copy2(origem, alvo)
+        self.linha(classe, alvo, endereco)
+
+    def arquivar(self, f, repo, ref, classe, endereco):
+        """VCS source to tar, with the recipe of /usr/share/makepkg/source/<vcs>.sh."""
+        alvo = self.pasta / f"{f.nome}-{re.sub(r'[^A-Za-z0-9._+-]', '_', ref)}.tar"
+        if f.vcs == "git":
+            rc, _, err = self.git(repo, "archive", "--format", "tar", ref, saida=str(alvo))
+        else:
+            rc, _, err = self.rodar(["hg", "--repository", str(repo), "archive", "--type", "tar", "--rev", ref, "-"],
+                                    saida=str(alvo))
+        if rc != 0:
+            alvo.unlink(missing_ok=True)
+            raise Falha(f"archive de {f.nome} em {ref} rc {rc}: {ultima(err)}")
+        forte = f.forte()
+        if forte:
+            if resumo_de(alvo, forte[0]) != forte[1]:
+                alvo.unlink()
+                raise Falha(f"soma do archive diferente do .SRCINFO: {f.nome} em {ref}")
+            classe = "OK_SOMA"
+        elif classe is None:
+            alvo.unlink()
+            raise Falha(f"fonte VCS com SKIP sem commit nem assinatura: {f.nome}")
+        self.linha(classe, alvo, endereco)
+
+    def conferir_vcs(self, f, arquivadas):
+        repo = self.srcdest / f.nome
+        if not repo.is_dir():
+            raise Falha(f"fonte VCS sem copia local: {f.nome}")
+        chave, valor = f.chave_fragmento, f.valor_fragmento
+        if chave not in ("tag", "commit", "revision"):
+            raise Falha(f"fonte VCS sem commit, tag ou submodulo declarado: {f.nome} ({chave or 'sem fragmento'})")
+        classe = None
+        if chave == "commit":
+            classe = "OK_COMMIT"
+        elif f.assinada:
+            classe = "OK_PGP"
+        ref = valor
+        self.arquivar(f, repo, ref, classe, f.url)
+        arquivadas.append((f, repo, ref))
+
+    def submodulos(self, pendentes, arquivadas):
+        """SKIP without fragment: only a submodule the checked main source declares,
+        at the commit of its gitlink (also submodules of submodules)."""
+        while pendentes:
+            achou = None
+            for f in pendentes:
+                for principal, repo, ref in arquivadas:
+                    commit = self.gitlink(principal, repo, ref, f.url)
+                    if commit:
+                        achou = (f, commit, principal)
+                        break
+                if achou:
+                    break
+            if not achou:
+                nomes = ", ".join(f"{f.nome} ({f.url})" for f in pendentes)
+                raise Falha(f"SKIP sem gitlink em projeto principal conferido: {nomes}")
+            f, commit, principal = achou
+            repo = self.srcdest / f.nome
+            if not repo.is_dir() or self.git(repo, "cat-file", "-e", f"{commit}^{{commit}}")[0] != 0:
+                raise Falha(f"submodulo {f.nome}: o commit {commit} do gitlink nao esta na copia")
+            self.arquivar(f, repo, commit, "OK_SUBMODULO", f"{f.url} (gitlink de {principal.nome})")
+            pendentes.remove(f)
+            arquivadas.append((f, repo, commit))
+
+    def gitlink(self, principal, repo, ref, url):
+        if principal.vcs != "git":
+            return None
+        rc, out, _ = self.git(repo, "config", "--blob", f"{ref}:.gitmodules", "--list")
+        if rc != 0:
+            return None
+        campos = dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
+        for chave, declarada in campos.items():
+            if not (chave.startswith("submodule.") and chave.endswith(".url")):
+                continue
+            if declarada.startswith("."):
+                declarada = urljoin(principal.url.removeprefix("git+").rstrip("/") + "/", declarada)
+            if mesma_origem(declarada, url):
+                caminho = campos.get(chave[:-4] + ".path")
+                rc, arvore, _ = self.git(repo, "ls-tree", ref, "--", caminho or "")
+                achado = re.match(r"160000 commit ([0-9a-f]{40})\t", arvore)
+                if caminho and rc == 0 and achado:
+                    return achado.group(1)
+        return None
+
+    def resolver(self, trava):
+        self.raiz.mkdir(parents=True)
+        self.pasta.mkdir(parents=True, exist_ok=True)
+        if trava is None:
+            raise Falha("pkgbase fora do lock (fontes.lock)")
+        versao, tag, commit = trava
+        if versao != self.versao or tag != tag_de(self.versao):
+            raise Falha(f"lock diz versao {versao} tag {tag}; a imagem tem {self.versao}")
+        self.clonar(tag)
+        self.autenticar(tag, commit)
+        fontes, chaves = self.ler_antes_de_executar()
+        pacote = self.pasta / f"{self.pkgbase}-{tag}-empacotamento.tar"
+        rc, _, err = self.git(self.repo, "archive", "--format", "tar", "HEAD", saida=str(pacote))
+        if rc != 0:
+            raise Falha(f"archive do empacotamento rc {rc}: {ultima(err)}")
+        self.linha("OK_PGP", pacote, f"{RAIZ_GITLAB}/{projeto_de(self.pkgbase)}/-/tree/{tag}")
+        self.importar_chaves(chaves)
+        self.makepkg()
+        esperados = {f.nome for f in fontes if not f.local}
+        plantados = sorted(p.name for p in self.srcdest.iterdir() if p.name not in esperados)
+        if plantados:
+            raise Falha(f"arquivo plantado no SRCDEST, fora das fontes: {' '.join(plantados)}")
+        arquivadas, pendentes, conferidos, erros = [], [], set(), []
+        for f in fontes:
+            try:
+                if not f.vcs:
+                    if f.nome not in conferidos:
+                        self.conferir_arquivo(f, fontes, conferidos)
+                elif not f.chave_fragmento and not f.forte():
+                    pendentes.append(f)
+                else:
+                    self.conferir_vcs(f, arquivadas)
+            except Falha as erro:
+                erros.append(str(erro))
+        try:
+            self.submodulos(pendentes, arquivadas)
+        except Falha as erro:
+            erros.append(str(erro))
+        if erros:
+            raise Falha("; ".join(erros))
+
+
+def ultima(texto):
+    linhas = [l for l in texto.strip().splitlines() if l.strip() and "Aborting" not in l]
+    return linhas[-1].strip() if linhas else "sem saida"
+
+
+def base_assinada(nome, fontes):
+    """Is there a source that this signature file signs (also the uncompressed one)?"""
+    miolo = nome.rsplit(".", 1)[0]
+    return any(not f.nome.endswith(EXT_ASSINATURA)
+               and (f.nome == miolo or re.sub(r"\.(gz|xz|bz2|zst|lz)$", "", f.nome) == miolo)
+               for f in fontes)
+
+
+def mesma_origem(a, b):
+    def limpa(url):
+        return url.removeprefix("git+").rstrip("/").removesuffix(".git").rstrip("/")
+
+    return limpa(a) == limpa(b)
+
+
+def autenticar_tag(git, repo, tag, versao, commit):
+    """None, or why the signed packaging tag is not acceptable."""
+    rc, _, err = git(repo, "-c", "gpg.minTrustLevel=fully", "verify-tag", "--raw", tag)
+    if rc != 0:
+        return f"verify-tag rc {rc} (assinatura ausente, ruim ou chave sem validade plena): {ultima(err)}"
+    rc, texto, _ = git(repo, "cat-file", "tag", tag)
+    cabecalho, _, mensagem = texto.partition("\n\n")
+    campos = cabecalho.splitlines()
+    if rc != 0 or f"object {commit}" not in campos or f"tag {tag}" not in campos:
+        return "o objeto assinado do tag nao e deste commit e deste nome"
+    primeira = mensagem.splitlines()[0].strip() if mensagem.splitlines() else ""
+    if primeira != f"Package release {versao}":
+        return f"mensagem assinada do tag ({primeira!r}) nao e a da versao {versao}"
+    return None
+
+
+def escrever_resumo(destino, manifesto, total):
+    contagem = {c: sum(1 for l in manifesto if l.startswith(c + " ")) for c in CLASSES_OK}
+    falhas = [l for l in manifesto if l.startswith("FALHA ")]
+    com_falha = {l.split()[1] for l in falhas}
+    texto = ["# Measured by resolve_fontes.py in this run", "",
+             f"pkgbases: {total - len(com_falha)} of {total} without failure.", "", "| class | files |",
+             "|---|---|"]
+    texto += [f"| {c} | {n} |" for c, n in contagem.items()]
+    texto += [f"| FALHA | {len(falhas)} |", ""]
+    texto += [f"- {l}" for l in falhas]
+    (Path(destino) / "RESUMO.md").write_text("\n".join(texto) + "\n", encoding="utf-8")
+    return com_falha
+
+
+def cmd_resolver(lista, destino, tempo_limite, lock, logs, chaveiro=CHAVEIRO_PACMAN, so=None, esperas=ESPERAS):
     pares = ler_pares(lista)
     if not pares:
         print("FALHOU: lista de pkgbase vazia (GL-40: varredura vazia reprova)")
         return 1
-    dest = Path(destino)
-    dest.mkdir(parents=True, exist_ok=True)
-    trabalho = Path(os.environ.get("TMPDIR", "/tmp")) / "resolve-arch"
-    shutil.rmtree(trabalho, ignore_errors=True)
-    trabalho.mkdir(parents=True)
-    manifesto, falhas = [], 0
-    for pkgbase, versao in pares:
-        ok, linhas, arquivos = resolver_um(pkgbase, versao, trabalho, tempo_limite)
-        manifesto.extend(linhas)
-        for l in linhas:
-            print(l)
-        if not ok:
-            falhas += 1
-            continue
-        pasta = dest / pkgbase / versao
-        pasta.mkdir(parents=True, exist_ok=True)
-        for arq in arquivos:
-            shutil.copy2(arq, pasta / arq.name)
-    (dest / "MANIFESTO.txt").write_text("\n".join(manifesto) + "\n", encoding="utf-8")
-    print(f"resolver: {len(pares) - falhas} de {len(pares)} pkgbase com fonte conferido; {falhas} em FALHA")
-    # GL-40: uma FALHA reprova. A publicacao (job publicar) so' roda com a copia completa.
-    return 1 if falhas else 0
+    travas = ler_lock(lock)
+    if not travas:
+        print("FALHOU: fontes.lock vazio (GL-40)")
+        return 1
+    manifesto = []
+    sobram = sorted(set(travas) - {p for p, _ in pares})
+    for pkgbase in sobram:
+        manifesto.append(f"FALHA {pkgbase} - linha do lock sem pkgbase na imagem")
+    if so:
+        pares = [p for p in pares if p[0] in so]
+    Path(destino).mkdir(parents=True, exist_ok=True)
+    Path(logs).mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="ra-") as trabalho:
+        cfg = {"trabalho": trabalho, "destino": destino, "logs": logs, "chaveiro": chaveiro,
+               "tempo_limite": tempo_limite, "esperas": esperas}
+        for pkgbase, versao in pares:
+            pacote = Pacote(pkgbase, versao, cfg)
+            try:
+                pacote.resolver(travas.get(pkgbase))
+            except (Falha, OSError, ValueError) as erro:
+                motivo = " ".join(str(erro).split())
+                pacote.linhas.append(f"FALHA {pkgbase} {versao} {motivo}")
+            manifesto.extend(pacote.linhas)
+            print("\n".join(pacote.linhas), flush=True)
+            shutil.rmtree(pacote.raiz, ignore_errors=True)
+    (Path(destino) / "MANIFESTO.txt").write_text("\n".join(manifesto) + "\n", encoding="utf-8")
+    com_falha = escrever_resumo(destino, manifesto, len(pares))
+    print(f"resolver: {len(pares) - len(com_falha)} de {len(pares)} pkgbase sem FALHA")
+    return 1 if com_falha or not pares else 0
 
 
-def cmd_conferir(dest):
+def cmd_conferir(dest, lista=None):
     manifesto = Path(dest) / "MANIFESTO.txt"
     if not manifesto.is_file():
         print("FALHOU: sem MANIFESTO.txt (GL-40)")
         return 1
     linhas = [l for l in manifesto.read_text(encoding="utf-8").splitlines() if l.strip()]
-    if not linhas:
-        print("FALHOU: MANIFESTO vazio (GL-40)")
-        return 1
-    erros = []
-    for l in linhas:
-        if not l.startswith("OK "):
-            continue
-        partes = l.split()
-        pkgbase, versao, arq, gravado = partes[1], partes[2], partes[3], partes[4]
-        caminho = Path(dest) / pkgbase / versao / arq
-        if not caminho.is_file():
-            erros.append(f"falta o arquivo {pkgbase}/{versao}/{arq}")
-        elif sha256(caminho) != gravado:
-            erros.append(f"sha256 diferente: {pkgbase}/{versao}/{arq}")
+    erros, bases, listados = [], set(), set()
+    for linha in linhas:
+        partes = linha.split()
+        if partes[0] == "FALHA":
+            erros.append(linha)
+        elif partes[0] not in CLASSES_OK or len(partes) < 6:
+            erros.append(f"status desconhecido ou linha incompleta: {linha}")
+        else:
+            _, pkgbase, versao, arquivo, gravado = partes[:5]
+            caminho = Path(dest) / pkgbase / versao / arquivo
+            bases.add(pkgbase)
+            listados.add(caminho)
+            if not caminho.is_file():
+                erros.append(f"falta o arquivo {pkgbase}/{versao}/{arquivo}")
+            elif resumo_de(caminho) != gravado:
+                erros.append(f"sha256 diferente: {pkgbase}/{versao}/{arquivo}")
+    if not linhas or not bases:
+        erros.append("MANIFESTO sem linha ou sem pkgbase (GL-40)")
+    erros += [f"arquivo sem linha no MANIFESTO: {p.relative_to(dest)}"
+              for p in Path(dest).glob("*/*/*") if p not in listados]
+    if lista:
+        pares = ler_pares(lista)
+        erros += [f"pkgbase sem fonte no MANIFESTO: {p}" for p, _ in pares if p not in bases]
+        if not pares:
+            erros.append("lista de pkgbase vazia (GL-40)")
     for e in erros:
         print(f"FALHOU: {e}")
-    print(f"conferir: {len(linhas)} linhas no MANIFESTO, {len(erros)} erro(s)")
+    print(f"conferir: {len(linhas)} linhas no MANIFESTO, {len(bases)} pkgbase, {len(erros)} erro(s)")
     return 1 if erros else 0
+
+
+def autoteste_gpg():
+    """Real git and gpg: the same signed tag passes with a certified key and fails with
+    a key that is only present in the keyring."""
+    with tempfile.TemporaryDirectory(prefix="sg-") as tmp:
+        raiz = Path(tmp)
+        base = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull,
+                "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+                "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+        casas = {n: raiz / n for n in ("assina", "so_presente")}
+        for casa in casas.values():
+            casa.mkdir(mode=0o700)
+
+        def rodar(cmd, casa, entrada=None):
+            return subprocess.run(cmd, env={**base, "GNUPGHOME": str(casas[casa])}, input=entrada,
+                                  capture_output=True, text=True, check=False, timeout=120)
+
+        passos = [rodar(["gpg", "--batch", "--passphrase", "", "--quick-gen-key", "T <t@example.invalid>",
+                         "default", "default", "never"], "assina"),
+                  rodar(["git", "init", "-q", str(raiz / "r")], "assina"),
+                  rodar(["git", "-C", str(raiz / "r"), "commit", "-q", "--allow-empty", "-m", "c"], "assina"),
+                  rodar(["git", "-C", str(raiz / "r"), "tag", "-u", "t@example.invalid", "-m",
+                         "Package release 1:1-1", "1-1-1"], "assina")]
+        publica = rodar(["gpg", "--batch", "--armor", "--export"], "assina").stdout
+        passos.append(rodar(["gpg", "--batch", "--import"], "so_presente", publica))
+        ruins = [p for p in passos if p.returncode != 0]
+        if ruins:
+            print(f"selftest-gpg FALHOU na montagem: {ruins[0].stderr}")
+            return 1
+        commit = rodar(["git", "-C", str(raiz / "r"), "rev-parse", "HEAD"], "assina").stdout.strip()
+
+        def veredito(casa):
+            def git(repo, *args):
+                p = rodar(["git", "-C", str(repo), *args], casa)
+                return p.returncode, p.stdout, p.stderr
+
+            return autenticar_tag(git, raiz / "r", "1-1-1", "1:1-1", commit)
+
+        sem_nivel = rodar(["git", "-C", str(raiz / "r"), "verify-tag", "1-1-1"], "so_presente").returncode
+        certificada, presente = veredito("assina"), veredito("so_presente")
+        for casa in casas:
+            with contextlib.suppress(OSError):
+                rodar(["gpgconf", "--kill", "all"], casa)
+    controles = [("key with full trust passes", certificada is None),
+                 ("without minTrustLevel the uncertified key passes git", sem_nivel == 0),
+                 ("key present but not certified fails", presente is not None and "verify-tag" in presente)]
+    for nome, ok in controles:
+        print(f"selftest-gpg {nome}: {'ok' if ok else 'FALHOU'}")
+    return 0 if all(ok for _, ok in controles) else 1
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="copia das fontes da imagem Arch")
     p.add_argument("--lista")
     p.add_argument("--destino")
+    p.add_argument("--lock")
+    p.add_argument("--logs")
+    p.add_argument("--so", nargs="*", help="resolve only these pkgbases (diagnosis)")
     p.add_argument("--tempo-limite", type=int, default=900)
     p.add_argument("--conferir")
     p.add_argument("--selftest", action="store_true")
+    p.add_argument("--selftest-gpg", action="store_true")
     a = p.parse_args(argv)
     if a.selftest:
         return autoteste()
+    if a.selftest_gpg:
+        return autoteste_gpg()
     if a.conferir:
-        return cmd_conferir(a.conferir)
-    if not (a.lista and a.destino):
-        p.error("use --lista e --destino, ou --conferir")
-    return cmd_resolver(a.lista, a.destino, a.tempo_limite)
+        return cmd_conferir(a.conferir, a.lista)
+    if not (a.lista and a.destino and a.lock and a.logs):
+        p.error("use --lista, --destino, --lock e --logs, ou --conferir")
+    return cmd_resolver(a.lista, a.destino, a.tempo_limite, a.lock, a.logs, so=a.so)
 
 
 # ---------------------------------------------------------------------------
@@ -263,7 +710,7 @@ def _rodar(c, tmp):
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             rc = cmd_resolver(str(tmp / "lista.txt"), str(tmp / "copia"), 60, str(tmp / "fontes.lock"),
-                              str(tmp / "logs"), str(tmp / "chaveiro"))
+                              str(tmp / "logs"), str(tmp / "chaveiro"), esperas=(0,))
     finally:
         EXECUTAR = antes
     return rc, (tmp / "copia" / "MANIFESTO.txt").read_text(encoding="utf-8"), duble
@@ -374,7 +821,6 @@ def autoteste():
         falhas += 0 if ok else 1
     print(f"selftest: {len(controles)} controle(s), {falhas} falha(s)")
     return 1 if falhas or not controles else 0
-EXECUTAR = None
 
 
 if __name__ == "__main__":

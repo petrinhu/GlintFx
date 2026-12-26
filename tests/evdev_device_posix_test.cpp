@@ -147,7 +147,8 @@ GLINTFX_TEST(pipe_split_record_decodes_once_through_the_real_read) {
     std::vector<std::byte> stream = first;
     stream.insert(stream.end(), second.begin(), second.begin() + 10);
     GLINTFX_CHECK(write_all(p.wr, stream));
-    const auto r1 = glintfx::evdev_pump(glintfx::make_evdev_reader(p.rd), acc, reader, port, sink);
+    const auto r1 = glintfx::evdev_pump(glintfx::make_evdev_reader(p.rd), acc,
+                                        glintfx::evdev_feed{reader, port, sink});
     GLINTFX_CHECK(r1.has_value());
     GLINTFX_CHECK(r1.value() == glintfx::evdev_pump_status::drained);
     GLINTFX_CHECK(delivered == 1);
@@ -155,7 +156,8 @@ GLINTFX_TEST(pipe_split_record_decodes_once_through_the_real_read) {
 
     const std::vector<std::byte> tail(second.begin() + 10, second.end());
     GLINTFX_CHECK(write_all(p.wr, tail));
-    const auto r2 = glintfx::evdev_pump(glintfx::make_evdev_reader(p.rd), acc, reader, port, sink);
+    const auto r2 = glintfx::evdev_pump(glintfx::make_evdev_reader(p.rd), acc,
+                                        glintfx::evdev_feed{reader, port, sink});
     GLINTFX_CHECK(r2.has_value());
     GLINTFX_CHECK(delivered == 2);
     GLINTFX_CHECK(acc.pending() == 0);
@@ -176,7 +178,8 @@ GLINTFX_TEST(closing_the_writer_is_a_removed_device_not_a_failure) {
     const glintfx::evdev_sink sink{nullptr, [](void *, const glintfx::evdev_event &) {
                                        return glintfx::gltfx_rslt<void>::ok();
                                    }};
-    const auto r = glintfx::evdev_pump(glintfx::make_evdev_reader(p.rd), acc, reader, port, sink);
+    const auto r = glintfx::evdev_pump(glintfx::make_evdev_reader(p.rd), acc,
+                                       glintfx::evdev_feed{reader, port, sink});
     GLINTFX_CHECK(r.has_value());
     GLINTFX_CHECK(r.value() == glintfx::evdev_pump_status::device_removed);
 }

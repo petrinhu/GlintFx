@@ -130,6 +130,7 @@ target_sources(glintfx_library PRIVATE
     pointer_capture.cpp
     pointer_message.cpp
     error_report.cpp
+    standard_stream.cpp
 )
 
 # GEMEO (L-17): cmake/GlintfxInstall.cmake's own

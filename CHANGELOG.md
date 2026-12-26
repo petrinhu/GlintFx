@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.16.0.0] - 2026-12-25
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It adds the public UTF-8 check (`gltfx_utf8_is_valid()` and `gltfx_utf8_validate()`), the clip rectangle on `gltfx_renderer_2d` and the refused-clip fields of the frame report, and it removes the internal code kept after `gltfx_input::mouse_button_count()`. `find_package(glintfx 0.16)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.15)` against it (`SameMinorVersion`), so a consumer asks for `0.16`. A program built against `0.15.0.0` must be rebuilt, because `gltfx_frame_2d_report` changed size (see "Changed").
+
 ### Removed
 
 - **Internal code kept after `gltfx_input::mouse_button_count()`** (no public API or ABI change): the per-system units `platform/wayland/mouse_button_count` and `platform/win32/mouse_button_count`, the `system_mouse_button_count()` of each `window_input_attachment`, and their tests `wayland_mouse_button_count_test` and `mouse_button_count_test`. Nothing in the library called them after `0.15.0.0`. The public removal stays in `0.15.0.0`. Refs: MOUSE-BUTTON-CODIGO-MORTO, MOUSE-BUTTON-COUNT.
@@ -23,6 +27,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 - **A program built against `0.15.0.0` must be rebuilt.** `gltfx_frame_2d_report` (`include/glintfx/draw2d/frame_2d_report.hpp`) gained two fields at its end, so its size changed, and `finish_frame()` and `last_frame_report()` return it by value. Before 1.0 the ABI can change in any release, which is what `SOVERSION` 0 means (see "Versioning and compatibility" in `README.md`). No public declaration was removed or renamed.
 - **License: an additional permission for Valve's Steamworks SDK** (`STEAMWORKS-EXCEPTION.md`, a new file next to `LICENSE`). glintfx stays under AGPL-3.0-or-later, and `LICENSE` does not change. In every version that includes the new file, it gives, under section 7 of the AGPL, the permission to combine glintfx with the Steamworks SDK and with the Steam libraries that run inside the program, and to distribute the result. The source code that the AGPL asks you to give does not need to include Valve's files, but it still includes the rest of the program, your own code too: a closed-source game is still not possible. The permission gives no right in Valve's software, and the project makes no statement about Valve's terms. "License" in `README.md` sums this up; it is not legal advice. There is no API or ABI change, and a program builds and runs as before.
+
+### Fixed
+
+- **Text output to a closed pipe is an error, not a dead process.** A write to standard output whose reader has closed the pipe now returns an error to the caller instead of ending the program. `SIGPIPE` handling is unchanged.
+- **Linux input devices: hostile and lost events.** The evdev reader opens devices with `O_NONBLOCK|O_CLOEXEC|O_NOCTTY`, handles `EINTR`, `EAGAIN`, `ENODEV` and partial reads, limits the reads per frame, and a `SYN_DROPPED` resync that the sink refuses stays pending for the next pass instead of being dropped.
 
 ## [0.15.0.0] - 2026-12-24
 
@@ -600,7 +609,8 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.15.0.0...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.16.0.0...HEAD
+[0.16.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.15.0.0...v0.16.0.0
 [0.15.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.14.0.0...v0.15.0.0
 [0.14.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.13.1.0...v0.14.0.0
 [0.13.1.0]: https://github.com/petrinhu/GlintFx/compare/v0.13.0.0...v0.13.1.0

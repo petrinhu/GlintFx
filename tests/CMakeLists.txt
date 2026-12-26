@@ -316,6 +316,35 @@ glintfx_add_test(asset_file_ceiling_test)
 # (classified on every system) and POSIX character devices and FIFOs. See the file's own header.
 glintfx_add_test(asset_file_refusal_test)
 
+# FILE-UTF8 (TODO.md, GODS_LAWS.md GL-04/GL-20): a path longer than 260 characters reads the same
+# bytes as a short one. One CTest entry per case, so each case's result and each declared skip is
+# counted on its own (GL-40). The cases whose precondition a runner may lack (the UNC share and
+# the long current directory) match their DOWNGRADE line as a skip; every other case has no skip
+# pattern, so a failure there is a failure. See the file's own header comment.
+glintfx_add_test_executable(asset_long_path_test)
+foreach(long_path_case IN ITEMS
+    path_longer_than_260_chars_reads_exact_bytes
+    relative_path_longer_than_260_chars_reads_exact_bytes
+    long_path_with_slashes_dot_and_dotdot_reads_exact_bytes
+    accented_long_path_reads_exact_bytes
+    unc_long_path_reads_exact_bytes
+    missing_long_path_is_not_found
+    directory_long_path_is_invalid_argument
+    verbatim_exact_prefix_long_path_is_read_on_windows_only
+    forward_slash_verbatim_spelling_is_invalid_argument
+    device_namespace_spellings_are_refused_before_open
+    path_over_32767_units_fails_without_abort
+    long_cwd_relative_path_reads_exact_bytes
+    legacy_device_name_nul_outcome_is_pinned
+    trailing_dot_reads_like_name_without_dot)
+    add_test(NAME asset_long_path_${long_path_case} COMMAND asset_long_path_test ${long_path_case})
+    set_tests_properties(asset_long_path_${long_path_case} PROPERTIES LABELS unit)
+endforeach()
+set_tests_properties(asset_long_path_unc_long_path_reads_exact_bytes
+    PROPERTIES SKIP_REGULAR_EXPRESSION "DOWNGRADE unc_long_path_reads_exact_bytes:")
+set_tests_properties(asset_long_path_long_cwd_relative_path_reads_exact_bytes
+    PROPERTIES SKIP_REGULAR_EXPRESSION "DOWNGRADE long_cwd_relative_path_reads_exact_bytes:")
+
 # GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28): the gfss tokenizer's
 # closed token-class vocabulary and its two value types - see
 # gfss_token_test.cpp's own header comment.
@@ -3918,6 +3947,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
@@ -3967,6 +3997,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
     )
@@ -4016,6 +4047,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
@@ -5272,6 +5304,7 @@ if(WIN32)
         # reads the monotonic clock directly to measure the hidden
         # stretch, and loop_facade.cpp links it anyway.
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/log/severity.cpp"
@@ -5320,6 +5353,7 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/text/utf8.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp"
         # Units the two facades above call since the input entry (INPUT-EVENTS): time, the input layer
         # that input_facade.cpp needs, and the win32 window input. Without them, the link fails with 12
@@ -5693,6 +5727,7 @@ target_sources(png_read_no_alloc_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/image/png_read_text.cpp"
     "${PROJECT_SOURCE_DIR}/src/image/png_read_refusal.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp")
 target_include_directories(png_read_no_alloc_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(png_read_no_alloc_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
@@ -11516,6 +11551,29 @@ target_sources(clip_shape_test PRIVATE
 # de fora. APPEND (nunca set direto) preserva qualquer ENVIRONMENT que
 # um teste especifico ja tenha declarado antes (ex.: GLINTFX_LAYERS_
 # ORACLE em layers_oracle_test).
+# TEXTO-SAIDA-AVISA-FALHA F1/F2 (GODS_LAWS.md GL-04): the pure partial-write loop runs on every
+# system; the signal and errno cases are Linux only, the Win32 cases are Windows only. Each one-sided
+# case has its twin declared in tests/parity_exceptions.txt.
+glintfx_add_test(standard_stream_loop_test)
+target_include_directories(standard_stream_loop_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+if(UNIX)
+    glintfx_add_test(standard_stream_posix_test)
+    target_include_directories(standard_stream_posix_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(standard_stream_posix_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/standard_stream.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/sigpipe_guard.cpp")
+    glintfx_add_test(standard_stream_posix_errno_test)
+    target_include_directories(standard_stream_posix_errno_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(standard_stream_posix_errno_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/standard_stream.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/sigpipe_guard.cpp")
+elseif(WIN32)
+    glintfx_add_test(win32_standard_stream_test)
+    target_include_directories(win32_standard_stream_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_standard_stream_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/standard_stream.cpp")
+endif()
+
 get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
 foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
@@ -11526,3 +11584,4 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
+

@@ -515,7 +515,7 @@ O número do commit é o da seção 8 da ordem. As PRs 1, 2 e 3 entram no `main`
 | I6 | `GAINING AND LOSING THE KEYBOARD` | `focus_transition_test` (existe); `input_parity_test` (a nascer, 7) | 5 e 7 |
 | I7 | `KEY REPEAT` | `key_repeat_schedule_test` (existe) | 5 |
 | I8 | `MOVES` | `motion_coalescer_test` (existe) | 5 |
-| I9 | `MOVES`; `mouse_is_inside_window()` | `mouse_left_waits_for_the_last_release` (existe); `mouse_stays_inside_during_a_drag_out_of_the_window` (a nascer, PR 3) | 5 |
+| I9 | `MOVES`; `mouse_is_inside_window()` | `mouse_left_waits_for_the_last_release` (existe); `a_drag_pressed_inside_and_moved_to_negative_stays_inside_until_release` (Windows, `tests/window_mouse_test.cpp`, existe); `a_drag_out_of_the_window_keeps_the_mouse_inside_until_released` (Windows, `tests/parity/input_mouse_test.cpp`, existe); `case_mouse_stays_inside_during_a_drag` (Linux, contêiner, `tests/container/wl_pointer_test.cpp`, existe) | 5 |
 | I10 | comentário do evento, parte de `events_lost` | `input_event_sequence_test` (existe, e ganha na PR 1 o caso do estado, IMP-1) | 2 |
 | I11 | `gltfx_mouse_button`, `gltfx_physical_key`, o comentário do evento e o campo `native_code` | `pointer_button_number_test`, `evdev_key_usage_test`, `scan_code_key_usage_test`, `side_buttons_are_4_and_5`, `windows_never_produces_a_button_above_5`, `each_button_carries_its_virtual_key_code` e `an_undocumented_side_button_keeps_one_code_for_press_and_release` (existem) | 2 |
 | I12 | comentário da classe; `mouse_button_count()` | `a_display_without_a_seat_opens_a_window` (a nascer, 4); `values_outside_the_lists_answer_false_or_zero` (a nascer, 5); `button_count_is_refused_on_wayland`, `button_count_zero_is_no_mouse` e `button_count_follows_the_system_at_each_call` (existiam; removidos pelo PR 369, com a função pública) | 5 |
@@ -940,8 +940,9 @@ gltfx_held_modifiers_of(const gltfx_input_event &event) noexcept {
 // held, the mouse is followed outside the window too: its position can be negative, and
 // mouse_exited comes only after the last release.
 // Proved by: motion_coalescer_test (never across another event, nor across the end of the step).
-// Proved by: `mouse_left_waits_for_the_last_release`,
-// `mouse_stays_inside_during_a_drag_out_of_the_window`.
+// Proved by: `mouse_left_waits_for_the_last_release`, `a_drag_pressed_inside_and_moved_to_negative_stays_inside_until_release`
+// (Windows), `a_drag_out_of_the_window_keeps_the_mouse_inside_until_released` (Windows, parity) and
+// `case_mouse_stays_inside_during_a_drag` (Linux, container).
 //
 // THE CLICK THAT BRINGS THE WINDOW TO THE FRONT arrives like any other when the system sends it (in
 // some systems the user chooses), before or after focus_gained. The mouse does not wait for the

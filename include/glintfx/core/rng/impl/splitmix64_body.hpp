@@ -7,9 +7,9 @@
 #include <glintfx/core/rng/mode.hpp>
 
 // Compiled mode defines these functions only in the library's own unit, which sets
-// GLINTFX_RNG_LIBRARY_UNIT (src/core/rng/*.cpp). Any other unit that includes this body (the
-// header hygiene test) gets nothing, so it cannot shadow the library's definitions (ODR,
-// RNG-COMPILED-FN).
+// GLINTFX_RNG_LIBRARY_UNIT (set by the library's rng sources). Any other unit that includes
+// this body (the header hygiene test) gets nothing, so it cannot shadow the library's
+// definitions (ODR, RNG-COMPILED-FN).
 #if !defined(GLINTFX_RNG_COMPILED) || defined(GLINTFX_RNG_LIBRARY_UNIT)
 
 // core/rng/impl/splitmix64_body.hpp - the body of the SplitMix64 functions. Included by

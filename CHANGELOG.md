@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.18.0.0] - 2026-12-26
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It completes the random draws of `core/rng.hpp`, and it moves five internal headers, which breaks code that included one of them by name (see "Changed"). `find_package(glintfx 0.18)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.17)` against it (`SameMinorVersion`), so a consumer asks for `0.18`.
+
 ### Changed
 
 - **Five internal headers of the generators moved under `impl/`**: `mul_hi64.hpp`, `unit_from_bits.hpp`, `little_endian.hpp`, `xoshiro_state.hpp` and `mode.hpp` are now in `include/glintfx/core/rng/impl/`. **Code that includes one of them by name stops compiling.** They are internal pieces; include `<glintfx/core/rng.hpp>`, or the header of the subject, instead. No name, signature or value changes.
@@ -635,7 +639,8 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.17.0.0...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.18.0.0...HEAD
+[0.18.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.17.0.0...v0.18.0.0
 [0.17.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.16.0.0...v0.17.0.0
 [0.16.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.15.0.0...v0.16.0.0
 [0.15.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.14.0.0...v0.15.0.0

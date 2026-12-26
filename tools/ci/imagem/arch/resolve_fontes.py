@@ -736,7 +736,7 @@ class _Duble:
 
 
 def _config_do_git(env):
-    caminho = Path(env.get("GIT_CONFIG_GLOBAL", os.devnull))
+    caminho = Path(env.get("MAKEPKG_GIT_CONFIG", os.devnull))  # makepkg nulls GIT_CONFIG_GLOBAL
     return caminho.read_text(encoding="utf-8") if caminho.is_file() else ""
 
 

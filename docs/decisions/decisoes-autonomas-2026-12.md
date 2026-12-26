@@ -3538,3 +3538,26 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **A pergunta nova, feita às 01:56 (04:56:19 UTC) e sem resposta neste registro, verbatim:** *"Magister, a imagem do Arch bateu em duas coisas. Você proibiu em 28/11 republicar pacotes do Arch. E, se publicar, temos de guardar e oferecer por 3 anos o código-fonte das versões usadas, que o Arch não entrega completo (testei duas, nenhuma estava lá). O Ubuntu entrega. O que fazer?"* Opções: *"Não publicar; repetir o download (Recomendado)"* (*"Mantém sua proibição. O servidor tenta de novo quando o download trava."*) e *"Publicar e guardar o fonte"* (*"Revoga a proibição para o Arch e cria obrigação de 3 anos sobre o código-fonte."*). As três perguntas de 01:51 ficaram sem resposta.
 - **Onde entrou:** a linha `CI-ARCH-SYU-RETRY`, com o "agora", o plano do CTO, o parecer do CLO e a pergunta de 01:56. O Status dela passou a "🎨 Pendente design", o termo da tabela para o que aguarda decisão do líder: nada dela se puxa antes da resposta.
 - Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+### 26/12/2026, 02:45 (hora da falha no log do CI, 05:45 UTC convertida para -03; registro feito às 03:21, hora do `date`) | PR #389: uma falha no Windows, modo compartilhado, no teste de mouse por `SendInput`, já em investigação no PR #373; não repetida, e a busca na web da GL-42 feita | registro do agente, a pedido do main; nada foi decidido aqui
+- Fonte: a run `51901998333` (evento `pull_request`, criada às 02:18, topo `16c4ac17` do ramo `w9c-registro-2512`), job `160468641437`, "Windows - compartilhado". O log foi lido pela API do GitHub por volta das 03:18 (hora do `date`). As horas do log estão em UTC e foram convertidas para -03.
+- **O que falhou, FATO do log:** 1 dos 642 testes, o `win32_mouse_sendinput_test` (#298), em 5,23 s, às 02:45.
+  - A linha: `tests\win32_mouse_sendinput_test.cpp:708: failed: wheel_over_focused_window(f, static_cast<DWORD>(WHEEL_DELTA), seen)`, no caso `wheel_away_from_the_user_is_positive`, que roda sobre a janela com foco.
+  - A mensagem: *"the move to the away point did not reach the window within 5 s (no WM_MOUSEMOVE at that point)"*.
+  - Na hora da falha, `WindowFromPoint`, `GetForegroundWindow` e `GetFocus` davam a mesma janela, a do teste. Nenhum `WM_MOUSEMOVE` saiu da fila, e o `SetCursorPos` devolveu 1.
+  - O job terminou às 03:00, com *"99% tests passed, 1 tests failed out of 642"*.
+- **FATO pelo código lido neste ramo, em `tests/win32_mouse_sendinput_test.cpp`:** a falha é da preparação, antes da roda.
+  - O `place_pointer` (linha 448 em diante) leva o ponteiro a um ponto afastado e espera o `WM_MOUSEMOVE` dele, pelo `wait_for_move_to`, cuja mensagem está na linha 443. Foi essa espera que passou dos 5 s.
+  - Com isso, o `wheel_over_focused_window` (linha 639) devolve falso antes do passo da roda.
+- **O resto da run, lido às 03:17 (hora do `date`) nos checks do PR:**
+  - "Windows - estatico" saiu cancelado. O `fail-fast` da matriz vale em PR sem o rótulo `ci-completo` (`.github/workflows/ci.yml`, linha 290).
+  - Fedora, Ubuntu, Arch, CachyOS, Lint e Sanitizer ainda rodavam, e às 03:19 a run seguia em andamento.
+  - Um commit novo enviado ao ramo cancela a run em curso, pela regra `cancel-in-progress: true` (`ci.yml`, linhas 98 a 100).
+- **Não repetida:** o job não foi reexecutado por `gh run rerun` (relato do main). A GL-47 só reexecuta falha de ambiente, com a linha do log que a prove, e esta é falha de teste.
+- **Em investigação:** o PR #373, *"test(win32): instrumenta a roda para separar as hipóteses da falha intermitente"*, aberto em 25/12/2026 às 01:18 e ainda aberto por volta das 03:18 (medido pela API).
+  - Linhas da tabela sobre este teste: `WIN32-MOUSE-SENDINPUT-FLAKE`, `WIN32-MOUSE-WHEEL-FLAKE` e `WIN32-MOUSE-PREV-POS-DIAG`. Este registro não as altera.
+- **A busca na web da GL-42, relatada pelo main:** *"WM_MOUSEWHEEL vai à janela com foco e o Windows 10 pode entregar à janela sob o ponteiro (Raymond Chen, devblogs 20160715)"*. Conferida neste registro por volta das 03:19 (hora do `date`), abrindo as duas páginas:
+  - As duas afirmações estão no post de 20/04/2016, *"Why are mouse wheel messages delivered to the focus window instead of the window under the mouse?"*: *"We are basically trapped into using the window with keyboard focus."* e *"It looks like the window manager team in Windows 10 decided to break UI compatibility and deliver the mouse wheel messages to the window that has the mouse."* https://devblogs.microsoft.com/oldnewthing/20160420-00/?p=93325
+  - O post de 15/07/2016 é outro, *"Trying to recover from enhancement software that generates fake input incorrectly"*. Ele diz *"When the enhancement software recognizes the gesture, it sends a WM_MOUSEWHEEL message to the foreground window."* e não fala da janela sob o ponteiro nem do Windows 10: https://devblogs.microsoft.com/oldnewthing/20160715-00/?p=93885
+  - Nota do registro, sem conclusão: a busca trata do destino da roda, e nesta run faltou o `WM_MOUSEMOVE`, na preparação, antes de a roda ser enviada.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.

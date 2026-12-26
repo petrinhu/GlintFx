@@ -367,6 +367,13 @@ gltfx_rslt<embedded_program> create_embedded_program(const render::gl_function_t
     return create_from_sources(gl, k_vertex_source, k_fragment_source);
 }
 
+// RED STUB (R2D-CLIP-SHAPE F3b3, GL-20): declared, not implemented yet. The clip variant tests must
+// fail on assertions, not on compilation.
+gltfx_rslt<embedded_program> create_clip_program(const render::gl_function_table &gl) noexcept {
+    (void)gl;
+    return gltfx_rslt<embedded_program>::err(rejection(k_reject_program_link));
+}
+
 gltfx_rslt<embedded_program> create_frame_program(const render::gl_function_table &gl) noexcept {
     return create_from_sources(gl, k_frame_vertex_source, k_frame_fragment_source);
 }

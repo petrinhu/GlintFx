@@ -7,6 +7,7 @@
 
 #include <glintfx/core/err.hpp>
 
+#include "draw2d/clip_block_binding.hpp"
 #include "draw2d/shadow_group.hpp"
 #include "gl_abi.hpp"
 #include "gl_functions.hpp"
@@ -101,7 +102,14 @@ struct embedded_program {
     std::int32_t textured_location = -1;        // uniform int u_textured (T4b-B1)
     std::int32_t texture_location = -1;         // uniform sampler2D u_texture (T4b-B1)
     std::int32_t stencil_discard_location = -1; // uniform int u_stencil_discard (H3a)
+    clip_block_binding clip_block{};            // R2D-CLIP-SHAPE F3b3: set by the clip variant only
 };
+
+// The CLIP variant of the common program (R2D-CLIP-SHAPE F3b3): the same program, with the clip
+// coverage of the chain multiplied in before the stencil discard, and the clip block bound. The
+// binding and its buffer belong to the program and are deleted with it. A refusal leaves no object.
+[[nodiscard]] glintfx::gltfx_rslt<embedded_program>
+create_clip_program(const render::gl_function_table &gl) noexcept;
 
 // Compiles both shaders and links the program. On success the shaders are already deleted and
 // `program` is a linked GL program; on failure nothing is left alive.

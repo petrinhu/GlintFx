@@ -44,6 +44,7 @@ using glintfx::render::GLchar;
 using glintfx::render::GLenum;
 using glintfx::render::GLint;
 using glintfx::render::GLsizei;
+using glintfx::render::GLsizeiptr;
 using glintfx::render::GLuint;
 
 namespace {
@@ -78,6 +79,10 @@ struct fake_driver {
 };
 
 fake_driver driver;
+// The text of each shader at glShaderSource, copied: the caller's buffer may be gone by then.
+std::array<std::string, 8> shader_text;
+int buffers_deleted = 0;
+bool block_present = true;
 
 void reset_driver() { driver = fake_driver{}; }
 
@@ -102,7 +107,18 @@ GLuint GLINTFX_GL_APIENTRY fake_create_shader(GLenum type) {
 void GLINTFX_GL_APIENTRY fake_shader_source(GLuint shader, GLsizei, const GLchar *const *strings,
                                             const GLint *) {
     driver.shader_source[shader] = strings[0];
+    shader_text[shader] = strings[0];
 }
+
+GLuint GLINTFX_GL_APIENTRY fake_get_uniform_block_index(GLuint, const GLchar *) {
+    return block_present ? 3 : 0xFFFFFFFFU;
+}
+void GLINTFX_GL_APIENTRY fake_uniform_block_binding(GLuint, GLuint, GLuint) {}
+void GLINTFX_GL_APIENTRY fake_gen_buffers(GLsizei, GLuint *buffers) { buffers[0] = 77; }
+void GLINTFX_GL_APIENTRY fake_delete_buffers(GLsizei n, const GLuint *) { buffers_deleted += n; }
+void GLINTFX_GL_APIENTRY fake_bind_buffer(GLenum, GLuint) {}
+void GLINTFX_GL_APIENTRY fake_buffer_data(GLenum, GLsizeiptr, const void *, GLenum) {}
+void GLINTFX_GL_APIENTRY fake_get_integerv(GLenum, GLint *params) { *params = 256; }
 void GLINTFX_GL_APIENTRY fake_compile_shader(GLuint) {}
 void GLINTFX_GL_APIENTRY fake_get_shaderiv(GLuint shader, GLenum pname, GLint *params) {
     if (pname == k_compile_status) {
@@ -214,6 +230,13 @@ gl_function_table fake_table() {
     table.glGetProgramInfoLog = &fake_get_program_info_log;
     table.glDeleteProgram = &fake_delete_program;
     table.glGetUniformLocation = &fake_get_uniform_location;
+    table.glGetUniformBlockIndex = &fake_get_uniform_block_index;
+    table.glUniformBlockBinding = &fake_uniform_block_binding;
+    table.glGenBuffers = &fake_gen_buffers;
+    table.glDeleteBuffers = &fake_delete_buffers;
+    table.glBindBuffer = &fake_bind_buffer;
+    table.glBufferData = &fake_buffer_data;
+    table.glGetIntegerv = &fake_get_integerv;
     return table;
 }
 
@@ -748,3 +771,91 @@ GLINTFX_TEST(embedded_frame_program_builds_and_release_deletes_it) {
     GLINTFX_CHECK_EQ(live_shaders(), 0);
     disarm();
 }
+
+// --- R2D-CLIP-SHAPE F3b3: the clip variant. Every literal is written from the plan (§4) before the
+// code. ---
+
+namespace {
+
+// The clip variant is the common fragment with a define after the version line, then the clip
+// snippet.
+void clip_variant_has_the_define_and_the_snippet() {
+    reset_driver();
+    shader_text[2].clear();
+    block_present = true;
+    gl_function_table table = fake_table();
+    auto result = glintfx::draw2d::create_clip_program(table);
+    GLINTFX_CHECK(!result.has_error());
+    const std::string &text = shader_text[2];
+    GLINTFX_CHECK(text.starts_with("#version 330 core\n#define CLIP_SHAPE 1\n"));
+    GLINTFX_CHECK(text.find("layout(std140) uniform clip_block") != std::string::npos);
+    GLINTFX_CHECK(text.find("float clip_coverage(vec2 pixel)") != std::string::npos);
+    destroy_embedded_program(table, result.value());
+}
+
+// The coverage is multiplied in BEFORE the stencil discard (plan §2 item 9 and §4): colour, texel,
+// coverage, discard, sRGB.
+void clip_coverage_comes_before_the_stencil_discard() {
+    reset_driver();
+    shader_text[2].clear();
+    block_present = true;
+    gl_function_table table = fake_table();
+    auto result = glintfx::draw2d::create_clip_program(table);
+    GLINTFX_CHECK(!result.has_error());
+    const std::string &text = shader_text[2];
+    const std::size_t coverage = text.find("color *= clip_coverage(");
+    const std::size_t discard = text.find("u_stencil_discard == 1 && color.a");
+    GLINTFX_CHECK(coverage != std::string::npos);
+    GLINTFX_CHECK(discard != std::string::npos);
+    GLINTFX_CHECK(coverage < discard);
+    destroy_embedded_program(table, result.value());
+}
+
+// The clip block is bound and its buffer belongs to the program: destroy deletes the buffer.
+void clip_program_owns_its_block_buffer() {
+    reset_driver();
+    buffers_deleted = 0;
+    block_present = true;
+    gl_function_table table = fake_table();
+    auto result = glintfx::draw2d::create_clip_program(table);
+    GLINTFX_CHECK(!result.has_error());
+    GLINTFX_CHECK(result.value().clip_block.buffer == 77);
+    GLINTFX_CHECK(buffers_deleted == 0);
+    destroy_embedded_program(table, result.value());
+    GLINTFX_CHECK(buffers_deleted == 1);
+    GLINTFX_CHECK(!driver.program_alive);
+}
+
+// A program without the clip block is refused, and nothing is left alive.
+void clip_program_refuses_a_program_without_the_block() {
+    reset_driver();
+    buffers_deleted = 0;
+    block_present = false;
+    gl_function_table table = fake_table();
+    auto result = glintfx::draw2d::create_clip_program(table);
+    GLINTFX_CHECK(result.has_error());
+    GLINTFX_CHECK(!driver.program_alive);
+    GLINTFX_CHECK_EQ(live_shaders(), 0);
+    block_present = true;
+}
+
+// The default program keeps its source: the clip variant touches none of it.
+void default_program_source_has_no_clip_define() {
+    const std::string_view common = glintfx::draw2d::embedded_fragment_shader_source();
+    GLINTFX_CHECK(common.find("CLIP_SHAPE") == std::string_view::npos);
+    GLINTFX_CHECK(common.find("clip_block") == std::string_view::npos);
+}
+
+} // namespace
+
+GLINTFX_TEST(embedded_clip_variant_define_and_snippet) {
+    clip_variant_has_the_define_and_the_snippet();
+}
+GLINTFX_TEST(embedded_clip_coverage_before_discard) {
+    clip_coverage_comes_before_the_stencil_discard();
+}
+GLINTFX_TEST(embedded_clip_program_owns_block_buffer) { clip_program_owns_its_block_buffer(); }
+GLINTFX_TEST(embedded_clip_program_refuses_without_block) {
+    clip_program_refuses_a_program_without_the_block();
+}
+GLINTFX_TEST(embedded_default_source_has_no_clip) { default_program_source_has_no_clip_define(); }

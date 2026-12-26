@@ -131,6 +131,7 @@ target_sources(glintfx_library PRIVATE
     clip_shape.cpp
     clip_shape_buffer.cpp
     clip_block_binding.cpp
+    clip_chain_segment.cpp
     clip_shape_glsl.cpp
 )
 

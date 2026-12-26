@@ -11625,3 +11625,13 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
 
+
+# R2D-CLIP-SHAPE, F3b4 (GL-20, GL-17): the payload of a segment's chains - aligned offsets, the table
+# of offsets, the allocator and the chain refusals (src/draw2d/clip_chain_segment.cpp). No GL.
+glintfx_add_test(clip_chain_segment_test)
+target_include_directories(clip_chain_segment_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_chain_segment_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_buffer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_segment.cpp"
+)

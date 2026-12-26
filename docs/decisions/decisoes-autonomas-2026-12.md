@@ -3559,5 +3559,133 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **A busca na web da GL-42, relatada pelo main:** *"WM_MOUSEWHEEL vai à janela com foco e o Windows 10 pode entregar à janela sob o ponteiro (Raymond Chen, devblogs 20160715)"*. Conferida neste registro por volta das 03:19 (hora do `date`), abrindo as duas páginas:
   - As duas afirmações estão no post de 20/04/2016, *"Why are mouse wheel messages delivered to the focus window instead of the window under the mouse?"*: *"We are basically trapped into using the window with keyboard focus."* e *"It looks like the window manager team in Windows 10 decided to break UI compatibility and deliver the mouse wheel messages to the window that has the mouse."* https://devblogs.microsoft.com/oldnewthing/20160420-00/?p=93325
   - O post de 15/07/2016 é outro, *"Trying to recover from enhancement software that generates fake input incorrectly"*. Ele diz *"When the enhancement software recognizes the gesture, it sends a WM_MOUSEWHEEL message to the foreground window."* e não fala da janela sob o ponteiro nem do Windows 10: https://devblogs.microsoft.com/oldnewthing/20160715-00/?p=93885
-  - Nota do registro, sem conclusão: a busca trata do destino da roda, e nesta run faltou o `WM_MOUSEMOVE`, na preparação, antes de a roda ser enviada.
+  - Nota do registro, sem conclusão: esta primeira busca trata do destino da roda, e nesta run faltou o `WM_MOUSEMOVE`, na preparação, antes de a roda ser enviada.
+- **Correção e segunda busca, às 03:29 (hora do `date`), a pedido do main:**
+  - Correção: a falha foi o `WM_MOUSEMOVE` da preparação, não a roda. A frase de Raymond Chen é do post de 20/04/2016 (`?p=93325`), não do de 15/07/2016, que a citação do main dava. As linhas acima já traziam os dois fatos; o que se corrige é a citação relatada, que fica como veio.
+  - A segunda busca, de 26/12, relatada pelo main, verbatim: *"WM_MOUSEMOVE é postado à janela sob o ponteiro sem captura (Microsoft Learn, mouse input) e a entrega depende do primeiro plano; causa não confirmada, #373 segue como investigação."*
+  - Conferido neste registro às 03:29, na página "Mouse Input Overview" do Microsoft Learn, atualizada em 16/07/2025 pelo metadado dela: *"The system typically posts a mouse message to the window that contains the cursor hot spot when a mouse event occurs. An application can change this behavior by using the SetCapture function to route mouse messages to a specific window."* e *"The system posts the WM_MOUSEMOVE message to the window when the user moves the cursor within the client area."* https://learn.microsoft.com/en-us/windows/win32/inputdev/about-mouse-input
+  - Na mesma página, o primeiro plano só aparece na captura: *"Only the foreground window can capture mouse input. When a background window attempts to capture mouse input, it receives messages only for mouse events that occur when the cursor hot spot is within the visible portion of the window."* Para a mensagem comum, ela diz *"The window need not be active or have the keyboard focus to receive a mouse message."* Se a afirmação sobre o primeiro plano vem de outra página, essa página não foi citada.
+  - FATO do log desta run, ao lado da busca: na hora da falha, o `GetCapture` desta thread era nulo, e a janela sob o ponteiro, a da frente e a do foco eram a do teste.
+  - A causa não está confirmada, e o PR #373 segue como a investigação (relato do main).
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+### 26/12/2026, 03:07 (hora do `date` no relatório do CTO; registro feito às 03:24, hora do `date`) | Recorte com forma, F3: as formas sobem uma vez por segmento, com tabela de offsets e sem teto novo (D-WP1-0602), e a bisseção do canto usa 64 passos fixos (D-WP1-0603) | a primeira, técnica do CTO (Caetano); a segunda, proposta do implementador, sem C-level que conste; as duas a ratificar; nada sobe ao líder
+- Fonte: o transcript da sessão `78ceddba`, nos subagentes. O relatório do implementador da F3 (`engine-graphics-programmer`) e a ordem do main ao CTO são das 06:03 UTC, e o relatório do CTO é das 06:07 UTC; tudo foi convertido para -03, e o CTO leu a hora no `date` (*"26/12/2026 03:07 -03"*). Não há parecer de 26/12 gravado em `.trabalho/pesquisa-2412/`: o arquivo mais novo dali é de 25/12, 13:05, e o do recorte, `decisao-recorte-f3-2512.md`, é de 25/12, 07:01. Código lido em `.trabalho/w9/recorte-f3-2512`. Linha `R2D-CLIP-SHAPE`.
+- Continua a D-WP1-0598 e a D-WP1-0601, que não mudam. A D-WP1-0603 fixa o número de passos que a D-WP1-0599 deixou para a F5.
+- **D-WP1-0602, o envio das formas por segmento:**
+  - De onde veio a dúvida: o implementador parou o laço da F3 e pediu a escolha ao main às 03:03, verbatim: *"DECISÃO PARA O COORDENADOR: o upload por segmento precisa de tabela cadeia→offset, e o número de cadeias distintas por segmento não tem teto (cabe ao líder, GL-10). Opção (a), recomendada: reenviar a cadeia a cada troca de cadeia no mesmo offset 0 (um glBufferSubData e um glBindBufferRange por troca, sem tabela, sem alocação); custo por troca, correto. Opção (b): tabela de offsets por segmento com teto de chamadas por quadro (teto novo, exige decisão). Sem a escolha, não escrevo o laço."*
+  - O main levou a dúvida ao CTO às 03:03, em inglês e com a mesma premissa: *"(b) per-segment chain->offset table, which needs a new cap (only the leader sets caps)"*. Pediu também o custo de atualizar várias vezes a mesma faixa do UBO no GL 3.3, e se havia variante da (a) correta e mais rápida, sem teto novo nem API pública.
+  - Quem decidiu: Caetano (CTO), pela GL-44. A ordem do main dizia que o líder dormia, em modo autônomo, ligado às 01:51 (entrada das 01:46 deste registro). A decisão vale pelo passo 1 da GL-49, que manda resolver sem o líder a dúvida estritamente técnica, e fica a ratificar pelo passo 5. Não é decisão do líder.
+  - Escolha: a (b), sem teto novo.
+    - Um envio por segmento, num buffer que cresce dobrando, como o `send_to_buffer` de `vertex_stream.cpp`. O CTO sugere expor essa função num cabeçalho interno e mantê-la com a escolha de técnica R-B6, sem criar um segundo caminho de envio (GL-17).
+    - Um `glBindBufferRange` por trecho, num offset alinhado, e uma tabela de offsets com um `uint32` por entrada, que cresce pelo `batch_allocator`.
+    - Se o alocador recusar, vale o `clip_index_unavailable`; se o GL der `GL_OUT_OF_MEMORY`, vale o mapeamento que o `vertex_stream` já faz.
+    - Cada ligação usa o bloco inteiro, `sizeof(clip_block)`, e por isso o fim do buffer leva um enchimento de 4112 bytes.
+  - A premissa do teto, para o CTO, é INFERÊNCIA sem fonte (GL-27), e ele a derruba com fatos do código e do plano. Conferido neste registro às 03:12 (hora do `date`), só por leitura:
+    - `clip_stack.hpp:45`: *"There is no limit on the distinct clips of a segment: the table grows through the allocator."*
+    - `clip_stack.hpp:51-53`: a recusa do alocador dá `clip_index_unavailable`, e a peça não é desenhada.
+    - `clip_stack.hpp:137-142` e `:161`: cada `clip_entry` guarda `first` e `count`, e as cadeias do segmento vêm *"packed one after another"*.
+    - `plano-recorte-forma.md:114-115` (§4): as cadeias empacotadas, um `glBindBufferRange` por trecho no offset alinhado, e o UBO preferido ao `glTexBuffer` porque o tamanho total dele não tem teto fixo.
+    - `plano-recorte-forma.md:166`: o caso vermelho (b), em que o trecho seguinte com a mesma cadeia não liga nada novo.
+    - `decisao-recorte-f3-2512.md:293`: *"Pelo UBO, a subida é uma só por segmento, e a troca de cadeia custa um `glBindBufferRange`."*
+    - De `vertex_stream.cpp:119-147` só se leu a linha 119, que abre o comentário do envio que cresce por dobramento.
+  - Do parecer, sem conferência aqui:
+    - O único limite do GL é o `MAX_UNIFORM_BLOCK_SIZE` sobre a faixa ligada (4112 bytes, abaixo dos 16 KiB), e não sobre o buffer inteiro.
+    - INFERÊNCIA do CTO, que não leu o texto da especificação 3.3: ligar uma faixa menor que o bloco é comportamento indefinido. O apoio é um relato do Stack Overflow, o erro de driver da Imagination e o conserto do Flutter.
+    - Que a tabela sem teto é o que o "Tirar o limite" do líder pede é leitura do plano (§4, linha 115) e do CTO, e não palavra do líder sobre esta tabela.
+  - Por que a (a) perde, pelo parecer: ela é correta pela especificação, mas é o antipadrão documentado.
+    - Escrever na faixa que desenhos ainda na fila leem obriga o driver a esperar a placa ou a copiar o buffer a cada escrita (Mesa, `buffermapping`).
+    - No Mozilla 1826134, o `glBufferSubData` intercalado com desenhos ocupava cerca de 50% da CPU em placas Mali, e a Arm recomenda não misturar atualização com desenho.
+    - A (a) também desfaria duas decisões escritas: o caso vermelho (b) do plano e o envio único por segmento do parecer anterior do CTO, ambos citados acima.
+    - A (b) é o padrão do NanoVG GL3: `glBufferData` do array inteiro por flush, `glBindBufferRange` por chamada e `realloc` sem máximo.
+  - Ficou de fora: a (a) e as variantes dela, que não vencem o empacotamento.
+    - O órfão antes de cada escrita evita a espera, mas põe uma alocação do driver em cada troca de cadeia.
+    - Mapear sem sincronizar, com o offset subindo, é empacotar aos poucos: precisa do mesmo crescimento, reenvia as cadeias que se repetem e foi achado lento no Adreno pelo Mozilla 1827591, citado no texto do parecer e fora da lista de fontes.
+  - Fontes do parecer: 9, e não as 10 recomendações ordenadas do passo 3 da GL-49. O CTO não as numerou nem completou a lista, e este registro também não:
+    1. NanoVG, `nanovg_gl.h`: https://raw.githubusercontent.com/memononen/nanovg/master/src/nanovg_gl.h
+    2. Mesa, `buffermapping`: https://docs.mesa3d.org/gallium/buffermapping.html
+    3. Mozilla, bug 1826134: https://bugzilla.mozilla.org/show_bug.cgi?id=1826134
+    4. Blog da Arm sobre a Mali: https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/mali-performance-6-efficiently-updating-dynamic-resources
+    5. Wiki do OpenGL, que respondeu 403; o conteúdo veio do resumo da busca: https://www.opengl.org/wiki/Buffer_Object_Streaming
+    6. Página de referência do `glBufferSubData` (ES 3.0): https://registry.khronos.org/OpenGL-Refpages/es3.0/html/glBufferSubData.xhtml
+    7. Fórum da Imagination, o erro de driver: https://forums.imgtec.com/t/validate-programuniformblockbindings/3603
+    8. Flutter, o conserto: https://flutter.googlesource.com/mirrors/flutter/+/7adec80e233871bb04efba1b7419edbea32b2e2d%5E%21/
+    9. gamedev.net, `glUniform` contra UBO: https://gamedev.net/forums/topic/655969-speed-gluniform-vs-uniform-buffer-objects/5153076/
+    - O relato do Stack Overflow e o Mozilla 1827591 aparecem só no texto, sem URL.
+  - Se o líder reverter, o custo é baixo, pelo parecer: tudo é interno à F3, sem ABI congelada (`clip_shape_buffer`, `clip_block_binding` e o laço). Voltar à (a) é apagar a tabela e ligar no offset 0; das variantes, a mais segura é a com órfão a cada escrita, e o relatório precisa declarar a reversão. FATO deste registro: a F3b4 e a F3b5 já foram escritas pela (b) (ligação abaixo), e voltariam junto.
+  - Nada sobe ao líder, pelo parecer: não há API pública, teto nem ABI. Subiria só se a revisão concluir que é preciso um teto, porque teto é do líder, e ele já tirou um limite.
+  - Leis citadas pelo CTO: GL-44, GL-27, GL-31 (tudo é core no 3.3) e GL-10 (a decisão é técnica e reversível, sem pergunta nova).
+- **D-WP1-0603, o número de passos da bisseção no shader:**
+  - Dúvida: a D-WP1-0599 (regra 4) exige número fixo de passos, que não dependa do pixel nem da forma, e deixou o número para a F5. A INFERÊNCIA do architect ali é que N = 48 em float cobre a faixa com folga. O implementador, às 02:12: *"o número de passos do Eberly não está fixado no registro, proponho 64 a confirmar na F5"*.
+  - Escolha: bisseção de Eberly com 64 passos fixos, numa constante nomeada, a confirmar na F5. Proposta do implementador às 02:27, verbatim: *"Número de passos: fixar bisseção de Eberly com N=64 passos (constante nomeada), a confirmar na F5."* Entrou no commit `d83b0f98` (F3b2, às 02:57, hora do commit), cujo vermelho é o `85f3c6ac`.
+  - Quem decidiu: não consta decisão de C-level. É proposta do implementador, relatada pelo main a este registro, e o parecer do CTO das 03:07 não trata do número de passos. Fica a ratificar (GL-49, passo 5).
+  - Relação com a D-WP1-0599: 64 fica acima dos 48 que o architect inferiu e não contradiz a inferência dele. A regra 4 se cumpre, porque o laço tem limite literal.
+  - FATO lido neste registro entre 03:12 e 03:17 (horas do `date`), em `src/draw2d/clip_shape_glsl.cpp`, no topo `6ed6bdfc`. O arquivo não mudou desde o `d83b0f98` e seguia igual no topo local `ad1015b4`, às 03:23:
+    - A constante `k_clip_steps = 64` está declarada no trecho GLSL, na linha 18.
+    - O laço da bisseção, em `clip_ellipse_signed` (linha 39), usa o literal `64`, como o laço da cadeia (linha 85), que é o teto "Até 64".
+    - Fora da declaração, a constante só aparece no comentário da linha 11.
+    - Pela leitura, mudar o valor de `k_clip_steps` na F5 não muda o número de passos. O conserto cabe a agente especialista, não a este registro.
+  - Fontes: 3, e não 10 (GL-49, passo 3). As URLs vêm do transcript do implementador; o commit cita só os nomes:
+    1. Geometric Tools, `DistancePointEllipseEllipsoid`, seção 2.8 (bisseção primeiro). Pelo implementador, só o índice das seções 2.7 a 2.9 saiu legível, e o texto do PDF não: http://www.geometrictools.com/Documentation/DistancePointEllipseEllipsoid.pdf
+    2. Inigo Quilez, `ellipsedist`, com Newton de 5 iterações, sem prova; não escolhido: https://iquilezles.org/articles/ellipsedist
+    3. Guo et al., pôster do ICPR, com Newton convergente a partir de um ponto inicial; não escolhido: https://ailb-web.ing.unimore.it/icpr/media/posters/11475.pdf
+    - O relato das 02:58 diz, das fontes, *"Citado no cabeçalho e no commit."*; o cabeçalho do arquivo (linhas 4 a 13) nomeia só a forma normalizada de Eberly.
+  - Ficou de fora: Newton, pelas fontes 2 e 3.
+  - Prova, pelo relato do implementador e não rodada aqui: 5/5 casos estruturais, e o `glslangValidator` aceita o trecho com `#version 330 core` (rc 0). O valor de pixel só se prova na F5, no contêiner (GL-09).
+  - Se o líder reverter, ou se a F5 pedir outro número: troca-se o número no trecho GLSL, hoje em dois lugares, a constante e o literal do laço. É interno à F3, sem API pública.
+- Ligação: ramo local `w9c-clip-forma-f3-2512` (cópia de trabalho `.trabalho/w9/recorte-f3-2512`); horas dos commits.
+  - A F3b4, o payload do segmento pela (b), é `ef9251fe` (vermelho, 03:08) e `b6d595a7` (verde, 03:09).
+  - A F3b5, a ligação run a run pela (b), é `c8e7dd99` (vermelho) e `6ed6bdfc` (verde), ambos às 03:10.
+  - No remoto, o ramo seguia em `c03271e9` às 03:23 (medido por `git ls-remote`).
+  - O envio do payload ao GL não foi conferido aqui. No topo `6ed6bdfc`, o `send_to_buffer` só aparece em `vertex_stream.cpp`.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+### 26/12/2026, 06:36 (hora da resposta no transcript) | Jogo que já está aberto: como o jogo liga a proteção, o repasse à cópia aberta, quem conta como o mesmo jogo, a cópia travada, as várias cópias de teste, o jogo sem nome e as duas instalações | decisões do líder, por AskUserQuestion, todas na opção recomendada
+- Fonte: o transcript da sessão `78ceddba`. As sete perguntas foram feitas às 03:38 (06:38:34 e 06:38:37 UTC), em dois blocos. As quatro primeiras foram respondidas às 06:36 (09:36:28 UTC), e as três últimas às 06:37 (09:37:20 UTC), tudo convertido para -03. Registro feito às 06:45 (hora do `date`).
+- Continua a entrada de 25/12/2026, 13:01: a pergunta do Gus Dragon, trazida pelo líder, de como o jogo sabe que já está aberto, e o "Sim, completo" do líder. As perguntas saíram do §5 do plano do CTO, `.trabalho/pesquisa-2412/plano-instancia-unica.md` (local, não versionado; o cabeçalho diz 03:36, e o arquivo foi gravado às 03:38). O que o líder viu é o texto das perguntas, citado abaixo, e ele difere do plano em dois pontos, marcados.
+- **Como o jogo liga a proteção ("Nomes").** Pergunta, verbatim: *"Jogo já aberto (pergunta sua de 25/12): como o jogo liga essa proteção no framework? Os nomes seriam single_instance e gltfx_instance_lock."* Resposta, verbatim: *"Opção e aviso (Recomendado)"*, com a descrição *"O jogo liga numa opção, é avisado quando tentam abrir outra cópia, e há trava avulsa para quem não usa o laço pronto."* Recusadas: *"Aviso como evento"* (*"O aviso da segunda abertura chega junto dos outros eventos do jogo."*) e *"Só a trava avulsa"* (*"Sem opção na abertura; o jogo cuida de tudo."*).
+  - A pergunta mostrou a forma (uma opção na abertura, um aviso próprio e a trava avulsa) e dois nomes, `single_instance` e `gltfx_instance_lock`.
+  - Fora do texto da pergunta, só no plano (§5, L1, opção a): o campo fica em `gltfx_app_desc`, é `bool` e vem falso por padrão; o aviso é o callback `on_another_launch(gltfx_app&, const gltfx_launch_message&)`. O líder não viu esses nomes.
+- **O repasse à cópia aberta ("Repasse").** Pergunta, verbatim: *"A cópia já aberta deve receber o que a segunda recebeu ao abrir (argumentos, como link de convite ou arquivo)?"* Resposta, verbatim: *"Sim (Recomendado)"*, com a descrição *"Permite abrir convite, arquivo ou mod na cópia que já está aberta."* Recusada: *"Não"* (*"A segunda só pede que a primeira apareça."*).
+  - Fora do texto da pergunta, só no plano (§5, L2): a pasta de trabalho e o dado do jogo também iriam no repasse.
+- **Quem conta como o mesmo jogo ("Mesmo jogo").** Pergunta, verbatim: *"Quem conta como o mesmo jogo já aberto?"* Resposta, verbatim: *"Usuário e sessão (Recomendado)"*, com a descrição *"Cada conta e sessão gráfica joga a sua cópia."* Recusadas: *"Usuário em toda sessão"* (*"Uma cópia por conta, mesmo em sessões diferentes."*) e *"Computador inteiro"* (*"Uma só para todos; outro usuário pode impedir o jogo de abrir."*).
+- **A primeira cópia travada ("Travada").** Pergunta, verbatim: *"Se a primeira cópia estiver travada, o que o jogador vê ao abrir de novo?"* Resposta, verbatim: *"Fecha e pisca (Recomendado)"*, com a descrição *"A segunda fecha sem janela, a primeira pede atenção e fica registrado no log."* Recusadas: *"Caixa de aviso"* (*"Aparece "o jogo já está aberto, mas não responde"."*) e *"Abre assim mesmo"* (*"Perde a proteção, mas o jogador nunca fica sem jogo."*).
+  - Piscar a janela é da linha `WIN-ATTENTION-WINDOW`.
+- **Várias cópias de propósito, para teste ("Várias cópias").** Pergunta, verbatim: *"Jogo já aberto: como testar várias cópias de propósito (multijogador local)?"* Resposta, verbatim: *"O jogo decide (Recomendado)"*, com a descrição *"Sem bandeira escondida no framework; o jogo oferece a opção se quiser."* Recusada: *"Bandeira do framework"* (*"Uma opção de linha de comando igual em todo jogo."*).
+- **Jogo sem nome de janela ("Sem nome").** Pergunta, verbatim: *"Jogo que liga a proteção mas não deu nome à janela: o que acontece?"* Resposta, verbatim: *"Recusa com erro (Recomendado)"*, com a descrição *"Sem nome não há como saber qual jogo é."* Recusada: *"Nome pelo programa"* (*"O framework inventa pelo caminho do programa; duas pastas viram jogos diferentes."*).
+  - O nome da janela é o `gltfx_window_desc::application_id`. O plano (§0) diz que ele já existe e pode vir vazio na v1.
+- **Duas instalações do mesmo jogo ("Duas cópias").** Pergunta, verbatim: *"Duas instalações do mesmo jogo (a da loja e uma portátil) contam como o mesmo jogo?"* Resposta, verbatim: *"Sim (Recomendado)"*, com a descrição *"Elas dividem o mesmo save."* Recusada: *"Não"* (*"A pasta de instalação separa as duas."*).
+- **O que fica decidido, na ordem das perguntas:**
+  1. O jogo liga a proteção numa opção, é avisado quando tentam abrir outra cópia, e há trava avulsa para quem não usa o laço pronto.
+  2. A cópia aberta recebe o que a segunda recebeu ao abrir.
+  3. Conta como o mesmo jogo a mesma conta na mesma sessão gráfica.
+  4. Com a primeira cópia travada, a segunda fecha sem janela, a primeira pede atenção e o log registra.
+  5. O framework não tem bandeira para abrir várias cópias; o jogo oferece isso se quiser.
+  6. Sem nome de janela, a abertura recusa com erro.
+  7. Duas instalações do mesmo jogo contam como o mesmo jogo.
+- **O que este registro não conferiu:** se a resposta do CTO ao *"qual o método?"* de 25/12 chegou ao líder. Ela está no plano (§1): uma tranca que o sistema segura enquanto o jogo roda e solta sozinho quando o jogo fecha ou cai. O desenho técnico do §3, que o plano dá como decidido pelo CTO pela GL-49, não está neste registro como decisão técnica a ratificar.
+- **Onde entrou:** a linha `APP-SINGLE-INSTANCE`, com as respostas e o plano. O Status segue "⏳ Pendente", sem onda escolhida (GL-32).
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+### 26/12/2026, 06:39 e 06:41 (horas das respostas no transcript) | Leitura da entrada: uma linha a mais na lista de falta de memória; PR #373: terceira revisão com os pontos da busca, reprovada, e o próximo passo com o líder; a trava da busca estendida à segunda reprovação de revisão | decisões do líder, por AskUserQuestion; uma resposta em texto livre
+- Fonte: o transcript da sessão `78ceddba`. As perguntas foram feitas às 06:38 e às 06:40 (09:38:22 e 09:40:24 UTC), as respostas chegaram às 06:39 e às 06:41 (09:39:49 e 09:41:21 UTC), e o relatório da terceira revisão às 06:42 (09:42:23 UTC); tudo convertido para -03. Registro feito às 06:46 (hora do `date`).
+- **Uma linha a mais na lista de falta de memória, para a leitura da entrada (`STDIN-BYTES`).**
+  - Pergunta das 06:38, verbatim: *"Ler dados binários pela entrada do programa (teto de 512 MB, já decidido) reprovou no teste local porque cria um ponto novo que pode faltar memória, fora da lista de exceções, que só cresce com a sua autorização. Autoriza acrescentar essa linha?"* Resposta às 06:39, verbatim: *"Autorizar (Recomendado)"*, com a descrição *"Uma linha a mais, como já existe para a leitura de arquivo; a falta de memória já é tratada."* Recusada: *"Não autorizar"* (*"A função fica parada até aparecer outro jeito."*).
+  - Que linha é essa, pelo relatório do implementador às 04:05 (07:05 UTC): o `preci.sh --changed --since origin/main` reprovou no estágio 5d, `NOEXCEPT-ALLOC-B8`, família A, pelo sítio novo `read_pieces|vector:default-decl`, em `src/platform/stdin/stdin_read_to_end.cpp`, que está fora de `tests/noexcept_alloc_family_a_baseline.txt`. O precedente é o `read_stream_bytes`, de `file.hpp`. Pelo mesmo relatório, a Decisão 13 do `ESCOPO.md` proíbe crescer essa catraca sem o líder. Ramo `w9c-stdin-nucleo-2512`.
+- **A terceira revisão do PR #373, a instrumentação da roda e do ponteiro no Windows.**
+  - Pergunta das 06:38, verbatim: *"A instrumentação que investiga a falha intermitente do ponteiro e da roda no Windows foi reprovada duas vezes; já consertei o que foi apontado. Faço uma terceira revisão?"* Opções: *"Terceira revisão (Recomendado)"* (*"Se passar, entra e ajuda a achar a causa do teste que falha."*) e *"Deixar parada"* (*"A falha intermitente continua sem instrumento."*). Resposta do líder às 06:39, em texto livre, verbatim: *"fez a busca web ou tenho que lembrar todas as vezes?"*
+  - Pergunta nova das 06:40, verbatim: *"Falha intermitente do ponteiro no Windows: a busca mostra que outros projetos descobriram a causa conferindo quantos eventos o Windows aceitou e qual janela estava na frente e sob o ponteiro, e que um observador de mouse pode mudar o tempo do próprio teste ou ser desligado em silêncio. Faço a terceira revisão da instrumentação cobrando esses pontos?"* Resposta às 06:41, verbatim: *"Revisar com isso (Recomendado)"*, com a descrição *"Terceira e última revisão, já conferindo os pontos da busca."* Recusadas: *"Só revisar"* (*"Terceira revisão pelo critério de antes, sem pontos novos."*) e *"Deixar parada"* (*"A falha intermitente continua sem instrumento."*).
+  - A GL-12 limita a revisão a duas rodadas; a terceira saiu por esta autorização do líder.
+  - **Resultado, às 06:42: REJECT**, do `qa-engineer`, só por leitura, no topo `9750b863`. O mesmo relatório diz que o CI do servidor estava verde nesse topo, com 35 checks. O que falta, pelos achados dele, com as linhas do arquivo do PR:
+    1. A contagem de eventos aceitos pelo `SendInput` e o `GetLastError` não são registrados no caso da roda: o `send_mouse` (linhas 455 a 460) devolve só `bool`.
+    2. A janela da frente e a janela sob o ponteiro só são lidas depois da falha, em `report_pointer_cause` (linhas 286 a 296), e não antes da injeção.
+    3. Com o opt-in desligado, o caminho padrão muda o tempo e o comportamento do teste: há leituras novas no `set_pointer`, na fixture e no destrutor, sem gate e sem o custo declarado no PR.
+    4. A remoção silenciosa do hook não é detectável: a linha H3 só diz se o handle não é nulo, e o retorno de `UnhookWindowsHookEx` é ignorado.
+    5. O controle e o hook não rodam no portão de CI: nenhum job define `GLINTFX_WHEEL_HOOK`, e o controle volta sem asserção. O revisor o chama de teste que passa sem medir nada (GL-40).
+  - Estado do PR #373 às 06:46 (medido pela API): rascunho, aberto, topo `9750b863`, sem merge.
+  - Próximo passo: decisão do líder, pendente (relato do main). Este registro não viu a pergunta.
+- **A trava da busca na web estendida à revisão (GL-42).**
+  - Pergunta das 06:40, verbatim: *"Você perguntou se vai ter de lembrar a busca na web toda vez. A trava atual só cobre teste repetido no servidor. Estendo para a segunda reprovação de revisão?"* Resposta às 06:41, verbatim: *"Estender (Recomendado)"*, com a descrição *"A trava passa a barrar a terceira revisão sem busca registrada."* Recusada: *"Só a memória"* (*"Fica anotado, sem bloqueio automático."*).
+  - A trava de hoje é o `tools/hooks/trava_busca_na_web.py`, que entrou no `main` pelo PR #388. Pelo cabeçalho dele, no `origin/main`, um job do CI que falhou duas vezes em 24 h barra o envio ou a repetição seguinte até haver uma busca na web registrada depois da última falha.
+  - Nenhuma linha da tabela cita essa trava, e este registro não criou uma.
 - Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.

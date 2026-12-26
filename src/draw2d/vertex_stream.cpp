@@ -12,6 +12,7 @@
 #include <glintfx/core/log/severity.hpp>
 
 #include "core/log/emit.hpp"
+#include "draw2d/buffer_upload.hpp"
 #include "draw2d/embedded_program.hpp"
 #include "draw2d/gl_stencil_contract.hpp"
 #include "draw2d/shadow_group.hpp"
@@ -30,15 +31,11 @@ using render::GLuint;
 // functions, not constants.
 constexpr GLenum k_gl_array_buffer = 0x8892;
 constexpr GLenum k_gl_element_array_buffer = 0x8893;
-constexpr GLenum k_gl_stream_draw = 0x88E0;
 constexpr GLenum k_gl_float = 0x1406;
 constexpr GLenum k_gl_unsigned_int = 0x1405;
 constexpr GLenum k_gl_triangles = 0x0004;
 constexpr GLenum k_gl_texture_2d = 0x0DE1;
 constexpr GLenum k_gl_scissor_test = 0x0C11;
-constexpr GLenum k_gl_out_of_memory = 0x0505;
-constexpr GLbitfield k_gl_map_write_bit = 0x0002;
-constexpr GLbitfield k_gl_map_invalidate_buffer_bit = 0x0008;
 
 // The layout of batch_vertex (triangle_batch.hpp): position, texture coordinate, color, q.
 constexpr GLsizei k_stride = static_cast<GLsizei>(sizeof(batch_vertex));
@@ -101,89 +98,6 @@ void delete_frame_objects(const render::gl_function_table &gl, GLuint vertex_arr
     if (vertex_buffer != 0) {
         gl.glDeleteBuffers(1, &vertex_buffer);
     }
-}
-
-// One buffer of the stream and what goes into it (D-B7-1, Introduce Parameter Object): the GL
-// target and name, the capacity the stream has RECORDED for it (updated here), and the bytes to
-// send.
-struct buffer_upload {
-    GLenum target = 0;
-    GLuint buffer = 0;
-    // cppcheck-suppress uninitMemberVarNoCtor ; reason: a reference member has no default: every
-    // buffer_upload is built by aggregate initialization, which binds it
-    std::size_t &capacity;
-    const void *data = nullptr;
-    std::size_t bytes = 0;
-};
-
-// Sends the bytes to the buffer bound to its target, growing its storage (doubling, never
-// shrinking) when they no longer fit. False when a mapping came back null or corrupted.
-[[nodiscard]] bool send_to_buffer(const render::gl_function_table &gl, const buffer_upload &upload,
-                                  vertex_upload_technique technique) noexcept {
-    const GLenum target = upload.target;
-    const void *data = upload.data;
-    const std::size_t bytes = upload.bytes;
-    std::size_t &capacity = upload.capacity;
-    gl.glBindBuffer(target, upload.buffer);
-    const bool must_grow = bytes > capacity;
-    if (must_grow) {
-        capacity = std::max(bytes, capacity * 2);
-    }
-    if (technique == vertex_upload_technique::orphan_and_sub_data) {
-        // Orphaning on EVERY upload is the technique: the driver hands out fresh storage instead of
-        // waiting for the card to finish with the old one.
-        gl.glBufferData(target, static_cast<GLsizeiptr>(capacity), nullptr, k_gl_stream_draw);
-        gl.glBufferSubData(target, 0, static_cast<GLsizeiptr>(bytes), data);
-        return true;
-    }
-    if (must_grow) {
-        gl.glBufferData(target, static_cast<GLsizeiptr>(capacity), nullptr, k_gl_stream_draw);
-    }
-    void *mapped = gl.glMapBufferRange(target, 0, static_cast<GLsizeiptr>(bytes),
-                                       k_gl_map_write_bit | k_gl_map_invalidate_buffer_bit);
-    if (mapped == nullptr) {
-        return false;
-    }
-    std::memcpy(mapped, data, bytes);
-    return gl.glUnmapBuffer(target) != 0;
-}
-
-// What the operation left in the queue: the first error, and whether any of them was out-of-memory.
-struct gl_errors_of_operation {
-    GLenum first = 0;
-    bool out_of_memory = false;
-};
-
-[[nodiscard]] gl_errors_of_operation read_gl_errors(const render::gl_function_table &gl) noexcept {
-    gl_errors_of_operation result;
-    for (int read = 0; read < k_max_gl_error_reads; ++read) {
-        const GLenum error = gl.glGetError();
-        if (error == 0) {
-            break;
-        }
-        if (result.first == 0) {
-            result.first = error;
-        }
-        result.out_of_memory = result.out_of_memory || error == k_gl_out_of_memory;
-    }
-    return result;
-}
-
-// The error of a step whose GL queue held `errors`: GL_OUT_OF_MEMORY is out_of_memory, anything
-// else is platform_failure; the token names the step and the GL code rides in os_error_code.
-[[nodiscard]] gltfx_err error_of_step(const gl_errors_of_operation &errors,
-                                      std::string_view token) noexcept {
-    const GLenum code = errors.out_of_memory ? k_gl_out_of_memory : errors.first;
-    gltfx_err error(errors.out_of_memory ? gltfx_err_code::out_of_memory
-                                         : gltfx_err_code::platform_failure);
-    error.with_rejected_value(token).with_os_error_code(static_cast<std::int64_t>(code));
-    return error;
-}
-
-// A step that failed WITHOUT a GL error (a null or corrupted mapping, a glGen* that gave 0 with
-// nothing in the queue): platform_failure with the token and no GL code.
-[[nodiscard]] gltfx_err error_without_gl_code(std::string_view token) noexcept {
-    return gltfx_err(gltfx_err_code::platform_failure).with_rejected_value(token);
 }
 
 } // namespace
@@ -262,34 +176,6 @@ gltfx_rslt<void> create_frame_array(const render::gl_function_table &gl,
     stream.frame_vertex_buffer = vertex_buffer;
     return gltfx_rslt<void>::ok();
 }
-
-namespace {
-
-// Sends one buffer, reads ITS errors BEFORE the next buffer is touched (so each carries its own
-// token), and on any failure forgets the capacity: send_to_buffer() recorded the grown capacity
-// BEFORE glBufferData had answered, and after a failure the buffer may not have it (an
-// out-of-memory growth keeps the OLD store), so a later batch that "fits" the recorded capacity
-// would map past the real store and fail for ever. Forgetting it makes the next upload specify the
-// store again.
-[[nodiscard]] gltfx_rslt<void> upload_one_buffer(const render::gl_function_table &gl,
-                                                 const buffer_upload &upload,
-                                                 vertex_upload_technique technique,
-                                                 std::string_view token) noexcept {
-    const bool sent = send_to_buffer(gl, upload, technique);
-    const gl_errors_of_operation errors = read_gl_errors(gl);
-    if (errors.first != 0 || !sent) {
-        upload.capacity = 0;
-    }
-    if (errors.first != 0) {
-        return gltfx_rslt<void>::err(error_of_step(errors, token));
-    }
-    if (!sent) {
-        return gltfx_rslt<void>::err(error_without_gl_code(token));
-    }
-    return gltfx_rslt<void>::ok();
-}
-
-} // namespace
 
 gltfx_rslt<void> upload_batch(const render::gl_function_table &gl, vertex_stream &stream,
                               vertex_upload_technique technique,

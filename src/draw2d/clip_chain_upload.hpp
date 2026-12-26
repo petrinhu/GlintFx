@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string_view>
 
 #include <glintfx/core/err.hpp>
 
@@ -17,6 +18,8 @@
 // frozen ABI.
 
 namespace glintfx::draw2d {
+
+inline constexpr std::string_view k_reject_clip_upload = "clip_upload";
 
 // The uniform buffer of the clip block and the size the GL store holds for it (0 when unknown: the
 // next upload specifies the store again). Owned by the caller.

@@ -320,6 +320,13 @@ glintfx_copy_runtime_dlls_after_build(rng_mode_mix_test)
 add_test(NAME rng_mode_mix_test COMMAND rng_mode_mix_test)
 set_tests_properties(rng_mode_mix_test PROPERTIES LABELS unit TIMEOUT 30)
 
+# RNG-COMPILED-FN: the header-only symbol gate's subject. Only the header-only object and a main
+# that takes the address of all 21 copies; no library, so any compiled name it defines is a leak.
+add_executable(rng_header_only_exe "${CMAKE_CURRENT_SOURCE_DIR}/rng_mode_header_only_main.cpp"
+               $<TARGET_OBJECTS:rng_mode_header_only_obj>)
+target_include_directories(rng_header_only_exe PRIVATE "${PROJECT_SOURCE_DIR}/include")
+glintfx_apply_compile_options(rng_header_only_exe)
+
 # The symbol gate: nm reads the ELF and archive tables, so it runs on the POSIX targets here;
 # the Windows dumpbin check is a separate CI step (declared open in the report).
 
@@ -5478,9 +5485,12 @@ if(UNIX)
     add_test(NAME rng_export_symbols_test COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_exports.py" "$<TARGET_FILE:glintfx_library>")
     set_tests_properties(rng_export_symbols_test PROPERTIES LABELS consume)
+    # The header-only gate reads rng_header_only_exe, which links only the header-only object and
+    # no library: a compiled definition there is a real leak. rng_mode_mix_test links the static
+    # archive on purpose, so its compiled names are not a leak and are not gated.
     add_test(NAME rng_mode_symbols_test COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_exports.py" --header-only
-        "$<TARGET_FILE:rng_mode_mix_test>")
+        "$<TARGET_FILE:rng_header_only_exe>")
     set_tests_properties(rng_mode_symbols_test PROPERTIES LABELS consume)
 endif()
 

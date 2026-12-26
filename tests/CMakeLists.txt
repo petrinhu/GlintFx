@@ -11552,6 +11552,19 @@ target_sources(clip_shape_buffer_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_buffer.cpp"
 )
 
+# R2D-CLIP-SHAPE, F3b1 (GL-20, GL-17): the GL side of the clip block - the uniform block lookup, the
+# binding point, the buffer and the alignment refusals - against a table of FAKE GL functions.
+glintfx_add_test(clip_block_binding_test)
+add_dependencies(clip_block_binding_test glintfx_gl_functions_generated)
+target_include_directories(clip_block_binding_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(clip_block_binding_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_block_binding.cpp"
+)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -

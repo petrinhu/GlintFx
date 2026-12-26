@@ -130,6 +130,7 @@ target_sources(glintfx_library PRIVATE
     clip_stack.cpp
     clip_shape.cpp
     clip_shape_buffer.cpp
+    clip_block_binding.cpp
 )
 
 target_include_directories(glintfx_library PRIVATE "${PROJECT_SOURCE_DIR}/src")

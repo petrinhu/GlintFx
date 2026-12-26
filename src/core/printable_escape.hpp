@@ -20,7 +20,9 @@
 //     not form well-formed UTF-8 (Table 3-7 of the Unicode standard), and the characters U+061C,
 //     U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069, U+2028 and U+2029 (byte by byte).
 // The backslash is never doubled. A written "\x1b" can therefore be an escape or the literal text
-// of the same four characters; the rule accepts that.
+// of the same four characters; the rule accepts that. Text that is already escaped (the path an
+// error carries, see gltfx_err::with_path) passes through unchanged: each \n, \r, \t and \xHH with
+// lowercase hex is one unit, so it is neither doubled nor cut in two.
 //
 // Output is always well-formed UTF-8 without any byte below 0x20 and without 0x7F.
 //

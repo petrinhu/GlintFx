@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <string>
 #include <string_view>
 #include <system_error>
 #include <utility>
@@ -20,6 +21,7 @@
 
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
+#include <glintfx/core/text/utf8.hpp>
 #include <glintfx/export.hpp>
 
 // Path encoding (FILE-UTF8): the path text is UTF-8 on every system. On Windows
@@ -131,95 +133,6 @@ inline constexpr bool k_path_must_be_utf8 = false;
 // overshoot the ceiling by before the check refuses it, and the check runs
 // before the chunk is kept.
 inline constexpr std::size_t k_read_chunk_bytes = std::size_t{1} << 16U;
-
-// The shape of a UTF-8 sequence, decided by its lead byte alone (RFC 3629).
-// valid_lead is false for a byte that starts no sequence; the other fields are
-// then meaningless.
-struct utf8_sequence_shape {
-    std::size_t continuation_count = 0;
-    std::uint32_t code_point = 0;
-    std::uint32_t min_code_point = 0;
-    bool valid_lead = false;
-};
-
-[[nodiscard]] inline bool is_continuation_byte(unsigned char byte) noexcept {
-    return (byte & 0xC0) == 0x80;
-}
-
-// Lead bytes with the high bit set; an ASCII byte is handled by the caller.
-[[nodiscard]] inline utf8_sequence_shape utf8_shape_of_lead(unsigned char lead) noexcept {
-    if ((lead & 0xE0) == 0xC0) {
-        return {1, lead & 0x1Fu, 0x80, true};
-    }
-    if ((lead & 0xF0) == 0xE0) {
-        return {2, lead & 0x0Fu, 0x800, true};
-    }
-    if ((lead & 0xF8) == 0xF0) {
-        return {3, lead & 0x07u, 0x10000, true};
-    }
-    return {};
-}
-
-// Reads the continuation bytes after the lead byte at lead_index into
-// shape.code_point. False when the text ends early (truncated) or one of those
-// bytes is not a continuation byte.
-[[nodiscard]] inline bool append_continuations(std::string_view text, std::size_t lead_index,
-                                               utf8_sequence_shape &shape) noexcept {
-    if (lead_index + shape.continuation_count >= text.size()) {
-        return false;
-    }
-    for (std::size_t k = 1; k <= shape.continuation_count; ++k) {
-        const auto byte = static_cast<unsigned char>(text[lead_index + k]);
-        if (!is_continuation_byte(byte)) {
-            return false;
-        }
-        shape.code_point = (shape.code_point << 6) | (byte & 0x3Fu);
-    }
-    return true;
-}
-
-// A decoded value is refused when it is overlong, a UTF-16 surrogate half, or
-// past U+10FFFF.
-[[nodiscard]] inline bool is_scalar_value(const utf8_sequence_shape &shape) noexcept {
-    if (shape.code_point < shape.min_code_point) {
-        return false;
-    }
-    if (shape.code_point >= 0xD800 && shape.code_point <= 0xDFFF) {
-        return false;
-    }
-    return shape.code_point <= 0x10FFFF;
-}
-
-// Length in bytes of the valid UTF-8 sequence starting at lead_index, or 0 when
-// it is not valid.
-[[nodiscard]] inline std::size_t utf8_sequence_length(std::string_view text,
-                                                      std::size_t lead_index) noexcept {
-    const auto lead = static_cast<unsigned char>(text[lead_index]);
-    if ((lead & 0x80) == 0x00) {
-        return 1;
-    }
-    utf8_sequence_shape shape = utf8_shape_of_lead(lead);
-    if (!shape.valid_lead || !append_continuations(text, lead_index, shape) ||
-        !is_scalar_value(shape)) {
-        return 0;
-    }
-    return shape.continuation_count + 1;
-}
-
-// Pure check: no allocation, no locale. True when the whole text is valid
-// UTF-8. Lives here provisionally, until the keyboard track moves it to core/
-// (see platform/window/utf8_validation.hpp).
-[[nodiscard]] inline bool is_valid_utf8(std::string_view text) noexcept {
-    std::size_t i = 0;
-    while (i < text.size()) {
-        const std::size_t length = utf8_sequence_length(text, i);
-        if (length == 0) {
-            return false;
-        }
-        i += length;
-    }
-    return true;
-}
 
 [[nodiscard]] inline bool is_path_separator(char byte) noexcept {
     return byte == '\\' || byte == '/';
@@ -431,15 +344,71 @@ struct unc_parts {
                             segment_spells(path, parts.share, "mailslot"));
 }
 
+// Pure classification, no system call: true when the path is a network folder, a UNC share
+// ("\\computador\pasta" or the verbatim "\\?\UNC\..."). Windows resolves such a path on another
+// machine and can send it the user's identity, so it is refused unless the caller opts in
+// (leader, 25/12/2026). The device namespace ("\\.\", "\\?\") and the named-pipe and mailslot
+// channels are not network folders: each has its own refusal.
+[[nodiscard]] inline bool path_names_network_share(std::string_view path) noexcept {
+    // next_name_segment skips "." segments, so "\\.\PhysicalDrive0" would read as a host: the
+    // device namespace is excluded by its own classification first.
+    if (path_names_device_namespace(path)) {
+        return false;
+    }
+    const unc_parts parts = unc_host_and_share(path);
+    if (!parts.is_unc || !parts.host.found || !parts.share.found) {
+        return false;
+    }
+    return !segment_spells(path, parts.share, "pipe") &&
+           !segment_spells(path, parts.share, "mailslot");
+}
+
+[[nodiscard]] inline bool is_drive_letter_char(char c) noexcept {
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+}
+
+// Pure classification, no system call: true when a colon sits outside the drive-letter position,
+// the index 1 of "C:" or the index 5 of the exact verbatim "\\?\C:". On Windows any other colon
+// names an alternate data stream ("arquivo.png:outro" opens hidden content in the file).
+[[nodiscard]] inline bool path_has_stray_colon(std::string_view path) noexcept {
+    const bool drive_form = path.size() >= 2 && is_drive_letter_char(path[0]) && path[1] == ':';
+    const bool verbatim_drive = is_exact_verbatim_prefix(path) && path.size() >= 6 &&
+                                is_drive_letter_char(path[4]) && path[5] == ':';
+    for (std::size_t at = 0; at < path.size(); ++at) {
+        if (path[at] == ':' && !((at == 1 && drive_form) || (at == 5 && verbatim_drive))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // Refuses a path whose text is not UTF-8 on the systems that convert it, before
 // any conversion, so the standard library never receives bytes it would reject
 // by throwing. On the same systems a path that names the device namespace or a
 // named-pipe channel is refused too (FILE-UTF8, ASSET-FILE-TETO review
-// 23/12/2026). The caller's try covers it.
-[[nodiscard]] inline gltfx_rslt<void> check_path_encoding(std::string_view path_view) {
+// 23/12/2026). A NUL byte inside the path is refused on every system: the C open
+// stops at the first NUL and would read the text before it in silence. The
+// caller's try covers the conversion. A colon in the name is refused on every system (see below),
+// and on the Windows systems a network share too unless allow_network_paths.
+[[nodiscard]] inline gltfx_rslt<void> check_path_encoding(std::string_view path_view,
+                                                          bool allow_network_paths = false) {
+    if (path_view.find('\0') != std::string_view::npos) {
+        return gltfx_rslt<void>::err(
+            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("path"));
+    }
+    // A colon in the name is refused on every system (GL-04): on Windows only the drive-letter
+    // colon is admitted (an alternate data stream otherwise); elsewhere no colon is admitted.
+    const bool colon_refused = k_path_must_be_utf8 ? path_has_stray_colon(path_view)
+                                                   : path_view.find(':') != std::string_view::npos;
+    if (colon_refused) {
+        return gltfx_rslt<void>::err(
+            gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("path"));
+    }
     if constexpr (k_path_must_be_utf8) {
-        if (!is_valid_utf8(path_view) || path_names_device_namespace(path_view) ||
-            path_names_named_pipe_channel(path_view) || unc_name_is_malformed(path_view)) {
+        const bool refused_network = !allow_network_paths && path_names_network_share(path_view);
+        if (!glintfx::gltfx_utf8_is_valid(path_view) || path_names_device_namespace(path_view) ||
+            path_names_named_pipe_channel(path_view) || unc_name_is_malformed(path_view) ||
+            refused_network) {
             return gltfx_rslt<void>::err(
                 gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("path"));
         }
@@ -528,9 +497,9 @@ GLINTFX_API void win_close(native_fd fd) noexcept;
 
 // Name-based pre-check before the open. On Windows there is none: the device namespace and the
 // named-pipe channels are refused by text in check_path_encoding, and a directory is detected on
-// the open handle (FILE_FLAG_BACKUP_SEMANTICS, then win_fd_is_regular), with the same
-// invalid_argument result as POSIX. A name-based attribute read would open the path without
-// SECURITY_ANONYMOUS.
+// the open (ERROR_ACCESS_DENIED, then an attribute read of the name, then win_fd_is_regular on the
+// open handle), with the same invalid_argument result as POSIX. A name-based attribute read would
+// open the path without SECURITY_ANONYMOUS.
 [[nodiscard]] inline bool native_name_is_known_non_regular(const std::filesystem::path &) noexcept {
     return false;
 }
@@ -679,9 +648,9 @@ struct open_descriptor {
 // open, which is the check that decides. The descriptor is closed after the
 // read, by open_descriptor, so the result is returned as it is built and no
 // local copy of the bytes exists.
-[[nodiscard]] inline gltfx_rslt<std::vector<std::byte>> load_checked(std::string_view path_view,
-                                                                     std::uint64_t ceiling) {
-    const gltfx_rslt<void> encoding = check_path_encoding(path_view);
+[[nodiscard]] inline gltfx_rslt<std::vector<std::byte>>
+load_checked(std::string_view path_view, std::uint64_t ceiling, bool allow_network_paths) {
+    const gltfx_rslt<void> encoding = check_path_encoding(path_view, allow_network_paths);
     if (encoding.has_error()) {
         return gltfx_rslt<std::vector<std::byte>>::err(encoding.err());
     }
@@ -703,16 +672,20 @@ struct open_descriptor {
 // gltfx_load_file_bytes - the public entry point. `max_bytes` is the ceiling of
 // the file's size; 0 selects k_default_max_file_bytes. A file past the ceiling
 // is refused with limit_exceeded, the rule named in rejected_value "file_size".
-// Everything else is detail::load_checked().
+// allow_network_paths (default false) admits a UNC network share on Windows (\\host\share); by
+// default it is refused as invalid_argument. Everything else is detail::load_checked().
 [[nodiscard]] inline gltfx_rslt<std::vector<std::byte>>
-gltfx_load_file_bytes(std::string_view path, std::uint64_t max_bytes = 0) noexcept {
+gltfx_load_file_bytes(std::string_view path, std::uint64_t max_bytes = 0,
+                      bool allow_network_paths = false) noexcept {
     const std::uint64_t ceiling = max_bytes == 0 ? k_default_max_file_bytes : max_bytes;
     try {
-        return detail::load_checked(path, ceiling);
+        return detail::load_checked(path, ceiling, allow_network_paths);
     } catch (...) {
         // scope §2, CORE-ERROR decision 1: "a lib NUNCA aborta o processo do
         // consumidor". The only exception genuinely reachable here is an allocation
         // failure, so that is the one translation this catch-all performs.
+        // with_path is noexcept and escapes the text inside its own try: attaching the path here
+        // cannot throw out of this handler.
         return gltfx_rslt<std::vector<std::byte>>::err(
             gltfx_err(gltfx_err_code::out_of_memory).with_path(path));
     }

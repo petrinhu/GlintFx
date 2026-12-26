@@ -97,7 +97,12 @@ struct fake_card {
     bool fail_compile = false;
     int objects_created = 0;
     int objects_deleted = 0;
-    std::vector<std::string> calls; // "clear", "upload", "draw", "use_program" in order
+    GLuint bound_uniform_buffer = 0; // R2D-CLIP-SHAPE F3: the GL_UNIFORM_BUFFER binding
+    GLuint uniform_buffer = 0;       // the id the last GL_UNIFORM_BUFFER upload went to
+    int uniform_uploads = 0;         // glBufferData on GL_UNIFORM_BUFFER
+    int uniform_buffers_deleted = 0; // glDeleteBuffers of uniform_buffer
+    int clip_block_bindings = 0;     // glUniformBlockBinding to binding point 0
+    std::vector<std::string> calls;  // "clear", "upload", "draw", "use_program" in order
     std::array<float, 4> clear_color{};
     std::vector<unsigned char> vertex_bytes; // the last sub-data sent to the array buffer
     // N5b-1 fixture: every sub-data sent to an array buffer, keyed by the buffer bound when it was
@@ -240,14 +245,34 @@ void GLINTFX_GL_APIENTRY f_gen(GLsizei n, GLuint *ids) {
         ++card.objects_created;
     }
 }
-void GLINTFX_GL_APIENTRY f_delete_many(GLsizei n, const GLuint *) {
+void GLINTFX_GL_APIENTRY f_delete_many(GLsizei n, const GLuint *ids) {
     GLINTFX_COUNT();
     card.objects_deleted += n;
+    for (GLsizei i = 0; i < n; ++i) {
+        if (card.uniform_buffer != 0 && ids[i] == card.uniform_buffer) {
+            ++card.uniform_buffers_deleted;
+        }
+    }
 }
+// GL_UNIFORM_BUFFER, as the GL 3.3 specification names it (R2D-CLIP-SHAPE F3).
+constexpr GLenum k_uniform_buffer = 0x8A11;
 void GLINTFX_GL_APIENTRY f_bind_buffer(GLenum target, GLuint id) {
     GLINTFX_COUNT();
     if (target == k_array_buffer) {
         card.bound_array_buffer = id;
+    }
+    if (target == k_uniform_buffer) {
+        card.bound_uniform_buffer = id;
+    }
+}
+GLuint GLINTFX_GL_APIENTRY f_uniform_block_index(GLuint, const GLchar *) {
+    GLINTFX_COUNT();
+    return 0; // every program of the fake has its clip block at index 0
+}
+void GLINTFX_GL_APIENTRY f_uniform_block_binding(GLuint, GLuint, GLuint binding) {
+    GLINTFX_COUNT();
+    if (binding == 0) {
+        ++card.clip_block_bindings;
     }
 }
 void GLINTFX_GL_APIENTRY f_bind_array(GLuint id) {
@@ -258,8 +283,12 @@ void GLINTFX_GL_APIENTRY f_use_program(GLuint id) {
     GLINTFX_COUNT();
     card.current_program = id;
 }
-void GLINTFX_GL_APIENTRY f_buffer_data(GLenum, GLsizeiptr, const void *, GLenum) {
+void GLINTFX_GL_APIENTRY f_buffer_data(GLenum target, GLsizeiptr, const void *, GLenum) {
     GLINTFX_COUNT();
+    if (target == k_uniform_buffer) {
+        ++card.uniform_uploads;
+        card.uniform_buffer = card.bound_uniform_buffer;
+    }
 }
 void GLINTFX_GL_APIENTRY f_sub_data(GLenum target, GLintptr, GLsizeiptr size, const void *data) {
     GLINTFX_COUNT();
@@ -456,6 +485,8 @@ gl_function_table fake_table() {
     t.glClearStencil = &f_clear_stencil;
     t.glGetIntegerv = &f_get_integerv;
     t.glGetFramebufferAttachmentParameteriv = &f_attachment;
+    t.glGetUniformBlockIndex = &f_uniform_block_index;
+    t.glUniformBlockBinding = &f_uniform_block_binding;
     return t;
 }
 
@@ -6565,6 +6596,22 @@ void two_thousand_clips_are_all_drawn_and_none_refused_in_the_report() {
     renderer_2d_impl::destroy(renderer);
 }
 
+// R2D-CLIP-SHAPE F3: the renderer owns ONE clip_block uniform buffer. build() uploads it once,
+// through the clip program; the clip frame program only binds the block index to point 0. Both
+// variants bind the block, and destroy() deletes the buffer.
+void one_clip_block_buffer_is_shared_by_both_variants() {
+    reset();
+    renderer_2d_impl *renderer = make(false);
+    GLINTFX_CHECK(renderer != nullptr);
+    if (renderer == nullptr) {
+        return;
+    }
+    GLINTFX_CHECK_EQ(card.clip_block_bindings, 2);
+    GLINTFX_CHECK_EQ(card.uniform_uploads, 1);
+    renderer_2d_impl::destroy(renderer);
+    GLINTFX_CHECK_EQ(card.uniform_buffers_deleted, 1);
+}
+
 } // namespace
 
 GLINTFX_TEST(renderer_2d_impl_clip_two_thousand_clips_all_drawn) {
@@ -6578,4 +6625,7 @@ GLINTFX_TEST(renderer_2d_impl_clip_call_outside_a_frame_reaches_the_next_report)
 }
 GLINTFX_TEST(renderer_2d_impl_clip_a_push_left_open_is_counted_once) {
     a_push_left_open_is_counted_at_the_close();
+}
+GLINTFX_TEST(renderer_2d_impl_clip_block_one_buffer_shared_by_both_variants) {
+    one_clip_block_buffer_is_shared_by_both_variants();
 }

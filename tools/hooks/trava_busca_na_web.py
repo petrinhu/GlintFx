@@ -3,8 +3,10 @@
 #
 # trava_busca_na_web.py - project hook that enforces GL-42: a CI job that failed twice in the
 # last 24 h blocks the next push or rerun until a web search is recorded after its latest failure.
-# Hook entry points: `pre` (PreToolUse on Bash), `post` (PostToolUse on WebSearch, WebFetch and the
-# Firecrawl search tool). `--selftest` runs the controls with a fake gh, no network.
+# Hook entry points: `pre` (PreToolUse on Bash, Agent and SendMessage), `post` (PostToolUse on WebSearch,
+# WebFetch, the Firecrawl search tool, and on Agent and SendMessage to record a review dispatch).
+# A third review of the same PR or slice (keys read from the dispatch title, recorded in the
+# .trabalho/trava-busca/revisoes file) is blocked unless a web search came after the latest recorded review. `--selftest` runs the controls with a fake gh, no network.
 # Standard library only (GL-07).
 #
 # Exit codes: 0 allows (a visible warning is printed when the check could not run, never silent green);
@@ -45,6 +47,11 @@ VIEW_CAP = 10
 STATE_REL = os.path.join(".trabalho", "trava-busca", "ultima-busca")
 REVIEW_REL = os.path.join(".trabalho", "trava-busca", "revisoes")
 SEARCH_TOOLS = {"WebSearch", "WebFetch", "mcp__claude_ai_Firecrawl__firecrawl_search"}
+REVIEW_TOOLS = {"Agent", "SendMessage"}
+REVIEW_RE = re.compile(r"revis|review", re.IGNORECASE)
+PR_KEY_RE = re.compile(r"#(\d{1,6})\b")
+SLICE_KEY_RE = re.compile(r"\b[A-Za-z]{1,4}\d{1,3}[A-Za-z]?(?:[.\-][A-Za-z0-9]+)*")
+MAX_KEYS = 5
 
 SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9 ._()/-]")
 # Over-broad on purpose (see the module docstring): the raw text, with quotes and backslashes removed.
@@ -196,7 +203,95 @@ def warn(text):
     print(json.dumps({"systemMessage": "AVISO: " + text}))
 
 
+def review_fields(event):
+    """(is_review, keys) of an Agent or SendMessage call: review wording in the title, keys from the title."""
+    tool = event.get("tool_name")
+    tool_input = event.get("tool_input") or {}
+    if tool == "SendMessage":
+        title = str(tool_input.get("summary") or "")
+        kind = ""
+    else:
+        title = str(tool_input.get("description") or "")
+        kind = str(tool_input.get("subagent_type") or "")
+    keys = []
+    for match in PR_KEY_RE.finditer(title):
+        keys.append("pr" + match.group(1))
+    for match in SLICE_KEY_RE.finditer(title):
+        keys.append(match.group(0).lower())
+    unique = []
+    for key in keys:
+        if key not in unique:
+            unique.append(key)
+    return bool(REVIEW_RE.search(title + " " + kind)), unique[:MAX_KEYS]
+
+
+def read_reviews(root):
+    """(key, epoch) pairs from the append-only file; corrupt lines are skipped, a missing file is empty."""
+    path = os.path.join(root, REVIEW_REL)
+    if not os.path.exists(path):
+        return []
+    pairs = []
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            key, sep, when = line.rstrip("\n").partition("\t")
+            if not sep or not key:
+                continue
+            try:
+                pairs.append((key, float(when)))
+            except ValueError:
+                continue
+    return pairs
+
+
+def pre_review(event):
+    try:
+        is_review, keys = review_fields(event)
+        if not is_review:
+            return 0
+        if not keys:
+            warn("trava de revisao GL-42 sem PR ou fatia no titulo; a revisao nao foi contada")
+            return 0
+        cwd = event.get("cwd") or os.getcwd()
+        root = main_root(cwd) or cwd
+        now = time.time()
+        pairs = read_reviews(root)
+        last_search = read_state(os.path.join(root, STATE_REL))
+        reviews = [(key, when) for key, when in pairs if key in keys and when >= now - LOOKBACK_S]
+        blocks = blocking_jobs(reviews, last_search)
+        if blocks:
+            names = "; ".join("'%s' (%d revisoes)" % (safe_name(key), count) for key, count in blocks)
+            sys.stderr.write(
+                "TRAVA GL-42: revisao repetida da fatia ou PR: %s. Sem busca na web depois da ultima "
+                "revisao. Antes de despachar outra revisao, faca uma busca na web (WebSearch ou WebFetch) "
+                "sobre o problema e registre o que achou.\n" % names)
+            return 2
+        return 0
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        warn("a trava de revisao GL-42 nao rodou (%s); a revisao foi permitida sem conferir"
+             % exc.__class__.__name__)
+        return 0
+
+
+def post_review(event):
+    try:
+        is_review, keys = review_fields(event)
+        if not is_review or not keys:
+            return 0
+        cwd = event.get("cwd") or os.getcwd()
+        path = os.path.join(main_root(cwd) or cwd, REVIEW_REL)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        now = time.time()
+        with open(path, "a", encoding="utf-8") as handle:
+            for key in keys:
+                handle.write("%s\t%r\n" % (key, now))
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        warn("nao gravou a revisao da trava GL-42 (%s)" % exc.__class__.__name__)
+    return 0
+
+
 def pre(event):
+    if event.get("tool_name") in REVIEW_TOOLS:
+        return pre_review(event)
     if event.get("tool_name") != "Bash":
         return 0
     command = (event.get("tool_input") or {}).get("command") or ""
@@ -226,6 +321,8 @@ def pre(event):
 
 
 def post(event):
+    if event.get("tool_name") in REVIEW_TOOLS:
+        return post_review(event)
     if event.get("tool_name") not in SEARCH_TOOLS:
         return 0
     cwd = event.get("cwd") or os.getcwd()

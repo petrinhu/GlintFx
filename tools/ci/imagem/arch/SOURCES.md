@@ -36,7 +36,7 @@ as final until that review is done.
 - **Archive date:** `2026/11/27`, from the wave stamp `20261127T000000Z`.
 - **Archive:** `https://archive.archlinux.org/repos/2026/11/27/`.
 - **Packaging:** `https://gitlab.archlinux.org/archlinux/packaging/packages/<pkgbase>`,
-  tag `<pkgver>-<pkgrel>` (the tag of the exact version in the image).
+  tag `<pkgver>-<pkgrel>`, preceded by `<epoch>-` when the version has an epoch.
 - **Base image:** `archlinux` pinned by digest in the Dockerfile. Its packages are
   listed in the same `/etc/glintfx-ci/pacman-arch.txt`, and their source is covered
   by the written offer above.
@@ -44,36 +44,39 @@ as final until that review is done.
 The exact list of installed packages and versions is in the image at
 `/etc/glintfx-ci/pacman-arch.txt`, one `name version` per line.
 
+## How the copy is made and checked
+
+`resolve_fontes.py` takes each pkgbase at the commit pinned in `fontes.lock`, checks
+the signature of the packaging tag and the PGP signatures of the upstream sources,
+and checks every copied file again against the checksums of `.SRCINFO`. The copy
+holds the upstream files, an archive of every version control source, and an archive
+of the packaging repository itself (`PKGBUILD`, patches and scripts). The sources
+image carries `MANIFESTO.txt`, one line per file, and `RESUMO.md`, the counts.
+
 ## Packages whose exact source was not obtained
 
-Measured on 26/12/2026 with `resolve_fontes.py`, in a clean run over the 158 pkgbases
-of the 178 packages of the image: 148 pkgbases have their source downloaded and
-checked against the sha256 or b2 of the PKGBUILD (196 files, and the git sources of
-84 entries recorded by URL and commit). The PGP signatures of the upstream files were
-not checked (`--skippgpcheck`; the checksum still was). Ten pkgbases have no exact
-source yet:
+Measured on 26/12/2026 over the 158 pkgbases of the 178 packages of the image (a
+full run, then a second run of `coreutils`, `tar`, `cmake` and `gdbm`): 149 pkgbases
+have their complete checked source. Files by class: 213 checked by checksum, 158
+packaging archives under a verified tag, 80 signature files and 14 submodules. Nine
+pkgbases have no complete source yet:
 
-| pkgbase | version | why | licence (upstream) | status |
+| pkgbase | version | why | licence (packaging field) | status |
 |---|---|---|---|---|
-| gdbm | 1.26-2 | makepkg aborted ("Aborting..."), cause not investigated | GPL-3.0-or-later | GPL: blocks the publication |
-| iptables | 1:1.8.13-1 | tag `1.8.13-1` not found in the packaging repository | GPL-2.0-or-later | GPL: blocks the publication |
-| lm_sensors | 1:3.6.2-1 | tag `3.6.2-1` not found | LGPL-2.1-or-later / GPL-2.0-or-later | LGPL/GPL: blocks the publication |
-| nftables | 1:1.1.7-3 | tag `1.1.7-3` not found | GPL-2.0-or-later | GPL: blocks the publication |
-| cmake | 4.5.1-1 | makepkg aborted ("Aborting..."), cause not investigated | BSD-3-Clause | open |
-| nss | 3.134-1 | makepkg aborted ("Aborting..."), cause not investigated | MPL-2.0 | open |
-| lz4 | 1:1.11.1-1 | tag `1.11.1-1` not found | BSD-2-Clause | open |
-| mesa | 1:26.3.1-3 | tag `26.3.1-3` not found | MIT | open |
-| spirv-tools | 1:1.4.363.0-1 | tag `1.4.363.0-1` not found | Apache-2.0 | open |
-| zlib | 1:1.4-1 | tag `1.4-1` not found (the packaging tags are 1.2.8-7 and older) | Zlib | open |
+| gdbm | 1.26-2 | `git.gnu.org.ua` answered HTTP 500 | GPL-3.0-or-later | GPL: blocks the publication |
+| e2fsprogs | 1.47.4-1 | signing subkey not in the packaging `keys/pgp` | GPL, LGPL, MIT | GPL/LGPL: blocks the publication |
+| libgcrypt | 1.12.4-1 | signed by a key that `validpgpkeys` does not list | LGPL-2.1-or-later, GPL-2.0-or-later and others | LGPL/GPL: blocks the publication |
+| procps-ng | 4.0.7-1 | signing subkey not in the packaging `keys/pgp` | GPL, LGPL | GPL/LGPL: blocks the publication |
+| cmake | 4.5.1-1 | `gitlab.kitware.com` did not accept the connection | BSD-3-Clause, MIT | open |
+| libnghttp3 | 1.19.0-1 | signing subkey not in the packaging `keys/pgp` | MIT | open |
+| libxcb | 1.17.0-1 | signing subkey not in the packaging `keys/pgp` | X11 | open |
+| xcb-proto | 1.17.0-4 | signing subkey not in the packaging `keys/pgp` | X11-distribute-modifications-variant | open |
+| shadow | 4.20.0.arch1-1 | signing subkey not in the packaging `keys/pgp` | 0BSD, BSD-3-Clause | open |
 
-The licence column is the upstream licence named by the packaging convention; it is
-not a legal reading, and the CLO review decides it ([ADVOGADO]). The `libglvnd`
-checksum failure of the first runs did not repeat in the last clean run; it is not
-in this table.
+The licence column is the `license` field of the packaging; it is not a legal
+reading, and the CLO review decides it ([ADVOGADO]).
 
 **Rule applied (GL-40 and the leader's order of 26/12/2026):** a GPL or LGPL package
-without an obtainable exact source stops the publication. Four of the ten are GPL or
-LGPL (gdbm, iptables, lm_sensors, nftables), so the image is not published until they
-are fixed, by the leader's decision or by a new source. The pkgbase `llvm` (for
-`llvm-libs`) and the git source of `gcc` (fixed commit, recorded with its URL) are
-covered and are not in this list.
+without an obtainable exact source stops the publication. Four of the nine are GPL or
+LGPL (gdbm, e2fsprogs, libgcrypt, procps-ng), so the image is not published until
+they are fixed.

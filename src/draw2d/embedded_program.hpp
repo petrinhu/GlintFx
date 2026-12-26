@@ -111,6 +111,12 @@ struct embedded_program {
 [[nodiscard]] glintfx::gltfx_rslt<embedded_program>
 create_clip_program(const render::gl_function_table &gl) noexcept;
 
+// The clip variant of the FRAME program (R2D-CLIP-SHAPE F3): the frame program with the same clip
+// coverage, multiplied in after the derivatives and the texture read and before the stencil
+// discard, with the clip block bound. Same ownership and refusal rules as create_clip_program.
+[[nodiscard]] glintfx::gltfx_rslt<embedded_program>
+create_clip_frame_program(const render::gl_function_table &gl) noexcept;
+
 // Compiles both shaders and links the program. On success the shaders are already deleted and
 // `program` is a linked GL program; on failure nothing is left alive.
 [[nodiscard]] glintfx::gltfx_rslt<embedded_program>

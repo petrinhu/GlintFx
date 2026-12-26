@@ -156,6 +156,9 @@ constexpr char k_frame_fragment_source[] =
     "uniform int u_textured;\n"
     "uniform sampler2D u_texture;\n"
     "uniform int u_stencil_discard;\n"
+    "#ifdef CLIP_SHAPE\n"
+    "uniform vec2 u_viewport_pixels;\n"
+    "#endif\n"
     "out vec4 frag_color;\n"
     "void main() {\n"
     "    vec2 uv = v_texcoord.xy / v_texcoord.z;\n"
@@ -179,6 +182,9 @@ constexpr char k_frame_fragment_source[] =
     "    if (u_textured == 2 || u_textured == 4) {\n"
     "        color *= textureGrad(u_texture, read_uv, ddx_uv, ddy_uv).a;\n"
     "    }\n"
+    "#ifdef CLIP_SHAPE\n"
+    "    color *= clip_coverage(vec2(gl_FragCoord.x, u_viewport_pixels.y - gl_FragCoord.y));\n"
+    "#endif\n"
     "    if (u_stencil_discard == 1 && color.a < 0.5 / 255.0) {\n"
     "        discard;\n"
     "    }\n"
@@ -397,10 +403,11 @@ bool append_text(std::array<char, k_clip_fragment_capacity> &buf, std::size_t &p
     return true;
 }
 
-// Writes the clip fragment, NUL terminated. Returns false when the buffer is too small.
-bool assemble_clip_fragment(std::array<char, k_clip_fragment_capacity> &buf) noexcept {
-    const std::string_view common(k_fragment_source, sizeof(k_fragment_source) - 1);
-    const std::string_view body = common.substr(k_version_line.size());
+// Writes the clip fragment of `source` (a fragment that starts with the version line), NUL
+// terminated. Returns false when the buffer is too small.
+bool assemble_clip_fragment(std::array<char, k_clip_fragment_capacity> &buf,
+                            std::string_view source) noexcept {
+    const std::string_view body = source.substr(k_version_line.size());
     std::size_t pos = 0;
     if (!append_text(buf, pos, k_version_line) || !append_text(buf, pos, k_clip_define) ||
         !append_text(buf, pos, clip_shape_glsl_source()) || !append_text(buf, pos, body)) {
@@ -413,14 +420,16 @@ bool assemble_clip_fragment(std::array<char, k_clip_fragment_capacity> &buf) noe
     return true;
 }
 
-} // namespace
-
-gltfx_rslt<embedded_program> create_clip_program(const render::gl_function_table &gl) noexcept {
+// Assembles the clip fragment of `fragment_source`, builds it with `vertex_source` and binds the
+// clip block. The buffer of the text lives until the compile is done.
+gltfx_rslt<embedded_program> create_clip_from_sources(const render::gl_function_table &gl,
+                                                      const char *vertex_source,
+                                                      std::string_view fragment_source) noexcept {
     std::array<char, k_clip_fragment_capacity> text{};
-    if (!assemble_clip_fragment(text)) {
+    if (!assemble_clip_fragment(text, fragment_source)) {
         return gltfx_rslt<embedded_program>::err(rejection(k_reject_program_link));
     }
-    gltfx_rslt<embedded_program> built = create_from_sources(gl, k_vertex_source, text.data());
+    gltfx_rslt<embedded_program> built = create_from_sources(gl, vertex_source, text.data());
     if (built.has_error()) {
         return built;
     }
@@ -431,6 +440,20 @@ gltfx_rslt<embedded_program> create_clip_program(const render::gl_function_table
         return gltfx_rslt<embedded_program>::err(rejection(k_reject_clip_block));
     }
     return gltfx_rslt<embedded_program>::ok(program);
+}
+
+} // namespace
+
+gltfx_rslt<embedded_program> create_clip_program(const render::gl_function_table &gl) noexcept {
+    return create_clip_from_sources(
+        gl, k_vertex_source, std::string_view(k_fragment_source, sizeof(k_fragment_source) - 1));
+}
+
+gltfx_rslt<embedded_program>
+create_clip_frame_program(const render::gl_function_table &gl) noexcept {
+    return create_clip_from_sources(
+        gl, k_frame_vertex_source,
+        std::string_view(k_frame_fragment_source, sizeof(k_frame_fragment_source) - 1));
 }
 
 gltfx_rslt<embedded_program> create_frame_program(const render::gl_function_table &gl) noexcept {

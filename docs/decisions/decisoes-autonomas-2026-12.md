@@ -3772,3 +3772,15 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
   - **Recomendação ao main, que não é decisão (§0):** fechar o PR #373 sem mesclar, como superado; a outra rota é mesclar com os cinco limites declarados. O trabalho novo é uma fatia nova a partir do `origin/main`, com o critério de pronto do §5 escrito antes. O ramo `w9c-roda-instr-2512` fica no remoto, porque apagar ramo remoto é GL-11.
 - A ordem de serviço de cada decisão está no parecer, que é local.
 - Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2612`.
+
+### 26/12/2026, 09:30 (hora da resposta no transcript) | A exceção à GL-32 vale também para a imagem do CachyOS; o diagnóstico da roda em arquivo próprio não fere a GL-04; a ordem de enviar, mesclar, marcar, memorizar e pausar quando os agentes acabarem | decisões do líder, por AskUserQuestion, e ordem dele na fila de mensagens
+- Fonte: o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. Registro feito às 09:31 (hora do `date`).
+- Continua a entrada de 26/12/2026, 08:59, que deixou marcadas duas lacunas: a opção do CachyOS não nomeou a GL-32, e a pergunta do diagnóstico não citou a GL-04.
+- **A exceção à GL-32 para o CachyOS.** Pergunta às 09:29 (12:29:46 UTC), verbatim: *"Ao confirmar o CachyOS junto com o Arch, a opção citou só a regra de não trocar imagem no meio da onda (GL-04). A onda atual também só aceita trabalho de produto (GL-32). A exceção a essa segunda regra vale também para o CachyOS? Contra: é mais trabalho fora do produto nesta onda."* Resposta às 09:30 (12:30:02 UTC), verbatim: *"Vale também (Recomendado)"*, com a descrição *"As duas exceções cobrem Arch e CachyOS, só para essas imagens."* Recusada: *"Só o Arch"* (*"O CachyOS espera a virada de onda."*).
+  - O que fica decidido: as exceções à GL-04 e à GL-32 cobrem as imagens do Arch e do CachyOS, e só elas. A pergunta nomeou a lei e levou o argumento contra.
+- **O diagnóstico da roda em arquivo próprio e a GL-04.** Pergunta às 09:29, verbatim: *"O arquivo próprio do diagnóstico da roda cria um trabalho novo no servidor no meio da onda, e a GL-04 fixa imagem e ferramentas do CI durante a onda. Confirma que ele não fere essa regra, por rodar só quando pedido e sem trocar imagem nem ferramenta?"* Resposta às 09:30, verbatim: *"Confirmo (Recomendado)"*, com a descrição *"O diagnóstico entra agora."* Recusada: *"Esperar a onda"* (*"O diagnóstico da roda fica para depois."*).
+  - O que fica decidido: o trabalho de diagnóstico em arquivo próprio (D-WP1-0610) não fere a GL-04, porque roda só quando pedido e não troca imagem nem ferramenta, e entra agora.
+- **Ordem do líder às 09:29 (12:29:43 UTC), na fila de mensagens, verbatim:** *"quando acabar esses agentes e background tasks push/merge/tag, memorize e pause."*
+- O texto das exceções no `GODS_LAWS.md` é do agente da imagem do Arch (relato do main); este registro não o escreve.
+- **Onde entrou:** nas linhas `CI-ARCH-SYU-RETRY` e `WIN32-MOUSE-WHEEL-FLAKE`.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2612`.

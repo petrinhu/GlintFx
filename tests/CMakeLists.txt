@@ -11634,18 +11634,6 @@ elseif(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/standard_stream.cpp")
 endif()
 
-get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
-foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
-    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
-    # HOST-ALERT-GATE (13/10/2026): nenhum teste le a pasta de pacotes do
-    # USUARIO (~/.local/lib/python3.*/site-packages). A biblioteca tem
-    # dependencia zero, e um teste que importasse dali dependeria em silencio
-    # do que esta instalado na maquina de quem roda; desligada aqui, uma
-    # dependencia assim reprova em vez de passar so nesta maquina.
-    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
-endforeach()
-
-
 # R2D-CLIP-SHAPE, F3b4 (GL-20, GL-17): the payload of a segment's chains - aligned offsets, the table
 # of offsets, the allocator and the chain refusals (src/draw2d/clip_chain_segment.cpp). No GL.
 glintfx_add_test(clip_chain_segment_test)
@@ -11719,3 +11707,15 @@ target_sources(gl_frame_output_clip_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
 target_compile_definitions(gl_frame_output_clip_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# Keep this loop LAST: a test registered below it gets no ENVIRONMENT from it.
+get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
+foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
+    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
+    # HOST-ALERT-GATE (13/10/2026): nenhum teste le a pasta de pacotes do
+    # USUARIO (~/.local/lib/python3.*/site-packages). A biblioteca tem
+    # dependencia zero, e um teste que importasse dali dependeria em silencio
+    # do que esta instalado na maquina de quem roda; desligada aqui, uma
+    # dependencia assim reprova em vez de passar so nesta maquina.
+    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
+endforeach()

@@ -3863,3 +3863,14 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Custo de reverter:** alto para a publicação; baixo para o código, que é um ramo.
 - **Fonte da decisão:** a ordem do líder de 26/12/2026 e `GODS_LAWS.md`, GL-04 e GL-32, seções de exceção.
 - **Renumerada:** nasceu D-WP1-0602 neste ramo e passou a D-WP1-0611 ao trazer o main, onde a 0602 trata do recorte com forma. O GODS_LAWS.md (GL-04 e GL-32) ainda cita o número antigo; mudar texto de lei depende do OK do líder.
+
+## 26/12/2026, por volta das 14:57 | Imagem do Arch: o que fazer com pacote sem código-fonte | decisão do líder, por AskUserQuestion
+
+### D-WP1-0612 - Pacote GPL ou LGPL sem fonte: tirar se os testes do runner deixarem, senão manter e publicar
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, por volta das 14:57 de 26/12/2026 (relato do main). Primeira resposta, verbatim: *"tirar da imagem se nao atrapalhar os testes do runner. Se atrapalhar, pode manter e publicar"*. Avisado de que publicar GPL ou LGPL sem a fonte descumpre a licença, em nome dele, e não se desfaz, respondeu, verbatim: *"Publicar assim mesmo"*.
+- **Efeito hoje:** nenhum pacote precisou sair nem ficar sem fonte. Os 9 que faltavam foram obtidos (158 de 158 pkgbases, somadas a rodada completa e as rodadas só dos que tinham falhado). A trava `--conferir` segue reprovando fonte incompleta; a ordem acima vale se um deles voltar a faltar.
+- **Decisão técnica do agente, a rever por quem revisa o PR:** 7 pkgbases (`e2fsprogs`, `libgcrypt`, `libnghttp3`, `libxcb`, `procps-ng`, `shadow`, `xcb-proto`) passam sem a PGP do upstream, porque a chave não está no repositório de empacotamento. A PGP continua sendo pedida ao `makepkg` (nada de `--skippgpcheck`); o conteúdo só é aceito com soma forte do `PKGBUILD` de tag assinada, e o `RESUMO.md` nomeia cada um. `cmake` e `gdbm` usam o endereço oficial secundário quando o primeiro falha.
+- **Licença (texto na imagem):** três lacunas nomeadas em `confere_fonte.py` (`e2fsprogs` MIT, `libassuan` FSFULLR, `licenses` LicenseRef-None), impressas a cada construção.
+- **Autor:** agente `devops-sre`, a pedido do main. Ramo `w9c-imagem-arch-2612`.
+

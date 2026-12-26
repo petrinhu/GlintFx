@@ -4,6 +4,8 @@
 
 #include <glintfx/core/err_code.hpp>
 
+#include "draw2d/clip_chain_binding.hpp"
+#include "draw2d/clip_chain_upload.hpp"
 #include "draw2d/gl_state_contract.hpp"
 #include "draw2d/srgb_encoding.hpp"
 
@@ -22,7 +24,8 @@ constexpr GLenum k_gl_color_buffer_bit = 0x00004000;
 
 gl_frame_output::gl_frame_output(const render::gl_function_table &gl_in, batch_allocator allocator,
                                  bool srgb_framebuffer_in) noexcept
-    : gl(gl_in), batch(allocator), srgb_framebuffer(srgb_framebuffer_in) {}
+    : gl(gl_in), batch(allocator), chains(allocator, 0, 0.0, 0.0),
+      srgb_framebuffer(srgb_framebuffer_in) {}
 
 gltfx_rslt<void> gl_frame_output::build(std::size_t room) noexcept {
     auto made_program = create_embedded_program(gl);
@@ -57,10 +60,32 @@ gltfx_rslt<void> gl_frame_output::build(std::size_t room) noexcept {
         destroy_embedded_program(gl, program);
         return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::out_of_memory));
     }
+    // The clip variants (R2D-CLIP-SHAPE F3): the first one makes the renderer's clip_block buffer,
+    // the second one binds the same block and makes nothing. A refusal of either leaves no object.
+    auto made_clip = create_clip_program(gl);
+    if (made_clip.has_error()) {
+        destroy_embedded_program(gl, frame_program);
+        destroy_vertex_stream(gl, stream);
+        destroy_embedded_program(gl, program);
+        return gltfx_rslt<void>::err(made_clip.err());
+    }
+    clip_program = made_clip.value();
+    auto made_clip_frame = create_clip_frame_program(gl, clip_program.clip_block);
+    if (made_clip_frame.has_error()) {
+        destroy_embedded_program(gl, clip_program);
+        destroy_embedded_program(gl, frame_program);
+        destroy_vertex_stream(gl, stream);
+        destroy_embedded_program(gl, program);
+        return gltfx_rslt<void>::err(made_clip_frame.err());
+    }
+    clip_frame_program = made_clip_frame.value();
     return gltfx_rslt<void>::ok();
 }
 
 void gl_frame_output::release() noexcept {
+    // The frame clip variant goes first: it shares the buffer that clip_program deletes.
+    destroy_embedded_program(gl, clip_frame_program);
+    destroy_embedded_program(gl, clip_program);
     destroy_vertex_stream(gl, stream);
     destroy_embedded_program(gl, frame_program);
     destroy_embedded_program(gl, program);
@@ -111,13 +136,16 @@ bool gl_frame_output::add_piece(const piece_list &pieces, const pending_piece &p
         batch_state{program.program, piece.texture, 0, piece.stencil, piece.pixel_art, piece.clip});
 }
 
-std::size_t gl_frame_output::add_pieces_in_paint_order(piece_list &pieces,
-                                                       frame_tally &tally) noexcept {
+std::size_t gl_frame_output::add_pieces_in_paint_order(piece_list &pieces, frame_tally &tally,
+                                                       const clip_segment &segment) noexcept {
+    chains.retarget(clip_program.clip_block.offset_alignment, segment.width, segment.height);
+    chains.begin_segment();
     // Paint order: (layer, submission). In place, allocates nothing, cannot fail (D-B4-2).
     pieces.sort();
     std::size_t added = 0;
     for (std::size_t i = 0; i < pieces.size(); ++i) {
-        if (add_piece(pieces, pieces.painted(i))) {
+        const pending_piece &piece = pieces.painted(i);
+        if (pack_chain_of(piece.clip, segment.clips) && add_piece(pieces, piece)) {
             ++added;
         } else {
             tally.piece_dropped_out_of_memory();
@@ -140,34 +168,51 @@ void gl_frame_output::set_draw_uniforms(std::uint32_t width, std::uint32_t heigh
     gl.glUniform1i(program.stencil_discard_location, 0);
 }
 
-void gl_frame_output::set_frame_uniforms(std::uint32_t width, std::uint32_t height) noexcept {
-    // The same values as the common program (set_draw_uniforms), set on the frame program while it
-    // is bound; the common program is bound again afterwards, as the batch expects.
-    gl.glUseProgram(frame_program.program);
-    gl.glUniform2f(frame_program.viewport_location, static_cast<float>(width),
+void gl_frame_output::set_program_uniforms(const embedded_program &variant, std::uint32_t width,
+                                           std::uint32_t height) noexcept {
+    // The same values as the common program (set_draw_uniforms), set on `variant` while it is
+    // bound.
+    gl.glUseProgram(variant.program);
+    gl.glUniform2f(variant.viewport_location, static_cast<float>(width),
                    static_cast<float>(height));
-    gl.glUniform1i(frame_program.encode_srgb_location, srgb_framebuffer ? 0 : 1);
-    gl.glUniform1i(frame_program.texture_location, 0);
-    gl.glUniform1i(frame_program.textured_location, 0);
-    gl.glUniform1i(frame_program.stencil_discard_location, 0);
+    gl.glUniform1i(variant.encode_srgb_location, srgb_framebuffer ? 0 : 1);
+    gl.glUniform1i(variant.texture_location, 0);
+    gl.glUniform1i(variant.textured_location, 0);
+    gl.glUniform1i(variant.stencil_discard_location, 0);
+}
+
+void gl_frame_output::set_frame_uniforms(std::uint32_t width, std::uint32_t height) noexcept {
+    // The common program is bound again afterwards, as the batch expects.
+    set_program_uniforms(frame_program, width, height);
     gl.glUseProgram(program.program);
 }
 
-gltfx_rslt<batch_draw_counts> gl_frame_output::upload_and_draw(std::uint32_t width,
-                                                               std::uint32_t height,
-                                                               const clip_stack &clips) noexcept {
-    const gltfx_rslt<void> uploaded =
-        upload_batch(gl, stream, vertex_upload_technique::orphan_and_sub_data, batch);
-    if (uploaded.has_error()) {
-        return gltfx_rslt<batch_draw_counts>::err(uploaded.err());
+bool gl_frame_output::pack_chain_of(std::uint32_t index, const clip_stack &clips) noexcept {
+    const auto chain = clips.chain_of(index);
+    return chain.empty() ||
+           chains.add_chain(index, chain).status != chain_status::allocator_refused;
+}
+
+gltfx_rslt<void> gl_frame_output::send_clip_chains(std::uint32_t width,
+                                                   std::uint32_t height) noexcept {
+    clip_upload_target target{clip_program.clip_block.buffer, clip_buffer_capacity};
+    const gltfx_rslt<void> sent = upload_clip_payload(
+        gl, target, vertex_upload_technique::orphan_and_sub_data, chains.payload());
+    clip_buffer_capacity = target.capacity;
+    if (sent.has_error()) {
+        chains.begin_segment();
+        return sent;
     }
-    set_gl_state_for_drawing(gl, draw_state_request{program.program, stream.vertex_array,
-                                                    stream.vertex_buffer, stream.index_buffer,
-                                                    width, height, srgb_framebuffer});
-    set_draw_uniforms(width, height);
+    set_program_uniforms(clip_program, width, height);
     if (!batch.frame_vertices().empty()) {
-        set_frame_uniforms(width, height);
+        set_program_uniforms(clip_frame_program, width, height);
     }
+    gl.glUseProgram(program.program);
+    return sent;
+}
+
+batch_uniforms gl_frame_output::uniforms_of_draw(const clip_stack &clips,
+                                                 std::uint32_t height) const noexcept {
     batch_uniforms uniforms;
     uniforms.textured_location = program.textured_location;
     uniforms.stencil_discard_location = program.stencil_discard_location;
@@ -180,7 +225,53 @@ gltfx_rslt<batch_draw_counts> gl_frame_output::upload_and_draw(std::uint32_t wid
     // The clip table of this segment is read here, before the caller begins the next one.
     uniforms.clips = &clips;
     uniforms.surface_height = static_cast<std::int32_t>(height);
-    return draw_batch(gl, batch, uniforms);
+    uniforms.shapes.chains = &chains;
+    uniforms.shapes.buffer = clip_program.clip_block.buffer;
+    uniforms.shapes.common = run_program{clip_program.program, clip_program.textured_location,
+                                         clip_program.stencil_discard_location};
+    uniforms.shapes.frame =
+        run_program{clip_frame_program.program, clip_frame_program.textured_location,
+                    clip_frame_program.stencil_discard_location};
+    return uniforms;
+}
+
+gltfx_rslt<segment_draw> gl_frame_output::upload_and_draw(const clip_segment &segment) noexcept {
+    const std::uint32_t width = segment.width;
+    const std::uint32_t height = segment.height;
+    const clip_stack &clips = segment.clips;
+    const gltfx_rslt<void> uploaded =
+        upload_batch(gl, stream, vertex_upload_technique::orphan_and_sub_data, batch);
+    if (uploaded.has_error()) {
+        return gltfx_rslt<segment_draw>::err(uploaded.err());
+    }
+    set_gl_state_for_drawing(gl, draw_state_request{program.program, stream.vertex_array,
+                                                    stream.vertex_buffer, stream.index_buffer,
+                                                    width, height, srgb_framebuffer});
+    set_draw_uniforms(width, height);
+    if (!batch.frame_vertices().empty()) {
+        set_frame_uniforms(width, height);
+    }
+    // A segment with no shape packs nothing and makes no GL call for the clip block.
+    const bool shaped = !chains.payload().empty();
+    const gltfx_rslt<void> clip_sent =
+        shaped ? send_clip_chains(width, height) : gltfx_rslt<void>::ok();
+    if (clip_sent.has_error()) {
+        // The card refused the shape data: the whole segment is not drawn, so no draw call and no
+        // texture switch counts for it (the flush is atomic, CTO decision of 26/12, section 2a).
+        clip_chain_cursor point_zero; // the line of the closed list for uniform point 0
+        release_clip_chain(gl, point_zero);
+        return gltfx_rslt<segment_draw>::err(clip_sent.err());
+    }
+    const gltfx_rslt<batch_draw_counts> drawn =
+        draw_batch(gl, batch, uniforms_of_draw(clips, height));
+    if (shaped) {
+        clip_chain_cursor point_zero; // the line of the closed list for uniform point 0
+        release_clip_chain(gl, point_zero);
+    }
+    if (drawn.has_error()) {
+        return gltfx_rslt<segment_draw>::err(drawn.err());
+    }
+    return gltfx_rslt<segment_draw>::ok(segment_draw{drawn.value()});
 }
 
 void gl_frame_output::leave_state(std::uint32_t width, std::uint32_t height) noexcept {

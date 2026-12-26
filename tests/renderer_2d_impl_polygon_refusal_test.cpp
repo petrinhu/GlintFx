@@ -318,10 +318,18 @@ void GLINTFX_GL_APIENTRY f_disable(GLenum cap) {
 void GLINTFX_GL_APIENTRY f_enum_uint(GLenum, GLuint) { GLINTFX_COUNT(); }
 // R2D-SPRITE-SHADE H3b-2: create() asks the surface for its stencil bits (surface_stencil.hpp,
 // whose own test proves the reading); no framebuffer of the consumer is bound on this card.
-void GLINTFX_GL_APIENTRY f_get_integerv(GLenum, GLint *out) {
+// GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT (R2D-CLIP-SHAPE F3): a positive alignment, as a driver gives.
+constexpr GLenum k_uniform_buffer_offset_alignment = 0x8A34;
+void GLINTFX_GL_APIENTRY f_get_integerv(GLenum pname, GLint *out) {
     GLINTFX_COUNT();
-    *out = 0;
+    *out = pname == k_uniform_buffer_offset_alignment ? 256 : 0;
 }
+// R2D-CLIP-SHAPE F3: every program of the fake has its clip block at index 0.
+GLuint GLINTFX_GL_APIENTRY f_uniform_block_index(GLuint, const GLchar *) {
+    GLINTFX_COUNT();
+    return 0;
+}
+void GLINTFX_GL_APIENTRY f_uniform_block_binding(GLuint, GLuint, GLuint) { GLINTFX_COUNT(); }
 void GLINTFX_GL_APIENTRY f_attachment(GLenum, GLenum, GLenum pname, GLint *out) {
     GLINTFX_COUNT();
     *out = pname == 0x8CD0 ? card.surface_stencil_type : card.surface_stencil_size;
@@ -394,6 +402,8 @@ gl_function_table fake_table() {
     t.glClearStencil = &f_clear_stencil;
     t.glGetIntegerv = &f_get_integerv;
     t.glGetFramebufferAttachmentParameteriv = &f_attachment;
+    t.glGetUniformBlockIndex = &f_uniform_block_index;
+    t.glUniformBlockBinding = &f_uniform_block_binding;
     return t;
 }
 

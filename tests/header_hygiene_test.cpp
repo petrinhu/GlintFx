@@ -171,6 +171,7 @@
 #include <glintfx/core/transform.hpp>
 #include <glintfx/core/vec2.hpp>
 #include <glintfx/core/version.hpp>
+#include <glintfx/draw2d/clip_shape.hpp>
 #include <glintfx/draw2d/draw_layer.hpp>
 #include <glintfx/draw2d/fill_rule.hpp>
 #include <glintfx/draw2d/frame_2d_desc.hpp>

@@ -849,8 +849,9 @@ void cell_projective_trapezoid(const cells_context &c) {
 
 // D-W8-463 (2), D-W8-477: every program of the library, found among the live program objects by its
 // uniform u_viewport_pixels, keeps the attribute a_texcoord_q at location 3. The library has two
-// programs (the common one and the frame variant, A13 of the N5a order): the check reads EACH one,
-// not only the last found (errata of the N5a verdict, K2-N5a).
+// programs: the common one, the frame variant (A13 of the N5a order), and since R2D-CLIP-SHAPE F3 a
+// clip variant of each (two more, four in all). The check reads EACH one, not only the last found
+// (errata of the N5a verdict, K2-N5a).
 void cell_attribute_of_q(const cells_context &c) {
     int programs = 0;
     int library = 0;
@@ -872,10 +873,11 @@ void cell_attribute_of_q(const cells_context &c) {
                  "draw2d_texture_parity_test: [srgb=%s] K2 programas=%d da_biblioteca=%d "
                  "a_texcoord_q_na_3=%d\n",
                  c.mode, programs, library, at_three);
-    report(c, "K2 dois programas da biblioteca vivos no contexto", library == 2,
+    constexpr int k_library_programs = 4;
+    report(c, "K2 quatro programas da biblioteca vivos no contexto", library == k_library_programs,
            std::to_string(library));
     report(c, "K2 a_texcoord_q na localizacao 3 em cada programa da biblioteca",
-           library == 2 && at_three == library, std::to_string(at_three));
+           library == k_library_programs && at_three == library, std::to_string(at_three));
 }
 
 // ---------------------------------------------------------------------------------------------------------

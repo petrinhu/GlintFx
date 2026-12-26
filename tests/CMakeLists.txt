@@ -73,6 +73,9 @@ glintfx_add_test(image_resolver_layout_test)
 # N1 of the nine-patch frame (R2D-NINEPATCH): the frozen layout of the public value types of
 # draw2d/nine_patch.hpp. See the static_asserts of nine_patch_layout_test.cpp.
 glintfx_add_test(nine_patch_layout_test)
+# R2D-CLIP-SHAPE F4: the frozen layout of the public value types of push_clip_shape(), in
+# draw2d/clip_shape.hpp. See the static_asserts of clip_shape_layout_test.cpp.
+glintfx_add_test(clip_shape_layout_test)
 # N2 of the nine-patch frame (R2D-NINEPATCH): the pure geometry of the nine parts, the shared edges
 # and the fit of the widths (src/draw2d/nine_patch_geometry.cpp). See nine_patch_geometry_test.cpp.
 glintfx_add_test(nine_patch_geometry_test)
@@ -2724,6 +2727,8 @@ target_include_directories(embedded_program_test PRIVATE
 )
 target_sources(embedded_program_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_block_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_glsl.cpp"
 )
 
 # R2D-BATCH B3c: the contract of the GL state, and the vertex stream, each against a table of FAKE GL functions
@@ -2750,6 +2755,11 @@ target_include_directories(vertex_stream_test PRIVATE
 )
 target_sources(vertex_stream_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_segment.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_buffer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
@@ -2762,6 +2772,8 @@ target_sources(vertex_stream_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/shadow_group.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_stencil_contract.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_block_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_glsl.cpp"
 )
 
 # R2D-SHAPES S5-C1 (D-W8-566): the one field of the renderer's descriptor that open() can refuse, checked by a pure
@@ -2841,9 +2853,16 @@ target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_block_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_glsl.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_state_contract.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_stencil_contract.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_segment.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_buffer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_batch.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
@@ -3058,9 +3077,16 @@ target_sources(renderer_2d_facade_clip_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_block_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_glsl.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_state_contract.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_stencil_contract.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_segment.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_buffer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_batch.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
@@ -11150,9 +11176,16 @@ target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_block_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_glsl.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_state_contract.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_stencil_contract.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_segment.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_buffer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_batch.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
@@ -11586,6 +11619,36 @@ target_sources(clip_shape_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
 )
 
+# R2D-CLIP-SHAPE, F3a (GL-20, GL-17): the CPU side of the uniform block that carries a chain of
+# shapes to the card (src/draw2d/clip_shape_buffer.cpp). No GL, no window.
+glintfx_add_test(clip_shape_buffer_test)
+target_include_directories(clip_shape_buffer_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_shape_buffer_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_buffer.cpp"
+)
+
+# R2D-CLIP-SHAPE, F3b1 (GL-20, GL-17): the GL side of the clip block - the uniform block lookup, the
+# binding point, the buffer and the alignment refusals - against a table of FAKE GL functions.
+glintfx_add_test(clip_block_binding_test)
+add_dependencies(clip_block_binding_test glintfx_gl_functions_generated)
+target_include_directories(clip_block_binding_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(clip_block_binding_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_block_binding.cpp"
+)
+
+# R2D-CLIP-SHAPE, F3b2 (GL-20): the structure of the clip coverage snippet (block, fixed steps, literal
+# loop bounds, no derivative, no discard of its own). The pixel values are proved in F5, in the container.
+glintfx_add_test(clip_shape_glsl_test)
+target_include_directories(clip_shape_glsl_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_shape_glsl_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_glsl.cpp"
+)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -
@@ -11617,6 +11680,81 @@ elseif(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/standard_stream.cpp")
 endif()
 
+# R2D-CLIP-SHAPE, F3b4 (GL-20, GL-17): the payload of a segment's chains - aligned offsets, the table
+# of offsets, the allocator and the chain refusals (src/draw2d/clip_chain_segment.cpp). No GL.
+glintfx_add_test(clip_chain_segment_test)
+target_include_directories(clip_chain_segment_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_chain_segment_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_buffer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_segment.cpp"
+)
+
+# R2D-CLIP-SHAPE, F3 item (1) (GL-20): the one upload of a segment's payload, through send_to_buffer, against fake GL.
+glintfx_add_test(clip_chain_upload_test)
+add_dependencies(clip_chain_upload_test glintfx_gl_functions_generated)
+target_include_directories(clip_chain_upload_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(clip_chain_upload_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
+)
+
+# R2D-CLIP-SHAPE, F3b5 (GL-20): the binding of the clip block run by run, against fake GL functions.
+glintfx_add_test(clip_chain_binding_test)
+add_dependencies(clip_chain_binding_test glintfx_gl_functions_generated)
+target_include_directories(clip_chain_binding_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(clip_chain_binding_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
+)
+
+# R2D-CLIP-SHAPE F3: the clip shapes in the draw loop, read as the order of the GL calls of the frame output against a
+# table of FAKE GL functions. No window, no driver.
+glintfx_add_test(gl_frame_output_clip_test)
+add_dependencies(gl_frame_output_clip_test glintfx_gl_functions_generated)
+target_include_directories(gl_frame_output_clip_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(gl_frame_output_clip_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_frame_output.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_state_contract.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_stencil_contract.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/shadow_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/srgb_encoding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_batch.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/piece_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/draw_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/frame_report_tally.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/frame_2d_report.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_buffer.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_block_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_glsl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_segment.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+)
+target_compile_definitions(gl_frame_output_clip_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# Keep this loop LAST: a test registered below it gets no ENVIRONMENT from it.
 get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
 foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
@@ -11627,4 +11765,3 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
-

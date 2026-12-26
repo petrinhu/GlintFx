@@ -25,6 +25,7 @@
 #include <glintfx/draw2d/texture_region.hpp>
 #include <glintfx/draw2d/vertex_2d.hpp>
 
+#include "draw2d/clip_shape.hpp"
 #include "draw2d/frame_report_tally.hpp"
 #include "draw2d/gl_frame_output.hpp"
 #include "draw2d/image_resolution.hpp"
@@ -280,6 +281,9 @@ struct renderer_2d_impl {
     // The clip stack of the open frame (R2D-CLIP-RECT C3a, internal until C3b wires the public
     // names): a push or a pop with no frame open does not touch the stack.
     void push_clip(const gltfx_rect_screen &rect) noexcept;
+    // R2D-CLIP-SHAPE F4-1: a turned or rounded clip, internal until F4 wires the public name. The
+    // shape is fitted and bounded here; a refused value pushes the empty clip, as push_clip does.
+    void push_clip_shape(const draw2d::clip_shape &shape) noexcept;
     void pop_clip() noexcept;
 
     // What a texture of this renderer needs of it (texture_2d_impl.hpp): the context and the GL

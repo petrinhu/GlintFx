@@ -379,6 +379,42 @@ void turned_huge_shape_is_refused_by_the_reduction() {
     GLINTFX_CHECK(s.w == before.w && s.x == before.x);
 }
 
+// --- Turned reduction (R2D-CLIP-SHAPE F1b): a turned strip whose far ends lie 5e4 px beyond the
+// surface, while its long sides cross the surface, is brought to a bounded local frame. Every
+// surface pixel keeps its coverage. The reference is the shape itself in double: at this magnitude
+// the double error is about 1e-11 px, far below the float tolerance.
+void turned_far_ends_reduce_and_keep_every_pixel() {
+    constexpr double angles[] = {0.5235987755982988, 0.7853981633974483, 1.5707963267948966,
+                                 2.9670597283903604};
+    for (const double angle : angles) {
+        clip_shape before = plain_rect(50.0 - 5.0e4, 0.0, 1.0e5, 60.0, clip_shape_edge::smooth);
+        before.corners = clip_shape_corners{radius(8.0, 8.0), radius(40.0, 20.0),
+                                            radius(40.0, 20.0), radius(8.0, 8.0)};
+        before.turn_radians = angle;
+        clip_shape after = before;
+        GLINTFX_CHECK(clip_shape_reduce_for_surface(after, 100.0, 60.0));
+        // Local bound: the surface box in the strip's frame, grown by hypot(100, 60) + 4 on each
+        // end.
+        GLINTFX_CHECK(after.w <= 400.0);
+        GLINTFX_CHECK(after.h <= 400.0);
+        const clip_shape fb = clip_shape_fitted(before);
+        const clip_shape fa = clip_shape_fitted(after);
+        int partial = 0;
+        for (int row = 0; row < 60; ++row) {
+            for (int col = 0; col < 100; ++col) {
+                const float cb = clip_shape_coverage(fb, col + 0.5, row + 0.5);
+                const float ca = clip_shape_coverage(fa, col + 0.5, row + 0.5);
+                GLINTFX_CHECK(std::fabs(cb - ca) <= k_coverage_tolerance);
+                if (cb > 0.0F && cb < 1.0F) {
+                    ++partial;
+                }
+            }
+        }
+        // The visible sides must cross the surface, or the comparison above proves nothing.
+        GLINTFX_CHECK(partial > 0);
+    }
+}
+
 // --- Round 3: the distance to a large elongated corner, and the exact bounds. ---
 // The expected distance is a dense sampling of the quarter arc (one million points), which shares
 // no code with the atom: it is the geometry of the corner, not its formula. The corner sits at the
@@ -834,6 +870,7 @@ GLINTFX_TEST(clip_shape_huge_rect_reduces_in_place) {
     huge_rect_reduces_with_its_visible_edge_in_place();
 }
 GLINTFX_TEST(clip_shape_turned_huge_is_refused) { turned_huge_shape_is_refused_by_the_reduction(); }
+GLINTFX_TEST(clip_shape_turned_far_ends_reduce) { turned_far_ends_reduce_and_keep_every_pixel(); }
 GLINTFX_TEST(clip_shape_big_corner_crossing_centre_is_outside) {
     big_corner_crossing_the_centre_line_is_outside();
 }

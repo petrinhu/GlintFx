@@ -887,3 +887,104 @@ GLINTFX_TEST(embedded_clip_program_refuses_without_block) {
     clip_program_refuses_a_program_without_the_block();
 }
 GLINTFX_TEST(embedded_default_source_has_no_clip) { default_program_source_has_no_clip_define(); }
+
+// --- R2D-CLIP-SHAPE F3: the clip variant of the FRAME program. The same define and snippet as the
+// common variant; the coverage goes after the derivatives, the texture read and the pixel-art
+// snap, and before the stencil discard; the block is bound and owned by the program. ---
+
+namespace {
+
+void clip_frame_variant_has_the_define_and_the_snippet() {
+    reset_driver();
+    shader_text[2].clear();
+    block_present = true;
+    gl_function_table table = fake_table();
+    auto result = glintfx::draw2d::create_clip_frame_program(table);
+    GLINTFX_CHECK(!result.has_error());
+    const std::string &text = shader_text[2];
+    GLINTFX_CHECK(text.starts_with("#version 330 core\n#define CLIP_SHAPE 1\n"));
+    GLINTFX_CHECK(text.find("layout(std140) uniform clip_block") != std::string::npos);
+    GLINTFX_CHECK(text.find("float clip_coverage(vec2 pixel)") != std::string::npos);
+    GLINTFX_CHECK(text.find("flat in vec4 v_limits;") != std::string::npos);
+    destroy_embedded_program(table, result.value());
+}
+
+// The coverage is multiplied in after dFdx, fwidth and the last textureGrad, and before the
+// discard.
+void clip_frame_coverage_comes_after_the_read_and_before_the_discard() {
+    reset_driver();
+    shader_text[2].clear();
+    block_present = true;
+    gl_function_table table = fake_table();
+    auto result = glintfx::draw2d::create_clip_frame_program(table);
+    GLINTFX_CHECK(!result.has_error());
+    const std::string &text = shader_text[2];
+    const std::size_t derivative = text.find("dFdx(uv)");
+    const std::size_t width = text.find("fwidth(t)");
+    const std::size_t last_read = text.rfind("textureGrad(");
+    const std::size_t coverage = text.find("color *= clip_coverage(");
+    const std::size_t discard = text.find("u_stencil_discard == 1 && color.a");
+    GLINTFX_CHECK(derivative != std::string::npos);
+    GLINTFX_CHECK(width != std::string::npos);
+    GLINTFX_CHECK(last_read != std::string::npos);
+    GLINTFX_CHECK(coverage != std::string::npos);
+    GLINTFX_CHECK(discard != std::string::npos);
+    GLINTFX_CHECK(derivative < coverage);
+    GLINTFX_CHECK(width < coverage);
+    GLINTFX_CHECK(last_read < coverage);
+    GLINTFX_CHECK(coverage < discard);
+    destroy_embedded_program(table, result.value());
+}
+
+// The clip block is bound and its buffer belongs to the frame program: destroy deletes the buffer.
+void clip_frame_program_owns_its_block_buffer() {
+    reset_driver();
+    buffers_deleted = 0;
+    block_present = true;
+    gl_function_table table = fake_table();
+    auto result = glintfx::draw2d::create_clip_frame_program(table);
+    GLINTFX_CHECK(!result.has_error());
+    GLINTFX_CHECK(result.value().clip_block.buffer == 77);
+    GLINTFX_CHECK(buffers_deleted == 0);
+    destroy_embedded_program(table, result.value());
+    GLINTFX_CHECK(buffers_deleted == 1);
+    GLINTFX_CHECK(!driver.program_alive);
+}
+
+// A frame program without the clip block is refused, and nothing is left alive.
+void clip_frame_program_refuses_a_program_without_the_block() {
+    reset_driver();
+    buffers_deleted = 0;
+    block_present = false;
+    gl_function_table table = fake_table();
+    auto result = glintfx::draw2d::create_clip_frame_program(table);
+    GLINTFX_CHECK(result.has_error());
+    GLINTFX_CHECK(!driver.program_alive);
+    GLINTFX_CHECK_EQ(live_shaders(), 0);
+    block_present = true;
+}
+
+// The plain frame source keeps no clip define: the hook sits behind #ifdef CLIP_SHAPE, as in the
+// common source.
+void plain_frame_source_has_no_clip_define() {
+    const std::string_view frame = glintfx::draw2d::frame_fragment_shader_source();
+    GLINTFX_CHECK(frame.find("#define CLIP_SHAPE") == std::string_view::npos);
+    GLINTFX_CHECK(frame.find("clip_block") == std::string_view::npos);
+    GLINTFX_CHECK(frame.find("#ifdef CLIP_SHAPE") != std::string_view::npos);
+}
+
+} // namespace
+
+GLINTFX_TEST(embedded_clip_frame_variant_define_and_snippet) {
+    clip_frame_variant_has_the_define_and_the_snippet();
+}
+GLINTFX_TEST(embedded_clip_frame_coverage_after_read_before_discard) {
+    clip_frame_coverage_comes_after_the_read_and_before_the_discard();
+}
+GLINTFX_TEST(embedded_clip_frame_program_owns_block_buffer) {
+    clip_frame_program_owns_its_block_buffer();
+}
+GLINTFX_TEST(embedded_clip_frame_program_refuses_without_block) {
+    clip_frame_program_refuses_a_program_without_the_block();
+}
+GLINTFX_TEST(embedded_frame_source_has_no_clip) { plain_frame_source_has_no_clip_define(); }

@@ -68,6 +68,7 @@ tests/tools/check_layers.py include/*
 tests/tools/check_layers.py src/*
 tests/tools/check_layers_oracle.py build*/*
 tests/tools/check_lib_source_parity.py src/*
+tests/tools/check_display_passkey_static_selftest.sh -
 tests/tools/check_machine_paths.py *
 tests/tools/check_macro_balance.py include/*
 tests/tools/check_no_x11.py *
@@ -117,6 +118,7 @@ tools/ci/check-consume.ps1 build*/*
 tools/ci/check-dep-zero-win.ps1 build*/*
 tools/ci/check-embed.ps1 *
 tools/ci/check-exports-win.ps1 build*/*
+tools/ci/check-rng-exports-win.ps1 build*/*
 tools/ci/check-install-includedir-win.ps1 *
 tools/ci/check-no-target-collision-win.ps1 *
 tools/ci/check-output-name-win.ps1 build*/*

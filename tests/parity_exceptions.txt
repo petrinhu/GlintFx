@@ -203,6 +203,11 @@ pkgconfig_test|windows|nenhum|SEM-PENDENCIA
 # .so (so existe o modo compartilhado em UNIX); no Windows nao ha equivalente ainda.
 display_passkey_link_test|windows|nenhum|SEM-PENDENCIA
 display_passkey_link_selftest|windows|nenhum|SEM-PENDENCIA
+# DISPLAY-PASSKEY-CONTROL, metade estatica: as duas sondas so se registram em
+# if(UNIX AND NOT BUILD_SHARED_LIBS) (tests/CMakeLists.txt). Script sh contra o .a
+# com nm do GNU; no Windows nao ha equivalente por desenho, o mesmo caso do link compartilhado acima.
+display_passkey_static_link_test|windows|nenhum|SEM-PENDENCIA
+display_passkey_static_selftest|windows|nenhum|SEM-PENDENCIA
 
 # --- Achado do time-lead, 07/09/2026 (PARIDADE-3-BURACOS) -------------
 #
@@ -1137,13 +1142,10 @@ pointer_capture_test|ubuntu|parceiro Windows de uma fixture do job wayland-conta
 # (tests/container/Containerfile e a captura do exemplo walk em run_example_capture.sh), que hoje so roda no Fedora.
 # No Windows os dois existem como testes proprios (tests/CMakeLists.txt). Mesmo padrao da fatia CI-SPLIT-PER-OS A1:
 # gap real de cobertura nas outras distros, nao defeito de portao; morre quando a fatia A8 (container por sistema) fechar.
-input_parity_test|arch|caso do contêiner Wayland (binario input_parity_test do Containerfile), so no Fedora; no Windows e o proprio input_parity_test|CI-SPLIT-PER-OS
 input_parity_test|cachyos|caso do contêiner Wayland (binario input_parity_test do Containerfile), so no Fedora; no Windows e o proprio input_parity_test|CI-SPLIT-PER-OS
 input_parity_test|ubuntu|caso do contêiner Wayland (binario input_parity_test do Containerfile), so no Fedora; no Windows e o proprio input_parity_test|CI-SPLIT-PER-OS
-window_input_facade_test|arch|caso do contêiner Wayland (binario window_input_facade_test do Containerfile), so no Fedora; no Windows e o proprio window_input_facade_test|CI-SPLIT-PER-OS
 window_input_facade_test|cachyos|caso do contêiner Wayland (binario window_input_facade_test do Containerfile), so no Fedora; no Windows e o proprio window_input_facade_test|CI-SPLIT-PER-OS
 window_input_facade_test|ubuntu|caso do contêiner Wayland (binario window_input_facade_test do Containerfile), so no Fedora; no Windows e o proprio window_input_facade_test|CI-SPLIT-PER-OS
-walk|arch|captura do exemplo walk no contêiner Wayland (run_example_capture.sh), so no Fedora; no Windows e o registro walk de tests/CMakeLists.txt|CI-SPLIT-PER-OS
 walk|cachyos|captura do exemplo walk no contêiner Wayland (run_example_capture.sh), so no Fedora; no Windows e o registro walk de tests/CMakeLists.txt|CI-SPLIT-PER-OS
 walk|ubuntu|captura do exemplo walk no contêiner Wayland (run_example_capture.sh), so no Fedora; no Windows e o registro walk de tests/CMakeLists.txt|CI-SPLIT-PER-OS
 

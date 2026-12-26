@@ -18,3 +18,4 @@
 # `item` e' um ID ABERTO em TODO.md (nunca "SEM-PENDENCIA" aqui: uma
 # ferramenta orfa sem dono e' exatamente o defeito que este portao
 # existe para reprovar, nao para desculpar).
+tools/ci/check-rng-exports-win.ps1|selftest roda dentro do proprio script antes da leitura da DLL, no passo unico Exportacao do sorteio na DLL do job windows; sem par Linux porque o portao so exerce dumpbin.exe no CI Windows (GL-04)|RNG-DIST

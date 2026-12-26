@@ -41,7 +41,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 MANIFEST_DIR = REPO / "tools" / "ci" / "wave-manifest"
 STAMP_FILE = REPO / "tools" / "ci" / "wave-stamp.env"
-SLUGS = ("ubuntu", "arch", "fedora", "fedora-container", "fedora-clang", "cachyos")  # fedora*: CI-PIN-PKG-B; cachyos: CI-PIN-PKG-C (pacman, repositorio da onda)
+SLUGS = ("ubuntu", "arch", "fedora", "fedora-container", "fedora-clang", "cachyos", "arch-container")  # fedora*: CI-PIN-PKG-B; cachyos: CI-PIN-PKG-C (pacman, repositorio da onda); arch-container: INPUT-EVENTS F2 (pacman, ALA da onda)
 STAMP_RE = re.compile(r"^[0-9]{8}T[0-9]{6}Z$")
 
 
@@ -107,7 +107,7 @@ def coletar(slug, pacotes, fixture=None):
             saida = " ".join(sorted(set(proc.stdout.split())))
         else:
             saida = proc.stdout.strip()
-        if slug in ("arch", "cachyos"):
+        if slug in ("arch", "cachyos", "arch-container"):
             saida = _versao_do_pacman(saida)
         if saida:
             encontrado[pacote] = saida

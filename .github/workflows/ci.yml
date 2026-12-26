@@ -1872,7 +1872,7 @@ jobs:
   #    inventarios (todos os sistemas)"), nenhum re-baixa nada.
   parity:
     name: Paridade Linux x Windows (PARITY-GATE, GODS_LAWS.md GL-04)
-    needs: [mudancas, linux, windows, wayland-container, lint]
+    needs: [mudancas, linux, windows, wayland-container, wayland-container-arch, lint]
     # EFIC-FAIL-FAST (GL-04 do projeto, emenda de 26/11): no meio do ramo (PR sem o rotulo
     # `ci-completo`) o parity so roda com as pernas todas verdes (`success()`); no
     # fechamento (push ao main, dispatch, PR com o rotulo, ou evento sem PR) roda com
@@ -3913,6 +3913,156 @@ jobs:
           docker rm -f glintfx-wltest-clean-${{ matrix.perna }} glintfx-wltest-poisoned-mount-${{ matrix.perna }} \
             glintfx-wltest-poisoned-device-${{ matrix.perna }} glintfx-wltest-poisoned-pid-${{ matrix.perna }} \
             glintfx-wltest-poisoned-systempaths-${{ matrix.perna }} glintfx-wltest-poisoned-mknod-${{ matrix.perna }} || true
+
+  wayland-container-arch:
+    name: Container Wayland isolado - Arch (INPUT-EVENTS, F2) - ${{ matrix.distro }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}
+    needs: mudancas
+    strategy:
+      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
+      matrix:
+        distro: [arch]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # A4 (D-A4, docs/plano-ci-split-per-os.md 4.5): rerun_guard, logo antes do marco `id: prep` (G6).
+      - name: Guarda de reexecucao (rerun_guard)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python3 tools/ci/rerun_guard.py
+
+      # A3c (D-A13): marco `id: prep` ANTES dos passos que rodam portao (build da imagem Arch
+      # e verificacoes depois dele): reprovacao legitima deles nao conta como falha de preparo.
+      # G3 (check_ci_step_independence.py) confere exatamente um por job.
+      - name: Preparo concluido
+        id: prep
+        run: echo "preparo concluido"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Carimbo da onda: sha256 de tools/ci/wave-stamp.env, gravado na imagem e conferido depois do build.
+      - name: Carimbo da onda
+        id: lock
+        run: echo "sha=$(sha256sum tools/ci/wave-stamp.env | cut -c1-64)" >> "$GITHUB_OUTPUT"
+
+      # Staging ARCH-PORTS (gitignored, regenerado a cada execucao), igual ao job do Fedora.
+      - name: Prepara a fixture ARCH-PORTS
+        run: tests/container/prepare_arch_ports_fixture.sh "$(pwd)"
+
+      - name: Build da imagem Arch
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: tests/container
+          file: tests/container/Containerfile.arch
+          tags: glintfx-wltest-arch:ci
+          build-args: |
+            GLINTFX_IMAGE_STAMP=${{ steps.lock.outputs.sha }}
+          pull: true
+          load: true
+          push: false
+          cache-from: type=gha,scope=wayland-container-arch-plain
+          cache-to: type=gha,mode=max,scope=wayland-container-arch-plain
+
+      - name: Carimbo gravado na imagem Arch
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -eu
+          gravado=$(docker run --rm --pull never --entrypoint cat glintfx-wltest-arch:ci /etc/glintfx-image-stamp)
+          test "$gravado" = "${{ steps.lock.outputs.sha }}" || { echo "ERRO: carimbo da imagem Arch diferente do wave-stamp.env" >&2; exit 1; }
+
+      # Portao de manifesto (INPUT-EVENTS F2): versoes instaladas na imagem Arch contra tools/ci/wave-manifest/arch-container.txt.
+      - name: Manifesto da onda - imagem Arch
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -eu
+          docker run --rm --pull never --entrypoint pacman glintfx-wltest-arch:ci -Q kwin wayland wayland-utils mesa > "$RUNNER_TEMP/instalado-arch.txt"
+          python3 tests/tools/check_wave_manifest.py --slug arch-container --instalado-fixture "$RUNNER_TEMP/instalado-arch.txt"
+
+      # Medicao informativa (nao reprova): distro, KWin, e a presenca de --virtual.
+      - name: Medicao informativa da imagem Arch
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          # Com --cap-add=SYS_NICE, como no compositor: sem a capability no bounding set, o execve do kwin_wayland
+          # (file cap cap_sys_nice) falha com EPERM e o grep dava 0 por falha de execucao, nao por ausencia da opcao.
+          docker run --rm --pull never --cap-drop=ALL --cap-add=SYS_NICE --entrypoint sh glintfx-wltest-arch:ci -c \
+            'grep ^ID= /etc/os-release; pacman -Q kwin wayland-utils mesa; kwin_wayland --help 2>&1 | grep -c -- --virtual || true'
+
+      - name: Sobe o compositor limpo (nenhuma montagem do host)
+        id: compositor
+        run: |
+          set -eux
+          docker run -d --name glintfx-wltest-clean-arch --cap-drop=ALL --cap-add=SYS_NICE --device /dev/udmabuf:/dev/udmabuf:rw glintfx-wltest-arch:ci
+          tests/container/wait_for_ready_marker.sh glintfx-wltest-clean-arch
+          docker exec -e XDG_RUNTIME_DIR=/run/glintfx-test -e WAYLAND_DISPLAY=glintfx-test \
+            glintfx-wltest-clean-arch sh -c 'timeout 5 wayland-info | grep -i fake_input || true'
+
+      - name: Isolamento provado (controle positivo)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: tests/container/check_isolation.sh glintfx-wltest-clean-arch glintfx-test ci_udmabuf
+
+      - name: Fixtures de entrada - input_parity_test
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          rm -f parity_inventory.txt results.tsv
+          touch parity_inventory.txt results.tsv
+          echo "input_parity_test" >> parity_inventory.txt
+          codigo=0
+          tests/container/exec_fixture.sh glintfx-wltest-clean-arch input_parity_test || codigo=$?
+          printf 'input_parity_test\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
+      - name: Fixtures de entrada - window_input_facade_test
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "window_input_facade_test" >> parity_inventory.txt
+          codigo=0
+          tests/container/exec_fixture.sh glintfx-wltest-clean-arch window_input_facade_test || codigo=$?
+          printf 'window_input_facade_test\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
+      - name: Exemplo walk capturado no protocolo (Arch)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compositor.outcome == 'success' }}
+        run: |
+          set -eu -o pipefail
+          echo "walk" >> parity_inventory.txt
+          codigo=0
+          inicio=$(date +%s)
+          tests/container/run_example_capture.sh walk glintfx-wltest-clean-arch capture_out || codigo=$?
+          echo "walk: duracao_do_passo=$(( $(date +%s) - inicio )) s"
+          printf 'walk\t%s\n' "$codigo" >> results.tsv
+          exit "$codigo"
+
+      - name: Publica o inventario do container Arch
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          mkdir -p publicado
+          cp parity_inventory.txt publicado/parity_inventory.txt
+
+      - name: Publica o inventario Arch
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parity-inv-arch-container
+          path: publicado/parity_inventory.txt
+          retention-days: 7
+
+      - name: Publica a captura do exemplo walk (Arch)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capture-out-arch
+          path: capture_out/walk
+          retention-days: 7
+
+      - name: Derruba o compositor Arch
+        if: ${{ always() }}
+        run: docker rm -f glintfx-wltest-clean-arch || true
 
   lint:
     name: Lint (Fedora - clang-format, clang-tidy, cppcheck)

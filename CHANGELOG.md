@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Added
+
+- **The generator functions are also compiled and exported by the library** (`include/glintfx/core/rng.hpp`, `include/glintfx/core/rng/impl/`, `src/core/rng/`). The functions of `gltfx_pcg32`, `gltfx_splitmix64` and `gltfx_xoshiro256ss` (the seeds, `next`, `jump`, the unit draws and the saved-state functions) are defined once in the library and exported with `GLINTFX_API`; a program that links GlintFx through CMake calls them. A program that only includes the headers keeps working with no link, as in 0.15: the same functions are inline under `inline namespace rng_header_only`, and both modes give the same numbers and the same state. The state layout and the byte format do not change, and the signatures are those of 0.15. Note: the release notes of 0.15 said "nothing to link"; that stays true for the header-only mode and is no longer the only mode. `gltfx_xoshiro256ss_from_bytes` keeps its `std::optional` return.
+
 ## [0.16.0.0] - 2026-12-25
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It adds the public UTF-8 check (`gltfx_utf8_is_valid()` and `gltfx_utf8_validate()`), the clip rectangle on `gltfx_renderer_2d` and the refused-clip fields of the frame report, and it removes the internal code kept after `gltfx_input::mouse_button_count()`. `find_package(glintfx 0.16)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.15)` against it (`SameMinorVersion`), so a consumer asks for `0.16`. A program built against `0.15.0.0` must be rebuilt, because `gltfx_frame_2d_report` changed size (see "Changed").

@@ -419,3 +419,10 @@ wayland_window_input_attachment_test|win32_window_input_attachment_test
 # platform_failure com a mesma regra. O mecanismo difere (abrir arquivo contra chamada de sistema); o
 # comportamento observavel e a recusa, e os dois lados a provam.
 linux_argument_file_test|win32_command_line_refusal_test
+
+# RNG-COMPILED-FN (GL-04): o sorteio exportado e o só-cabeçalho tem gêmeo Windows. O Linux prova com nm
+# (DLL, archive e executável so-cabeçalho); o Windows prova com dumpbin (/exports na DLL, /linkermember:1 no
+# archive, /symbols nos objetos). O mecanismo difere; o comportamento observável é a mesma exportação e o
+# mesmo isolamento, e os dois lados a provam nas duas pernas.
+rng_export_symbols_test|rng_export_symbols_win_test
+rng_mode_symbols_test|rng_mode_symbols_win_test

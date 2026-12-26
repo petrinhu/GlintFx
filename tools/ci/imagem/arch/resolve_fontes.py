@@ -785,6 +785,10 @@ def _controles():
         ("tag_de turns ~ into .", lambda: tag_de("1~rc1-1") == "1.rc1-1"),
         ("positive: checksum", lambda: _espera(_cenario(), ["OK_SOMA", "OK_PGP"])),
         ("positive: VCS source and submodule", lambda: _espera(principal, ["OK_SOMA", "OK_SUBMODULO"])),
+        ("savannah aliases are one origin", lambda: mesma_origem(
+            "git://git.sv.gnu.org/gnulib.git", "git+https://git.savannah.gnu.org/git/gnulib.git")),
+        ("another host is another origin", lambda: not mesma_origem(
+            "git://git.sv.gnu.org/gnulib.git", "git+https://exemplo.invalid/git/gnulib.git")),
         ("positive: SKIP with #commit", lambda: _espera(
             _cenario(srcinfo=_srcinfo([git + "#commit=" + "e" * 40], ["SKIP"]), baixados={}, repos=["principal"]),
             ["OK_COMMIT"])),

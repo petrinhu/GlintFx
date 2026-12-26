@@ -157,6 +157,8 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 
 **EMENDA de 23/12/2026, ordem do líder: o Windows continua provando o modo estático.** A pergunta foi se o Windows continua provando o modo estático, já que a emenda de 12/12/2026 nomeou o Ubuntu, o Arch e o CachyOS como os que perdem essa prova, não disse nada do Windows, e o README promete os dois modos em toda plataforma, a cada envio. Resposta por `AskUserQuestion`, verbatim: *"Continua no Windows"*. **A regra:** o modo estático é provado no Fedora e no Windows; só o Ubuntu, o Arch e o CachyOS provam apenas o modo compartilhado. A emenda de 12/12/2026 vale assim lida. **Desdobramento do agente:** o texto público que promete o modo estático passa a dizer onde ele é provado (linhas `ESTATICO-SO-FEDORA` e `TEXTO-PUBLICO-VERDADE` do `TODO.md`); a regra de ferramentas fixas da onda segue valendo. **Texto confirmado pelo líder no mesmo dia** (LEI DAS LEIS), por `AskUserQuestion`, verbatim *"Confirmo as três (Recomendado)"*, na pergunta que mostrou o texto novo desta lei, da GL-26 e da GL-32.
 
+**EXCEÇÃO de 26/12/2026, por volta das 09:00, ordem do líder: a imagem do Arch pode ser publicada nesta onda, e a imagem não fica fixa para ela.** Resposta do líder por `AskUserQuestion`, verbatim: *"Publicar já"*, à pergunta que pediu confirmação expressa para revogar a proibição de republicar pacotes do Arch e para abrir exceção, só para essa imagem, às regras de não trocar imagem no meio da onda (GL-04) e de só entrar produto nesta onda (GL-32). Eu já tinha baixado a imagem; o líder lembrou: *"Eu já baixei a imagem e você estava trabalhando nela, esqueceu? Igual ao ubuntu!"*. **O alcance:** só a imagem `tools/ci/imagem/arch/` (CI-IMAGEM-ARCH), com o workflow `ci-imagem-arch.yml`. A exceção não vale para a imagem do CachyOS nem para a do Fedora, nem para o restante do CI. **O que não muda:** a lei de licença (cópia das fontes com oferta escrita de 3 anos, `SOURCES.md`) e a regra de que GPL ou LGPL sem fonte obtível para o envio. **Revogação:** a parte da D-WP1-0014 que proibia republicar os pacotes do Arch Linux Archive fica revogada, só para esta imagem, pela mesma ordem de 26/12/2026. **Registro:** `docs/decisions/decisoes-autonomas-2026-12.md`, D-WP1-0602.
+
 ## GL-05
 
 <!-- DUP-BLOCK:L05-WAYLAND:START -->
@@ -1104,6 +1106,8 @@ As perguntas saíram da revisão geral de 23/12/2026 (revisões 0 e 8 em `.traba
 
 **Ordem do líder, 25/12/2026, 00:38 (hora do date), por AskUserQuestion, verbatim: "A do jogo (Recomendado)"** (ordem das próximas etapas: saída de texto para o terminal, texto na tela, mapa, telas, som e selo; janela, sistema e idioma depois), e, para a posição do selo, verbatim "No fim (Recomendado)". Não contradiz a GL-32: a ordem não põe item na trilha paralela, e a escolha de onda continua do líder. Texto acima não alterado.
 
+
+**EXCEÇÃO de 26/12/2026, mesma ordem do líder (*"Publicar já"*), só para a imagem do Arch (CI-IMAGEM-ARCH):** a GL-32 não barra a entrada desta imagem nesta onda. O alcance é o da GL-04 acima: só a imagem e o seu workflow. A exceção não aprova produto novo nem outro item de infraestrutura. Registro: `docs/decisions/decisoes-autonomas-2026-12.md`, D-WP1-0602.
 
 ## GL-33
 

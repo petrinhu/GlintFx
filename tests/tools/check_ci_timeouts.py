@@ -125,6 +125,12 @@ EXPECTED = {
         "comparar": "curta",
         "publicar": "imagem",
     },
+    # CI-IMAGEM-ARCH (ordem do lider de 26/12/2026): a construcao copia as fontes de
+    # cada pacote do Arch, e a classe imagem (150 min) cobre o pior caso.
+    "ci-imagem-arch.yml": {
+        "construir": "imagem",
+        "publicar": "imagem",
+    },
     "ci.yml": {
         "mudancas": "curta",
         "linux": "compilacao",
@@ -677,7 +683,8 @@ def selftest_arvore_real(dir_path):
     muda a contagem real, nunca depois. 21 em wpng1-windebug-split: o job
     `windows-debug-varredura` (a varredura hostil sai do `windows-debug`).
     27 em CI-IMAGEM-UBUNTU F1: quatro jobs do workflow ci-imagem-ubuntu.yml.
-    28 em CI-TEXTO-LEVE (11/12/2026): job `texto`, classe `curta`, no ci.yml."""
+    28 em CI-TEXTO-LEVE (11/12/2026): job `texto`, classe `curta`, no ci.yml.
+    30 em CI-IMAGEM-ARCH (26/12/2026): dois jobs do workflow ci-imagem-arch.yml."""
     if not os.path.isdir(dir_path):
         print(f"selftest: ARVORE REAL - diretorio nao encontrado ({dir_path}), controle pulado")
         return SELFTEST_SKIPPED
@@ -685,7 +692,7 @@ def selftest_arvore_real(dir_path):
     if rc != 0:
         print(f"selftest: ARVORE REAL FALHOU: rc={rc} saida={saida!r}", file=sys.stderr)
         return False
-    if "28 job(s), 28 com teto declarado" not in saida:
+    if "30 job(s), 30 com teto declarado" not in saida:
         print(f"selftest: ARVORE REAL FALHOU (contagem inesperada): {saida!r}", file=sys.stderr)
         return False
     print(f"selftest: ARVORE REAL OK: {saida.strip()}")

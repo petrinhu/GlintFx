@@ -3498,3 +3498,24 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Onde entrou:** a linha nova `R2D-BLEND-ERASE`, ligada à `R2D-RENDER-TARGET`, que ganhou a citação. O item da INBOX de 22:03 saiu, porque a linha nova o substitui; o histórico dele fica na entrada de 22:06 deste registro.
 - **Resposta ao GusWorld pelo bus (GL-16):** `inbox/gusworld/20261225-2230-glintfx-borracha-decidida.md`, commit `e616912` do bus, conferido no remoto. Diz o que fica com o framework e com o jogo, que nada existe ainda em código e que não há data.
 - Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+## 26/12/2026, por volta das 09:00 | Imagem do Arch publicada nesta onda: revogação da proibição de republicar (D-WP1-0014) e exceções à GL-04 e à GL-32, só para essa imagem | decisão do líder, por AskUserQuestion
+
+### D-WP1-0602 - A imagem do Arch (CI-IMAGEM-ARCH) entra nesta onda, com a cópia das fontes pública, como a do Ubuntu
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, por volta das 09:00 de 26/12/2026 (hora de Brasília; o minuto exato não foi registrado). Resposta verbatim: *"Publicar já"*, à pergunta que pediu confirmação expressa. Antes, ele já tinha dito: *"Eu já baixei a imagem e você estava trabalhando nela, esqueceu? Igual ao ubuntu!"*.
+- **Revoga:** a parte da D-WP1-0014 (28/11/2026) que proibia republicar os 35 pacotes do Arch Linux Archive, só para a imagem do Arch.
+- **Abre exceção:** à GL-04 (imagem de CI fixa na onda) e à GL-32 (só produto nesta onda), só para a imagem `tools/ci/imagem/arch/` e o workflow `ci-imagem-arch.yml`. Não vale para o CachyOS nem para o Fedora.
+- **Por que o líder pode:** a LEI DAS LEIS manda que só ele altere lei; a ordem está registrada no `GODS_LAWS.md`, nas seções GL-04 e GL-32, com a data e o verbatim acima.
+- **O que não muda:** a cópia das fontes tem de existir, com oferta escrita de 3 anos (`SOURCES.md`). GPL e LGPL sem fonte obtível param antes do envio.
+- **Medido (FATO):**
+  - A imagem `glintfx-ci-arch:prova` foi construída no ramo com `docker build --no-cache`, pelo `pesado`, com `DOCKERFILE_SHA` `3b5484425b632ce678a9b2d5a36d2f0c4ea48bf5cf70aa391f87cb859c7828e0`. O `arch.sh` rodou e a imagem tem **178 pacotes** em 158 pkgbases (`/etc/glintfx-ci/pacman-arch.txt` e `pkgbase-arch.txt`). A lista não é só a dos 35 pacotes novos: inclui a base `archlinux@sha256:d4594bb2…`, que traz glibc, bash, coreutils, pacman e outros.
+  - O `llvm-libs` não tem repositório de empacotamento próprio: sai do pkgbase `llvm`, tag `23.1.5-1` (HTTP 200). O 404 que apareceu ao consultar pelo nome `llvm-libs` foi a consulta pelo nome errado, não falta de fonte.
+  - `licencas`: 95 de 178 pacotes têm `/usr/share/licenses/<nome>/`. Os 83 restantes são impressos no log da construção, não escondidos.
+- **Cópia das fontes, medida (FATO):** `resolve_fontes.py` numa rodada limpa sobre os 158 pkgbases. Resultado: 148 com fonte baixado e conferido pelo checksum do PKGBUILD; 10 em falha. A assinatura PGP não foi conferida (`--skippgpcheck`, decisão técnica nesta sessão, porque o chaveiro não estava importado e 115 pacotes caíam só por isso). Os 10 estão na tabela de `SOURCES.md`. **Quatro são GPL ou LGPL** (gdbm, iptables, lm_sensors, nftables): pela regra da ordem, a publicação para aqui até eles terem fonte. Fonte git (gcc, com commit fixo) não vira tarball: fica registrada com a URL e o commit.
+- **Ordem do líder não cumprida no ponto "todos os tags existem":** a alegação de que as 35 tags existiam não se confirmou. Sete repositórios não têm tag com a versão travada (zlib, lz4, mesa, iptables, nftables, lm_sensors, spirv-tools); a fonte deles ficou em falha.
+- **Ressalva de ordem:** a ordem "Publicar já" não inclui a publicação com GPL sem fonte, que a regra de licença proíbe; por isso o envio ao GHCR só acontece depois da correção.
+- **Publicação:** como o Ubuntu, a imagem só vai ao GHCR num push ao `main`, pelo job `publicar`. Este ramo não mescla. Quem mescla e torna o pacote público é o líder. Pacote novo no GHCR nasce privado (a D-WP1-0436 registra que o do Ubuntu saiu público em 10/12; a ação de tornar público fica com o líder).
+- **Porta de mão única:** sim, a visibilidade pública do pacote. A exclusão se desfaz só em 30 dias.
+- **Custo de reverter:** alto para a publicação; baixo para o código, que é um ramo.
+- **Fonte da decisão:** a ordem do líder de 26/12/2026 e `GODS_LAWS.md`, GL-04 e GL-32, seções de exceção.

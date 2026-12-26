@@ -33,7 +33,7 @@ Framework 2D completo e reutilizável em C++23, sob AGPL-3.0 ou posterior (`AGPL
 | GL-14 | instalar, remover ou atualizar pacote de sistema | pedir autorização |
 | GL-15 | fechar um marco ou notar a hora | nunca mandar descansar |
 | GL-16 | abrir sessão, precisar de algo de outro projeto, receber ideia do Gus | bus `gusworld_ia_autocomm` |
-| GL-17 | escrever função, arquivo, classe ou módulo novo do framework (`include/`, `src/`), ou revisar fatia que mexe nele | nem monólito nem fragmentação |
+| GL-17 | escrever função, arquivo, classe ou módulo novo do framework (`include/`, `src/`), ou revisar fatia que mexe nele | nem monólito nem fragmentação; o que o consumidor toca nasce atomizado e só fica pronto com o cabeçalho público, peça interna sem cabeçalho (26/12) |
 | GL-18 | ir executar qualquer trabalho de produto | o main só orquestra; modelo de `/modelos_sessao` |
 | GL-19 | criar módulo, tocar a fronteira do SO, desenhar API pública | camadas, portas em compile-time, fronteira opaca |
 | GL-20 | escrever qualquer código com comportamento | vermelho antes de verde |

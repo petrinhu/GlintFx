@@ -696,6 +696,9 @@ class _Duble:
         self.chamadas.append(list(cmd))
         c = self.c
         if cmd[0] == "makepkg":
+            falta = [n for n in c.get("so_curl", ()) if not (Path(env["SRCDEST"]) / n).is_file()]
+            if falta:
+                return 1, "", f"==> ERROR: Failure while downloading {falta[0]}"
             if c.get("so_espelho") and "insteadOf" not in _config_do_git(env):
                 return 1, "", "==> ERROR: Failure while downloading alvo git repo"
             destino = Path(env["SRCDEST"])
@@ -705,6 +708,9 @@ class _Duble:
                 (destino / nome).mkdir(exist_ok=True)
             if c.get("pgp_falha"):
                 return 1, "", "==> ERROR: One or more PGP signatures could not be verified!"
+            return 0, "", ""
+        if cmd[0] == "curl":
+            Path(cmd[cmd.index("-o") + 1]).write_bytes(c["espelho"][cmd[-1]])
             return 0, "", ""
         if cmd[0] == "gpg":
             if "--list-keys" in cmd:
@@ -886,6 +892,14 @@ def _controles():
             _cenario(srcinfo=_srcinfo(["git+https://gitlab.kitware.com/cmake/cmake.git#tag=v1"],
                                       [_soma(b"tar of cmake")]), baixados={}, repos=["cmake"],
                      so_espelho=True), ["OK_SOMA"])),
+        ("file download failure falls back to the official mirror", lambda: _espera(
+            _cenario(srcinfo=_srcinfo(["https://gmplib.org/download/gmp/a.tar.lz"], [_soma(b"gmp")]),
+                     baixados={}, so_curl=["a.tar.lz"],
+                     espelho={"https://ftp.gnu.org/gnu/gmp/a.tar.lz": b"gmp"}), ["OK_SOMA"])),
+        ("mirrored file with another content fails", lambda: _espera(
+            _cenario(srcinfo=_srcinfo(["https://gmplib.org/download/gmp/a.tar.lz"], [_soma(b"gmp")]),
+                     baixados={}, so_curl=["a.tar.lz"],
+                     espelho={"https://ftp.gnu.org/gnu/gmp/a.tar.lz": b"other"}), falha="a.tar.lz")),
         ("check: good manifest passes", lambda: _controle_conferir(linha_ok, True)),
         ("check: FALHA rejected", lambda: _controle_conferir(linha_ok + "FALHA alvo 1 x\n", False)),
         ("check: unknown status rejected", lambda: _controle_conferir(linha_ok + "GIT alvo 1 g - o\n", False)),

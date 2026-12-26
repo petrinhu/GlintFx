@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstdint>
@@ -57,6 +58,13 @@ class frame_tally {
     // The segments with a shadow one barrier closed (draw_batch(), D-W8-322): none or one.
     void shadow_segments_closed(std::uint64_t count) noexcept;
 
+    // R2D-CLIP-RECT C3b (L3 a): a clip call made with NO frame open, counted in clip_calls_refused
+    // of the next report (its first reason is outside_frame).
+    void clip_call_outside_frame() noexcept;
+    // The clip calls of the open frame, counted by the renderer when it closes the frame, before
+    // finish(): `refused` calls and the first of them. An abandoned frame drops its own.
+    void clip_frame_closed(std::uint64_t refused, gltfx_clip_refusal first) noexcept;
+
     // Closes the frame and makes its report the last one. no_frame_open (and no new report) when
     // none is open; out_of_memory when any piece was dropped for lack of memory; otherwise ok.
     [[nodiscard]] finish_status finish() noexcept;
@@ -73,6 +81,9 @@ class frame_tally {
     bool frame_open = false;
     std::uint64_t abandoned_since_report = 0;
     std::uint64_t outside_since_report = 0;
+    std::uint64_t clip_outside_since_report = 0;
+    std::uint64_t clip_in_frame_refused = 0;
+    gltfx_clip_refusal clip_in_frame_first = gltfx_clip_refusal::none;
 };
 
 } // namespace glintfx::draw2d

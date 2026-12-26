@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
 #include <span>
 
-// core/image_view.hpp - R2D-TEXTURE. A NON-OWNING view of
+// core/image_view.hpp. A NON-OWNING view of
 // pixels the caller already has in memory. Pure value type, no GL, no
 // operating system: it lives in core/ next to gltfx_rgba8 (color.hpp),
 // the 8-bit boundary type it describes.

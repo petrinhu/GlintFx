@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "draw2d/convex_fringe.hpp"
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 
@@ -61,27 +63,88 @@ struct ring {
     return a.x == b.x && a.y == b.y;
 }
 
-// O(n). Counts the repeats; when there are any, copies the distinct points, counter-clockwise, into
-// `storage` (which has room for all of them) and reads the ring from there.
+// The corner b between the edges a to b and b to c is reflex when their cross product is negative,
+// in the ring's frame. O(1).
+[[nodiscard]] bool reflex_corner(const point &a, const point &b, const point &c) noexcept {
+    return (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x) < 0.0;
+}
+
+// Drops the corners that are reflex in the doubles it is given, and compacts the ring to the front
+// of `ring_points`; returns its new size. An outline convex in exact arithmetic can have one such
+// corner after rounding at 1e5 px: two near neighbours are then turned a few ulps the wrong way.
+// For an outline convex in exact arithmetic the dropped corner lies within the rounding of its
+// coordinates, about one ulp, from the chord of its neighbours (measured in the test sweeps up to
+// 1e6 px). Each pass is
+// O(m). A pass that drops nothing ends the loop, and every pass that drops a corner lowers the
+// count, so the loop ends. The ring never goes below three corners.
+[[nodiscard]] std::size_t drop_reflex(std::span<fringe_vertex> ring_points) noexcept {
+    const std::size_t m = ring_points.size();
+    std::array<bool, inset_core::k_max_outline> live{};
+    std::array<std::uint32_t, inset_core::k_max_outline> order{};
+    for (std::size_t i = 0; i < m; ++i) {
+        live[i] = true;
+    }
+    std::size_t count = m;
+    bool dropped = true;
+    while (dropped && count > 3) {
+        dropped = false;
+        std::size_t q = 0;
+        for (std::size_t i = 0; i < m; ++i) {
+            if (live[i]) {
+                order[q++] = static_cast<std::uint32_t>(i);
+            }
+        }
+        for (std::size_t j = 0; j < q && count > 3; ++j) {
+            const std::size_t prev = order[(j + q - 1) % q];
+            const std::size_t cur = order[j];
+            const std::size_t next = order[(j + 1) % q];
+            if (reflex_corner(ring_points[prev].position, ring_points[cur].position,
+                              ring_points[next].position)) {
+                live[cur] = false;
+                --count;
+                dropped = true;
+            }
+        }
+    }
+    std::size_t c = 0;
+    for (std::size_t i = 0; i < m; ++i) {
+        if (live[i]) {
+            ring_points[c++] = ring_points[i];
+        }
+    }
+    return c;
+}
+
+// O(n). The ring is read in the outline's frame relative to its first point. When the outline has
+// repeats or a reflex corner, copies the distinct points, relative and counter-clockwise, into
+// `storage` (which has room for all of them) and drops the reflex corners there; otherwise it reads
+// the outline in place.
 [[nodiscard]] ring make_ring(std::span<const point> outline, std::span<fringe_vertex> storage,
                              bool reversed) noexcept {
     const std::size_t n = outline.size();
     const auto read = [&](std::size_t t) { return outline[reversed ? n - 1 - t : t]; };
-    ring r{.input = outline, .copy = storage, .origin = outline[0], .reversed = reversed};
+    const point origin = outline[0];
+    const auto rel = [&](std::size_t t) {
+        const point p = read(t);
+        return point{p.x - origin.x, p.y - origin.y};
+    };
+    ring r{.input = outline, .copy = storage, .origin = origin, .reversed = reversed};
+    bool reflex = false;
     for (std::size_t t = 0; t < n; ++t) {
         r.count += same_exact(read(t), read((t + n - 1) % n)) ? 0U : 1U;
+        reflex = reflex || reflex_corner(rel((t + n - 1) % n), rel(t), rel((t + 1) % n));
     }
-    if (r.count == n) {
+    if (r.count == n && !reflex) {
         return r;
     }
     r.copied = true;
     std::size_t c = 0;
     for (std::size_t t = 0; t < n; ++t) {
         if (!same_exact(read(t), read((t + n - 1) % n))) {
-            const point p = read(t);
-            storage[c++] = fringe_vertex{point{p.x - r.origin.x, p.y - r.origin.y}, 0.0};
+            storage[c++] = fringe_vertex{rel(t), 0.0};
         }
     }
+    r.count = drop_reflex(storage.first(c));
     return r;
 }
 

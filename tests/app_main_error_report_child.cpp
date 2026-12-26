@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/app_main_error_report_child.cpp - APP-MAIN 2 error report, end-to-end children (plan
 // "caixa de erro A", W-A2, W-A3 and W-A4). Two programs, one source:
 //

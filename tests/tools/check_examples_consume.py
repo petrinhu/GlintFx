@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_examples_consume.py - DEMO-1 D7 (D-W8-76): the gate that every example builds as a CONSUMER of an
 # INSTALLED glintfx. It installs the build tree into a prefix of its own, configures examples/ on its own

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # ci_verde_completo_selftest.py - autoteste de tools/ci/ci_verde_completo.py (EFIC-CI-SELETIVO, E3,
 # D-W8-1231; GODS_LAWS.md GL-40 e L-36 globais). Controles em memoria: nenhum GitHub, nenhum gh, nenhum

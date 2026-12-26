@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # ctest_aggregate.py - CI-SPLIT-PER-OS A2 (achados 4 e A1 da revisao do
 # CTO, 29/09/2026): o resultado agregado de um job de ctest, MEDIDO da
@@ -56,7 +57,7 @@ import xml.etree.ElementTree as ElementTree
 SCRIPT_NAME = "ctest_aggregate.py"
 JUNIT_NAME = "ctest-results-junit.xml"
 TOP_DURATIONS = 25
-HEAVY_LIMIT_S = 40.0  # regua ABSOLUTA de pesados (regra 1): duracao do JUnit, sem olhar o TIMEOUT
+HEAVY_LIMIT_S = 40.0  # regua ABSOLUTA de pesados (regra 1, so AVISA desde 24/12/2026, REGUA-40S-DECLARADA): duracao do JUnit, sem olhar o TIMEOUT
 DEFAULT_TIMEOUT_S = 120.0  # DART_TESTING_TIMEOUT: vale quando o teste nao tem TIMEOUT proprio
 # Interruptor da REGRA 2 (folga do P2). A LISTA (duracao > TIMEOUT/3) e' impressa sempre. A
 # REPROVACAO e' so' acima de TIMEOUT/FOLGA_REPROVA_FATOR (correcao do CTO, 29/09: com /3 a
@@ -171,12 +172,12 @@ def _load_tests_json(tests_json_path):
         return None, f"{tests_json_path} ilegivel como json-v1 do ctest ({exc})"
 
 
-def heavy_errors(testes, duracoes, limite):
-    """REGRA 1 (trinco, CTO 29/09): todo teste acima da regua ABSOLUTA de `limite`
-    segundos (duracao medida no JUnit, SEM olhar o TIMEOUT) tem RESOURCE_LOCK
-    glintfx_nested_build ou PROCESSORS > 1 no json-v1. A lista de pesados e' lida
-    do proprio ctest, nunca escrita a mao."""
-    errors = []
+def heavy_offenders(testes, duracoes, limite):
+    """REGRA 1 (REGUA-40S-DECLARADA, CTO 24/12/2026): AVISO, nao reprova. Devolve [(nome, segundos)]
+    dos testes acima da regua ABSOLUTA de `limite` segundos (duracao medida no JUnit, SEM olhar o
+    TIMEOUT) sem RESOURCE_LOCK glintfx_nested_build nem PROCESSORS > 1 no json-v1. A lista de
+    pesados e' lida do proprio ctest, nunca escrita a mao."""
+    fora = []
     for nome, segundos in duracoes:
         if segundos <= limite:
             continue
@@ -187,11 +188,8 @@ def heavy_errors(testes, duracoes, limite):
         except (TypeError, ValueError):
             paralelo = False
         if not (travado or paralelo):
-            errors.append(
-                f"teste {nome} levou {segundos:.1f} s (> {limite:g} s, regua de pesados) sem "
-                f"RESOURCE_LOCK {NESTED_LOCK} nem PROCESSORS - disputa os nucleos"
-            )
-    return errors
+            fora.append((nome, segundos))
+    return fora
 
 
 def slack_offenders(testes, duracoes):
@@ -287,7 +285,18 @@ def run(builddir, inventory_path, junit_path=None, tests_json=None, heavy_limit=
             print(f"testes: {len(testes)}, com PROCESSORS: {n_proc}, com RESOURCE_LOCK: {n_lock}, paralelismo: {grau or '?'}")
             if not grau:
                 problems.append("GLINTFX_PARALELISMO ausente - o passo 'Testes' nao gravou o grau (linha de escopo do plano 4.8)")
-            problems.extend(heavy_errors(testes, duracoes, HEAVY_LIMIT_S if heavy_limit is None else heavy_limit))
+            limite = HEAVY_LIMIT_S if heavy_limit is None else heavy_limit
+            pesados = heavy_offenders(testes, duracoes, limite)
+            # REGRA 1 (REGUA-40S-DECLARADA, CTO 24/12/2026): so' AVISA, nao reprova. A linha sai
+            # SEMPRE (GL-40, inclusive com zero); com nome, o ::warning:: do CI repete a mesma linha.
+            linha = (
+                f"regua de pesados (regra 1, so aviso): {len(pesados)} teste(s) acima de {limite:g} s "
+                f"sem RESOURCE_LOCK {NESTED_LOCK} nem PROCESSORS"
+                + (": " + ", ".join(f"{n} ({s:.1f} s)" for n, s in sorted(pesados, key=lambda p: -p[1])) if pesados else "")
+            )
+            print(linha)
+            if pesados:
+                print("::warning::" + linha)
             folga = slack_offenders(testes, duracoes)
             # SEMPRE impressa, inclusive com zero (GL-40).
             print(
@@ -376,10 +385,57 @@ def _case_default_timeout():
     DEFAULT_TIMEOUT_S = 3.0
     try:
         return _case("REGRA2: o TIMEOUT padrao (sem TIMEOUT proprio) e' o que decide - DEFAULT_TIMEOUT_S=3.0 inclui lento_com_trinco",
-                     1, "junit_slow.xml", "inventory_slow.txt", ["lento_com_trinco=2.0/3"],
+                     0, "junit_slow.xml", "inventory_slow.txt", ["lento_com_trinco=2.0/3"],
                      tests_json="show_slow.json", heavy_limit=1.0)
     finally:
         DEFAULT_TIMEOUT_S = anterior
+
+
+_REGUA_PREFIXO = "regua de pesados (regra 1"
+
+
+def _regua(limite, junit="junit_slow.xml", inventory="inventory_slow.txt", tests_json="show_slow.json"):
+    """(rc, saida, linhas, nomes): as linhas simples da regra 1 (o ::warning:: comeca com '::', por isso
+    nao casa) e os nomes que a linha lista, lidos token a token pelo formato 'nome (s s)'. nomes = None
+    quando a linha nao sai exatamente uma vez."""
+    rc, output = _capture(lambda: run(FIXTURES, _fixture(inventory), _fixture(junit), _fixture(tests_json), limite, "1"))
+    linhas = [linha for linha in output.splitlines() if linha.startswith(_REGUA_PREFIXO)]
+    nomes = set(re.findall(r"(\S+) \(\d+\.\d s\)", linhas[0])) if len(linhas) == 1 else None
+    return rc, output, linhas, nomes
+
+
+def _check(name, ok, detalhe=""):
+    if ok:
+        print(f"selftest: {name} OK")
+    else:
+        print(f"selftest: {name} FALHOU {detalhe}", file=sys.stderr)
+    return ok
+
+
+def _case_regua_aviso():
+    """REGRA 1 (REGUA-40S-DECLARADA, CTO 24/12/2026): AVISO, nao reprova. Lista cada pesado SEM trinco
+    (RESOURCE_LOCK glintfx_nested_build ou PROCESSORS > 1) e nao lista os travados; a linha sai sempre,
+    inclusive com zero; borda: no limite nao lista, um passo acima lista."""
+    esperado = {"lento_sem_trinco", "lento_lock_de_outro_nome", "lento_timeout_curto", "lento_timeout_longo"}
+    rc, saida, linhas, nomes = _regua(1.0)
+    avisos = [linha for linha in saida.splitlines() if linha.startswith("::warning::regua de pesados")]
+    ok = [
+        _check("REGRA1: pesado sem trinco so AVISA (rc 0) e a linha lista exatamente os quatro sem trinco",
+               rc == 0 and nomes == esperado, f"(rc={rc}, linhas={linhas!r})"),
+        _check("REGRA1: o ::warning:: do CI sai uma vez, com os mesmos quatro nomes",
+               len(avisos) == 1 and set(re.findall(r"(\S+) \(\d+\.\d s\)", avisos[0])) == esperado, f"({avisos!r})"),
+    ]
+    rc0, saida0, linhas0, _nomes0 = _regua(40.0, junit="junit_allpass.xml", inventory="inventory_allpass.txt")
+    ok.append(_check("REGRA1: a linha sai tambem com ZERO, sem ::warning::",
+                     rc0 == 0 and len(linhas0) == 1 and "0 teste(s) acima de 40 s" in linhas0[0] and "::warning::" not in saida0,
+                     f"(rc={rc0}, linhas={linhas0!r})"))
+    _rc_no, _saida_no, _linhas_no, nomes_no = _regua(2.00195)
+    _rc_up, _saida_up, _linhas_up, nomes_up = _regua(2.00194)
+    ok.append(_check("REGRA1 BORDA: no limite (2.00195 s) o lento_sem_trinco NAO lista; os outros tres listam",
+                     nomes_no == esperado - {"lento_sem_trinco"}, f"({nomes_no!r})"))
+    ok.append(_check("REGRA1 BORDA: um passo acima (2.00194 s) o lento_sem_trinco lista",
+                     nomes_up == esperado, f"({nomes_up!r})"))
+    return all(ok)
 
 
 def selftest_main():
@@ -438,21 +494,17 @@ def selftest_main():
               ["executados: 3", "passaram: 1", "falharam: 5", "pulados: 2", "desligados: 1", "nao_rodou: 3",
                "Unable to find executable", "Required Files Missing", "Fixture dependency failed",
                "duracoes (maiores primeiro, s): estoura=1.01", "soma dos tempos:"]),
-        # Regra 1 (trinco, CTO 29/09): REGUA ABSOLUTA sobre a duracao do JUnit, sem olhar o
-        # TIMEOUT. Fixtures REAIS (limite 1 s: os testes lentos dormem 2 s).
-        _case("REGRA1: pesado sem trinco reprova, TIMEOUT alto NAO isenta", 1, "junit_slow.xml", "inventory_slow.txt",
-              ["teste lento_sem_trinco levou", "teste lento_lock_de_outro_nome levou", "teste lento_timeout_curto levou",
-               "teste lento_timeout_longo levou", "regua de pesados", "disputa os nucleos"],
-              tests_json="show_slow.json", heavy_limit=1.0,
-              proibido=["lento_com_trinco", "lento_com_processors", "rapido", "lento_lock_composto", "lento_trinco_timeout_curto"]),
+        # Regra 1 (REGUA-40S-DECLARADA, CTO 24/12/2026): virou AVISO. Nao reprova; a linha de
+        # aviso lista cada pesado SEM trinco e sai sempre. Casos e borda em _case_regua_aviso().
+        _case_regua_aviso(),
         # Regra 2 (folga do P2): IMPRIME sempre; nao reprova enquanto FOLGA_REPROVA e' False.
-        _case("REGRA2: a linha de folga lista quem passa de TIMEOUT/3", 1, "junit_slow.xml", "inventory_slow.txt",
+        _case("REGRA2: a linha de folga lista quem passa de TIMEOUT/3", 0, "junit_slow.xml", "inventory_slow.txt",
               ["folga P2:", "lento_timeout_curto=2.0/3", "lento_trinco_timeout_curto=2.0/3"],
               tests_json="show_slow.json", heavy_limit=1.0),
         _case("REGRA2 sozinha nao reprova (limite alto, so' a folga): rc=0 com FOLGA_REPROVA_FATOR=None", 0, "junit_slow.xml", "inventory_slow.txt",
               ["folga P2: 3 teste(s) acima de TIMEOUT/3"], tests_json="show_slow.json", heavy_limit=40.0),
         # Linha de escopo do plano 4.8 (sempre impressa; contagens lidas do json-v1 real).
-        _case("ESCOPO: 'testes: N, com PROCESSORS: a, com RESOURCE_LOCK: b, paralelismo: j'", 1, "junit_slow.xml", "inventory_slow.txt",
+        _case("ESCOPO: 'testes: N, com PROCESSORS: a, com RESOURCE_LOCK: b, paralelismo: j'", 0, "junit_slow.xml", "inventory_slow.txt",
               ["testes: 10, com PROCESSORS: 1, com RESOURCE_LOCK: 5, paralelismo: 4"], tests_json="show_slow.json", heavy_limit=1.0, paralelismo="4"),
         _case("ESCOPO: grau ausente reprova (nunca 'desconhecido' calado)", 1, "junit_allpass.xml", "inventory_allpass.txt",
               ["GLINTFX_PARALELISMO ausente"], tests_json="show_slow.json", heavy_limit=40.0, paralelismo=""),

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <cstdint>
 #include <print>
 #include <string_view>
 
+#include <glintfx/core/text/utf8.hpp>
 #include <glintfx/core/version.hpp>
 #include <glintfx/version_macros.hpp>
 
@@ -29,9 +31,20 @@ int main() {
     const bool tweak_ok = v.tweak_version == static_cast<std::uint32_t>(GLINTFX_VERSION_TWEAK);
     const bool string_ok = glintfx::version_string() == std::string_view{GLINTFX_VERSION_STRING};
 
+    // PUBLIC-UTF8-CHECK (W9, AC8): the installed package exports the UTF-8 check and a consumer can
+    // call it. One valid text (the accented word and a NUL) and one refused text (C0 80, overlong
+    // NUL) whose first bad byte is at index 0 and which is not a truncation.
+    const bool utf8_valid_ok =
+        glintfx::gltfx_utf8_is_valid(std::string_view{"a\xc3\xa7\xc3\xa3o\0", 7});
+    const glintfx::gltfx_utf8_check refused =
+        glintfx::gltfx_utf8_validate(std::string_view{"\xc0\x80", 2});
+    const bool utf8_refused_ok = !glintfx::gltfx_utf8_is_valid(std::string_view{"\xc0\x80", 2}) &&
+                                 refused.valid_up_to == 0 && !refused.truncated;
+    const bool utf8_ok = utf8_valid_ok && utf8_refused_ok;
+
     std::println("glintfx {}", glintfx::version_string());
 
-    if (!major_ok || !minor_ok || !patch_ok || !tweak_ok || !string_ok) {
+    if (!major_ok || !minor_ok || !patch_ok || !tweak_ok || !string_ok || !utf8_ok) {
         std::println(stderr, "consumer: runtime version does not match build macros");
         return 1;
     }

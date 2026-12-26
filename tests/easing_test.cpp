@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -17,8 +18,8 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
-// easing_test.cpp - ANIM-EASING (TODO.md; design in docs/auditoria-api-easing.md; GL-20 TDD,
-// GL-40 closed enumerations, GL-04 same behaviour on every system).
+// easing_test.cpp - ANIM-EASING (TODO.md; design in docs/reviews/auditoria-api-easing.md; GL-20
+// TDD, GL-40 closed enumerations, GL-04 same behaviour on every system).
 //
 // EXPECTED VALUES. Every reference number here comes from an independent computation outside this
 // library: the published Penner formulas (easings.net, src/easings/easingsFunctions.ts, read on
@@ -637,7 +638,7 @@ GLINTFX_TEST(steps_jump_at_its_positions_and_holds_between_them) {
 
 // Outside [0, 1] steps() follows CSS Level 1 literally (section 2.3.1, steps 4 and 6): a negative
 // input is not clamped to zero, and a step above the last jump is clamped only while the input is
-// <= 1, so above 1 the output can exceed 1. See docs/auditoria-api-easing.md, open point 1.
+// <= 1, so above 1 the output can exceed 1. See docs/reviews/auditoria-api-easing.md, open point 1.
 GLINTFX_TEST(steps_outside_the_unit_interval_follows_the_css_algorithm) {
     const gltfx_easing jump_end =
         glintfx::gltfx_easing_steps(4, gltfx_easing_jump::jump_end).value();

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # Caminho de CONSOLIDACAO da sobreposicao (item WIN-RUNNER-PROPRIO, sub-fatia
 # V-6a, docs/plano-fecho-w7b.md secao 2.2.2, GODS_LAWS.md deste projeto
 # GL-09/GL-11/L-51). Junta as mudancas gravadas numa sobreposicao qcow2 de

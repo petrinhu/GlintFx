@@ -12,6 +12,7 @@ docs/decisions/decisoes-autonomas-2026-09.md
 docs/decisions/decisoes-autonomas-2026-10.md
 docs/decisions/decisoes-autonomas-2026-11.md
 docs/decisions/decisoes-autonomas-2026-12.md
+docs/decisions/decisoes-rng-especificacao-do-lider.md
 GODS_LAWS.md
 TODO.md
 cmake/GlintfxInstall.cmake

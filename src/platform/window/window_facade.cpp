@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <cassert>
 
 #include <glintfx/core/err.hpp>
@@ -185,7 +186,6 @@ window_impl::window_impl(display_impl *owner) noexcept
     member.context = &input_state;
     member.close = &close_input_step;
     input_view.step = &input_state.step();
-    input_view.button_count = &platform::system_mouse_button_count;
 }
 
 gltfx_rslt<gltfx_window> gltfx_window::open(gltfx_display &display,

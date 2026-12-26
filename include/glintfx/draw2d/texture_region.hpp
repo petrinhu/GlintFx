@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstdint>
@@ -6,7 +7,7 @@
 #include <glintfx/core/color.hpp>
 #include <glintfx/core/vec2.hpp>
 
-// draw2d/texture_region.hpp - R2D-TEXTURE. A part of a
+// draw2d/texture_region.hpp. A part of a
 // texture (in TEXELS, the texture's own pixels), how it is mirrored, and
 // the vertex that carries texel coordinates to the textured triangles.
 //

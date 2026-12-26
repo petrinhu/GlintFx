@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstdint>
@@ -52,7 +53,7 @@ class wayland_window_adapter;
 //
 //   1. create_egl_display() - eglGetPlatformDisplay(EGL_PLATFORM_
 //      WAYLAND_KHR, ...) over the wl_display this window's own
-//      wl_surface already belongs to (wl_proxy_get_display() - this
+//      wl_surface already belongs to (window.native_display() - this
 //      class never needs a separate wayland_display_adapter reference,
 //      the SAME reason gl_context_facade.cpp's own open() call only
 //      ever hands this adapter the window, docs/plano-w6b-placa-e-
@@ -264,7 +265,7 @@ class wayland_egl_context_adapter {
                                     std::uint32_t callback_data) noexcept;
 
   private:
-    [[nodiscard]] gltfx_rslt<void> create_egl_display(wl_surface &surface) noexcept;
+    [[nodiscard]] gltfx_rslt<void> create_egl_display(wl_display *display) noexcept;
     [[nodiscard]] gltfx_rslt<void> choose_config(std::span<const gltfx_gfx_option_entry> options,
                                                  void *&out_config) noexcept;
     [[nodiscard]] gltfx_rslt<void> create_egl_window(wl_surface &surface, void *config,
@@ -297,8 +298,8 @@ class wayland_egl_context_adapter {
     // succeeded, for a callback that exists; a callback that could not be
     // allocated is reported (frame_callback_request_failed, D-W8-F01), never
     // silent. The count of successful swaps stays here. `display` is always
-    // the same wl_proxy_get_display(m_surface) that swap_buffers() already
-    // resolves once at the top.
+    // the m_wl_display that open() took from the window (swap_buffers() reads
+    // it once at the top).
     [[nodiscard]] gltfx_rslt<gltfx_present_outcome>
     present_through_egl(wl_display *display) noexcept;
 
@@ -313,7 +314,8 @@ class wayland_egl_context_adapter {
     void *m_egl_context = nullptr; // EGLContext
     void *m_egl_surface = nullptr; // EGLSurface
     wl_egl_window *m_egl_window = nullptr;
-    wl_surface *m_surface = nullptr; // borrowed from the window - never owned
+    wl_surface *m_surface = nullptr;    // borrowed from the window - never owned
+    wl_display *m_wl_display = nullptr; // borrowed from the window - never owned
     // Borrowed too, never owned (context.hpp's own public precondition
     // already guarantees `window` outlives this context - the same
     // reasoning that makes egl_probe_smoke.cpp's own teardown-order

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <cstddef>
 #include <cstdlib>
 #include <new>
@@ -63,11 +64,13 @@
 // (a crash-by-signal cannot be caught in-process, the same reason
 // harness_main.cpp's own case runner cannot save a case that std::
 // terminate()s). For "a > b + c" (11 total allocations against a
-// healthy allocator), N=0..4 land inside gltfx_gfss_tokenize()'s own
-// token-vector growth - never noexcept, so failing there just
-// propagates normally even before this fatia - and N=5 is the first
-// that lands inside parse_compound_selector()'s own push_back(), the
-// earliest point this fatia's own fix touches; N=5..9 all reproduced
+// healthy allocator, measured with the old std::vector tokenizer), N=0..4
+// landed inside gltfx_gfss_tokenize()'s own token-vector growth, and N=5 was
+// the first that landed inside parse_compound_selector()'s own push_back(),
+// the earliest point this fatia's own fix touches. With the single block of
+// GFSS-TOKENIZE-TETO, the same first selector allocation is N=1 (the design
+// recount; the N=5 figures below are the old run's and are kept as history);
+// N=5..9 all reproduced
 // std::terminate() against the pre-fix code, N=10 lands past every
 // noexcept-scoped allocation for this input and never crashes either
 // way, and N=11 exceeds the total allocation count (nothing left to
@@ -85,8 +88,12 @@ bool g_force_alloc_failure = false;
 std::size_t g_calls_to_allow_before_failure = 0;
 std::size_t g_override_new_call_count = 0;
 
-// Measured for both inputs below: see this file's own header comment.
-constexpr std::size_t k_calls_allowed_before_the_armed_one = 5;
+// Recomputed from the design, not re-read from a run (GFSS-TOKENIZE-TETO):
+// gltfx_gfss_tokenize() now makes ONE block request for a text of 10 tokens
+// (the count pass allocates nothing), where the old std::vector grew through
+// 5 requests (capacities 1, 2, 4, 8, 16). So the allowed calls drop from 5 to 1,
+// and the armed one is the selector's first allocation for both inputs below.
+constexpr std::size_t k_calls_allowed_before_the_armed_one = 1;
 
 [[nodiscard]] bool should_fail_this_allocation() noexcept {
     if (!g_force_alloc_failure) {

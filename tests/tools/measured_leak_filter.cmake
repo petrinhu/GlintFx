@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # measured_leak_filter.cmake - the ONE value of the FAIL_REGULAR_EXPRESSION that keeps MEASURED and SCANCOUNT lines
 # out of a selftest's output, and the guard of that value and of its two owners (D-W8-176, D-W8-180, D-W8-181,
 # D-W8-200, D-W8-201, D-W8-242).

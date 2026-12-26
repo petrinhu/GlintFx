@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <glintfx/core/color.hpp>
 #include <glintfx/core/vec2.hpp>
 
-// draw2d/vertex_2d.hpp - R2D-SHAPES.
+// draw2d/vertex_2d.hpp.
 // The PUBLIC vertex of fill_triangles(). The internal vertex the renderer
 // uploads to the graphics card stays internal: it is not part of this header
 // and never will be (GODS_LAWS.md GL-19).

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // textures.cpp - the GlintFx example of drawing with a texture (R2D-TEXTURE): images made from
 // bytes in memory, drawn by the four textured calls of the 2D renderer (draw_texture,
 // draw_texture_quad, fill_textured_triangles and fill_indexed_textured_triangles), with the two

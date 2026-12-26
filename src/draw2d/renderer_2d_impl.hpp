@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstddef>
@@ -276,6 +277,11 @@ struct renderer_2d_impl {
     [[nodiscard]] gltfx_rslt<gltfx_frame_2d_report> finish_frame() noexcept;
     [[nodiscard]] gltfx_frame_2d_report last_frame_report() const noexcept;
 
+    // The clip stack of the open frame (R2D-CLIP-RECT C3a, internal until C3b wires the public
+    // names): a push or a pop with no frame open does not touch the stack.
+    void push_clip(const gltfx_rect_screen &rect) noexcept;
+    void pop_clip() noexcept;
+
     // What a texture of this renderer needs of it (texture_2d_impl.hpp): the context and the GL
     // table, read by the atoms that make GL objects in its context (texture_upload.hpp), this
     // renderer as the owner, and the door of its release queue (T3, D-W8-288).
@@ -379,6 +385,9 @@ struct renderer_2d_impl {
     draw2d::batch_allocator allocator;
     draw2d::gl_frame_output output;
     draw2d::piece_list pieces;
+    // The clip stack of the frame and the clip table of the segment (R2D-CLIP-RECT C3a). The pieces
+    // stamp their index from it, and the output scissors each run with it.
+    draw2d::clip_stack clips;
     draw2d::frame_tally tally;
     draw2d::pixel_affine affine;
     // The allocator of the frame's scratch (N5b-1): the same one as the piece storage, copied here

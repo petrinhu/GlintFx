@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstddef>
@@ -9,6 +10,7 @@
 
 #include <glintfx/core/color.hpp>
 
+#include "draw2d/clip_stack.hpp"
 #include "draw2d/draw_order.hpp"
 #include "draw2d/pod_buffer.hpp"
 #include "draw2d/quad_vertices.hpp"
@@ -76,6 +78,9 @@ struct pending_piece {
     // Frames only (N5a): where its tiles start in the frame store, and how many there are.
     std::size_t first_frame_quad = 0;
     std::size_t frame_quad_count = 0;
+    // The clip index in force when the piece was added (R2D-CLIP-RECT C3a): 0 for no clip, else an
+    // index of the segment's clip table (clip_stack.hpp). Last, so the positional inits stay valid.
+    std::uint32_t clip = 0;
 };
 static_assert(std::is_trivially_copyable_v<pending_piece>,
               "a pending piece is copied by value through the sort (D-B4-2)");
@@ -166,6 +171,10 @@ class piece_list {
     [[nodiscard]] std::span<const triangle_texture_read>
     triangle_reads(const pending_piece &piece) const noexcept;
 
+    // The clip stack the pieces take their clip index from. Not owned: it must outlive the list's
+    // use of it. Every add call from now on stamps the index in force (see pending_piece::clip).
+    void attach_clips(clip_stack *stack) noexcept;
+
     // Puts the pieces in paint order, in place. Allocates nothing and cannot fail. Every piece on
     // one layer (the common case) is already in paint order and costs nothing.
     void sort() noexcept;
@@ -197,6 +206,12 @@ class piece_list {
     triangle_store triangles;
     // The tiles of the frame pieces (N5a), in order of submission; a frame piece names its run.
     pod_buffer<frame_quad> frame_store;
+    // The clip stack the pieces are stamped from (R2D-CLIP-RECT C3a); not owned. Null: every piece
+    // is stamped 0, the no-clip index.
+    clip_stack *clips = nullptr;
+    // The clip index in force for a piece being added now (0 without a stack), or
+    // clip_index_unavailable when the clip table cannot grow: the piece is then refused whole.
+    [[nodiscard]] std::uint32_t clip_now() noexcept;
 };
 
 } // namespace glintfx::draw2d

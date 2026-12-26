@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # src/draw2d/CMakeLists.txt
 #
@@ -34,6 +35,7 @@ target_sources(glintfx_library PRIVATE
     frame_2d_report.cpp
     gl_frame_output.cpp
     renderer_2d_impl.cpp
+    renderer_2d_impl_clip.cpp
     renderer_2d_impl_polygon.cpp
     polygon_call_check.cpp
     renderer_2d_impl_textures.cpp
@@ -118,6 +120,7 @@ target_sources(glintfx_library PRIVATE
     renderer_2d_impl_ellipses.cpp
     renderer_2d_impl_shadows.cpp
     renderer_2d_facade_shadows.cpp
+    renderer_2d_facade_clip.cpp
     surface_stencil.cpp
     nine_patch_geometry.cpp
     nine_patch_tiles.cpp
@@ -125,6 +128,7 @@ target_sources(glintfx_library PRIVATE
     renderer_2d_impl_nine_patch.cpp
     clip_rect.cpp
     clip_stack.cpp
+    clip_shape.cpp
 )
 
 target_include_directories(glintfx_library PRIVATE "${PROJECT_SOURCE_DIR}/src")

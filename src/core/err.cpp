@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <glintfx/core/err.hpp>
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <new>
+#include <span>
 #include <string>
 #include <string_view>
+
+#include "core/printable_escape.hpp"
 
 // err.cpp - CE-2/CE-3 of CORE-ERROR (TODO.md, GODS_LAWS.md GL-19):
 // defines err_context and every gltfx_err member that needs its
@@ -202,7 +207,30 @@ gltfx_err &gltfx_err::with_path(std::string_view path) noexcept {
         return *this;
     }
     try {
-        m_context->path.assign(path);
+        // The text is neutralised by the one rule of the report (core/printable_escape.hpp): a
+        // line break, a NUL or another control byte never reaches a log line raw (security review
+        // of PR #372). The buffer is sized for the worst case (an escape is at most 4 bytes per
+        // input byte) before anything is written, so a failed allocation leaves the old path.
+        std::string &kept = m_context->path;
+        // `path` may point into the kept text (with_path(path()), or a substring of it). The kept
+        // text is already neutralised, and the rule maps neutralised text onto itself, so the
+        // argument is cut out of it in place: no buffer, no read of released memory.
+        const std::less<const char *> before{};
+        const char *const kept_first = kept.data();
+        const char *const kept_last = kept.data() + kept.size();
+        if (!path.empty() && !before(path.data(), kept_first) &&
+            !before(kept_last, path.data() + path.size())) {
+            const auto offset = static_cast<std::size_t>(path.data() - kept_first);
+            kept.erase(offset + path.size());
+            kept.erase(0, offset);
+            return *this;
+        }
+        // Otherwise the text is built in the kept buffer's place, sized for the worst case (an
+        // escape is at most 4 bytes per input byte) before anything is written.
+        kept.resize(path.size() * 4);
+        const core::printable_escape_result written =
+            core::printable_escape(path, std::span<char>(kept.data(), kept.size()));
+        kept.resize(written.written);
     } catch (const std::bad_alloc &) { // NOLINT(bugprone-empty-catch) reason: intentionally empty,
                                        // best-effort attach
         // `path` keeps whatever value it held before this call (unset,

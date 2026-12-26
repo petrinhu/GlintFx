@@ -1,5 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tests/tools/check_cachyos_retentativas.sh - W9-C CI-ROBUSTEZ (GODS_LAWS.md
 # GL-20, GL-40 of the project).

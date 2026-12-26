@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #if defined(_WIN32)
 
 #ifndef WIN32_LEAN_AND_MEAN
@@ -119,6 +120,25 @@ struct set_cursor_record {
 };
 set_cursor_record g_last_set{};
 
+// The client point read by place_pointer's guard before the first SetCursorPos of the current
+// placement, kept apart from the ring so that a timeout always prints it, however many reads the
+// wait added after it. valid is false until a placement reads the pointer in this case.
+struct pre_request_record {
+    bool valid = false;
+    LONG x = 0;
+    LONG y = 0;
+    ULONGLONG tick = 0;
+};
+pre_request_record g_before{};
+
+// Queued messages the pump took in the current case, counted by type. PeekMessage returns posted
+// and queued messages only; messages the system sends straight to the window procedure (for
+// example WM_SETFOCUS or WM_SETCURSOR) never reach this count, and the report says so.
+constexpr std::array<UINT, 6> k_counted_types = {WM_MOUSEMOVE, WM_NCMOUSEMOVE, WM_LBUTTONDOWN,
+                                                 WM_LBUTTONUP, WM_MOUSEWHEEL,  WM_MOUSEHWHEEL};
+std::array<std::size_t, 6> g_type_count{};
+std::size_t g_other_count = 0;
+
 // A read that repeats the last sample is not recorded: the wait polls every 10 ms, and the ring
 // must keep the requests, not thousands of identical reads.
 void trace_pointer(bool requested, LONG x, LONG y) noexcept {
@@ -138,6 +158,7 @@ void trace_pointer(bool requested, LONG x, LONG y) noexcept {
 void trace_pre_request(LONG x, LONG y) noexcept {
     g_trace[g_trace_count % g_trace.size()] = pointer_sample{false, x, y, ::GetTickCount64(), true};
     ++g_trace_count;
+    g_before = pre_request_record{true, x, y, ::GetTickCount64()};
 }
 
 bool is_recorded(UINT msg) noexcept {
@@ -153,6 +174,16 @@ void pump_messages() noexcept {
             g_seen[g_seen_count % g_seen.size()] =
                 seen_message{msg.message, msg.wParam, msg.lParam};
             ++g_seen_count;
+        }
+        bool counted = false;
+        for (std::size_t i = 0; i < k_counted_types.size(); ++i) {
+            if (msg.message == k_counted_types[i]) {
+                ++g_type_count[i];
+                counted = true;
+            }
+        }
+        if (!counted) {
+            ++g_other_count;
         }
         if (msg.message == WM_MOUSEMOVE) {
             ++g_move_count;
@@ -171,8 +202,19 @@ void report_pointer_cause(const char *what) noexcept {
     (void)std::fprintf(stderr, "%s\n", what);
     POINT cursor{};
     static_cast<void>(::GetCursorPos(&cursor));
-    (void)std::fprintf(stderr, "  GetCursorPos=(%ld,%ld)\n", static_cast<long>(cursor.x),
-                       static_cast<long>(cursor.y));
+    // Before and after of the pointer: "before" is the client point place_pointer read before its
+    // first SetCursorPos of the case (client coordinates); "at the failure" is GetCursorPos now
+    // (screen coordinates). Both are printed with their unit and tick.
+    if (g_before.valid) {
+        (void)std::fprintf(stderr, "  before the placement (client)=(%ld,%ld) tick=%llu ms\n",
+                           static_cast<long>(g_before.x), static_cast<long>(g_before.y),
+                           static_cast<unsigned long long>(g_before.tick));
+    } else {
+        (void)std::fprintf(stderr, "  before the placement: no placement read in this case\n");
+    }
+    (void)std::fprintf(stderr, "  at the failure (screen)=(%ld,%ld) tick=%llu ms\n",
+                       static_cast<long>(cursor.x), static_cast<long>(cursor.y),
+                       static_cast<unsigned long long>(::GetTickCount64()));
     HWND under = ::WindowFromPoint(cursor);
     wchar_t cls[64]{};
     wchar_t title[128]{};
@@ -201,6 +243,27 @@ void report_pointer_cause(const char *what) noexcept {
                        "x=%ld y=%ld\n",
                        g_move_count, static_cast<void *>(g_last_move.hwnd),
                        static_cast<long>(g_last_move.x), static_cast<long>(g_last_move.y));
+    // Queued messages taken by the pump in this case, by type; the last line is every other type.
+    for (std::size_t i = 0; i < k_counted_types.size(); ++i) {
+        (void)std::fprintf(stderr, "  queued msg type 0x%04X taken by the pump: %zu\n",
+                           static_cast<unsigned>(k_counted_types[i]), g_type_count[i]);
+    }
+    (void)std::fprintf(stderr, "  queued msg, other types taken by the pump: %zu\n", g_other_count);
+    // Last input time of the whole system, read-only: SendInput updates it, so a value near zero
+    // shows the injected input reached the system even when the window received nothing.
+    LASTINPUTINFO last_input{};
+    last_input.cbSize = sizeof(LASTINPUTINFO);
+    ::SetLastError(0);
+    const BOOL last_input_ok = ::GetLastInputInfo(&last_input);
+    const DWORD last_input_error = ::GetLastError();
+    const DWORD now32 = static_cast<DWORD>(::GetTickCount64());
+    (void)std::fprintf(
+        stderr,
+        "  GetLastInputInfo returned=%d dwTime=%lu now=%lu ms_since_last_input=%lu "
+        "GetLastError=%lu\n",
+        static_cast<int>(last_input_ok), static_cast<unsigned long>(last_input.dwTime),
+        static_cast<unsigned long>(now32), static_cast<unsigned long>(now32 - last_input.dwTime),
+        static_cast<unsigned long>(last_input_error));
     const std::size_t trace_kept = g_trace_count < g_trace.size() ? g_trace_count : g_trace.size();
     for (std::size_t i = 0; i < trace_kept; ++i) {
         const pointer_sample &sample = g_trace[(g_trace_count - trace_kept + i) % g_trace.size()];
@@ -426,6 +489,9 @@ struct fixture {
         g_move_count = 0;
         g_trace_count = 0;
         g_last_set = set_cursor_record{};
+        g_before = pre_request_record{};
+        g_type_count = {};
+        g_other_count = 0;
         win32_window_desc desc{};
         desc.logical_width = 320;
         desc.logical_height = 240;

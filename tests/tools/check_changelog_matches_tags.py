@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_changelog_matches_tags.py - CI gate for TODO.md item
 # CHANGELOG-TAG-GATE (WM13). Ties CHANGELOG.md to the git tags
@@ -20,7 +21,12 @@
 #   - The compare link of each version in the footer is
 #     `compare/v<previous>...vX`, where <previous> is the highest tag
 #     below X. The lowest version links to `tree/vX`.
-#   - `[Unreleased]` links to `compare/v<highest tag>...HEAD`.
+#   - `[Unreleased]` links to `compare/v<highest tag>...HEAD`, EXCEPT in
+#     the "ahead, not yet tagged" state (the declared version has its
+#     section and is above the highest tag): then it links to
+#     `compare/v<declared>...HEAD`. The version-bump change cannot point
+#     at a tag that does not exist yet, so the link follows the declared
+#     version until the tag is made. Any other state keeps the rule above.
 #   - The base URL of the links is read from CHANGELOG.md itself. This
 #     script holds no owner and no repository name.
 #   - Floor (GL-40): zero sections or zero tags REPROVES. The counts are
@@ -61,7 +67,7 @@ if hasattr(sys.stderr, "reconfigure"):
 SCRIPT_NAME = "check_changelog_matches_tags.py"
 CHANGELOG_NAME = "CHANGELOG.md"
 UNRELEASED = "Unreleased"
-SELFTEST_EXPECTED_CONTROLS = 18
+SELFTEST_EXPECTED_CONTROLS = 20
 
 SECTION_RE = re.compile(r"^## \[([^\]]+)\]", re.MULTILINE)
 LINK_RE = re.compile(r"^\[([^\]]+)\]:[ \t]*(\S+)[ \t]*$", re.MULTILINE)
@@ -129,17 +135,30 @@ def link_base(links, problems):
     return bases.pop()
 
 
-def expected_links(base, ordered, highest):
+def ahead_version(tag_keys, section_keys, declared):
+    """The declared version when the tree is in the "ahead, not yet tagged"
+    state: it has its `## [X]` section, it has no tag, and it is above the
+    highest reachable tag. None in every other state."""
+    if declared is None or declared not in section_keys or declared in tag_keys:
+        return None
+    if section_keys[declared] <= max(tag_keys.values()):
+        return None
+    return declared
+
+
+def expected_links(base, ordered, unreleased_target):
     """Expected footer URL per label. `ordered` is every version (tags and
     sections) sorted ascending; the first one links to tree/, every other
-    one to compare/ against its predecessor in that order."""
+    one to compare/ against its predecessor in that order. `[Unreleased]`
+    compares `unreleased_target` (the highest tag, or the declared version
+    in the ahead state) with HEAD."""
     expected = {}
     for index, name in enumerate(ordered):
         if index == 0:
             expected[name] = f"{base}/tree/v{name}"
         else:
             expected[name] = f"{base}/compare/v{ordered[index - 1]}...v{name}"
-    expected[UNRELEASED] = f"{base}/compare/v{highest}...HEAD"
+    expected[UNRELEASED] = f"{base}/compare/v{unreleased_target}...HEAD"
     return expected
 
 
@@ -200,7 +219,8 @@ def check_changelog(text, tags, declared):
     base = link_base(parse_links(text), problems)
     if base is None:
         return problems
-    expected = expected_links(base, ordered, highest)
+    unreleased_target = ahead_version(tag_keys, section_keys, declared) or highest
+    expected = expected_links(base, ordered, unreleased_target)
     check_link_labels(list(section_keys) + [UNRELEASED], expected, parse_links(text), problems)
     return problems
 
@@ -369,11 +389,12 @@ def text_controls():
     tags = ["0.5.0.0", "0.6.0.0"]
     declared = "0.6.0.0"
     ahead_links = [
-        f"[Unreleased]: {b}/compare/v0.6.0.0...HEAD",
+        f"[Unreleased]: {b}/compare/v0.7.0.0...HEAD",
         f"[0.7.0.0]: {b}/compare/v0.6.0.0...v0.7.0.0",
         f"[0.6.0.0]: {b}/compare/v0.5.0.0...v0.6.0.0",
         f"[0.5.0.0]: {b}/tree/v0.5.0.0",
     ]
+    ahead_old_links = [f"[Unreleased]: {b}/compare/v0.6.0.0...HEAD"] + ahead_links[1:]
     return [
         ("POSITIVO-ALINHADO", changelog_text(ok_sections, ok_links), tags, declared, True, None),
         (
@@ -383,7 +404,7 @@ def text_controls():
         ),
         (
             "ETIQUETA-FALTANDO",
-            changelog_text(["0.7.0.0"] + ok_sections, ahead_links[:1] + [f"[0.7.0.0]: {b}/compare/v0.6.0.0...v0.7.0.0"] + ok_links[1:]),
+            changelog_text(["0.7.0.0"] + ok_sections, ok_links[:1] + [f"[0.7.0.0]: {b}/compare/v0.6.0.0...v0.7.0.0"] + ok_links[1:]),
             tags, declared, False, "sem etiqueta v0.7.0.0",
         ),
         (
@@ -430,6 +451,16 @@ def text_controls():
             "LINK-UNRELEASED-AUSENTE",
             changelog_text(ok_sections, [ok_links[1], ok_links[2]]),
             tags, declared, False, "[Unreleased] ausente",
+        ),
+        (
+            "AHEAD-LINK-ANTIGO",
+            changelog_text(["0.7.0.0"] + ok_sections, ahead_old_links),
+            tags, "0.7.0.0", False, "link [Unreleased] errado",
+        ),
+        (
+            "NAO-AHEAD-LINK-SUPERIOR",
+            changelog_text(ok_sections, [ahead_links[0], ok_links[1], ok_links[2]]),
+            tags, declared, False, "link [Unreleased] errado",
         ),
     ]
 

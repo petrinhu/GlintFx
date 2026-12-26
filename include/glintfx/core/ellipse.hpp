@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <glintfx/core/angle.hpp>
 #include <glintfx/core/vec2.hpp>
 
-// core/ellipse.hpp - R2D-SHAPES (decision D-W8-07 of the W8 plan). An ellipse in WORLD space:
+// core/ellipse.hpp. An ellipse in WORLD space:
 // centre, two radii, and a rotation about the centre. A circle is an ellipse whose two radii are
 // equal; there is no second type for it (GODS_LAWS.md GL-17).
 //

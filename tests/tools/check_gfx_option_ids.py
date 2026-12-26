@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_gfx_option_ids.py - CI gate for C-OPT (docs/plano-w6b-placa-e-
 # laco.md fatia 2a, D-W6b-16, GODS_LAWS.md GL-26/GL-40).

@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check_embed.sh - proves glintfx works consumed via add_subdirectory
 # (FIX-CONSUMO, achado A7). FetchContent behaves the same way for this
 # purpose: it populates a source tree and then calls add_subdirectory on

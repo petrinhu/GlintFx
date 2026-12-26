@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check_display_passkey_link.sh - DISPLAY-PASSKEY-CONTROL: the permanent
 # NEGATIVE control of the display passkey. A consumer translation unit,
 # given only the PUBLIC headers, must COMPILE and must FAIL TO LINK

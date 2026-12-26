@@ -41,6 +41,8 @@ Cinco alvos originais, **uma entrada distinta na matriz de CI para cada um** (am
 
 ⚠️ **Ampliação de 24/09/2026, ordem do líder:** *"varra também os mesmos SO que ela varre, junto com os que ja varremos"* ("ela" = o projeto astrometrica). Depois de o main argumentar contra (compilador abaixo do piso de C++23 em Rocky 9, Debian 12 e bases Ubuntu 22.04; Wayland/KWin antigos; custo por fatia com ~14 sistemas), o líder escolheu por `AskUserQuestion`: ***"Confirmar: suporte pleno nos ~14"***. Os alvos passam a ser os cinco acima **mais** as distros varridas pelo projeto astrometrica, todas com suporte pleno (texto inteiro e regras na GL-04 de `GODS_LAWS.md`; item `PLATFORMS-ASTRO-PARITY`). **Fedora continua sendo o alvo primário.**
 
+⚠️ **Adiamento de 24/12/2026, por volta das 11:58, ordem do líder, por `AskUserQuestion`, verbatim:** *"Depois da 1.0 (Recomendado)"*. A ampliação acima fica para depois da 1.0, e **a 1.0 sai com os sistemas de hoje**, os cinco que têm trabalho próprio no CI em 24/12/2026 e os mesmos de 21/08/2026: Fedora (alvo primário), Ubuntu, Arch, CachyOS e Windows. Cada distro da ampliação entra depois da 1.0, com o trabalho próprio verde que a ampliação já exige (texto inteiro e regras na GL-04 de `GODS_LAWS.md`; item `PLATFORMS-ASTRO-PARITY`).
+
 ### Wayland puro, sem X11 (decisão do líder de duplicar)
 
 **Origem:** `GODS_LAWS.md` GL-05, 21/08/2026. Duplicada por DECISÃO EXPLÍCITA do líder (não dúvida do orquestrador) — a opção apresentada a ele dizia que duas cópias divergem se só uma for editada, e ele escolheu duplicar mesmo assim.
@@ -98,7 +100,7 @@ Fronteira registrada: `libwayland-client` conta como API do sistema (mesma categ
 
 <!-- DUP-BLOCK:L07-DEPZERO:END -->
 
-### Público, AGPL-3.0
+### Público, AGPL-3.0 ou posterior, com a permissão da Steam
 
 **Origem:** `GODS_LAWS.md` GL-08, 21/08/2026, via `AskUserQuestion`.
 
@@ -106,13 +108,19 @@ Repositório **público no GitHub, licença AGPL-3.0**.
 
 **Alinhado em 23/12/2026, decisão do líder por `AskUserQuestion`, verbatim *"Confirmar 'ou posterior'"*:** a licença é a AGPL-3.0 **ou posterior** (`AGPL-3.0-or-later`), que é o que todo arquivo, o README e o portão de licença já dizem e o que saiu em toda versão marcada. Quem recebe o framework pode optar por uma versão futura da licença. A frase acima, "licença AGPL-3.0", é o verbatim de 21/08/2026 e se lê assim. Não é aconselhamento jurídico.
 
+**Confirmação do líder, 24/12/2026, ~20:19, por AskUserQuestion, verbatim *"No framework todo"***: a permissão adicional §7 do AGPL (para ligar ao kit Steamworks) vale para o framework inteiro. A ordem anterior, de ~20:19, que a limitava ao programa da Steam, fica substituída. O líder foi avisado de que a permissão muda a lei de publicação (GL-08), desfaz o "Basta o que já dá" de 23/12 e não se recolhe depois de publicada. 
+
+**Decisão única da licença, 25/12/2026, hora do `date` (00:09), verbatim do líder: "A decisão é só uma! Framework inteiro, agpl 3.0 ou superior com permissão do steam"**: o framework inteiro é AGPL-3.0 ou posterior (`AGPL-3.0-or-later`), com a permissão adicional da Steam, que vale para o framework todo. Esta é a regra única em vigor, e prevalece sobre as frases antigas sobre licença, inclusive as de limite por versão, que são fato sobre versões já publicadas e não uma segunda decisão. 
+**Versões já publicadas (fato, não decisão):** a permissão da Steam não está nas versões já publicadas que não trazem o arquivo com o texto da permissão. Por isso, as versões com o arquivo a recebem, e as marcas até v0.15.0.0 não a recebem. Registro em `docs/decisions/decisoes-autonomas-2026-12.md`, e em `LICENCA-TEXTO-PUBLICO`.
+
 ### LEI ZERO — projeto para distribuição
 
 **Origem:** `GODS_LAWS.md`, blocos-âncora fora da numeração das 40 leis, 21/08/2026. Duplicada por dúvida de classificação (candidatura levantada em 26/08/2026, não decisão explícita do líder — ver `/var/tmp/glintfx-plan/separacao-leis-escopo.md` §6).
 
 <!-- DUP-BLOCK:LEI-ZERO:START -->
 
-> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é framework 2D público, não biblioteca, sob AGPL-3.0, consumido por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
+> **LEI ZERO, ACIMA DE TODAS: PROJETO PARA DISTRIBUIÇÃO.** O GlintFx é framework 2D público, não biblioteca, sob AGPL-3.0 ou posterior (`AGPL-3.0-or-later`), com permissão adicional §7 para o kit Steamworks no framework inteiro (`STEAMWORKS-EXCEPTION.md`), consumido por gente que não conhecemos, em cinco plataformas. **Nunca raciocine como se houvesse um consumidor único.** Ordem do líder em 21/08/2026, verbatim: *"onde está escrito que o consumidor é único? o projeto é para distribuir"*. Qualquer análise, corte de escopo, priorização ou decisão de API que se apoie na premissa de consumidor único está **errada por construção** e deve ser refeita.
+> **Alinhamento de 24/12/2026, ~20:15 a 20:19, ordens do líder via coordenação, por `AskUserQuestion`, verbatim *"Alinhar (Recomendado)"*:** o texto de regra passa a dizer AGPL-3.0 ou posterior (`AGPL-3.0-or-later`). O `LICENSE` da raiz não é tocado e continua só com o texto da AGPL; a permissão da Steam, que vale para o framework inteiro (GL-08), fica à parte, no `STEAMWORKS-EXCEPTION.md`; e os verbatim antigos ficam como estão. 
 
 <!-- DUP-BLOCK:LEI-ZERO:END -->
 
@@ -336,6 +344,25 @@ A parte pública de carregamento faz três coisas: lê o arquivo, resolve o cami
 **O que a ratificação obriga:** o documento do empacotador deixa de falar em *"o Ubuntu precisa de um passo extra"* e passa a dizer que **todos os sistemas, menos o Fedora, precisam instalar a ferramenta à mão** — **com a receita de cada um**. A regra da decisão 7 continua valendo e fica ainda mais exigente: **cortar alvo em silêncio é proibido**, e agora são quatro alvos com pré-requisito nomeado em vez de um.
 
 **A prova de que a receita funciona, e não é só texto:** o pipeline inteiro foi rodado dentro de um Ubuntu real — instalar dependências, baixar a ferramenta oficial, configurar, compilar, e a suíte completa — **com todos os testes verdes**. A receita do Windows **não pôde ser provada aqui** (não há máquina Windows), e isso está declarado como tal, não vendido como verificado.
+
+### O gerador de sorteio do núcleo (`core/rng.hpp`) — as decisões do RNG
+
+**Origem:** especificação do líder de 25/09/2026, verbatim em `docs/decisions/decisoes-rng-especificacao-do-lider.md`, e as decisões dele do mesmo dia, 15:55, por `AskUserQuestion`, em `docs/plans/plano-rng.md` §2. Esta seção registra só o que o cabeçalho `include/glintfx/core/rng.hpp` e os de `include/glintfx/core/rng/` mostram hoje.
+
+**O que o módulo é:** geradores pseudoaleatórios para regra de jogo, inteiros em cabeçalho, sem nada a ligar: quem inclui não liga o GlintFx. Não é gerador criptográfico, e não há gerador global nem singleton; cada sistema do jogo tem a própria instância.
+
+**As peças públicas:**
+
+- `gltfx_pcg32` (PCG-XSH-RR 64/32) é o padrão para jogo, RPG, UI, saque e combate. O layout (estado de 64 bits e incremento de 64 bits) e as assinaturas de semear e sortear são o contrato. O layout é travado por `static_assert` de tamanho e alinhamento; as assinaturas não têm trava de compilação. `gltfx_pcg32_seeded(semente, sequência)` é a única forma de semear com a sequência de aquecimento (decisão P1); a struct é um agregado e também pode ser preenchida campo a campo, como faz a restauração de um estado salvo.
+- `gltfx_xoshiro256ss` serve para volume: 256 bits de estado e um salto de 2^128 passos (`gltfx_xoshiro256ss_jump`).
+- `gltfx_splitmix64` só semeia; `gltfx_seed_derive(pai, id)` dá a semente de cada filho.
+- Distribuições próprias, e não as da biblioteca padrão: inteiro abaixo de um limite pelo método de Lemire, sem reduzir a saída do gerador por módulo (decisão P2); float e double unitários pelos bits altos de uma saída; e sorteio de Bernoulli.
+- Estado salvo: `to_bytes`/`from_bytes` de cada família, palavra de 64 bits com o byte menos significativo primeiro, em qualquer máquina. O formato e a sequência ficam estáveis enquanto o primeiro número da versão não muda.
+- Pré-condição (limite zero, probabilidade NaN ou fora de [0, 1]) é guarda `inline` no cabeçalho, com `assert()` no build de depuração do consumidor (decisão P6).
+
+**Determinismo só nos alvos suportados (decisão P3, verbatim: *"Só nos alvos suportados (Recomendado)"*).** O cabeçalho promete a mesma sequência para a mesma semente só nos alvos suportados da GL-04, todos de 64 bits, e declara que os geradores e os sorteios inteiros usam apenas inteiros de largura fixa (`std::uint32_t` e `std::uint64_t`), sem tipo de 128 bits nem ramo por compilador. Não promete alvo de 32 bits.
+
+**Duas formas e congelamento, decididos pelo líder em 25/12/2026, 07:11, por `AskUserQuestion`** (hora da resposta no transcript da sessão). À pergunta sobre o sorteio vir também compilado no framework, depois de a versão 0.15 e a resposta ao GusWorld prometerem que quem só inclui o cabeçalho não liga nada, ele escolheu, verbatim, *"As duas formas (Recomendado)"*: a forma só de cabeçalho continua, e a compilada vem ao lado, com o custo de manter e provar as duas em cada sistema (`RNG-COMPILED-FN`). Na mesma resposta, sobre as funções e o formato do estado dos três geradores, publicados na 0.15 antes de a revisão fechar, verbatim *"Congelar (Recomendado)"*: o que saiu vira contrato, com os nomes de hoje, e o texto do que não muda passa a citar os três geradores (`RNG-API-REVIEW`).
 
 
 ## §3 — Versionamento e ABI
@@ -653,7 +680,7 @@ Por `AskUserQuestion` (GL-10), depois de o líder mandar **buscar na web** o val
 
 ## §5 — Mapa
 
-**Origem:** `GODS_LAWS.md` GL-30 (grande parte migrada; a lei manteve só a conduta — aviso de escopo sobre pathfinding, nota sobre o editor ser projeto à parte, e a lição de método). Texto completo abaixo, verbatim.
+**Origem:** `GODS_LAWS.md` GL-30 (grande parte migrada; a lei manteve só a conduta — aviso de escopo sobre pathfinding, nota sobre o editor ser projeto à parte, e a lição de método). Texto completo abaixo, verbatim. As decisões do líder de 23/12/2026 e de 24/12/2026 nasceram nesta seção, depois da migração, e não estão na GL-30. Texto confirmado pelo líder em 24/12/2026, ~17:45, por `AskUserQuestion`, verbatim *"Aprovo (Recomendado)"*, na pergunta que mostrou o texto novo desta seção.
 
 
 **Data:** 21/08/2026, decisão do líder.
@@ -673,8 +700,32 @@ Por `AskUserQuestion` (GL-10), depois de o líder mandar **buscar na web** o val
 1. **O arquivo é binário, organizado em blocos**, com versão no cabeçalho e a regra de pular bloco desconhecido, que é o que permite evoluir sem quebrar.
 2. **Leitor e escritor são os dois públicos.** O escritor nasce de qualquer forma para os testes, e gravar e reler o mesmo mapa é a prova mais forte que o formato tem; publicá-lo evita que cada editor escreva o seu e derivem entre si.
 3. **Posição de objeto é contínua**, em unidades de célula. Marcador de porta e de teleporte continua ancorado na célula.
-4. **O mapa aceita mudança permanente** em runtime (parede destruída, porta aberta de vez), sem a lib saber o porquê. Travessia condicional por ator é outra coisa, e já está resolvida pela máscara de consulta.
+4. **O mapa aceita mudança permanente** em runtime (parede destruída, porta aberta de vez), sem a lib saber o porquê. Travessia condicional por ator é outra coisa, e já está resolvida pela máscara de consulta. **Onde a mudança fica guardada, decidido pelo líder em 24/12/2026:** no save, nunca no arquivo do mapa. Verbatim, ~16:40: *"O jogo nao deve mexer no mapa. Detalhes do mapa que nao sejam do mapa original (rotas, marcacao de inimigo que ja foi derrotado etc) ficam no save"*; e, à pergunta de como fica esta decisão 4 diante disso, ~17:10: *"fica no save e ao carregar o mapa carrega do save as mudanças. no save, você organiza por mapa"*. **Leitura registrada pelo main:** a mudança vale no mapa em memória, onde as consultas a veem; o arquivo do mapa guarda só o mapa como o autor o gravou; o save guarda as mudanças separadas por mapa, e elas voltam ao mapa quando ele é carregado de novo. A lib continua sem saber o que cada mudança significa (GL-30).
 5. **Versionamento do formato:** ver a seção "O terceiro contrato: DADO" da GL-26, que esta trilha obrigou a escrever.
+
+### Mapa em regiões, carregado por partes, decidido pelo líder em 24/12/2026
+
+**As ordens dele, verbatim:** sobre o tamanho do mapa, ~16:40, *"opcao 2. O mapa pode ser carregado aos poucos a medida que a party anda para poupar RAM/VRAM e processador?"*; à pergunta se o carregamento por partes entra já, ~17:10, *"Sim, já (Recomendado)"*; e à pergunta de como calcular a rota até um lugar que ainda não está carregado, ~17:10, *"Resumo por região (Recomendado)"*.
+
+**A regra:** o arquivo do mapa nasce dividido em regiões, e o mapa pode ficar na memória só em parte, região por região. Para a rota até um lugar que não está na memória, o mapa guarda um resumo de caminhos por região.
+
+**Desdobramento técnico do CTO (planos do mapa de 24/12/2026):**
+
+- O formato reserva desde já o lugar do resumo de caminhos, e a conta dele vem com a busca de caminho.
+- Quando carregar e quando descarregar é de quem consome, que sabe o que lhe interessa. A lib entrega carregar, descarregar e a lista do que entrou e do que saiu (GL-30).
+- Uma consulta que toca região não carregada nunca adivinha parede nem chão: ela devolve erro com a lista das regiões que faltam.
+- **Porta de mão única:** acrescentar regiões depois de existirem mapas gravados quebraria esses mapas. **Nasce em `MAP-FMT-SPEC` ou não nasce.** O desenho técnico (lado da região, índice, em que região mora cada objeto, tetos) é do CTO e mora no plano da `MAP-FMT-SPEC`.
+
+**Desdobramento do agente:**
+
+- A matriz continua finita e `x,y`, como em 21/08/2026. A região é o jeito de guardar e de carregar a matriz, e não uma grade infinita.
+- O resumo de caminhos sai do mapa como o autor o gravou e não guarda estado de uso. A rota calculada durante o uso fica fora do arquivo, como manda a decisão 4 acima.
+
+### Ligação, aviso e acionamento de botão, decididos pelo líder em 24/12/2026
+
+**Origem:** à pergunta "botão na parede abre porta", ~18:01, o líder respondeu verbatim *"Opcao 1. Busque tipos de botao na web e comunidades"* (opção 1, "Ligação e aviso"). Os tipos prontos, ~18:03, foram decididos verbatim *"Todos os nove (Recomendado)"*. Texto aprovado pelo líder em 24/12/2026, ~18:07, por `AskUserQuestion`, verbatim *"Aprovo (Recomendado)"*. Entra antes da 1.0.
+
+**A regra:** o mapa liga um objeto a outro, e o editor mostra essa ligação. O framework confere que o alvo existe e avisa o jogo quando alguém entra ou sai da área. O framework entrega os nove tipos de acionamento: uma vez; liga e desliga; com tempo; placa de pressão; toque ou tecla de interação; travado até ser liberado; vários juntos (todos ou quantidade mínima); filtro de quem aciona; e em ordem certa, em que o framework confere a ordem certa. O estado do acionamento fica no save, separado por mapa, e o arquivo do mapa não muda (decisão 4 acima). **O jogo decide o que acontece:** o framework só diz ligou ou desligou (GL-30).
 
 ### Decisões de hitbox e geometria, tomadas pelo líder em 22/08/2026
 
@@ -683,7 +734,8 @@ Vieram de necessidade levantada pelo `mapeditor` com pesquisa de prior art públ
 1. **Tamanho do volume de colisão: coordenada relativa configurável, e por padrão ele acompanha a escala do objeto.** Quem quiser controle grava dimensão própria.
 2. **Mitigação obrigatória do defeito silencioso, decidida junto:** escala **desigual** aplicada a forma **redonda** (círculo, cápsula) quebra a matemática de colisão, e o caso é estreito mas invisível. A lib **avisa alto e segue**: diagnóstico claro dizendo o que vai dar errado, sem recusar o arquivo. Não é preciosismo: a física 2D do Godot **não emite aviso nenhum** nessa situação, enquanto a 3D dele emite, e existe issue aberta lá por causa disso. **Padrão cômodo é permitido; padrão cômodo e mudo, não.**
 3. **Rotação existe**, em ponto flutuante e livre (não restrita a múltiplos de 90 graus), e **o volume pode ter rotação própria** além da do objeto, para o caso de a caixa de um ataque apontar para lado diferente do desenho. Prova negativa que sustentou a decisão: o LDtk **não** tem rotação de entidade, tem três issues abertas pedindo, e um usuário precisou criar **quinze variações rotacionadas à mão** da mesma entidade para fazer uma porta giratória.
-4. **Forma côncava não entra no formato.** Só forma simples; **quem autora o mapa é que reparte** em pedaços convexos. A biblioteca fica mais simples e rápida, e o trabalho fica com quem tem interface para fazê-lo. Consequência assumida: **todo** consumidor que grave mapa precisa saber repartir.
+4. **Polígono côncavo não entra no formato.** Só forma simples; **quem autora o mapa é que reparte** o polígono côncavo em pedaços convexos. A biblioteca fica mais simples e rápida, e o trabalho fica com quem tem interface para fazê-lo. Consequência assumida: **todo** consumidor que grave mapa precisa saber repartir. O setor e o anel não são polígonos, e entram inteiros (decisão 5, logo abaixo).
+5. **As formas de colisão são oito, decidido pelo líder em 24/12/2026:** caixa, círculo, oval, cápsula, polígono, linha fina, setor (leque) e anel. Verbatim, ~17:10, à pergunta que listava as oito, trazia o relato do `mapeditor` de que o líder tinha pedido também o setor e o anel, e dizia que a forma livre vira polígono: *"Confirmo as oito (Recomendado)"*. **Como a decisão 4 convive com elas:** o setor, de qualquer abertura, e o anel entram inteiros, cada um com conta própria. Decisão do líder, ~17:35, verbatim *"Abrir exceção (Recomendado)"*, à pergunta sobre o anel e o setor. **Desdobramento técnico do CTO:** a lista é fechada, e uma forma nova, depois de existirem mapas gravados, deixaria o leitor antigo sem abrir esses mapas. **Nasce em `MAP-FMT-SPEC` ou não nasce.**
 
 ### Identificador estável de objeto: UUID, nunca reutilizado
 
@@ -711,7 +763,7 @@ Vieram de um dossiê do CTO consolidando **20 questões** de dois canais do bus:
 
 5. **Camada única por célula na v1, RATIFICADA, com reserva normativa da evolução multicamada por chunk aditivo escrita na spec.** A decisão anterior do líder fica de pé; o que se acrescenta é o caminho escrito, porque o `mapeditor` precisa saber **agora** para não desenhar uma ferramenta de várias camadas que o formato não aceita. É aditivo puro: como o valor da célula já é opaco, camada extra é passagem sem interpretação. Prova pública que motivou: o RPG Maker MV cortou para uma camada, a comunidade sentiu como perda real, e o MZ voltou atrás.
 
-6. **Preservação de chunk desconhecido ao REGRAVAR é exigência NORMATIVA do formato**, com **bit safe-to-copy** na taxonomia de chunk (técnica do PNG). **Pular na leitura e preservar na escrita são capacidades diferentes**, e só a primeira estava decidida: pular exige saber onde o bloco acaba; preservar exige guardar os bytes originais intactos e reemiti-los. O cenário concreto: um autor com o editor **desatualizado** abre um mapa gravado por versão mais nova e salva — sem preservação, ele **destrói em silêncio** o dado de quem tinha a versão mais nova, sem aviso nenhum, porque do ponto de vista do editor aquele bloco nunca existiu. O bit safe-to-copy distingue o chunk que pode ser copiado às cegas do que ficaria **stale** após edição; sem ele, a escolha é entre perda silenciosa e corrupção silenciosa. **É o maior porta de mão única do dossiê:** o bit mora no ID do chunk, imutável depois do primeiro arquivo gravado no mundo — **nasce em `MAP-FMT-SPEC` ou não nasce.** Julgado pela lente do DADO (GL-26), a pergunta é *"quem perde o arquivo"*, e a resposta da omissão é *"o usuário final de um terceiro, sem aviso"*.
+6. **Preservação de chunk desconhecido ao REGRAVAR é exigência NORMATIVA do formato**, com **bit safe-to-copy** na taxonomia de chunk (técnica do PNG). **Pular na leitura e preservar na escrita são capacidades diferentes**, e só a primeira estava decidida: pular exige saber onde o bloco acaba; preservar exige guardar os bytes originais intactos e reemiti-los. O cenário concreto: um autor com o editor **desatualizado** abre um mapa gravado por versão mais nova e salva — sem preservação, ele **destrói em silêncio** o dado de quem tinha a versão mais nova, sem aviso nenhum, porque do ponto de vista do editor aquele bloco nunca existiu. O bit safe-to-copy distingue o chunk que pode ser copiado às cegas do que ficaria **stale** após edição; sem ele, a escolha é entre perda silenciosa e corrupção silenciosa. **É o maior porta de mão única do dossiê:** o bit mora no ID do chunk, imutável depois do primeiro arquivo gravado no mundo — **nasce em `MAP-FMT-SPEC` ou não nasce.** Julgado pela lente do DADO (GL-26), a pergunta é *"quem perde o arquivo"*, e a resposta da omissão é *"o usuário final de um terceiro, sem aviso"*. **O que conta como edição para este bit, decidido pelo líder em 24/12/2026, ~16:40:** qualquer gravação, verbatim *"qualquer gravacao"*. Gravar de novo um mapa lido, mesmo sem mudar nada, descarta com aviso todo bloco desconhecido que não pode ser copiado, e preserva sempre o que pode. **Desdobramento do agente:** a regra decide só o destino de bloco desconhecido; quando a assinatura deixa de conferir está na subseção do selo e da assinatura, abaixo.
 
 
 ### Ordem dos elementos no arquivo: campo explícito, decidido pelo líder em 24/08/2026
@@ -749,19 +801,33 @@ Vieram de um dossiê do CTO consolidando **20 questões** de dois canais do bus:
 
 **Aplicação:** a extensão entra na especificação (`MAP-FMT-SPEC`) junto do magic de 8 bytes. Extensão **não** substitui detecção por conteúdo: o arquivo se identifica pelo magic, e a extensão é conveniência do sistema de arquivos.
 
-### Selo aberto de integridade no formato, decidido pelo líder em 22/08/2026
+### Selo aberto de integridade e assinatura no formato, decididos pelo líder em 22/08/2026 e 23/12/2026
 
 **A regra em uma linha: DETECTAR no mapa, PROTEGER no save.**
 
-**O que entra no nosso formato:** um **selo aberto de integridade**, que **qualquer um verifica** e que o editor sabe gerar. Cobre **corrupção, truncamento e edição por ferramenta errada**. **Sem chave, sem assinatura, sem nenhum segredo dentro do formato** — a lib não gerencia segredo, e não vai passar a gerenciar.
+**O que entra no nosso formato:** um **selo aberto de integridade**, que **qualquer um verifica** e que o editor sabe gerar. Cobre **corrupção, truncamento e edição por ferramenta errada**. **Sem chave e sem nenhum segredo dentro do formato** — a lib não gerencia segredo, e não vai passar a gerenciar. Desde 23/12/2026 entra também a assinatura do mapa publicado (parágrafo da assinatura, abaixo), que também não põe chave nem segredo no formato.
+
+**Selo que não confere: o mapa não abre**, decidido pelo líder em 24/12/2026, ~16:40, verbatim *"REcusar sempre, avisar e mandar reeditar"*. **A regra:** o mapa não abre, e o erro diz onde está o estrago e pede que o mapa seja reeditado. **Desdobramento técnico do CTO (planos do mapa de 24/12/2026):** o "sempre" vale também para bloco opcional, e não existe leitura de recuperação; e o "avisa alto e segue" da decisão 2 de 22/08 continua valendo só para a escala desigual.
+
+**Mapa em regiões: cada região é conferida quando é usada**, decidido pelo líder em 24/12/2026, ~23:43, por `AskUserQuestion`. À pergunta *"Ao abrir um mapa grande (no pior caso cerca de meio gigabyte), o framework confere o arquivo inteiro de uma vez ou cada região quando ela é usada?"*, ele escolheu, verbatim, *"Por região (Recomendado)"*, opção descrita como *"Abre rápido; um trecho estragado só é descoberto quando o grupo chega perto dele."* **Leitura registrada pelo main em 25/12/2026, 00:57:** a abertura confere só o índice e o framing, e cada região é conferida quando é carregada e usada. **Ainda não decidido:** em que momento se confere o selo aberto.
+
+**Mapa cortado, conferência de cada região, ordem do fim do arquivo e o que leva chave**, decididos pelo líder em 25/12/2026, por `AskUserQuestion` (hora da resposta no transcript da sessão). Às 07:19: mapa cortado logo antes do selo, verbatim *"Recusar (Recomendado)"*: todo mapa gravado sai com selo, sem ele o mapa é recusado como estragado, e mapas de desenvolvimento são regravados; conferência de cada região, verbatim *"Sim (Recomendado)"*: cada região leva 64 bytes de conferência no índice, e o selo cobre essa lista, para o mapa abrir rápido e recusar o estragado sem ler o arquivo inteiro; ordem do fim do mapa, verbatim *"Essa ordem (Recomendado)"*: bloco de fim, depois a assinatura de quem publicou e, por último, o selo, que cobre tudo antes dele, sem volta depois da primeira gravação publicada; o selo confere a assinatura, e, se ela estragar, o mapa é recusado. Às 07:21: o "com chave" do mapa, verbatim *"Só a assinatura (Recomendado)"*: o selo continua aberto, sem chave, e confere corte e estrago; quem publica assina com chave própria; nada fica dentro do jogo. Às 07:11: região estragada achada com o mapa aberto e o jogo rodando, verbatim *"Fecha o mapa (Recomendado)"*: o mapa todo passa a ser recusado, e o jogo recebe o erro com o lugar estragado e sai do mapa, por exemplo salvando e voltando ao menu. **Leitura do registro, não dita pelo líder:** o que o selo recusa é a assinatura com bytes estragados; a assinatura inteira que não confere continua abrindo, como no desdobramento do CTO abaixo. **Segue sem decisão do líder:** em que momento se confere o selo; com a conferência de cada região no índice, a D-WP1-0594 o confere sobre o índice na abertura (INFERÊNCIA do registro).
+
+**A assinatura do mapa publicado mora DENTRO do `.gw.map`**, decidido pelo líder em 23/12/2026, verbatim *"Dentro do .gw.map (Recomendado)"*: um arquivo só, sem invólucro por fora. **Quando ela chega**, 24/12/2026, ~17:00, verbatim *"Formato reserva já (Recomendado)"*: o lugar dela nasce com o formato, e as funções de assinar e de conferir vêm depois, com a criptografia; até lá, o mapa sai sem assinatura. **O que fica fora dela**, 24/12/2026, ~12:25, verbatim *"Marca ajustável"* e depois *"Gravada no mapa (Recomendado)"*: quem cria o mapa escolhe a marca que diz o que fica fora da assinatura; a marca fica gravada no mapa e coberta pela assinatura; e quem confere lê a marca no mapa, nunca de parâmetro. **A chave nunca é do framework:** a assinatura é por par de chaves; quem publica assina com a chave privada dele, quem confere usa a pública, e as duas vêm de quem chama, como manda a fronteira de 25/08/2026, mais abaixo.
+
+**Desdobramento técnico do CTO (planos do mapa de 24/12/2026):** a marca é o começo do nome de uma propriedade, e as propriedades de mapa, objeto e marcador cujo nome começa por ela ficam fora da assinatura. A chave que confere é pública, e saber dela não permite assinar. O selo responde se os bytes estão inteiros, e a assinatura responde se aquele é o mapa publicado; por isso o mapa cuja assinatura não confere continua abrindo, e quem consome decide o que fazer. A assinatura deixa de conferir quando muda o que ela cobre, e não porque o mapa foi gravado de novo. O algoritmo é escolha técnica do CTO, padrão e testado contra vetores oficiais, como manda a emenda de 25/08/2026.
+
+**Assinatura do mapa, decidida pelo líder em 23/12/2026 (texto do main, preservado):** a assinatura fica **dentro do `.gw.map`** (verbatim: *"Dentro do .gw.map (Recomendado)"*), e entra **antes da 1.0**. Nenhum segredo fica dentro do formato — a lib não gerencia segredo, e não vai passar a gerenciar.
 
 **O que NÃO é responsabilidade nossa:** a proteção contra trapaça mora no **save do jogador**, que é arquivo do consumidor, não nosso.
 
 **A frase que fechou a decisão, vinda do `mapeditor`:** *"editar mapa num jogo que distribui editor é **uso legítimo**; trapaça é editar o save"*. O corolário técnico, registrado como fato e não como opinião: **em projeto com o fonte publicado, DETECTAR alteração é alcançável e IMPEDIR não é.** O `mapeditor` proibiu por lei, do lado dele, desenhar qualquer mecanismo que prometa impedir edição, e declarou que **nunca** nos mandará pedido de assinatura com chave embarcada.
 
-**Consequência de escopo:** qualquer proposta futura de assinatura, DRM, chave embarcada ou ofuscação no formato de mapa **é achado de revisão**, não feature — e a razão está escrita aqui para não precisar ser redescoberta.
+**Consequência de escopo:** qualquer proposta futura de DRM, chave embarcada ou ofuscação no formato de mapa **é achado de revisão**, não feature — e a razão está escrita aqui para não precisar ser redescoberta. A assinatura do mapa publicado, com as chaves vindas de quem chama, é feature (acima); assinatura com segredo dentro da biblioteca continua achado (fronteira de 25/08/2026, abaixo).
 
-**Porta de mão única:** o selo mora na taxonomia de bloco, ao lado do bit safe-to-copy da decisão 6. **Nasce em `MAP-FMT-SPEC` ou não nasce.** A escolha do algoritmo concreto é do CTO, dentro da lei de dependência zero (GL-07) e implementada em casa.
+**Consequência de escopo:** qualquer proposta de DRM, chave embarcada ou ofuscação no formato de mapa **é achado de revisão**, não feature — e a razão está escrita aqui para não precisar ser redescoberta. A assinatura decidida em 23/12/2026 (ver acima) não entra nessa regra.
+
+**Porta de mão única:** o selo mora na taxonomia de bloco, ao lado do bit safe-to-copy da decisão 6, e o bloco da assinatura nasce junto com ele. **Nasce em `MAP-FMT-SPEC` ou não nasce.** A escolha do algoritmo concreto é do CTO, dentro da lei de dependência zero (GL-07) e implementada em casa.
 
 ### EMENDA de 25/08/2026 — a fronteira nomeada substitui a proibição absoluta
 
@@ -788,7 +854,7 @@ Vieram de um dossiê do CTO consolidando **20 questões** de dois canais do bus:
 
 **O que continua sendo achado de revisão, e não feature:** DRM, ofuscação de binário, chave embarcada, assinatura com segredo dentro da biblioteca, algoritmo criptográfico **inventado** por nós, e qualquer "embaralhamento" vendido como cifra. **Ou padrão de verdade, testado contra vetores oficiais, ou nada.**
 
-**Onde a cifra mora, e isto preserva tudo que já foi congelado:** o envelope fica **POR FORA** do formato de mapa. Um mapa cifrado é o envelope embrulhando os bytes do mapa. **O formato não muda um byte** — magic, taxonomia de bloco, bit safe-to-copy e selo aberto ficam exatamente como estão, e nenhuma porta de mão única reabre.
+**Onde a cifra mora, e isto preserva tudo que já foi congelado:** o envelope fica **POR FORA** do formato de mapa. Um mapa cifrado é o envelope embrulhando os bytes do mapa. Magic, taxonomia de bloco, bit safe-to-copy e selo aberto ficam exatamente como estão, e nenhuma porta de mão única reabre. **A assinatura não é o envelope:** desde 23/12/2026 ela mora dentro do `.gw.map`, num bloco do próprio formato (subseção do selo e da assinatura, acima).
 
 **A divisão de responsabilidade, que envelheceu e agora está corrigida:** o texto acima diz que *"a proteção contra trapaça mora no save do jogador, que é arquivo do consumidor, não nosso"*. **Não vale mais**, porque a lei do jogo consumidor obriga a criptografia a vir de nós, e o líder quer o mapa canônico protegido também. **A divisão correta é: mecanismo é da biblioteca; chave e política são do consumidor.**
 
@@ -819,6 +885,8 @@ Em 21/08/2026 o **Gus Dragon** pediu, nomeando o GlintFx: *"GlintFx e Mapeditor 
 ---
 
 ### Teclado e mouse — ordem do líder, 06/09/2026
+
+**Decisão do líder, 25/12/2026, 00:41 (hora do date), por AskUserQuestion, verbatim "Fica sem a função (Recomendado)"** (vale desde 23/12): a contagem de botões do mouse fica sem a função. O pedido de 06/09 foi retirado; o texto abaixo, de 06/09, fica como histórico. 
 
 **Verbatim dele:**
 
@@ -896,24 +964,37 @@ O compositor entrega o keymap em texto XKB por file descriptor. **Nós escrevemo
 
 **A entrega de evento de entrada é uma PROMESSA PÚBLICA do contrato: determinística, sem duplicação e sem reordenação.** Nasce com teste que a prova, antes de existir a implementação (GL-20).
 
-**O caso concreto que a originou, e ele não é teórico:** o jogador aperta confirmar duas vezes rápido numa tela de carregamento que dura vários quadros, e entra em dois saves ao mesmo tempo. O Gus Dragon descreveu o bug e escreveu que **a lib e o consumidor são os dois responsáveis** — e estava certo, com a divisão que o `gusworld` fez e que adotamos:
+**O caso concreto que a originou, e ele não é teórico:** o jogador aperta confirmar duas vezes rápido numa tela de carregamento que dura vários quadros, e entra em dois saves ao mesmo tempo. O Gus Dragon descreveu o bug e escreveu que **a lib e o consumidor são os dois responsáveis** — e estava certo. A divisão, mudada pelo líder em 25/12/2026, é esta:
 
-- **Do consumidor, e é a maior parte:** o guarda "estou carregando, não aceito outro carregar" é regra de jogo. Pedir que a lib impeça isso exigiria que ela entendesse save, config e tela de carregamento — conceito de jogo que a **GL-02** recusa. **Ninguém está pedindo isso.**
+- **Do framework, nos menus prontos dele:** a primeira escolha vale e a tela para de aceitar outras até terminar. Vale para toque, mouse, teclado e controle, sem o jogo fazer nada.
+- **Do framework, no save:** um save carregado pelo framework sempre substitui o anterior inteiro, sem misturar e sem o jogo fazer nada. A pergunta de 14:19 tratou só da regra da primeira escolha, e esta garantia vale como a resposta de 13:05 a deu.
+- **Do consumidor:** as regras próprias de tela de carregamento continuam com o jogo, fora dos menus prontos do framework. Pedir que a lib cuide delas exigiria que ela entendesse a tela de carregamento de cada jogo, conceito de jogo que a **GL-02** recusa.
 - **Nossa, e é o que esta lei fixa:** se o mesmo evento chegar duas vezes, ou se a ordem variar entre quadros, **o guarda do consumidor deixa de ser suficiente** — ele estaria filtrando um comando duplicado que nunca deveria ter existido.
+
+**Emenda de 25/12/2026, decisões do líder por `AskUserQuestion`.** Às 13:05 (hora da resposta no transcript da sessão), à pergunta do Gus Dragon sobre tocar em dois saves ao mesmo tempo, a proposta foi, verbatim: *"Proponho que o framework garanta: num menu, a primeira escolha vale e a tela para de aceitar outras até terminar; e um save carregado sempre substitui o anterior inteiro, nunca mistura. Adotamos?"* Resposta, verbatim: *"Sim, sempre (Recomendado)"*, com a descrição *"Vale para toque, mouse, teclado e controle, sem o jogo fazer nada."* Às 14:19, a pergunta de lei, verbatim: *"A regra “no menu, a primeira escolha vale” contraria um texto seu do plano, que diz que esse cuidado é do jogo, não do framework. Você confirma a troca?"* Resposta, verbatim: *"Confirmo a troca (Recomendado)"*, com a descrição *"O framework cuida nos menus prontos dele; regras próprias de tela de carregamento continuam com o jogo. O texto antigo é atualizado."* O texto antigo, que deixava esse guarda inteiro com o jogo, saiu daqui pela L-67 global; o registro está em `docs/decisions/decisoes-autonomas-2026-12.md`, nas entradas de 25/12/2026, 13:05 e 14:19. Linha `MENU-FIRST-CHOICE` do `TODO.md`.
 
 **Por que virou promessa escrita e não "qualidade de implementação":** promessa dá ao consumidor em que se apoiar ao desenhar a lógica dele, e dá a nós um teste guardando. E é **barato agora**, porque não existe uma linha de código de entrada escrita — depois, endurecer vira quebra e afrouxar vira perda silenciosa.
 
 ### Cursor, áudio, gamepad, compose — as quatro decisões de 23/08/2026
 
-**Origem:** `GODS_LAWS.md` GL-36 (migrada inteira), 23/08/2026, quatro decisões de escopo do líder por `AskUserQuestion`. **Não são mais perguntas** — os itens correspondentes saem de `🎨 Pendente design`. Em 06/12/2026, o líder trocou a decisão 2 e complementou a 3; a data e o texto dele estão em cada uma.
+**Origem:** `GODS_LAWS.md` GL-36 (migrada inteira), 23/08/2026, quatro decisões de escopo do líder por `AskUserQuestion`. **Não são mais perguntas** — os itens correspondentes saem de `🎨 Pendente design`. Em 06/12/2026, o líder trocou a decisão 2 e complementou a 3, e em 25/12/2026 mudou de novo a 2; a data e o texto dele estão em cada uma.
 
 1. **Cursor do ponteiro (`WL-POINTER`): as DUAS opções, e quem escolhe é o consumidor.** Ou a lib lê o **tema de cursor do sistema**, e o ponteiro fica igual ao resto do desktop do usuário (inclusive o tema grande de quem depende dele por acessibilidade), ou o **consumidor fornece a própria imagem**. Nenhuma das duas é imposta. A leitura do tema depende de como classificamos a biblioteca de cursor do Wayland sob a **GL-07** — se ela não contar como API do SO, lemos o formato de arquivo em casa.
 
    **Complementos de 11/12/2026, duas decisões do líder por `AskUserQuestion`.** A decisão acima continua valendo inteira. **Às 20:53 (D-WP1-0489), verbatim:** *"Ler o tema do sistema (Recomendado)"*. Num compositor sem o protocolo cursor-shape-v1, pelo qual o programa pede a forma do ponteiro e o compositor a desenha, a lib lê o tema de cursor do sistema, o que inclui o tamanho de acessibilidade, e a seta própria da lib só aparece sem tema e sem imagem do consumidor. **Às 21:08 (D-WP1-0490), verbatim:** *"Leitor nosso (Recomendado)"*. A leitura do formato Xcursor e a busca de tema são feitas em casa, sem a libwayland-cursor, e a **GL-07** não muda, o que responde à condição da decisão acima: o formato é lido em casa. A fatia é a `POINTER-CURSOR-THEME` do `TODO.md`.
 
-2. **Áudio no Linux (`AUD-BACKEND`): só o PipeWire.** No Linux, a biblioteca fala **só** com o PipeWire, e o PipeWire fala com o ALSA. Não há caminho ALSA direto na biblioteca. Numa máquina sem PipeWire rodando, a abertura do áudio falha com erro claro, e a biblioteca não toca som. Isso fica declarado ao consumidor como **requisito de sistema**: no Linux, o som exige o PipeWire rodando.
+2. **Áudio no Linux (`AUD-BACKEND`): o PipeWire como caminho principal, com um segundo caminho e com som direto na placa.** No Linux, o caminho principal do som é o PipeWire, e o PipeWire fala com o ALSA. Um segundo caminho, escrito em casa e sem biblioteca externa (**GL-07**), fala com o PipeWire pela porta dele que imita o PulseAudio, e faz tocar o jogo compilado todo estático e o empacotado em Flatpak; falar por essa porta conta como falar com o PipeWire. Onde não há PipeWire nenhum, ou falta essa porta, o som vai direto até a placa. Num jogo comum, se o caminho principal falhar ao abrir, o framework tenta o segundo, e o jogo fica sabendo qual caminho usou. Só no som direto na placa, o som não passa sozinho para o fone plugado: fica onde está, e o jogo é avisado.
 
-   **Origem: ordem do líder de 06/12/2026, que revogou a decisão de 23/08/2026, "ALSA agora, PipeWire depois".** A ordem, às 08:50, verbatim: *"A onda de audio no GlintFx será apenas ligada ao pipewire"*. Pela LEI DAS LEIS, o main argumentou contra: numa máquina sem PipeWire rodando, o jogo do consumidor fica mudo. O líder respondeu, verbatim: *"Pensei que pipewire fosse camada acima de alsa"*; e, depois de explicado, *"Audio Hardware > alsa > pipeware > glintfx"* (a cadeia, do hardware até a biblioteca; "pipeware", no original, é o PipeWire). Confirmou a quebra por `AskUserQuestion` às 08:56, verbatim: *"Confirmo"*. O primeiro parágrafo desta decisão é a redação do main para a ordem e a confirmação. O texto de 23/08/2026 foi apagado daqui pela L-67 global, que manda apagar o que o líder revoga; o registro da quebra está no `DECISOES_AUTONOMAS.md`, na entrada de 06/12/2026.
+   **Origem: três decisões do líder de 25/12/2026, às 13:09 (hora da resposta no transcript da sessão), por `AskUserQuestion`, que mudaram a ordem de 06/12/2026.** As perguntas saíram de um parecer do CTO que respondia à resposta do líder de 12:48, verbatim *"Não quero sem som no linux"*.
+   - **Segundo caminho.** Pergunta, verbatim: *"Para o jogo compilado todo estático (e o empacotado em Flatpak) ter som, criamos o segundo caminho, pela porta do PipeWire que imita o PulseAudio? Ele continua falando com o PipeWire, sem biblioteca externa."* Resposta, verbatim: *"Criar (Recomendado)"*, com a descrição *"Vale como “só PipeWire”. Estático e Flatpak passam a tocar."*
+   - **Lei do som, marcada [LEI], com o argumento contra antes das opções (LEI DAS LEIS).** Pergunta, verbatim: *"[LEI] E onde não há PipeWire nenhum, ou falta aquela porta: mantém a sua ordem de falar só com o PipeWire? Contra desfazer: nenhuma distribuição da lista fica sem ele, o som direto na placa vale para um programa por vez e custa mais."* Resposta, verbatim: *"Abrir até a placa"*, com a descrição *"Sempre há som, mesmo sem serviço nenhum. Mais completo e mais caro."* A opção recomendada era *"Manter a ordem (Recomendado)"*.
+   - **Se o caminho principal falhar.** Pergunta, verbatim: *"Num jogo comum, se o caminho principal do som falhar ao abrir, ele tenta o segundo? Antes você disse “sem caminho reserva”."* Resposta, verbatim: *"Tentar o segundo (Recomendado)"*, com a descrição *"Muda a sua resposta anterior; o jogo fica sabendo qual caminho usou."*
+
+   A ordem de 06/12/2026, que punha o som só no PipeWire, saiu daqui pela L-67 global, que manda apagar o que o líder revoga, como já tinha saído o texto de 23/08/2026. O registro das duas quebras está em `docs/decisions/decisoes-autonomas-2026-12.md`: a de 06/12/2026 na entrada D-WP1-0311, e a de 25/12/2026 na entrada de 13:09.
+
+   **Complemento de 25/12/2026, 14:51 (hora da resposta no transcript da sessão), por `AskUserQuestion`.** Pergunta, verbatim: *"O último recurso do som (direto na placa, sem serviço de som) não consegue passar sozinho para o fone quando ele é plugado. Antes você pediu “troca e avisa”. Aceita a exceção nesse caso?"* Resposta, verbatim: *"Aceitar e avisar (Recomendado)"*, com a descrição *"Só nesse último recurso o som fica onde está, e o jogo é avisado."* É exceção, só nesse caminho, à resposta de 07:16 de que o som passa para a saída nova e o jogo recebe um aviso (linha `AUD-BACKEND`, critério D17).
+
+   **Leitura do CTO, inferência e não palavra do líder:** "Abrir até a placa" é a opção L3 do parecer, que soma o PulseAudio de verdade ao som direto na placa pelo kernel, como último recurso, só quando nenhum servidor de som responde. O som direto na placa toca um programa por vez, não aparece no controle de volume do sistema e não segue o fone trocado, e a paridade de efeito (**GL-04**) só se mantém declarando essas diferenças ao consumidor. Antes da primeira linha desse caminho, uma sonda prova que o servidor do CI carrega a placa de som falsa; se não carregar, esse caminho volta ao líder. Parecer: `.trabalho/pesquisa-2412/decisao-som-sem-excecao-2512.md`, local.
 
 3. **Gamepad (`GP-MAP`): só o cru e a dedução própria. NENHUM banco de dados.** A lib entrega eixos e botões numerados mais o identificador do aparelho, e por cima disso deduz um layout genérico do que o próprio dispositivo declara. **Banco de mapeamento não entra**, nem de terceiro nem nosso.
 

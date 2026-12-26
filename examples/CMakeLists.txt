@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # examples/CMakeLists.txt
 #
@@ -12,7 +13,7 @@
 if(NOT TARGET glintfx::glintfx)
     cmake_minimum_required(VERSION 3.28)
     project(glintfx_examples LANGUAGES CXX)
-    find_package(glintfx 0.14 CONFIG REQUIRED)
+    find_package(glintfx 0.16 CONFIG REQUIRED)
 endif()
 
 add_subdirectory(first_window)

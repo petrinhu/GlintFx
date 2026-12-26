@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // app_entry_probe.cpp - APP-API, criterion 11 of the plan: a program with a
 // plain main() must start, run its static constructors, read the GlintFx
 // version, return its exit code and run its static destructors when it is

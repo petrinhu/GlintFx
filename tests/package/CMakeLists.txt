@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tests/package/CMakeLists.txt
 #
@@ -32,7 +33,7 @@ project(glintfx_consumer LANGUAGES CXX)
 # install_packager_layout_test`. Ao subir o segundo numero de novo, esta
 # linha sobe junto; ao chegar na 1.0, a politica vira SameMajorVersion e
 # esta linha passa a acompanhar o PRIMEIRO numero.
-find_package(glintfx 0.14 REQUIRED)
+find_package(glintfx 0.16 REQUIRED)
 
 add_executable(consumer main.cpp)
 target_link_libraries(consumer PRIVATE glintfx::glintfx)

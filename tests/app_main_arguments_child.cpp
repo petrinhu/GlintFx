@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/app_main_arguments_child.cpp - APP-MAIN (arguments), end-to-end child. One source, built in
 // variants by tests/CMakeLists.txt:
 //

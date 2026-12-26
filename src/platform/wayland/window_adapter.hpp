@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <array>
@@ -26,6 +27,7 @@
 // about any of them (wl_array only ever appears here as a pointer
 // parameter on a callback declaration; xdg_toplevel_configure() below
 // is defined in window_adapter.cpp, where the real layout is visible).
+struct wl_display;
 struct wl_surface;
 struct wl_output;
 struct xdg_surface;
@@ -151,6 +153,11 @@ class wayland_window_adapter {
     [[nodiscard]] const window_state &state() const noexcept { return m_state; }
 
     [[nodiscard]] wl_surface *surface() const noexcept { return m_surface; }
+
+    // The wl_display this window was opened on, borrowed from the connection
+    // open() received (never owned). Null while closed. Kept here so callers
+    // never need wl_proxy_get_display(), which is libwayland >= 1.23 only.
+    [[nodiscard]] wl_display *native_display() const noexcept { return m_wl_display; }
 
     // FACADE-PIN (docs/plano-conserto-fachadas-uaf.md, T0): the second
     // of the four proxies tests/container/facade_pin_smoke.cpp's own
@@ -283,6 +290,7 @@ class wayland_window_adapter {
     [[nodiscard]] gltfx_rslt<void>
     wait_first_configure(wayland_display_adapter &connection) noexcept;
 
+    wl_display *m_wl_display = nullptr; // borrowed from the connection, never owned
     wl_surface *m_surface = nullptr;
     xdg_surface *m_xdg_surface = nullptr;
     xdg_toplevel *m_xdg_toplevel = nullptr;

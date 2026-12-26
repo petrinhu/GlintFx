@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_noexcept_alloc.py - TODO.md item NOEXCEPT-ALLOC-B8 fatia F6
 # (GODS_LAWS.md GL-22 do projeto: "nenhuma excecao cruza a API publica";
@@ -1432,9 +1433,8 @@ BLIND_SPOTS_TEXT = (
 # is EXACT: one extra case fails the gate (the leader reviews changes to this table before accepting
 # them), and one fewer also fails (a stale table must not leave slack for another case to return
 # silently). Counting is per key, never a set: match_an_ident has TWO substr calls on the same
-# receiver, and a third one must fail. Measured on 2026-12-22 against origin/main 44375cc0: 5 cases in 4 keys.
+# receiver, and a third one must fail. Measured on 2026-12-24 with the failure line writing its detail through printable_escape (no substr on the detail): 4 cases in 3 keys.
 FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED = (
-    (("src/app/app_failure_report.cpp", "append_detail", "detail"), 1),
     (("src/gfss/anb_parse.cpp", "ascii_case_insensitive_starts_with", "text"), 1),
     (("src/gfss/anb_parse.cpp", "match_an_ident", "name"), 2),
     (("src/gfui/attribute_match.cpp", "includes_holds", "value"), 1),

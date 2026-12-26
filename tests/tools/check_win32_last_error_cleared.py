@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_win32_last_error_cleared.py - CI gate for GODS_LAWS.md GL-22 (o
 # SO relata o erro, a lib nunca inventa) and L-17 (lei do gemeo:

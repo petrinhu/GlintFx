@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_header_doc_refs.py - HEADER-DOC-PATHS: the comments of the installed headers (include/) may
 # cite only what exists in the repository (rule A) and only what the consumer receives (rule B).
@@ -17,7 +18,8 @@
 # after a dot is glued only when the word before it looks like a file stem and the next line starts
 # with an extension (CONTRACT. / md), so a sentence that ends in a dot keeps its citation.
 # Rule B (not received by the consumer): the installed headers may cite include/..., a file in the
-# root of docs/, the public root files (README.md, CHANGELOG.md, LICENSE, PACKAGING.md), a URL, and
+# root of docs/, the public root files (README.md, CHANGELOG.md, LICENSE, PACKAGING.md,
+# STEAMWORKS-EXCEPTION.md, installed next to LICENSE since 24/12/2026), a URL, and
 # GODS_LAWS.md, which is cited as the id of a law (GL-NN). Anything else (docs/<subfolder>/, src/,
 # tests/, tools/, cmake/, examples/, TODO.md, other root files) is an internal reference and fails.
 # A plan or an audit (basename plano-* or auditoria-*) is internal in ANY folder, the root of docs/
@@ -41,7 +43,7 @@ import tempfile
 
 from selftest_scratch import remove_scratch
 
-PUBLIC_ROOT = frozenset({"README.md", "CHANGELOG.md", "LICENSE", "PACKAGING.md"})
+PUBLIC_ROOT = frozenset({"README.md", "CHANGELOG.md", "LICENSE", "PACKAGING.md", "STEAMWORKS-EXCEPTION.md"})
 LAW_FILE = "GODS_LAWS.md"
 HEADER_SUFFIXES = (".h", ".hpp", ".inl")
 # The template of a generated installed header is read like a header: the consumer receives the

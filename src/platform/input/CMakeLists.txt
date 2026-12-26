@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # src/platform/input/CMakeLists.txt
 #
@@ -39,3 +40,7 @@ target_sources(glintfx_library PRIVATE input_facade.cpp)
 target_sources(glintfx_library PRIVATE key_repeat_schedule.cpp)
 target_sources(glintfx_library PRIVATE input_target_table.cpp)
 target_sources(glintfx_library PRIVATE input_step.cpp)
+target_sources(glintfx_library PRIVATE evdev_read_pump.cpp)
+if(UNIX)
+    target_sources(glintfx_library PRIVATE evdev_device_posix.cpp)
+endif()

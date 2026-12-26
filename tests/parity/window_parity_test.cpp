@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <cstdio>
 #include <cstdlib>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
@@ -53,6 +56,81 @@
 // this fatia's own DISPLAY-PASSKEY/WINDOW-SIZE-REFUSE writeup already
 // forbids in public-header prose - this file holds itself to the same
 // standard.
+
+// MOVED-STATE-TESTES (window.hpp, "Safe on a moved-from instance"): the moved-from husk is
+// destroyed while the moved-to window is still open. The moved-to window keeps its size, its title
+// and its open state; the husk closes nothing that the moved-to window owns. Nothing here reads the
+// husk.
+bool window_moved_from_destructor_is_safe(glintfx::gltfx_display &display) {
+    const glintfx::gltfx_window_desc desc{
+        .title = "janela movida",
+        .application_id = "org.glintfx.window_parity_test",
+        .logical_size = {.width = 320, .height = 240},
+    };
+    glintfx::gltfx_rslt<glintfx::gltfx_window> opened = glintfx::gltfx_window::open(display, desc);
+    if (opened.has_error()) {
+        std::fprintf(stderr, "window_parity_test: MOVED-WINDOW open() failed: %s\n",
+                     std::string(glintfx::gltfx_err_code_name(opened.err().code())).c_str());
+        return false;
+    }
+    std::optional<glintfx::gltfx_window> husk;
+    husk.emplace(std::move(opened.value()));
+    std::optional<glintfx::gltfx_window> target;
+    target.emplace(std::move(*husk));
+    husk.reset(); // the moved-from destructor runs here, while target is still open
+
+    if (!target->is_open()) {
+        std::fprintf(stderr,
+                     "window_parity_test: MOVED-WINDOW is_open() is false after the husk died\n");
+        return false;
+    }
+    const glintfx::gltfx_window_size size = target->logical_size();
+    if (size.width != 320 || size.height != 240) {
+        std::fprintf(stderr,
+                     "window_parity_test: MOVED-WINDOW logical_size() is %ux%u, expected 320x240\n",
+                     size.width, size.height);
+        return false;
+    }
+    glintfx::gltfx_rslt<void> retitled = target->set_title("janela movida, titulo trocado");
+    if (retitled.has_error()) {
+        std::fprintf(
+            stderr, "window_parity_test: MOVED-WINDOW set_title() failed after the husk died: %s\n",
+            std::string(glintfx::gltfx_err_code_name(retitled.err().code())).c_str());
+        return false;
+    }
+    return true;
+}
+
+// MOVED-STATE-TESTES (display.hpp, "Safe on a moved-from instance"): same shape for the display.
+// The moved-to display keeps its connection after the husk's destructor has run.
+bool display_moved_from_destructor_is_safe() {
+    glintfx::gltfx_rslt<glintfx::gltfx_display> opened = glintfx::gltfx_display::open();
+    if (opened.has_error()) {
+        std::fprintf(stderr, "window_parity_test: MOVED-DISPLAY open() failed: %s\n",
+                     std::string(glintfx::gltfx_err_code_name(opened.err().code())).c_str());
+        return false;
+    }
+    std::optional<glintfx::gltfx_display> husk;
+    husk.emplace(std::move(opened.value()));
+    std::optional<glintfx::gltfx_display> target;
+    target.emplace(std::move(*husk));
+    husk.reset(); // the moved-from destructor runs here, while target is still open
+
+    if (!target->is_open()) {
+        std::fprintf(stderr,
+                     "window_parity_test: MOVED-DISPLAY is_open() is false after the husk died\n");
+        return false;
+    }
+    glintfx::gltfx_rslt<void> pumped = target->pump_events();
+    if (pumped.has_error()) {
+        std::fprintf(
+            stderr,
+            "window_parity_test: MOVED-DISPLAY pump_events() failed after the husk died: %s\n",
+            std::string(glintfx::gltfx_err_code_name(pumped.err().code())).c_str());
+        return false;
+    }
+    return true;
+}
 
 int main() {
     // Unbuffer stdout explicitly - same fix, same reason, applied
@@ -225,6 +303,15 @@ int main() {
     }
     std::fprintf(stdout, "window_parity_test: 0x600 request refused (rejected_value=logical_size, "
                          "as expected)\n");
+
+    if (!window_moved_from_destructor_is_safe(display)) {
+        return EXIT_FAILURE;
+    }
+    if (!display_moved_from_destructor_is_safe()) {
+        return EXIT_FAILURE;
+    }
+    std::fprintf(stdout, "window_parity_test: moved-from husks of window and display destroyed "
+                         "with the moved-to handle alive, both kept working\n");
 
     // No explicit close() call on either object - GODS_LAWS.md GL-22's
     // own RAII shape: `window` (declared after `display`) is destroyed

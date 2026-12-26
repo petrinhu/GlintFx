@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/app_main_handled_test.cpp - APP-MAIN 2, criterion 11a (os-app-main-2.md, section 3).
 //
 // With GLINTFX_MAIN_HANDLED defined before the include, main.hpp must NOT define main or WinMain:

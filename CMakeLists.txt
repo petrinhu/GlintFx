@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # CMakeLists.txt - root of glintfx (FUND-1).
 #
@@ -40,7 +41,7 @@ cmake_minimum_required(VERSION 4.1)
 # example itself is a twin of tests/package/CMakeLists.txt's own
 # requested version - both move together, see that file's own comment
 # for why a stale copy of this number is not a hypothetical risk).
-project(glintfx VERSION 0.14.0.0 LANGUAGES CXX)
+project(glintfx VERSION 0.16.0.0 LANGUAGES CXX)
 
 # C, under UNIX only (WL-PROTO, GODS_LAWS.md GL-05): the private-code
 # half of a wayland-scanner binding (cmake/GlintfxWaylandProtocols.cmake)
@@ -129,6 +130,7 @@ if(GLINTFX_INSTALL)
     glintfx_install_library_target(glintfx_library)
     glintfx_install_public_headers()
     glintfx_install_cmake_package()
+    glintfx_install_license_files()
 
     # PKG-WIN-SCOPE, revertido por ordem do lider: a fatia original
     # (decisao do CTO, ja assinada) tinha guardado as duas chamadas

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_readme_volatile_numbers.py - GODS_LAWS.md GL-40 gate, decision of
 # the CTO (fatia that follows WIN-WINDOW's own link fix). README.md's

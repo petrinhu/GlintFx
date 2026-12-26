@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstddef>
@@ -6,7 +7,7 @@
 
 #include <glintfx/export.hpp>
 
-// draw2d/texture_2d.hpp - R2D-TEXTURE. A texture on the
+// draw2d/texture_2d.hpp. A texture on the
 // graphics card: a move-only handle, opaque (PIMPL), in the same shape as
 // gltfx_renderer_2d. Created by gltfx_renderer_2d::create_texture()
 // (renderer_2d.hpp), the way SDL_CreateTexture takes its renderer: the

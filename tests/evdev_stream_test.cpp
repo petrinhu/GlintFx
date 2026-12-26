@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -655,4 +656,93 @@ GLINTFX_TEST(f5_ignored_out_of_range_event_does_not_break_the_stream) {
     GLINTFX_CHECK(count_code(col.items, kEvKey, 768) == 0);
     GLINTFX_CHECK(count_code(col.items, kEvAbs, 64) == 0);
     GLINTFX_CHECK(col.items.size() == 3);
+}
+
+// ---------- (g) hostile stream shapes of the GP-EVDEV review ----------
+
+// KEY_A was delivered before the drop. The drop starts in the middle of the same frame, so KEY_B is
+// discarded, and the device answer (KEY_A still held) must not repeat the press nor release it.
+GLINTFX_TEST(g1_syn_dropped_mid_frame_does_not_repeat_the_key_already_delivered) {
+    fake_device dev;
+    dev.hold(kKeyA);
+    evdev_stream_reader reader;
+    collector col;
+    const std::vector<evdev_event> input = {ev(kEvKey, kKeyA, 1), ev(kEvSyn, kSynDropped, 0),
+                                            ev(kEvKey, kKeyB, 1), ev(kEvSyn, kSynReport, 0)};
+    const gltfx_rslt<void> rslt = feed_all(reader, input, dev.port(), col);
+    GLINTFX_CHECK(rslt.has_value());
+    GLINTFX_CHECK(!reader.dropping());
+    GLINTFX_CHECK(count_of(col.items, kEvKey, kKeyA, 1) == 1);
+    GLINTFX_CHECK(count_of(col.items, kEvKey, kKeyA, 0) == 0);
+    GLINTFX_CHECK(count_of(col.items, kEvKey, kKeyB, 1) == 0);
+    GLINTFX_CHECK(count_of(col.items, kEvSyn, kSynReport, 0) == 1);
+}
+
+// Two SYN_DROPPED before one SYN_REPORT are one drop: the device is read once, at the SYN_REPORT.
+GLINTFX_TEST(g2_two_syn_dropped_before_syn_report_are_one_drop_read_once) {
+    fake_device dev;
+    dev.hold(kBtnSouth);
+    evdev_stream_reader reader;
+    collector col;
+    const std::vector<evdev_event> input = {ev(kEvSyn, kSynDropped, 0), ev(kEvKey, kKeyB, 1),
+                                            ev(kEvSyn, kSynDropped, 0), ev(kEvKey, kKeyA, 1),
+                                            ev(kEvSyn, kSynReport, 0)};
+    const gltfx_rslt<void> rslt = feed_all(reader, input, dev.port(), col);
+    GLINTFX_CHECK(rslt.has_value());
+    GLINTFX_CHECK(!reader.dropping());
+    GLINTFX_CHECK(dev.key_reads == 1);
+    GLINTFX_CHECK(count_of(col.items, kEvKey, kBtnSouth, 1) == 1);
+    GLINTFX_CHECK(count_code(col.items, kEvKey, kKeyA) == 0);
+    GLINTFX_CHECK(count_code(col.items, kEvKey, kKeyB) == 0);
+    GLINTFX_CHECK(col.items.size() == 2);
+}
+
+// EV_REL (type 2) is neither a key nor an axis: it passes through once, in order, and its code (the
+// number of KEY_A) must not set the key bitmap, or the resync would emit a release nobody held.
+GLINTFX_TEST(g3_unknown_event_type_passes_once_and_does_not_touch_key_state) {
+    constexpr std::uint16_t kEvRel = 2;
+    fake_device dev;
+    evdev_stream_reader reader;
+    collector col;
+    const std::vector<evdev_event> input = {ev(kEvRel, kKeyA, 1), ev(kEvSyn, kSynDropped, 0),
+                                            ev(kEvSyn, kSynReport, 0)};
+    const gltfx_rslt<void> rslt = feed_all(reader, input, dev.port(), col);
+    GLINTFX_CHECK(rslt.has_value());
+    GLINTFX_CHECK(col.items.size() == 2);
+    GLINTFX_CHECK(count_of(col.items, kEvRel, kKeyA, 1) == 1);
+    GLINTFX_CHECK(count_code(col.items, kEvKey, kKeyA) == 0);
+    GLINTFX_CHECK(col.items.back().type == kEvSyn && col.items.back().code == kSynReport);
+}
+
+// The sink refuses the closing SYN_REPORT of a resync. The drop stays open, and the retry
+// emits only that report: the key delivered before the refusal is not delivered again.
+GLINTFX_TEST(g4_sink_failing_on_the_closing_syn_report_retries_only_the_report) {
+    fake_device dev;
+    dev.hold(kKeyA);
+    evdev_stream_reader reader;
+    flaky_collector col;
+    col.fail_on = 1; // call 0 = KEY_A press (delivered), call 1 = closing SYN_REPORT (refused)
+    const std::vector<evdev_event> drop = {ev(kEvSyn, kSynDropped, 0), ev(kEvSyn, kSynReport, 0)};
+    const gltfx_rslt<void> first = feed_all(reader, drop, dev.port(), col);
+    GLINTFX_CHECK(first.has_error());
+    GLINTFX_CHECK(first.err().code() == glintfx::gltfx_err_code::platform_failure);
+    GLINTFX_CHECK(reader.dropping());
+    col.fail_on = -1;
+    const std::vector<evdev_event> retry = {ev(kEvSyn, kSynReport, 0)};
+    const gltfx_rslt<void> second = feed_all(reader, retry, dev.port(), col);
+    GLINTFX_CHECK(second.has_value());
+    GLINTFX_CHECK(!reader.dropping());
+    GLINTFX_CHECK(count_of(col.items, kEvKey, kKeyA, 1) == 1);
+    GLINTFX_CHECK(count_of(col.items, kEvSyn, kSynReport, 0) == 1);
+}
+
+// A range whose minimum is INT32_MAX and maximum INT32_MIN: the span is negative and must be
+// refused by name, not divided through (the guard is maximum <= minimum at the int32 limits).
+GLINTFX_TEST(g5_range_with_minimum_above_maximum_at_int32_limits_is_refused_by_name) {
+    evdev_abs_info info;
+    info.minimum = std::numeric_limits<std::int32_t>::max();
+    info.maximum = std::numeric_limits<std::int32_t>::min();
+    const auto r = normalize_evdev_axis(0, info);
+    GLINTFX_CHECK(r.has_error());
+    GLINTFX_CHECK(r.err().rejected_value() == "absinfo");
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 // hostile_win32_macros_shim.hpp - WL-WINDOW-HANDLE (docs/plano-w6a-

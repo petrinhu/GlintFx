@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -625,4 +626,105 @@ GLINTFX_TEST(fringe_of_a_257_gon_far_from_the_origin_is_never_turned_inside_out)
     }
     std::println(
         "convex_fringe: 257-gon far from the origin keeps every triangle counter-clockwise");
+}
+
+// EDGE-FRINGE-FAR-WINDING, second round: the regular 257-gon above is not enough. A convex outline
+// of irregular spacing, 257 to 368 points, far from the origin, must keep every band triangle
+// counter-clockwise, whichever way the input runs. The sweep is deterministic: a fixed-seed
+// xorshift64, the same one as the review probe, with no <random>. Each polygon has its points on
+// a circle at sorted random angles (so neighbours can be very close), a radius from about 0.03 to
+// 10 px on a log scale, and a centre at 1e5 or 1e6 px. Every third polygon is given clockwise.
+// Iteration 215 (368 points, radius 0.315 px, 1e5 px) is the case the review found inverted: one
+// triangle with twice the area -5.18e-6 px^2. RED before the fix.
+namespace {
+
+[[nodiscard]] std::uint64_t xorshift_next(std::uint64_t &state) noexcept {
+    state ^= state << 13;
+    state ^= state >> 7;
+    state ^= state << 17;
+    return state;
+}
+
+[[nodiscard]] double xorshift_unit(std::uint64_t &state) noexcept {
+    return static_cast<double>(xorshift_next(state) >> 11) * 0x1.0p-53;
+}
+
+} // namespace
+
+GLINTFX_TEST(fringe_of_irregular_convex_polygons_far_from_the_origin_is_never_turned_inside_out) {
+    constexpr std::size_t polygons = 400;
+    std::uint64_t state = 88172645463325252ULL;
+    std::size_t inverted_total = 0;
+    std::size_t triangles_total = 0;
+    for (std::size_t it = 0; it < polygons; ++it) {
+        const std::size_t sides = 257 + (it % 4) * 37;
+        const double distance = (it % 2) != 0 ? 1.0e5 : 1.0e6;
+        const double radius = std::pow(10.0, -1.5 + 2.5 * xorshift_unit(state));
+        std::vector<double> angles(sides);
+        for (double &angle : angles) {
+            angle = 2.0 * std::numbers::pi * xorshift_unit(state);
+        }
+        std::ranges::sort(angles);
+        std::vector<point> poly;
+        poly.reserve(sides);
+        for (const double angle : angles) {
+            poly.push_back(point{distance + radius * std::cos(angle),
+                                 0.5 * distance + radius * std::sin(angle)});
+        }
+        if (it % 3 == 0) {
+            std::ranges::reverse(poly);
+        }
+        const written w = run(poly);
+        GLINTFX_CHECK(w.counts.indices > 0);
+        const std::vector<tri> got = triangles_of(w);
+        const auto inverted = static_cast<std::size_t>(
+            std::ranges::count_if(got, [](const tri &t) { return twice_area(t) <= 0.0; }));
+        if (inverted != 0) {
+            std::println("convex_fringe: it {}: {} sides at {} px, radius {} px: {} inverted of {}",
+                         it, sides, distance, radius, inverted, got.size());
+        }
+        inverted_total += inverted;
+        triangles_total += got.size();
+    }
+    std::println("convex_fringe: irregular convex sweep: {} inverted of {} triangles",
+                 inverted_total, triangles_total);
+    GLINTFX_CHECK(inverted_total == 0);
+}
+
+// EDGE-FRINGE-FAR-WINDING, the second cited case: 1500 polygons of 257 to 456 points with radius
+// 10^(-1.3 + 2.6 u) at 1e6 px, drawn from the same xorshift64 as the sweep above, with the seed
+// reset per distance as in the review's second probe. On origin/main one of them inverts (2.5e-4
+// px^2 in twice the area). RED before the fix.
+GLINTFX_TEST(fringe_of_random_convex_polygons_a_million_px_away_is_never_turned_inside_out) {
+    constexpr std::size_t polygons = 1500;
+    const double distance = 1.0e6;
+    std::uint64_t state = 88172645463325252ULL;
+    std::size_t inverted_total = 0;
+    for (std::size_t it = 0; it < polygons; ++it) {
+        const std::size_t sides = 257 + static_cast<std::size_t>(xorshift_unit(state) * 200.0);
+        const double radius = std::pow(10.0, -1.3 + 2.6 * xorshift_unit(state));
+        std::vector<double> angles(sides);
+        for (double &angle : angles) {
+            angle = 2.0 * std::numbers::pi * xorshift_unit(state);
+        }
+        std::ranges::sort(angles);
+        std::vector<point> poly;
+        poly.reserve(sides);
+        for (const double angle : angles) {
+            poly.push_back(point{distance + radius * std::cos(angle),
+                                 0.5 * distance + radius * std::sin(angle)});
+        }
+        const written w = run(poly);
+        GLINTFX_CHECK(w.counts.indices > 0);
+        const std::vector<tri> got = triangles_of(w);
+        const auto inverted = static_cast<std::size_t>(
+            std::ranges::count_if(got, [](const tri &t) { return twice_area(t) <= 0.0; }));
+        if (inverted != 0) {
+            std::println("convex_fringe: probe2 case {}: {} sides, radius {} px: {} inverted", it,
+                         sides, radius, inverted);
+        }
+        inverted_total += inverted;
+    }
+    std::println("convex_fringe: random convex polygons at 1e6 px: {} inverted", inverted_total);
+    GLINTFX_CHECK(inverted_total == 0);
 }

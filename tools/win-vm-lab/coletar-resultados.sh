@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # Coletor de resultado do laboratorio de VM Windows (item WIN-RUNNER-PROPRIO,
 # sub-fatia V-3, GODS_LAWS.md deste projeto GL-09/GL-11, e L-35/L-36/L-40/L-45
 # do arquivo global). Traz de volta, pelo canal org.qemu.guest_agent.0

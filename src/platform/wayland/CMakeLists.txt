@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # src/platform/wayland/CMakeLists.txt
 #
@@ -37,7 +38,7 @@
 # its own unit test before this fatia, same shape global_catalog.cpp
 # had before fatia B). window_adapter.cpp also depends on src/platform/
 # window/'s three files (window_state.cpp, window_desc_validation.cpp,
-# utf8_validation.cpp), sourced into glintfx_library from that
+# core/text/utf8.cpp), sourced into glintfx_library from that
 # directory's own CMakeLists.txt (src/platform/CMakeLists.txt's window/
 # subdirectory) - not repeated here.
 
@@ -87,7 +88,6 @@ target_sources(glintfx_library PRIVATE
     entered_modifiers.cpp
     wheel_frame.cpp
     pointer_frame.cpp
-    mouse_button_count.cpp
     drawn_arrow.cpp
     default_cursor.cpp
     pointer_event_router.cpp
@@ -173,3 +173,6 @@ glintfx_add_egl(glintfx_library)
 # find. Both platforms now wire their own seat mechanism into
 # glintfx_library the same way (src/platform/CMakeLists.txt's own
 # add_subdirectory(input) header comment has the full account).
+
+# TEXTO-SAIDA-AVISA-FALHA F1: the standard-stream write and its SIGPIPE guard (standard_stream.hpp).
+target_sources(glintfx_library PRIVATE standard_stream.cpp sigpipe_guard.cpp)

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "platform/win32/window_adapter.hpp"
 
 #if defined(_WIN32)
@@ -27,7 +28,7 @@
 // would also have fixed the link, but drags open()/set_title()'s own
 // dependencies (app_user_model_id.cpp - and its shell32/ole32/propsys
 // libraries - plus window/window_desc_validation.cpp and window/
-// utf8_validation.cpp) into five test binaries that never call either
+// core/text/utf8.cpp) into five test binaries that never call either
 // method and have no reason to care whether that unrelated code even
 // compiles (GODS_LAWS.md L-32: a surgical fix does not drag in
 // behavior nobody asked for). handle_message() and the trampoline that

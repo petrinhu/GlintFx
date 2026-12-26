@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <glintfx/core/rng/distributions.hpp>
@@ -65,11 +66,18 @@
 // does not change; when it changes, the change log says whether an old save
 // still works. Proved by: rng_standalone_test.
 //
-// SUPPORTED TARGETS. The output is defined by integer arithmetic of fixed width
-// on 64-bit unsigned values, so the same seed gives the same numbers wherever
-// that arithmetic is the same. The fields in memory are in the host byte order;
-// use the byte functions above, not a copy of the struct's memory, for a save
-// that moves between machines.
+// SUPPORTED TARGETS. The promise that a seed gives the same numbers holds on the
+// supported targets only, the systems listed under "Supported platforms" in the
+// README, and all of them are 64-bit; nothing here promises a 32-bit target. The
+// generators, the seed derivation and the integer draws use only the fixed-width
+// types std::uint32_t and std::uint64_t, with no 128-bit type and no branch per
+// compiler; in those parts, other integer types appear only as shift counts and
+// loop indices (the saved state, under core/rng/, also uses bytes). The
+// unit float and double take at most 24 or 53 bits of one output and scale them
+// by a power of two, and the Bernoulli draw compares that float with the
+// probability. The fields in memory are in the host byte order; use the byte
+// functions above, not a copy of the struct's memory, for a save that moves
+// between machines.
 //
 // THE ALGORITHMS IN ONE PARAGRAPH, for the reader of the code and not for a
 // guarantee: PCG advances the state by a multiplicative congruence whose

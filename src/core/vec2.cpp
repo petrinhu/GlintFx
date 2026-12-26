@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 //
 // vec2.cpp - the two crossings between the project's precision
 // families. The reasoning, the leader's decision and the measured

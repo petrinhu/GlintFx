@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "sheet_parse.hpp"
 
 #include <cstddef>
 #include <cstdint>
+#include <new>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include <glintfx/gfss/tokenizer.hpp>
+
+#include "tokenize_unbounded.hpp"
 
 #include "at_rule_vocabulary.hpp"
 #include "declaration_list_parse.hpp"
@@ -66,7 +71,9 @@ namespace glintfx::style::detail {
 
 namespace {
 
-using token_vector = std::vector<gltfx_gfss_token>;
+// Read-only view of the token list gltfx_gfss_tokenize() returned: passed by
+// value, and valid only while that list is alive (parse_sheet() keeps it).
+using token_span = std::span<const gltfx_gfss_token>;
 
 // `tokens[a]`/`tokens[b]` are ADJACENT in the ORIGINAL sheet buffer iff
 // `a`'s own lexeme ends exactly where `b`'s own begins - the SAME
@@ -99,7 +106,7 @@ using token_vector = std::vector<gltfx_gfss_token>;
 // in a real stylesheet, never inside one) because THIS is the
 // stylesheet's own top level, the one place those two token kinds are
 // meaningful noise rather than a syntax error.
-void skip_insignificant_top_level_tokens(const token_vector &tokens, std::size_t &index) noexcept {
+void skip_insignificant_top_level_tokens(const token_span tokens, std::size_t &index) noexcept {
     for (;;) {
         const gltfx_gfss_token_kind kind = tokens[index].kind;
         if (kind != gltfx_gfss_token_kind::whitespace && kind != gltfx_gfss_token_kind::cdo &&
@@ -124,7 +131,7 @@ struct prelude_boundary {
 // the scan stopped at a stray `}` or eof instead - the caller's own job
 // to turn THAT into a diagnosis (this function only locates, never
 // judges).
-[[nodiscard]] prelude_boundary find_prelude_end(const token_vector &tokens,
+[[nodiscard]] prelude_boundary find_prelude_end(const token_span tokens,
                                                 std::size_t index) noexcept {
     for (std::size_t idx = index; idx < tokens.size(); ++idx) {
         const gltfx_gfss_token_kind kind = tokens[idx].kind;
@@ -161,7 +168,7 @@ struct close_curly_search {
 // never grow the call stack, LEI ZERO). `ok == false` means EOF was
 // reached first - "no more sheet to trust" (this file's own header
 // comment).
-[[nodiscard]] close_curly_search find_matching_close_curly(const token_vector &tokens,
+[[nodiscard]] close_curly_search find_matching_close_curly(const token_span tokens,
                                                            std::size_t open_index) noexcept {
     int depth = 1;
     for (std::size_t idx = open_index + 1; idx < tokens.size(); ++idx) {
@@ -242,7 +249,7 @@ offset_diagnostic_to_sheet_position(gltfx_gfss_diagnostic diagnostic,
 // block is EMPTY (nothing between them), the cursor's own line/column
 // falls back to the `close_curly` token's own position - there is
 // nothing inside for a diagnostic to ever point at either way.
-[[nodiscard]] gltfx_gfss_cursor declaration_block_cursor(const token_vector &tokens,
+[[nodiscard]] gltfx_gfss_cursor declaration_block_cursor(const token_span tokens,
                                                          std::size_t open_curly_index,
                                                          std::size_t close_curly_index) noexcept {
     const gltfx_gfss_token &open_curly = tokens[open_curly_index];
@@ -262,7 +269,7 @@ offset_diagnostic_to_sheet_position(gltfx_gfss_diagnostic diagnostic,
 // any) on every non-fatal outcome; returns false ONLY when the block
 // never closes (this file's own one fatal condition), leaving `index`
 // unmoved so the caller can report exactly where the unclosed `{` was.
-[[nodiscard]] bool handle_at_rule(const token_vector &tokens, std::size_t &index,
+[[nodiscard]] bool handle_at_rule(const token_span tokens, std::size_t &index,
                                   gfss_sheet_parse_result &result) {
     const gltfx_gfss_token &at_token = tokens[index];
     const std::string_view name = at_rule_name(at_token.lexeme);
@@ -368,7 +375,7 @@ offset_diagnostic_to_sheet_position(gltfx_gfss_diagnostic diagnostic,
 // block) on every non-fatal outcome; returns false ONLY when the block
 // never closes, the SAME fatal-condition contract handle_at_rule() above
 // follows.
-[[nodiscard]] bool handle_style_rule(const token_vector &tokens, std::size_t &index,
+[[nodiscard]] bool handle_style_rule(const token_span tokens, std::size_t &index,
                                      gfss_sheet_parse_result &result) {
     const std::size_t prelude_start = index;
     const prelude_boundary boundary = find_prelude_end(tokens, prelude_start);
@@ -427,7 +434,14 @@ offset_diagnostic_to_sheet_position(gltfx_gfss_diagnostic diagnostic,
 } // namespace
 
 gfss_sheet_parse_result parse_sheet(std::string_view source) {
-    const token_vector tokens = gltfx_gfss_tokenize(source);
+    // Unbounded ceilings (detail::k_unbounded_tokenize_options): the sheet
+    // ceiling is GFSS-FOLHA-CUSTO-E-TETOS, not this call. Only out_of_memory
+    // can come back, and it goes out as bad_alloc, as before the refactor.
+    const auto tokenized = gltfx_gfss_tokenize(source, detail::k_unbounded_tokenize_options);
+    if (tokenized.has_error()) {
+        throw std::bad_alloc{};
+    }
+    const token_span tokens = tokenized.value().tokens();
     gfss_sheet_parse_result result;
     std::size_t index = 0;
 

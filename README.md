@@ -9,7 +9,7 @@
 
 glintfx is a **2D framework**, not a library: it runs the main loop of your game or app and calls your code from it. The next section explains what that means. The goal is that a consumer gets window creation, the main loop, 2D rendering, input, gamepad, audio, fonts, asset loading, and 2D math from glintfx, and writes only their own game or app logic. Not all of these exist yet: "Status" below lists what does.
 
-glintfx is public, on GitHub, under **AGPL-3.0-or-later**. It is written for a consumer base that is open and not known in advance, not for any single project. Every API, packaging, and versioning decision is made with that unknown consumer in mind.
+glintfx is public, on GitHub, under **AGPL-3.0-or-later**, with an additional permission for Valve's Steamworks SDK. See [License](#license) for what this means for a program built on glintfx. It is written for a consumer base that is open and not known in advance, not for any single project. Every API, packaging, and versioning decision is made with that unknown consumer in mind.
 
 ## glintfx is a framework, not a library
 
@@ -140,7 +140,7 @@ This section states what actually exists in the source tree today, not what is p
 
 **Experimental:** three installed parts of the public headers are marked experimental. One is reading a whole file into memory (`include/glintfx/platform/asset/file.hpp`), which reports a missing or unreadable file as an error. Another, built on it, reads a PNG file from disk and decodes it in one call (`include/glintfx/platform/asset/png_file.hpp`); decoding a PNG you already hold in memory is not experimental. The third is the style-sheet pieces under `include/glintfx/gfss/`: the token and tokenizer types, the value and keyword types, and the property registry. Experimental means you can use them, but they are outside the compatibility contracts described in "Versioning and compatibility" below: their functions and types may change, or be removed, in any later release, without a `MAJOR` bump. One promise in `gfss/property.hpp` stays in force all the same: a numeric property identity that has already been published keeps its meaning. Each of those headers says this at its top.
 
-**Several versions have been tagged; the most recent at the time of writing is `v0.14.0.0`, cut 12/12/2026.** To see all of them, newest first, run `git tag --list 'v*' --sort=-v:refname` against a clone, or open the repository's [Tags page](https://github.com/petrinhu/GlintFx/tags). None of them is accompanied by a formal GitHub Release: there is no entry on the repository's releases page for any tag (checked directly against the repository, not assumed from this file), so each tag's own annotated message, together with [`CHANGELOG.md`](CHANGELOG.md), is the authoritative description of what it marks and what it does not guarantee. There is still no ABI (the compiled binary interface that programs link against) or file-format compatibility guarantee across a `MAJOR` bump before `1.0.0.0`; see "Versioning" below for exactly what that means, and "Pinning a version" below for what a consumer can do with a tag today.
+**Several versions have been tagged; the most recent at the time of writing is `v0.16.0.0`, cut 25/12/2026.** To see all of them, newest first, run `git tag --list 'v*' --sort=-v:refname` against a clone, or open the repository's [Tags page](https://github.com/petrinhu/GlintFx/tags). None of them is accompanied by a formal GitHub Release: there is no entry on the repository's releases page for any tag (checked directly against the repository, not assumed from this file), so each tag's own annotated message, together with [`CHANGELOG.md`](CHANGELOG.md), is the authoritative description of what it marks and what it does not guarantee. There is still no ABI (the compiled binary interface that programs link against) or file-format compatibility guarantee across a `MAJOR` bump before `1.0.0.0`; see "Versioning" below for exactly what that means, and "Pinning a version" below for what a consumer can do with a tag today.
 
 ## Supported platforms
 
@@ -153,6 +153,8 @@ Five targets are tested today, each with its own entry in continuous integration
 | Arch Linux | Portability target. |
 | CachyOS | Portability target, **not** covered by the Arch job (different toolchain, repositories, and default flags). A green Arch build does not mean CachyOS is supported. |
 | Windows | Portability target. Has its own platform layer now (`src/platform/win32/`, see "Status" above for exactly what it does and does not do yet), and is no longer a build-only target: license header coverage, public-header hygiene, static analysis (`clang-tidy` against `src/platform/win32/`), a dedicated AddressSanitizer run, and inspection of the real compiled binary's own imports and exports all run against it in CI, the same as the Linux targets. |
+
+Every target above is built and tested in continuous integration as 64-bit x86 only (`x86_64` on Linux, `x64` on Windows); no 32-bit build is tested.
 
 On Linux, glintfx targets **Wayland only**. There is no X11 backend and none is planned: a session running X11 is not a supported target, by design, not by omission.
 
@@ -189,7 +191,7 @@ ctest --test-dir build -LE host --output-on-failure
 
 `-LE host` leaves out `host_alert_gate_test`, a Linux test that can fail because of the setup of your computer. CI skips it too.
 
-Or, with CMake presets (`CMakePresets.json`), pick a mode by name: `cmake --preset release-shared` (the default), `release-static`, `debug` or `release-werror`, then `cmake --build build-<name>`.
+Or, with CMake presets (`CMakePresets.json`), pick a mode by name: `cmake --preset release-shared` (a Release build of the shared library, which is the default kind of library), `release-static`, `debug` or `release-werror`, then `cmake --build build-<name>`.
 
 **On Ubuntu**, if your compiler is the package `g++-14` (the one that CI installs there, and that the wiki's [Getting Started](https://github.com/petrinhu/GlintFx/wiki/Getting-Started) page lists), add `-DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_C_COMPILER=gcc-14` to the `cmake -S . -B build` command. CMake does not look for the name `g++-14` on its own: without these two options, the configure step stops with "No CMAKE_CXX_COMPILER could be found".
 
@@ -232,14 +234,14 @@ glintfx tracks **three separate compatibility contracts**, not two, because a bi
 
 "Pinning" means telling your build to always use one exact, specific copy of glintfx, instead of whatever the latest commit happens to be at the moment you build. **If you do not pin, a later build of your own project can silently pull in a glintfx that compiles differently, links differently, or behaves differently than the one you tested against** - before 1.0 (see the table above), that is not a rare edge case, it is the expected state of this repository at any given moment.
 
-**The most recent tag at the time of writing is `v0.14.0.0`** (see "Status" above). Pin to it, or to any earlier tag (`git tag --list 'v*' --sort=-v:refname` against a clone lists them all, newest first) - `GIT_TAG` takes a tag name exactly the way it takes a commit SHA:
+**The most recent tag at the time of writing is `v0.16.0.0`** (see "Status" above). Pin to it, or to any earlier tag (`git tag --list 'v*' --sort=-v:refname` against a clone lists them all, newest first) - `GIT_TAG` takes a tag name exactly the way it takes a commit SHA:
 
 ```cmake
 include(FetchContent)
 FetchContent_Declare(
   glintfx
   GIT_REPOSITORY https://github.com/petrinhu/GlintFx.git
-  GIT_TAG        v0.14.0.0
+  GIT_TAG        v0.16.0.0
 )
 FetchContent_MakeAvailable(glintfx)
 ```
@@ -258,11 +260,25 @@ See [`CHANGELOG.md`](CHANGELOG.md): one dated section per version tag (`vA.B.C.D
 
 ## License
 
-glintfx is licensed under the **GNU Affero General Public License v3.0 or later** (AGPL-3.0-or-later). See [`LICENSE`](LICENSE) for the full text.
+glintfx is licensed under the **GNU Affero General Public License v3.0 or later** (AGPL-3.0-or-later), with an **additional permission for Valve's Steamworks SDK**, given under section 7 of that license. The full texts are in [`LICENSE`](LICENSE) (the AGPL, unchanged) and [`STEAMWORKS-EXCEPTION.md`](STEAMWORKS-EXCEPTION.md) (the additional permission).
+
+Copyright (C) 2026 Petrus Alves da Silva Costa.
+
+The list below is a short summary in plain language. **It is not legal advice.** If it and the two files seem to say different things, the two files apply.
+
+- **What you may do.** You may use, study, change and share glintfx, also in commercial work, and sell what you make with it. If you use your program only yourself, and give no copy of it to anyone, the AGPL asks nothing of you.
+- **What you must do when you distribute.** When you give or sell a copy of a program built on glintfx to anyone, the whole program, your own code included, must be under the AGPL. The people who receive it must also get its complete source code, or a way to get it, as the AGPL describes. Give them a copy of `LICENSE` too, and keep `STEAMWORKS-EXCEPTION.md` next to it.
+- **Use over a network.** Letting people use a program over a network is not the same as giving them a copy, but it can bring a similar duty: if they use a program built on glintfx that way, section 13 of the AGPL can require you to offer them its complete source code.
+- **A closed-source game is not possible.** If you distribute a game made with glintfx, you cannot keep its source code to yourself. The Steamworks permission does not change this.
+- **What the additional permission adds.** You may combine glintfx with the Steamworks SDK and with the Steam libraries that run inside your program, and distribute the result. The source code that you give does not need to include Valve's files as Valve publishes them. It must still include the rest of the program, and every change that you make to Valve's files.
+- **What the permission does not do.** It covers only the Steamworks SDK and those Steam libraries: with any other library, the AGPL applies as usual. It gives you no right in Valve's software. You get the SDK from Valve and follow Valve's terms yourself, and the glintfx project makes no statement about what those terms allow, or about whether any store will accept your program.
+- **If you change glintfx**, you may keep the permission in your version or remove it, as section 7 of the AGPL allows. The AGPL no longer allows a copy without it to be distributed combined with those Steam libraries.
+- **Your own code.** You may give the same permission for the code that you write (point 7 of `STEAMWORKS-EXCEPTION.md`). If you do not, the people who receive your program may not be able to pass it on combined with Steamworks.
+- **Not covered here:** the art, sound, maps and other data of your game, and the terms of any store. For those, and for your own case, ask a lawyer.
 
 ## Third-party files
 
-Almost everything in this repository is written from scratch under AGPL-3.0-or-later, with one narrow, explicitly recorded exception: [`third_party/khronos/gl.xml`](third_party/khronos/gl.xml), the Khronos Group's own machine-readable OpenGL API registry, vendored verbatim under its own Apache-2.0 license so this project's build-time code generator (`tools/gl_registry_codegen/`) can resolve the OpenGL 3.3 core function list on every one of this project's five target platforms. See [`third_party/khronos/README.md`](third_party/khronos/README.md) for the full provenance record (source URL, upstream commit, retrieval date, `sha256`) and why this one file needed an exception. Everything this generator produces at build time is glintfx's own code, licensed AGPL-3.0-or-later like the rest of the project.
+Almost everything in this repository is written from scratch under AGPL-3.0-or-later, with the additional permission described in "License" above. One file is the narrow, explicitly recorded exception: [`third_party/khronos/gl.xml`](third_party/khronos/gl.xml), the Khronos Group's own machine-readable OpenGL API registry, vendored verbatim under its own Apache-2.0 license so this project's build-time code generator (`tools/gl_registry_codegen/`) can resolve the OpenGL 3.3 core function list on every one of this project's five target platforms. See [`third_party/khronos/README.md`](third_party/khronos/README.md) for the full provenance record (source URL, upstream commit, retrieval date, `sha256`) and why this one file needed an exception. `gl.xml` keeps its Apache-2.0 license, and the Steamworks permission does not apply to it. Everything this generator produces at build time is glintfx's own code, under the same terms as the rest of the project. No file of Valve's Steamworks SDK is in this repository: to build a program that uses the SDK, get it from Valve.
 
 ## More documentation
 

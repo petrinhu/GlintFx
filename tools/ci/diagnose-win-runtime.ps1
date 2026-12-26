@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # diagnose-win-runtime.ps1 - WIN-HANG evidence gathering, step 2 of the
 # service order (GODS_LAWS.md GL-27: fact before fix). Runs BETWEEN the
 # build and the ctest call in the Windows shared job, so it inspects the

@@ -53,8 +53,6 @@
 include/glintfx/core/err_format.hpp|<fora de funcao>|string:default-decl
 include/glintfx/core/err_format.hpp|gltfx_err_fields|vector:default-decl
 include/glintfx/core/err_format.hpp|gltfx_err_fields|vector:return-local(move-se-sem-NRVO)
-include/glintfx/gfss/tokenizer.hpp|gltfx_gfss_tokenize|vector:default-decl
-include/glintfx/gfss/tokenizer.hpp|gltfx_gfss_tokenize|vector:return-local(move-se-sem-NRVO)
 include/glintfx/platform/asset/file.hpp|read_stream_bytes|vector:default-decl
 include/glintfx/platform/asset/file.hpp|read_stream_bytes|vector:return-move
 src/core/err.cpp|<fora de funcao>|string:default-decl

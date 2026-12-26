@@ -342,8 +342,7 @@ glintfx::gltfx_physical_key key_of_number(std::uint16_t number) {
 
 Every answer is about the last step that closed. Nothing changes between two
 closes, so you can ask the same question many times in a frame and get the
-same answer. The one exception is `mouse_button_count()`, which asks the
-system at each call.
+same answer.
 
 | Your window | When its step closes |
 |---|---|
@@ -495,7 +494,6 @@ no mouse opens too, and then nothing is down and nothing is counted. `unknown`,
 | `input.mouse_button_presses_this_step(button)` | How many times the button was pressed in the step. |
 | `input.mouse_button_releases_this_step(button)` | How many times it was released, canceled releases included. |
 | `input.mouse_button_canceled_releases_this_step(button)` | How many of those releases were canceled. |
-| `input.mouse_button_count()` | How many buttons the mouse has, as a `gltfx_rslt<std::uint32_t>`. Zero is "no mouse". Refused with `unsupported` on every Wayland system, because the system does not say. |
 | `input.mouse_is_inside_window()` | Whether the mouse is over the window. Stays true while a button pressed inside is held, even with the mouse outside. |
 | `input.mouse_pixel_position()` | The last position known, in pixels. (0, 0) before the mouse first enters. |
 | `input.mouse_logical_position()` | The same position, in the unit of `logical_size()`. |
@@ -587,11 +585,18 @@ together, and `language_5` never arrives.
 - **Gamepads.** No event and no query.
 - **The mouse pointer itself.** Nothing here changes its picture, hides it, or
   keeps it inside the window.
-- **The number of mouse buttons on Linux.** Wayland does not say it, so
-  `mouse_button_count()` is refused there.
 - **On Windows, `step()` and `pump_events()` may not return while the user moves
   or resizes the window,** or has the menu of the window open (Alt+Space). Your
-  program stands still until the user is done. No key is left stuck by it.
+  program stands still until the user is done. On Windows, no key is left stuck
+  by it.
+- **On some Linux desktops, a key let go while the user moves the window stays
+  down.** KDE Plasma is one: it does not tell the window about that key.
+  `key_is_down()` stays true until the key is pressed and let go again, or the
+  window loses the keyboard. That first press may not arrive. The library cannot
+  see the difference, and does not guess.
+- **On Windows, a keyboard unplugged with a key held may leave that key down,**
+  until it is pressed and let go again, or the window loses the keyboard. A mouse
+  unplugged with a button held may do the same. On Linux, they are released.
 - **Two more limits on Windows.** AltGr already held when the window gets the
   keyboard may show `left_control` down too, until AltGr is let go. Shift held
   while a number of the keypad is pressed, with Num Lock on, may give a release

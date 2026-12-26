@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
+#include <cstddef>
 #include <vector>
 
 #include <glintfx/gfss/token.hpp>
@@ -27,6 +29,32 @@
 // index, never reorder the table itself.
 
 namespace glintfx::style::detail {
+
+// Component index feeding longhand index `side` (0=top, 1=right,
+// 2=bottom, 3=left), for a value written with `component_count`
+// components - the spec table this file's own header comment spells in
+// prose, made data. Public to the layer (ANIM-INTERPOLATE IN-3, section 8.2):
+// the value-list interpolation pairs the sides by this same distribution, so
+// the table lives in one place and is not copied.
+[[nodiscard]] constexpr std::size_t component_index_for_side(std::size_t component_count,
+                                                             std::size_t side) noexcept {
+    switch (component_count) {
+    case 1:
+        return 0;
+    case 2:
+        return (side == 0 || side == 2) ? 0 : 1; // top/bottom=0, right/left=1
+    case 3:
+        if (side == 0) {
+            return 0; // top
+        }
+        if (side == 2) {
+            return 2; // bottom
+        }
+        return 1; // right/left
+    default:      // 4
+        return side;
+    }
+}
 
 [[nodiscard]] shorthand_expand_result expand_four_sides(const std::vector<gltfx_gfss_token> &tokens,
                                                         const shorthand_longhand_entry &entry,

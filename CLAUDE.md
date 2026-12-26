@@ -3,7 +3,7 @@
 
 # CLAUDE.md
 
-Framework 2D completo e reutilizável em C++23, sob AGPL-3.0. O entregável é a **API pública, os cabeçalhos e o pacote CMake**, não um binário. Índice dos documentos: [`docs/README.md`](docs/README.md).
+Framework 2D completo e reutilizável em C++23, sob AGPL-3.0 ou posterior (`AGPL-3.0-or-later`), com permissão adicional §7 para o kit Steamworks no framework todo (`STEAMWORKS-EXCEPTION.md`). O entregável é a **API pública, os cabeçalhos e o pacote CMake**, não um binário. Índice dos documentos: [`docs/README.md`](docs/README.md).
 
 ## LEIS CANÔNICAS: leia `GODS_LAWS.md` ANTES de agir
 
@@ -24,7 +24,7 @@ Framework 2D completo e reutilizável em C++23, sob AGPL-3.0. O entregável é a
 | GL-05 | tocar janela, input, display, ou copiar exemplo de internet | Wayland puro, sem X11 |
 | GL-06 | implementar teclado, keymap ou texto digitado | parser XKB próprio, sem `libxkbcommon` |
 | GL-07 | adicionar dependência, `FetchContent`, vendorizar | dependência zero |
-| GL-08 | criar repo, `LICENSE`, cabeçalho, publicar qualquer coisa | público, AGPL-3.0 |
+| GL-08 | criar repo, `LICENSE`, cabeçalho, publicar qualquer coisa | público, AGPL-3.0 ou posterior, com permissão §7 para o kit Steamworks (24/12) |
 | GL-09 | rodar QUALQUER teste que executa (suíte, portão, demo, sanitizer), ou abrir janela / injetar input / capturar tela | janela, entrada e tela só em contêiner, nunca na sessão viva; sem janela, pela fila `pesado` e com teto |
 | GL-10 | escolher entre abordagens, decidir design ou arquitetura | opções ao líder por `AskUserQuestion` |
 | GL-11 | `git push`, merge em `main`, criar tag, publicar release, apagar ramo remoto, gravar registro de decisão | uma parte por vez, com o OK do líder ou o modo autônomo dentro do prazo; registro só no ramo, nunca direto ao `main` |
@@ -65,6 +65,8 @@ Framework 2D completo e reutilizável em C++23, sob AGPL-3.0. O entregável é a
 | GL-45 | escrever teste que roda o compilador uma vez por fixture, ou mexer no oráculo do portão de camadas | só no CI do servidor, nunca nesta máquina |
 | GL-46 | receber mensagem da sessão `claude_configs` | seguir no que é divisão da máquina; lei, produto, publicação e permissão voltam ao líder |
 | GL-47 | um job do CI falha por ambiente (rede, servidor de pacotes, runner) e não por código | `gh run rerun --failed <id>` só com a linha do log que prova; falha de teste não se repete |
+| GL-48 | alguma coisa do GlintFx é escrita em assembly e faz parte da v1 (escolha do líder: cadeado do save e hash com chave) | Assembly é exceção à GL-03 só nos computadores suportados hoje, com versão em C++ ao lado |
+| GL-49 | tiver uma dúvida durante o trabalho: técnica, de lore, design, arquitetura, gasto ou permissão | Classificar antes de agir; técnica se resolve sem o líder, com pesquisa e 10 recomendações com fonte; o resto vai ao líder. Vale no que conflitar com GL-34 e GL-44 |
 
 ## Estado atual do repositório
 

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tests/CMakeLists.txt
 #
@@ -267,7 +268,7 @@ target_sources(gpu_kind_report_test PRIVATE
 # exactly like version_test.
 glintfx_add_test(math2d_test)
 
-# ANIM-EASING (TODO.md; docs/auditoria-api-easing.md): the easing curves of core/easing.hpp, their
+# ANIM-EASING (TODO.md; docs/reviews/auditoria-api-easing.md): the easing curves of core/easing.hpp, their
 # references and tolerances, and the closed enumeration (GL-40). No if(UNIX) guard: pure core.
 glintfx_add_test(easing_test)
 # The R4 check builds an unknown kind through the internal door core/easing_access.hpp (src/).
@@ -306,6 +307,43 @@ set_tests_properties(rng_standalone_test PROPERTIES LABELS unit TIMEOUT 30)
 # so this registers on every platform in the matrix, unconditionally,
 # exactly like version_test above.
 glintfx_add_test(asset_load_test)
+
+# ASSET-FILE-TETO (TODO.md, revisao 0 T-10): the declared size ceiling of gltfx_load_file_bytes(),
+# enforced while the file is read. See asset_file_ceiling_test.cpp's own header comment.
+glintfx_add_test(asset_file_ceiling_test)
+
+# ASSET-FILE-TETO review (23/12/2026): paths refused before a read - Windows device namespace
+# (classified on every system) and POSIX character devices and FIFOs. See the file's own header.
+glintfx_add_test(asset_file_refusal_test)
+
+# FILE-UTF8 (TODO.md, GODS_LAWS.md GL-04/GL-20): a path longer than 260 characters reads the same
+# bytes as a short one. One CTest entry per case, so each case's result and each declared skip is
+# counted on its own (GL-40). The cases whose precondition a runner may lack (the UNC share and
+# the long current directory) match their DOWNGRADE line as a skip; every other case has no skip
+# pattern, so a failure there is a failure. See the file's own header comment.
+glintfx_add_test_executable(asset_long_path_test)
+foreach(long_path_case IN ITEMS
+    path_longer_than_260_chars_reads_exact_bytes
+    relative_path_longer_than_260_chars_reads_exact_bytes
+    long_path_with_slashes_dot_and_dotdot_reads_exact_bytes
+    accented_long_path_reads_exact_bytes
+    unc_long_path_reads_exact_bytes
+    missing_long_path_is_not_found
+    directory_long_path_is_invalid_argument
+    verbatim_exact_prefix_long_path_is_read_on_windows_only
+    forward_slash_verbatim_spelling_is_invalid_argument
+    device_namespace_spellings_are_refused_before_open
+    path_over_32767_units_fails_without_abort
+    long_cwd_relative_path_reads_exact_bytes
+    legacy_device_name_nul_outcome_is_pinned
+    trailing_dot_reads_like_name_without_dot)
+    add_test(NAME asset_long_path_${long_path_case} COMMAND asset_long_path_test ${long_path_case})
+    set_tests_properties(asset_long_path_${long_path_case} PROPERTIES LABELS unit)
+endforeach()
+set_tests_properties(asset_long_path_unc_long_path_reads_exact_bytes
+    PROPERTIES SKIP_REGULAR_EXPRESSION "DOWNGRADE unc_long_path_reads_exact_bytes:")
+set_tests_properties(asset_long_path_long_cwd_relative_path_reads_exact_bytes
+    PROPERTIES SKIP_REGULAR_EXPRESSION "DOWNGRADE long_cwd_relative_path_reads_exact_bytes:")
 
 # GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28): the gfss tokenizer's
 # closed token-class vocabulary and its two value types - see
@@ -353,6 +391,7 @@ target_include_directories(gfss_color_parse_test PRIVATE "${PROJECT_SOURCE_DIR}/
 # copy is never visible to the executable's linker pass at all).
 target_sources(gfss_color_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
 )
@@ -440,6 +479,15 @@ target_sources(gfss_anb_parse_no_alloc_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/anb_parse.cpp"
 )
 
+# GFSS-TOKENIZE-TETO (TODO.md): gltfx_gfss_tokenize() refuses a text above its
+# byte or token ceiling as limit_exceeded, with no source beyond the public
+# header itself, so the test links the library and nothing else.
+glintfx_add_test(gfss_tokenize_ceiling_test)
+
+# GFSS-TOKENIZE-TETO follow-up: the ceilings bound the MEMORY of the tokenizer,
+# counted as operator new requests around one call (gfss_tokenize_alloc_test.cpp).
+glintfx_add_test(gfss_tokenize_alloc_test)
+
 # GFSS-SPECIFICITY (docs/plano-w6-folha-de-estilo.md fatia S-1,
 # GODS_LAWS.md GL-19): specificity_of_simple()/specificity_of_compound()/
 # specificity_of_complex() (src/gfss/specificity.hpp) carry no
@@ -461,6 +509,59 @@ target_sources(gfss_specificity_test PRIVATE
 # interpolation of two gfss values with the same unit, and the named refusal
 # of mixed units. The implementation lives in src/gfss/ and is also part of
 # glintfx_library; the test links the library, as the other gfss value tests do.
+# ANIM-INTERPOLATE IN-3 (TODO.md, W9-B; cto-interp-in3.md, rows C1-C9): Oklab
+# colour mix with premultiplied alpha. The unit is internal (src/gfss/).
+glintfx_add_test(gfss_color_interp_test)
+target_include_directories(gfss_color_interp_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(gfss_color_interp_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/color_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
+)
+
+# ANIM-INTERPOLATE IN-3 (TODO.md, W9-B; cto-interp-in3.md, rows C10 and P1-P9):
+# the classification layer above value_blend (IN-2, unchanged).
+glintfx_add_test(gfss_value_interp_test)
+target_include_directories(gfss_value_interp_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# Round 1 correction (cto-interp-in3.md, section 8): the list layer needs the
+# parse chain for its real-declaration case (P5) and the property/keyword names.
+# The property/keyword names (gltfx_gfss_property_name, gltfx_gfss_keyword_name)
+# come from glintfx::glintfx, which this test already links: they are GLINTFX_API,
+# and recompiling their .cpp here made the exe define symbols the header declares
+# dllimport - MSVC C4273 (inconsistent dll linkage), an error under /WX on the
+# Windows shared jobs. Linux hid it (the exe definition shadows the .so one).
+target_sources(gfss_value_interp_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_blend.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/color_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/keyword_length.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_pair_class.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_list_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/interpolation_class.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_split.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/important_flag.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/property_name_lookup.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_value_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_color_value.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_list_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/property_status.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_four_sides.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_four_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_axis_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_border_parts.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_flex_flow.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_expand.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_reset_notice.cpp"
+)
+
 glintfx_add_test(gfss_value_blend_test)
 target_include_directories(gfss_value_blend_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 # value_blend.cpp has no GLINTFX_API (internal, not an ABI symbol), so the
@@ -602,6 +703,7 @@ target_sources(gfss_declaration_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -664,6 +766,7 @@ target_sources(gfss_sheet_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -701,6 +804,7 @@ target_sources(gfss_shorthand_expand_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -735,6 +839,7 @@ target_sources(gfss_shorthand_reset_notice_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -783,6 +888,7 @@ target_include_directories(gfss_named_colors_doc_oracle_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src")
 target_sources(gfss_named_colors_doc_oracle_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
 )
@@ -1174,6 +1280,7 @@ if(WIN32)
 endif()
 # The driver's verdict must print under a cp1252 console (CI job 321): a path outside that code page
 # is printed in a FAIL line. No child is built for this test; it runs the driver on missing files.
+# glintfx-blob: fora - forma sem --selftest (roda o script direto, pelo GLINTFX_APP_MAIN_ERROR_REPORT_PYTHON); coberto pelo ctest do preci
 add_test(
     NAME app_main_error_report_cp1252_test
     COMMAND "${GLINTFX_APP_MAIN_ERROR_REPORT_PYTHON}"
@@ -1531,9 +1638,10 @@ target_sources(window_scale_test PRIVATE
 
 glintfx_add_test(utf8_validation_test)
 target_include_directories(utf8_validation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_sources(utf8_validation_test PRIVATE
-    "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
-)
+
+# PUBLIC-UTF8-CHECK (W9): the public check glintfx::gltfx_utf8_is_valid / gltfx_utf8_validate,
+# proved against the RFC 3629 table by an encoder written in the test.
+glintfx_add_test(utf8_public_api_test)
 
 # APP-MAIN 1 (w9 plan, criterion 10): the pure atoms that carry argv to the library as UTF-8.
 # Both run on every platform; accented and non-system text ("acao" with cedilla, CJK) is checked
@@ -1577,7 +1685,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/command_line_argv.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
 
     # APP-MAIN refusal half (Linux twin: linux_argument_file_test). Same sources as the success
@@ -1588,7 +1695,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/command_line_argv.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
 endif()
 
@@ -1596,7 +1702,6 @@ glintfx_add_test(window_desc_validation_test)
 target_include_directories(window_desc_validation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(window_desc_validation_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-    "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
 )
 
 # ERR-COPY-RED, T3 (TODO.md, ESCOPO.md Decisao 17, GODS_LAWS.md
@@ -1614,7 +1719,6 @@ target_include_directories(err_copy_terminates_window_validation_test PRIVATE
 )
 target_sources(err_copy_terminates_window_validation_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-    "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
 )
 
 glintfx_add_test(seat_capabilities_test)
@@ -1652,6 +1756,27 @@ target_include_directories(evdev_stream_test PRIVATE "${PROJECT_SOURCE_DIR}/src"
 target_sources(evdev_stream_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_stream.cpp"
 )
+
+# GP-EVDEV-HOSTIL: the pure read loop (partial reads, EINTR, EAGAIN, ENODEV as an event, EOF).
+# No device is touched; the bytes come from a scripted read function.
+glintfx_add_test(evdev_read_pump_test)
+target_include_directories(evdev_read_pump_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(evdev_read_pump_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_read_pump.cpp"
+)
+
+# GP-EVDEV-HOSTIL: the POSIX half (open flags, errno classification, fd ownership). UNIX only.
+# It opens only this test source and reads from a pipe(); no device node is ever opened.
+if(UNIX)
+    glintfx_add_test(evdev_device_posix_test)
+    target_include_directories(evdev_device_posix_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(evdev_device_posix_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_stream.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_read_pump.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_device_posix.cpp"
+    )
+endif()
 
 # INPUT-EVENTS commit 5 (c5): the public facade of the input and the window link. The facade test
 # reaches the internal input_impl.hpp, so it compiles the facade source in; the link test does the
@@ -2096,6 +2221,8 @@ target_include_directories(piece_list_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(piece_list_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/piece_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/draw_order.cpp"
 )
 
@@ -2623,6 +2750,8 @@ target_include_directories(vertex_stream_test PRIVATE
 )
 target_sources(vertex_stream_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_batch.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
@@ -2677,7 +2806,10 @@ target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_list_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_frame_output.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_clip.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_polygon.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_call_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_triangulation.cpp"
@@ -2867,6 +2999,114 @@ target_sources(renderer_2d_facade_refusal_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_facade.cpp"
 )
 target_compile_definitions(renderer_2d_facade_refusal_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# R2D-CLIP-RECT C3b: the clip calls through the PUBLIC handle gltfx_renderer_2d (renderer_2d_facade.cpp and
+# renderer_2d_facade_clip.cpp, recompiled here) over the REAL frame machine (the sources of renderer_2d_impl_test)
+# and a table of FAKE GL functions. Only the context chain and the loader are fakes. No window, no GL.
+glintfx_add_test(renderer_2d_facade_clip_test)
+add_dependencies(renderer_2d_facade_clip_test glintfx_gl_functions_generated)
+target_include_directories(renderer_2d_facade_clip_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(renderer_2d_facade_clip_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_facade.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_facade_clip.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_image_resolver.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/image_resolution.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_nine_patch.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_tiles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_pixel_vertices.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_list_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_frame_output.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_clip.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_polygon.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_call_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_triangulation.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/monotone_triangles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone_regions.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_view.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_state.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_emit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_winding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_state_contract.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_stencil_contract.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_batch.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/piece_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/draw_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/frame_report_tally.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/piece_refusal.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/srgb_encoding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/frame_2d_report.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_rect_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_rect_pixels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_rect_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_ellipses.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/ellipse_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/ellipse_pixels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/ellipse_outline.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/ellipse_frame.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/ellipse_triangles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/arc_parameters.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_shadows.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/shadow_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/surface_stencil.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/own_gl_errors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_line_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_line_pixels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/arc_segments.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/fan_indices.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_release_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_release.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update_kept.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_chain.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_reduce.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/pixel_premultiply.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/kept_texels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_textures.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_reader_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/projective_quad.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/filtered_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_region_uv.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_region_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/textured_quad_corners.cpp"
+)
+target_compile_definitions(renderer_2d_facade_clip_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
 glintfx_add_test(texture_atlas_facade_test)
 add_dependencies(texture_atlas_facade_test glintfx_gl_functions_generated)
@@ -3344,7 +3584,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     glintfx_add_wayland_xdg_shell_binding(window_adapter_listener_test)
 
@@ -3393,7 +3632,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/gl/gl_surface_size_policy.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     glintfx_add_wayland_xdg_shell_binding(gl_proc_address_oom_test)
     glintfx_add_egl(gl_proc_address_oom_test)
@@ -3444,7 +3682,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/gl/gl_surface_size_policy.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     glintfx_add_wayland_xdg_shell_binding(incoming_poll_wiring_test)
     glintfx_add_egl(incoming_poll_wiring_test)
@@ -3530,7 +3767,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/gl/gl_surface_size_policy.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     glintfx_add_wayland_xdg_shell_binding(connection_failure_test)
     glintfx_add_egl(connection_failure_test)
@@ -3666,11 +3902,6 @@ if(UNIX)
     target_sources(wayland_pointer_frame_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp")
 
-    glintfx_add_test(wayland_mouse_button_count_test)
-    target_include_directories(wayland_mouse_button_count_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-    target_sources(wayland_mouse_button_count_test PRIVATE
-        "${PROJECT_SOURCE_DIR}/src/platform/wayland/mouse_button_count.cpp")
-
     glintfx_add_test(wayland_drawn_arrow_test)
     target_include_directories(wayland_drawn_arrow_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(wayland_drawn_arrow_test PRIVATE
@@ -3716,9 +3947,9 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
@@ -3766,6 +3997,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
     )
@@ -3800,7 +4032,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_adapter.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/wayland/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
         "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
@@ -3816,9 +4047,9 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
@@ -4252,7 +4483,7 @@ endif()
 # window_adapter.cpp's own window_proc extension (window_message_
 # route.hpp) lives there, and window_adapter.hpp takes a `const win32_
 # display_adapter &`; window_state.cpp/window_desc_validation.cpp/
-# utf8_validation.cpp because win32_window_adapter::open() calls
+# core/text/utf8.cpp because win32_window_adapter::open() calls
 # validate_window_text_field() (D-W6a-23) and writes into window_state
 # (D-W5-14). app_user_model_id.cpp (D-W6a-21) is linked so the
 # application_id path compiles, even though neither fixture below
@@ -4278,7 +4509,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_message_translation_test PRIVATE user32 shell32 ole32 propsys)
 
@@ -4293,7 +4523,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_input_route_test PRIVATE user32 shell32 ole32 propsys)
 
@@ -4306,7 +4535,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_input_route_window_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_input_route_window_test PROPERTIES RUN_SERIAL TRUE)
@@ -4326,7 +4554,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_window_mark_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_window_mark_test PROPERTIES RUN_SERIAL TRUE)
@@ -4403,7 +4630,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(window_input_window_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(window_input_window_test PROPERTIES RUN_SERIAL TRUE)
@@ -4426,7 +4652,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
@@ -4440,7 +4665,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_window_input_attachment_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_window_input_attachment_test PROPERTIES RUN_SERIAL TRUE)
@@ -4473,7 +4697,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_keyboard_sendinput_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_keyboard_sendinput_test PROPERTIES RUN_SERIAL TRUE)
@@ -4504,7 +4727,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_mouse_sendinput_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_mouse_sendinput_test PROPERTIES RUN_SERIAL TRUE)
@@ -4516,12 +4738,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
     )
     target_link_libraries(pointer_message_test PRIVATE user32)
-
-    glintfx_add_test(mouse_button_count_test)
-    target_include_directories(mouse_button_count_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-    target_sources(mouse_button_count_test PRIVATE
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
-    )
 
     # WIN-INPUT atoms 10 and 11 (PR 3, commit 8): the capture rule and the pointer presence rule.
     glintfx_add_test(pointer_capture_test)
@@ -4587,7 +4803,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_window_close_request_test PRIVATE user32 shell32 ole32 propsys)
 endif()
@@ -4671,7 +4886,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/wgl_context_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/first_present_map.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/wgl_pixel_format_cascade.cpp"
@@ -4721,7 +4935,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/wgl_context_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/first_present_map.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/wgl_pixel_format_cascade.cpp"
@@ -4930,6 +5143,20 @@ if(WIN32)
     set_tests_properties(draw2d_shadow_parity_test PROPERTIES LABELS consume)
 endif()
 
+# R2D-CLIP-RECT C3b: draw2d_clip_parity_test.cpp (tests/parity/) is the clip cell of the same family (P1-P10, pixels
+# read back). Built on Linux ONLY when GLINTFX_BUILD_PARITY_FIXTURES is ON (default OFF: the CI and the default ctest do
+# not see it); the run happens inside the container, never on the live session (GODS_LAWS.md GL-09). On Windows it is
+# an ordinary ctest target, as the shadow cell.
+option(GLINTFX_BUILD_PARITY_FIXTURES "Build the parity fixtures on Linux for a container run (GL-09)" OFF)
+if(WIN32 OR GLINTFX_BUILD_PARITY_FIXTURES)
+    add_executable(draw2d_clip_parity_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/draw2d_clip_parity_test.cpp")
+    target_link_libraries(draw2d_clip_parity_test PRIVATE glintfx::glintfx)
+    glintfx_apply_compile_options(draw2d_clip_parity_test)
+    glintfx_copy_runtime_dlls_after_build(draw2d_clip_parity_test)
+    add_test(NAME draw2d_clip_parity_test COMMAND draw2d_clip_parity_test)
+    set_tests_properties(draw2d_clip_parity_test PROPERTIES LABELS consume)
+endif()
+
 # R2D-TEXTURE T4b-B2 (D-W8-475 a 480): draw2d_texture_parity_test.cpp (tests/parity/) is the textured cell of the same
 # family: the filter of D-W8-305, the projective trapezoid, the attribute of q, the order of textures, the mirrors and
 # the tint, in both values of srgb_framebuffer. ONE file, only the public API, no #if. The Linux side is the container
@@ -5004,7 +5231,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_facade.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         # Graphics context, the same set win32_iconic_present_test links
         # (its own comment there records the THREE separate rounds of
         # LNK2019 that taught this list what it has to carry).
@@ -5053,7 +5279,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
@@ -5079,6 +5304,7 @@ if(WIN32)
         # reads the monotonic clock directly to measure the hidden
         # stretch, and loop_facade.cpp links it anyway.
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/log/severity.cpp"
@@ -5125,8 +5351,9 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_facade.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/text/utf8.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp"
         # Units the two facades above call since the input entry (INPUT-EVENTS): time, the input layer
         # that input_facade.cpp needs, and the win32 window input. Without them, the link fails with 12
@@ -5149,7 +5376,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
@@ -5225,6 +5451,24 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_facade_export_boundary.py" --selftest
 )
 set_tests_properties(facade_export_boundary_selftest PROPERTIES LABELS selftest)
+
+# PUBLIC-UTF8-CHECK (W9, AC4): the single-home gate for the UTF-8 atoms, on the real tree, and its
+# own selftest over five temporary trees (ADENDO 1).
+add_test(
+    NAME utf8_single_source_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_utf8_single_source.py"
+        "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(utf8_single_source_test PROPERTIES LABELS unit)
+
+add_test(
+    NAME utf8_single_source_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_utf8_single_source.py" --selftest
+        "${CMAKE_CURRENT_BINARY_DIR}" "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(utf8_single_source_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_build_dir)
 
 # IMG-HOSTILE-KIT (TODO.md; GODS_LAWS.md GL-20, GL-40): the hostile sweep harness, run over
 # the committed kit, and the kit verifier. The verifier reads text only (the .inc and the
@@ -5483,6 +5727,7 @@ target_sources(png_read_no_alloc_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/image/png_read_text.cpp"
     "${PROJECT_SOURCE_DIR}/src/image/png_read_refusal.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp")
 target_include_directories(png_read_no_alloc_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(png_read_no_alloc_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
@@ -5534,7 +5779,8 @@ add_test(
 set_tests_properties(hygiene_coverage_selftest PROPERTIES LABELS selftest)
 
 # SPDX header coverage gate (GODS_LAWS.md GL-08: publico no GitHub,
-# AGPL-3.0). Ported from POSIX sh (tests/tools/check_spdx.sh, invoked
+# AGPL-3.0-or-later, com a permissao §7 para o kit Steamworks). Ported
+# from POSIX sh (tests/tools/check_spdx.sh, invoked
 # directly by the ubuntu-only "leis" job in .github/workflows/ci.yml,
 # never registered here nor exercised on any other platform) to
 # python3 and registered here, WITHOUT an if(UNIX) guard, for the same
@@ -5561,6 +5807,17 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_spdx.py" --selftest
 )
 set_tests_properties(spdx_selftest PROPERTIES LABELS selftest)
+
+# EXTRACT-FIXTURE-RECIPE (INPUT-EVENTS distro order F1, D4 emended on 25/12/2026): the extractor copies, verbatim,
+# the build subcommands of the fixture targets out of tests/container/Containerfile (the Fedora recipe, unchanged).
+# Its own --selftest: positive on the real Containerfile, missing target, duplicated target, empty target list and
+# empty scan. Runs on the host, without a window, compiler or image.
+add_test(
+    NAME extract_fixture_recipe_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/container/extract_fixture_recipe.py" --selftest
+)
+set_tests_properties(extract_fixture_recipe_selftest PROPERTIES LABELS selftest)
 
 # Seletor unico do espelho e do CI (EFIC-SELETOR, lote de eficacia, D-W8-1231): autoteste da classificacao
 # (tools/ci/seletor.py) sobre repositorios git temporarios sob TMPDIR. So biblioteca padrao (GL-07 do projeto).
@@ -10849,7 +11106,10 @@ target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_list_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_frame_output.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_clip.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_polygon.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_call_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_triangulation.cpp"
@@ -11150,8 +11410,19 @@ glintfx_add_test(app_failure_line_test)
 target_include_directories(app_failure_line_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(app_failure_line_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/app/app_failure_report.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
 )
 target_compile_definitions(app_failure_line_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# The one escape rule the failure line and the image event share (core/printable_escape.hpp): each
+# class of byte, the UTF-8 lead-byte table, the cut that keeps units whole, and the no-allocation
+# count. Pure function, no window.
+glintfx_add_test(printable_escape_test)
+target_include_directories(printable_escape_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(printable_escape_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
+)
+target_compile_definitions(printable_escape_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
 # APP-MAIN 2, criterion 17 (os-app-main-2.md, sections 3 and 4.3): the error box decision, a pure
 # function over four facts. The box is a fake here; no dialog is ever shown by a test.
@@ -11170,6 +11441,7 @@ target_sources(app_run_main_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
     "${PROJECT_SOURCE_DIR}/src/app/app_error_box.cpp"
     "${PROJECT_SOURCE_DIR}/src/app/app_failure_report.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
 )
 target_compile_definitions(app_run_main_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
@@ -11292,7 +11564,17 @@ glintfx_add_test(clip_stack_test)
 target_include_directories(clip_stack_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(clip_stack_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+)
+
+# R2D-CLIP-SHAPE, F1 (GL-20, GL-17): the pure atoms of a turned, rounded clip shape - validity,
+# CSS radius fit, bounds, signed distance and coverage, reduction for huge values
+# (src/draw2d/clip_shape.cpp). No GL, no window.
+glintfx_add_test(clip_shape_test)
+target_include_directories(clip_shape_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_shape_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
 )
 
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
@@ -11303,6 +11585,29 @@ target_sources(clip_stack_test PRIVATE
 # de fora. APPEND (nunca set direto) preserva qualquer ENVIRONMENT que
 # um teste especifico ja tenha declarado antes (ex.: GLINTFX_LAYERS_
 # ORACLE em layers_oracle_test).
+# TEXTO-SAIDA-AVISA-FALHA F1/F2 (GODS_LAWS.md GL-04): the pure partial-write loop runs on every
+# system; the signal and errno cases are Linux only, the Win32 cases are Windows only. Each one-sided
+# case has its twin declared in tests/parity_exceptions.txt.
+glintfx_add_test(standard_stream_loop_test)
+target_include_directories(standard_stream_loop_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+if(UNIX)
+    glintfx_add_test(standard_stream_posix_test)
+    target_include_directories(standard_stream_posix_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(standard_stream_posix_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/standard_stream.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/sigpipe_guard.cpp")
+    glintfx_add_test(standard_stream_posix_errno_test)
+    target_include_directories(standard_stream_posix_errno_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(standard_stream_posix_errno_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/standard_stream.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/sigpipe_guard.cpp")
+elseif(WIN32)
+    glintfx_add_test(win32_standard_stream_test)
+    target_include_directories(win32_standard_stream_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_standard_stream_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/standard_stream.cpp")
+endif()
+
 get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
 foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
@@ -11313,3 +11618,4 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
+

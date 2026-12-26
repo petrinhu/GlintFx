@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # src/platform/CMakeLists.txt
 #
@@ -26,7 +27,7 @@ add_subdirectory(port)
 target_sources(glintfx_library PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/error_report_rules.cpp")
 
 # window/ is added unconditionally too, same reasoning as port/ above:
-# window_state/window_desc_validation/utf8_validation (W-C', docs/
+# window_state/window_desc_validation/core/text/utf8 (W-C', docs/
 # plano-w6a-janela.md fatia 4) touch no operating-system header either -
 # they are the ONE shared value type and the two validation atoms both
 # backends (wayland/ today, win32/ WIN-WINDOW) write into and read from.
@@ -111,6 +112,9 @@ if(UNIX)
 # and stay out of this branch until they do.
 elseif(WIN32)
     add_subdirectory(win32)
+    # ASSET-FILE-TETO (leader, 23/12/2026): the Win32 half of gltfx_load_file_bytes lives here, so
+    # windows.h never reaches a consumer through include/glintfx/platform/asset/file.hpp.
+    target_sources(glintfx_library PRIVATE asset/file_win.cpp)
 
 # Any OTHER platform: FATAL_ERROR at configure time, on purpose. The
 # danger this branch exists to close is not "Windows has no backend

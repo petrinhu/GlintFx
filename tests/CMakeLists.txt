@@ -11543,6 +11543,15 @@ target_sources(clip_shape_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
 )
 
+# R2D-CLIP-SHAPE, F3a (GL-20, GL-17): the CPU side of the uniform block that carries a chain of
+# shapes to the card (src/draw2d/clip_shape_buffer.cpp). No GL, no window.
+glintfx_add_test(clip_shape_buffer_test)
+target_include_directories(clip_shape_buffer_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_shape_buffer_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_buffer.cpp"
+)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -

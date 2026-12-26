@@ -275,9 +275,9 @@ class Pacote:
             if rc == 0 or "Failure while downloading" not in out + err:
                 break
             config = self.raiz / "espelhos.gitconfig"
-            config.write_text("".join(f'[url "{novo}"]\n\tinsteadOf = {velho}\n'
+            config.write_text("[include]\n\tpath = /etc/makepkg.d/gitconfig\n" + "".join(f'[url "{novo}"]\n\tinsteadOf = {velho}\n'
                                       for velho, novo in ESPELHOS.items()), encoding="utf-8")
-            ambiente["GIT_CONFIG_GLOBAL"] = str(config)
+            ambiente["MAKEPKG_GIT_CONFIG"] = str(config)
         if rc == 0:
             return
         erros = [l for l in (out + err).splitlines() if "ERROR" in l or "FAILED" in l or "fatal:" in l]

@@ -185,7 +185,7 @@ class Pacote:
         self.repo = self.raiz / "repo"
         self.srcdest = self.raiz / "src"
         self.gnupg = self.raiz / "g"
-        self.pasta = Path(cfg["destino"]) / pkgbase / versao
+        self.pasta = Path(cfg["destino"]) / pkgbase / tag_de(versao)  # no ":" in a path
         self.log = Path(cfg["logs"]) / f"{pkgbase}.log"
         self.linhas = []
         self.env = {**os.environ, "GNUPGHOME": str(self.gnupg), "SRCDEST": str(self.srcdest),
@@ -526,7 +526,7 @@ def cmd_conferir(dest, lista=None):
             erros.append(f"status desconhecido ou linha incompleta: {linha}")
         else:
             _, pkgbase, versao, arquivo, gravado = partes[:5]
-            caminho = Path(dest) / pkgbase / versao / arquivo
+            caminho = Path(dest) / pkgbase / tag_de(versao) / arquivo
             bases.add(pkgbase)
             listados.add(caminho)
             if not caminho.is_file():

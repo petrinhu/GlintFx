@@ -2,7 +2,9 @@
 // Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "draw2d/embedded_program.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
 #include <span>
 
 #include <glintfx/core/err_code.hpp>
@@ -10,6 +12,7 @@
 #include <glintfx/core/log/severity.hpp>
 
 #include "core/log/emit.hpp"
+#include "draw2d/clip_shape_glsl.hpp"
 
 namespace glintfx::draw2d {
 
@@ -67,6 +70,9 @@ constexpr char k_fragment_source[] =
     "uniform int u_textured;\n"
     "uniform sampler2D u_texture;\n"
     "uniform int u_stencil_discard;\n"
+    "#ifdef CLIP_SHAPE\n"
+    "uniform vec2 u_viewport_pixels;\n"
+    "#endif\n"
     "out vec4 frag_color;\n"
     // pixel_art_texel: the technique (a seam band one screen pixel wide, measured with fwidth on
     // the texel coordinate) was learned by reading prior art, SDL3's pixel-art scale mode (zlib
@@ -98,6 +104,9 @@ constexpr char k_fragment_source[] =
     "    if (u_textured == 4) {\n"
     "        color *= pixel_art_texel(v_texcoord).a;\n"
     "    }\n"
+    "#ifdef CLIP_SHAPE\n"
+    "    color *= clip_coverage(vec2(gl_FragCoord.x, u_viewport_pixels.y - gl_FragCoord.y));\n"
+    "#endif\n"
     "    if (u_stencil_discard == 1 && color.a < 0.5 / 255.0) {\n"
     "        discard;\n"
     "    }\n"
@@ -367,11 +376,61 @@ gltfx_rslt<embedded_program> create_embedded_program(const render::gl_function_t
     return create_from_sources(gl, k_vertex_source, k_fragment_source);
 }
 
-// RED STUB (R2D-CLIP-SHAPE F3b3, GL-20): declared, not implemented yet. The clip variant tests must
-// fail on assertions, not on compilation.
+// The clip variant (R2D-CLIP-SHAPE F3b3): the common fragment with the define and the snippet
+// spliced after its version line. The buffer is the caller's, and it lives until the compile is
+// done.
+namespace {
+
+constexpr std::size_t k_clip_fragment_capacity = 16384;
+constexpr std::string_view k_version_line = "#version 330 core\n";
+constexpr std::string_view k_clip_define = "#define CLIP_SHAPE 1\n";
+constexpr std::string_view k_reject_clip_block = "clip_block";
+
+// Appends `text` to buf at pos. False, with nothing written, when it does not fit.
+bool append_text(std::array<char, k_clip_fragment_capacity> &buf, std::size_t &pos,
+                 std::string_view text) noexcept {
+    if (text.size() > buf.size() - pos) {
+        return false;
+    }
+    std::copy(text.begin(), text.end(), buf.begin() + static_cast<std::ptrdiff_t>(pos));
+    pos += text.size();
+    return true;
+}
+
+// Writes the clip fragment, NUL terminated. Returns false when the buffer is too small.
+bool assemble_clip_fragment(std::array<char, k_clip_fragment_capacity> &buf) noexcept {
+    const std::string_view common(k_fragment_source, sizeof(k_fragment_source) - 1);
+    const std::string_view body = common.substr(k_version_line.size());
+    std::size_t pos = 0;
+    if (!append_text(buf, pos, k_version_line) || !append_text(buf, pos, k_clip_define) ||
+        !append_text(buf, pos, clip_shape_glsl_source()) || !append_text(buf, pos, body)) {
+        return false;
+    }
+    if (pos >= buf.size()) {
+        return false;
+    }
+    buf[pos] = '\0';
+    return true;
+}
+
+} // namespace
+
 gltfx_rslt<embedded_program> create_clip_program(const render::gl_function_table &gl) noexcept {
-    (void)gl;
-    return gltfx_rslt<embedded_program>::err(rejection(k_reject_program_link));
+    std::array<char, k_clip_fragment_capacity> text{};
+    if (!assemble_clip_fragment(text)) {
+        return gltfx_rslt<embedded_program>::err(rejection(k_reject_program_link));
+    }
+    gltfx_rslt<embedded_program> built = create_from_sources(gl, k_vertex_source, text.data());
+    if (built.has_error()) {
+        return built;
+    }
+    embedded_program program = built.value();
+    program.clip_block = bind_clip_block(gl, program.program);
+    if (program.clip_block.refusal != clip_block_refusal::none) {
+        destroy_embedded_program(gl, program);
+        return gltfx_rslt<embedded_program>::err(rejection(k_reject_clip_block));
+    }
+    return gltfx_rslt<embedded_program>::ok(program);
 }
 
 gltfx_rslt<embedded_program> create_frame_program(const render::gl_function_table &gl) noexcept {
@@ -390,6 +449,7 @@ std::int32_t stencil_discard_of(stencil_pass pass) noexcept {
 
 void destroy_embedded_program(const render::gl_function_table &gl,
                               embedded_program &program) noexcept {
+    destroy_clip_block_binding(gl, program.clip_block);
     if (program.program != 0) {
         gl.glDeleteProgram(program.program);
     }

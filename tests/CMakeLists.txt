@@ -2724,6 +2724,8 @@ target_include_directories(embedded_program_test PRIVATE
 )
 target_sources(embedded_program_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_block_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_glsl.cpp"
 )
 
 # R2D-BATCH B3c: the contract of the GL state, and the vertex stream, each against a table of FAKE GL functions
@@ -2762,6 +2764,8 @@ target_sources(vertex_stream_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/shadow_group.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_stencil_contract.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_block_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_glsl.cpp"
 )
 
 # R2D-SHAPES S5-C1 (D-W8-566): the one field of the renderer's descriptor that open() can refuse, checked by a pure
@@ -2841,6 +2845,8 @@ target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_block_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_glsl.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_state_contract.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_stencil_contract.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"
@@ -3058,6 +3064,8 @@ target_sources(renderer_2d_facade_clip_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_block_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_glsl.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_state_contract.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_stencil_contract.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"
@@ -11107,6 +11115,8 @@ target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_block_binding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape_glsl.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_state_contract.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_stencil_contract.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"

@@ -714,13 +714,39 @@ constexpr char k_main_fragment_source_99ae3fa9[] =
     "    frag_color = color;\n"
     "}\n";
 
+// The default program is the main program, byte for byte, once the CLIP_SHAPE hooks are taken out.
+// Those hooks sit inside #ifdef CLIP_SHAPE, which the default program never defines, so they are
+// inert there: the compiled text is the main text. The stripped copy is compared, not the snapshot
+// edited to pass.
+namespace {
+std::string without_clip_hooks(std::string_view text) {
+    std::string out;
+    bool inside = false;
+    std::size_t start = 0;
+    while (start < text.size()) {
+        std::size_t end = text.find('\n', start);
+        end = end == std::string_view::npos ? text.size() : end + 1;
+        const std::string_view line = text.substr(start, end - start);
+        if (line == "#ifdef CLIP_SHAPE\n") {
+            inside = true;
+        } else if (inside && line == "#endif\n") {
+            inside = false;
+        } else if (!inside) {
+            out.append(line);
+        }
+        start = end;
+    }
+    return out;
+}
+} // namespace
+
 GLINTFX_TEST(embedded_program_common_sources_are_byte_for_byte_those_of_main) {
     GLINTFX_CHECK(
         embedded_vertex_shader_source() ==
         std::string_view(k_main_vertex_source_99ae3fa9, sizeof(k_main_vertex_source_99ae3fa9) - 1));
-    GLINTFX_CHECK(embedded_fragment_shader_source() ==
-                  std::string_view(k_main_fragment_source_99ae3fa9,
-                                   sizeof(k_main_fragment_source_99ae3fa9) - 1));
+    const std::string fragment = without_clip_hooks(embedded_fragment_shader_source());
+    GLINTFX_CHECK(fragment == std::string_view(k_main_fragment_source_99ae3fa9,
+                                               sizeof(k_main_fragment_source_99ae3fa9) - 1));
 }
 
 // The frame sources declare the fifth attribute, pass the limits flat, take the derivatives before
@@ -839,11 +865,13 @@ void clip_program_refuses_a_program_without_the_block() {
     block_present = true;
 }
 
-// The default program keeps its source: the clip variant touches none of it.
+// The default program keeps its source: the clip hooks sit behind #ifdef CLIP_SHAPE, which the
+// default program never defines, so it has no define and no clip block of its own.
 void default_program_source_has_no_clip_define() {
     const std::string_view common = glintfx::draw2d::embedded_fragment_shader_source();
-    GLINTFX_CHECK(common.find("CLIP_SHAPE") == std::string_view::npos);
+    GLINTFX_CHECK(common.find("#define CLIP_SHAPE") == std::string_view::npos);
     GLINTFX_CHECK(common.find("clip_block") == std::string_view::npos);
+    GLINTFX_CHECK(common.find("#ifdef CLIP_SHAPE") != std::string_view::npos);
 }
 
 } // namespace

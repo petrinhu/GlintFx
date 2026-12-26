@@ -203,6 +203,11 @@ pkgconfig_test|windows|nenhum|SEM-PENDENCIA
 # .so (so existe o modo compartilhado em UNIX); no Windows nao ha equivalente ainda.
 display_passkey_link_test|windows|nenhum|SEM-PENDENCIA
 display_passkey_link_selftest|windows|nenhum|SEM-PENDENCIA
+# DISPLAY-PASSKEY-CONTROL, metade estatica: as duas sondas so se registram em
+# if(UNIX AND NOT BUILD_SHARED_LIBS) (tests/CMakeLists.txt). Script sh contra o .a
+# com nm do GNU; no Windows nao ha equivalente por desenho, o mesmo caso do link compartilhado acima.
+display_passkey_static_link_test|windows|nenhum|SEM-PENDENCIA
+display_passkey_static_selftest|windows|nenhum|SEM-PENDENCIA
 
 # --- Achado do time-lead, 07/09/2026 (PARIDADE-3-BURACOS) -------------
 #

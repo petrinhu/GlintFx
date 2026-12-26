@@ -52,6 +52,12 @@ ESQUEMAS = ("https", "git+https", "hg+https")
 SOMAS_FORTES = (("b2sums", "blake2b"), ("sha512sums", "sha512"), ("sha384sums", "sha384"),
                 ("sha256sums", "sha256"), ("sha224sums", "sha224"))
 EXT_ASSINATURA = (".sig", ".sign", ".asc")
+# Official second address of a VCS source, used only after a download failure. The content is
+# fixed by the checksum of the signed PKGBUILD, not by the address.
+ESPELHOS = {
+    "https://gitlab.kitware.com/cmake/cmake.git": "https://github.com/Kitware/CMake.git",
+    "https://git.gnu.org.ua/gdbm.git": "https://git.savannah.gnu.org/git/gdbm.git",
+}
 
 
 class Falha(Exception):
@@ -188,6 +194,7 @@ class Pacote:
         self.pasta = Path(cfg["destino"]) / pkgbase / tag_de(versao)  # no ":" in a path
         self.log = Path(cfg["logs"]) / f"{pkgbase}.log"
         self.linhas = []
+        self.pgp = ""  # why the upstream PGP did not verify, when it did not
         self.env = {**os.environ, "GNUPGHOME": str(self.gnupg), "SRCDEST": str(self.srcdest),
                     "GIT_TERMINAL_PROMPT": "0"}
 
@@ -259,15 +266,27 @@ class Pacote:
 
     def makepkg(self):
         self.srcdest.mkdir(exist_ok=True)
-        for espera in self.cfg["esperas"]:
+        ambiente = dict(self.env)
+        for espera in self.cfg["esperas"] + (0,):
             time.sleep(espera)
-            rc, out, err = self.rodar(["makepkg", "--verifysource", "--noconfirm", "--nodeps"], cwd=str(self.repo))
+            rc, out, err = self.rodar(["makepkg", "--verifysource", "--noconfirm", "--nodeps"],
+                                      cwd=str(self.repo), env=ambiente)
             # only a download failure is worth another try; a sum or signature failure is final
             if rc == 0 or "Failure while downloading" not in out + err:
                 break
-        if rc != 0:
-            erros = [l for l in (out + err).splitlines() if "ERROR" in l or "FAILED" in l or "fatal:" in l]
-            raise Falha(f"makepkg rc {rc}: {'; '.join(erros[-4:]) or ultima(err or out)}")
+            config = self.raiz / "espelhos.gitconfig"
+            config.write_text("".join(f'[url "{novo}"]\n\tinsteadOf = {velho}\n'
+                                      for velho, novo in ESPELHOS.items()), encoding="utf-8")
+            ambiente["GIT_CONFIG_GLOBAL"] = str(config)
+        if rc == 0:
+            return
+        erros = [l for l in (out + err).splitlines() if "ERROR" in l or "FAILED" in l or "fatal:" in l]
+        motivo = "; ".join(e.strip() for e in erros[-4:]) or ultima(err or out)
+        # makepkg downloads everything and checks the sums before the signatures: when only the
+        # upstream PGP fails, our own checks decide, and only a strong checksum is accepted.
+        if "PGP signatures could not be verified" not in out + err:
+            raise Falha(f"makepkg rc {rc}: {motivo}")
+        self.pgp = motivo
 
     def conferir_arquivo(self, f, fontes, conferidos):
         """A plain file: downloaded by makepkg or carried in the packaging tree."""
@@ -287,6 +306,8 @@ class Pacote:
         elif f.nome.endswith(EXT_ASSINATURA) and base_assinada(f.nome, fontes):
             classe = "ASSINATURA"
         elif any(o.nome in {f.nome + e for e in EXT_ASSINATURA} for o in fontes):
+            if self.pgp:
+                raise Falha(f"fonte sem soma forte e a PGP nao conferiu: {f.nome}")
             classe = "OK_PGP"  # makepkg verified the detached signature
         else:
             raise Falha(f"fonte sem soma forte e sem assinatura: {f.nome}")
@@ -330,7 +351,7 @@ class Pacote:
         classe = None
         if chave == "commit":
             classe = "OK_COMMIT"
-        elif f.assinada:
+        elif f.assinada and not self.pgp:
             classe = "OK_PGP"
         ref = valor
         self.arquivar(f, repo, ref, classe, f.url)
@@ -461,7 +482,7 @@ def autenticar_tag(git, repo, tag, versao, commit):
     return None
 
 
-def escrever_resumo(destino, manifesto, total):
+def escrever_resumo(destino, manifesto, total, sem_pgp=()):
     contagem = {c: sum(1 for l in manifesto if l.startswith(c + " ")) for c in CLASSES_OK}
     falhas = [l for l in manifesto if l.startswith("FALHA ")]
     com_falha = {l.split()[1] for l in falhas}
@@ -471,6 +492,8 @@ def escrever_resumo(destino, manifesto, total):
     texto += [f"| {c} | {n} |" for c, n in contagem.items()]
     texto += [f"| FALHA | {len(falhas)} |", ""]
     texto += [f"- {l}" for l in falhas]
+    texto += [""] + [f"- PGP upstream not verified: {l} (content fixed by the checksum of the "
+                     "signed PKGBUILD)" for l in sem_pgp]
     (Path(destino) / "RESUMO.md").write_text("\n".join(texto) + "\n", encoding="utf-8")
     return com_falha
 
@@ -484,7 +507,7 @@ def cmd_resolver(lista, destino, tempo_limite, lock, logs, chaveiro=CHAVEIRO_PAC
     if not travas:
         print("FALHOU: fontes.lock vazio (GL-40)")
         return 1
-    manifesto = []
+    manifesto, sem_pgp = [], []
     sobram = sorted(set(travas) - {p for p, _ in pares})
     for pkgbase in sobram:
         manifesto.append(f"FALHA {pkgbase} - linha do lock sem pkgbase na imagem")
@@ -503,10 +526,13 @@ def cmd_resolver(lista, destino, tempo_limite, lock, logs, chaveiro=CHAVEIRO_PAC
                 motivo = " ".join(str(erro).split())
                 pacote.linhas.append(f"FALHA {pkgbase} {versao} {motivo}")
             manifesto.extend(pacote.linhas)
+            if pacote.pgp and not any(l.startswith("FALHA ") for l in pacote.linhas):
+                sem_pgp.append(f"{pkgbase} {versao}: {pacote.pgp}")
+                print(f"PGP {pkgbase} {versao} {pacote.pgp}")
             print("\n".join(pacote.linhas), flush=True)
             shutil.rmtree(pacote.raiz, ignore_errors=True)
     (Path(destino) / "MANIFESTO.txt").write_text("\n".join(manifesto) + "\n", encoding="utf-8")
-    com_falha = escrever_resumo(destino, manifesto, len(pares))
+    com_falha = escrever_resumo(destino, manifesto, len(pares), sem_pgp)
     print(f"resolver: {len(pares) - len(com_falha)} de {len(pares)} pkgbase sem FALHA")
     return 1 if com_falha or not pares else 0
 

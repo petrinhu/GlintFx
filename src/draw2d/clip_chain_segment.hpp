@@ -65,6 +65,9 @@ class clip_chain_segment {
     [[nodiscard]] std::span<const std::byte> payload() const noexcept;
 
   private:
+    [[nodiscard]] bool grow_payload(std::size_t needed) noexcept;
+    [[nodiscard]] bool grow_table(std::size_t entries) noexcept;
+
     batch_allocator allocator;
     std::int32_t alignment;
     double surface_w;

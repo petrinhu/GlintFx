@@ -5,7 +5,7 @@
 #include <array>
 #include <cstdint>
 
-// core/rng/xoshiro_state.hpp - the state of xoshiro256** and the one atom that puts its four
+// core/rng/impl/xoshiro_state.hpp - the state of xoshiro256** and the one atom that puts its four
 // words together. Part of core/rng.hpp.
 
 namespace glintfx {

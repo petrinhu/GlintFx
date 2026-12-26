@@ -8,7 +8,7 @@
 
 #include <glintfx/core/rng.hpp>
 
-// rng_exports_test.cpp - RNG-COMPILED-FN (GL-20, GL-40): the fifteen public functions of
+// rng_exports_test.cpp - RNG-COMPILED-FN (GL-20, GL-40): every public function of
 // core/rng.hpp, called through the library (this target links glintfx). Every expected value is a
 // literal fixed by hand or copied from the published vectors and the oracle of rng_test.cpp and
 // rng_standalone_test.cpp; none is computed by the header under test. The symbol gate that proves
@@ -104,9 +104,51 @@ void float_draws_stay_in_range() {
     check(unit_d >= 0.0 && unit_d < 1.0, "f64_unit in [0, 1)");
 }
 
+// One literal per function exported by RNG-DIST-COMPLETE, the values of the oracle of
+// rng_draw_check.hpp; the guards reach the unguarded symbols.
+void crossed_draws_literal() {
+    glintfx::gltfx_pcg32 pcg = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    glintfx::gltfx_xoshiro256ss x{{1ULL, 2ULL, 3ULL, 4ULL}};
+    check(glintfx::gltfx_rng_f64_unit(pcg) == 0x1.42b8056ef68fep-1, "f64_unit on pcg32");
+    check(glintfx::gltfx_rng_f32_unit(x) == 0.0F, "f32_unit on xoshiro256**");
+    pcg = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    check(glintfx::gltfx_rng_u64_below(pcg, 6u) == 3u, "u64_below on pcg32");
+    x = glintfx::gltfx_xoshiro256ss{{1ULL, 2ULL, 3ULL, 4ULL}};
+    check(glintfx::gltfx_rng_u32_below(x, 2147483649u) == 1882776033u, "u32_below on xoshiro");
+    x = glintfx::gltfx_xoshiro256ss{{1ULL, 2ULL, 3ULL, 4ULL}};
+    check(glintfx::gltfx_rng_bernoulli(x, 0.25F), "bernoulli on xoshiro256**");
+}
+
+void between_literal() {
+    glintfx::gltfx_pcg32 pcg = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    check(glintfx::gltfx_rng_i32_between(pcg, -5, 5) == 1, "i32_between on pcg32");
+    pcg = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    check(glintfx::gltfx_rng_i64_between(pcg, -5, 5) == 1, "i64_between on pcg32");
+    glintfx::gltfx_xoshiro256ss x{{1ULL, 2ULL, 3ULL, 4ULL}};
+    check(glintfx::gltfx_rng_i32_between(x, -5, 5) == -5, "i32_between on xoshiro256**");
+    x = glintfx::gltfx_xoshiro256ss{{1ULL, 2ULL, 3ULL, 4ULL}};
+    check(glintfx::gltfx_rng_i64_between(x, -5, 5) == -5, "i64_between on xoshiro256**");
+}
+
+void weighted_index_literal() {
+    const std::array<std::uint32_t, 4> integers = {1u, 0u, 3u, 6u};
+    const std::array<float, 4> floats = {0.5F, 0.0F, 1.5F, 3.0F};
+    glintfx::gltfx_pcg32 pcg = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    check(glintfx::gltfx_rng_weighted_index(pcg, integers) == std::size_t{3}, "pcg32, integers");
+    pcg = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    check(glintfx::gltfx_rng_weighted_index(pcg, floats) == std::size_t{3}, "pcg32, floats");
+    glintfx::gltfx_xoshiro256ss x{{1ULL, 2ULL, 3ULL, 4ULL}};
+    check(glintfx::gltfx_rng_weighted_index(x, integers) == std::size_t{0}, "xoshiro, integers");
+    x = glintfx::gltfx_xoshiro256ss{{1ULL, 2ULL, 3ULL, 4ULL}};
+    check(glintfx::gltfx_rng_weighted_index(x, floats) == std::size_t{0}, "xoshiro, floats");
+}
+
 } // namespace
 
 int main() {
+    crossed_draws_literal();
+    between_literal();
+    weighted_index_literal();
     pcg32_published_round_one();
     splitmix64_published_values();
     xoshiro256ss_seeded_and_next();

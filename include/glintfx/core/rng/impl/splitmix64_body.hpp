@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-#include <glintfx/core/rng/mode.hpp>
+#include <glintfx/core/rng/impl/mode.hpp>
 
 // Compiled mode defines these functions only in the library's own unit, which sets
 // GLINTFX_RNG_LIBRARY_UNIT (set by the library's rng sources). Any other unit that includes

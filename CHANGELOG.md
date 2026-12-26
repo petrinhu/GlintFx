@@ -8,8 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Changed
+
+- **Five internal headers of the generators moved under `impl/`**: `mul_hi64.hpp`, `unit_from_bits.hpp`, `little_endian.hpp`, `xoshiro_state.hpp` and `mode.hpp` are now in `include/glintfx/core/rng/impl/`. **Code that includes one of them by name stops compiling.** They were never part of the public surface; include `<glintfx/core/rng.hpp>`, or the header of the subject, instead. No name, signature or value changes.
+
 ### Added
 
+- **Every distribution of `core/rng.hpp` now exists for both `gltfx_pcg32` and `gltfx_xoshiro256ss`**, and three new draws join them: an integer between two values (`gltfx_rng_i32_between`, `gltfx_rng_i64_between`), where both ends can come out by default and `gltfx_rng_bounds` excludes the lower end, the upper end or both; an in-place shuffle of any random-access list (`gltfx_rng_shuffle`); and an index chosen by integer or float weights (`gltfx_rng_weighted_index`), where an empty list draws from 00 to 99 with equal chance (`gltfx_rng_empty_list_size`) and a list whose weights are all zero returns no value. They give the same numbers on every supported system, in the header-only form and in the compiled form, and the number of generator outputs each one uses is part of the contract.
 - **The generator functions are also compiled and exported by the library** (`include/glintfx/core/rng.hpp`, `include/glintfx/core/rng/impl/`, `src/core/rng/`). The functions of `gltfx_pcg32`, `gltfx_splitmix64` and `gltfx_xoshiro256ss` (the seeds, `next`, `jump`, the unit draws and the saved-state functions) are defined once in the library and exported with `GLINTFX_API`; a program that links GlintFx through CMake calls them. A program that only includes the headers keeps working with no link, as in 0.15: the same functions are inline under `inline namespace rng_header_only`, and both modes give the same numbers and the same state. The state layout and the byte format do not change, and the signatures are those of 0.15. Note: the release notes of 0.15 said "nothing to link"; that stays true for the header-only mode and is no longer the only mode. `gltfx_xoshiro256ss_from_bytes` keeps its `std::optional` return.
 
 ## [0.16.0.0] - 2026-12-25

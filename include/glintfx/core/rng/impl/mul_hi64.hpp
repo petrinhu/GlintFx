@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-// core/rng/mul_hi64.hpp - the high half of a 64x64 product, which the 64-bit Lemire method
+// core/rng/impl/mul_hi64.hpp - the high half of a 64x64 product, which the 64-bit Lemire method
 // needs (D-RNG-3). The 128-bit integer type does not exist on every supported compiler, so it is
 // computed from four 32-bit partial products, the same code everywhere, with no branch per
 // compiler. Part of core/rng.hpp.

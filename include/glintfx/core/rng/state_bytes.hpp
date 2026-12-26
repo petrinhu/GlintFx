@@ -6,11 +6,11 @@
 #include <cstdint>
 #include <optional>
 
-#include <glintfx/core/rng/mode.hpp>
+#include <glintfx/core/rng/impl/mode.hpp>
+#include <glintfx/core/rng/impl/xoshiro_state.hpp>
 #include <glintfx/core/rng/pcg32.hpp>
 #include <glintfx/core/rng/splitmix64.hpp>
 #include <glintfx/core/rng/xoshiro256ss.hpp>
-#include <glintfx/core/rng/xoshiro_state.hpp>
 
 // core/rng/state_bytes.hpp - saving and restoring a generator state: each 64-bit word least
 // significant byte first, in field order, on any machine. Part of core/rng.hpp, which states the

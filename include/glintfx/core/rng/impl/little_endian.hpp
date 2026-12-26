@@ -6,8 +6,8 @@
 #include <cstdint>
 #include <span>
 
-// core/rng/little_endian.hpp - one 64-bit word to and from eight bytes, least significant first,
-// whatever the byte order of the machine. Part of core/rng.hpp.
+// core/rng/impl/little_endian.hpp - one 64-bit word to and from eight bytes, least significant
+// first, whatever the byte order of the machine. Part of core/rng.hpp.
 
 namespace glintfx::detail {
 

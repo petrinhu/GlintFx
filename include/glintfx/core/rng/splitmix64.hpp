@@ -4,9 +4,11 @@
 
 #include <cstdint>
 
+#include <glintfx/core/rng/mode.hpp>
+
 // core/rng/splitmix64.hpp - SplitMix64, the seeder, and the seed derivation, written from the
 // public description of Blackman and Vigna (https://prng.di.unimi.it/; GL-29: nothing copied).
-// Part of core/rng.hpp.
+// Part of core/rng.hpp. The bodies are in core/rng/impl/splitmix64_body.hpp.
 
 namespace glintfx {
 
@@ -41,23 +43,19 @@ inline constexpr std::uint64_t k_splitmix_gamma = 0x9e3779b97f4a7c15ULL;
 
 } // namespace detail
 
+} // namespace glintfx
+
+#if defined(GLINTFX_RNG_COMPILED)
+namespace glintfx {
 // Advances the SplitMix64 counter one step and returns 64 bits of output. Total
 // and allocation-free.
-[[nodiscard]] inline std::uint64_t gltfx_splitmix64_next(gltfx_splitmix64 &gen) noexcept {
-    gen.state += detail::k_splitmix_gamma;
-    return detail::splitmix_mix(gen.state);
-}
+[[nodiscard]] GLINTFX_API std::uint64_t gltfx_splitmix64_next(gltfx_splitmix64 &gen) noexcept;
 
-// Derives the seed of child `id` from `parent`: SplitMix64 output number id+1
-// from a counter that starts at parent. For one parent, distinct ids give
-// distinct seeds (the increment is odd), so siblings never share a seed. Pure
-// and stateless. The eight children of the SplitMix64 reference seed
-// 1477776061723855037 are that seed's own published SplitMix64 outputs
-// (rng_test).
-[[nodiscard]] inline std::uint64_t gltfx_seed_derive(std::uint64_t parent,
-                                                     std::uint64_t id) noexcept {
-    // The +1 keeps child 0 off the parent's own counter position (D-OS-2).
-    return detail::splitmix_mix(parent + (id + 1u) * detail::k_splitmix_gamma);
-}
-
+// Derives the seed of child `id` from `parent` (SplitMix64 output number id+1). Pure and
+// stateless. Proved by: rng_test.
+[[nodiscard]] GLINTFX_API std::uint64_t gltfx_seed_derive(std::uint64_t parent,
+                                                          std::uint64_t id) noexcept;
 } // namespace glintfx
+#else
+#include <glintfx/core/rng/impl/splitmix64_body.hpp>
+#endif

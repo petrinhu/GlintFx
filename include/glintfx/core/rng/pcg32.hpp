@@ -5,9 +5,12 @@
 #include <cstdint>
 #include <type_traits>
 
+#include <glintfx/core/rng/mode.hpp>
+
 // core/rng/pcg32.hpp - PCG-XSH-RR 64/32, the default generator for games, written from the
 // description in the PCG paper (https://www.pcg-random.org/paper.html; GL-29: nothing copied).
-// Part of core/rng.hpp, which holds the contract of the whole module.
+// Part of core/rng.hpp, which holds the contract of the whole module. The bodies are in
+// core/rng/impl/pcg32_body.hpp: compiled once into the library, or inline here (rng/mode.hpp).
 
 namespace glintfx {
 
@@ -39,30 +42,18 @@ namespace detail {
 inline constexpr std::uint64_t k_pcg_multiplier = 6364136223846793005ULL;
 } // namespace detail
 
+} // namespace glintfx
+
+#if defined(GLINTFX_RNG_COMPILED)
+namespace glintfx {
 // Advances the generator one step and returns 32 bits of output. Total: no
 // argument can make it fail, and it allocates nothing.
-[[nodiscard]] inline std::uint32_t gltfx_pcg32_next(gltfx_pcg32 &gen) noexcept {
-    const std::uint64_t old_state = gen.state;
-    // D-RNG-2: bit 0 of the increment is forced on every step.
-    gen.state = old_state * detail::k_pcg_multiplier + (gen.inc | 1u);
+[[nodiscard]] GLINTFX_API std::uint32_t gltfx_pcg32_next(gltfx_pcg32 &gen) noexcept;
 
-    // XSH-RR output: xor-shift the high bits, then rotate by the top bits of the old state. The
-    // rotation is written without a negated unsigned count, so no compiler warns about it (C4146).
-    const auto xorshifted = static_cast<std::uint32_t>(((old_state >> 18u) ^ old_state) >> 27u);
-    const auto rotation = static_cast<std::uint32_t>(old_state >> 59u);
-    return (xorshifted >> rotation) | (xorshifted << ((32u - rotation) & 31u));
-}
-
-// Seeds a generator. The warm-up is the canonical one of the PCG paper: one
-// step, add the seed to the state, one more step. The stream selects one of
-// 2^63 sequences for the same seed.
-[[nodiscard]] inline gltfx_pcg32 gltfx_pcg32_seeded(std::uint64_t seed,
-                                                    std::uint64_t stream) noexcept {
-    gltfx_pcg32 gen{0u, (stream << 1) | 1u};
-    (void)gltfx_pcg32_next(gen);
-    gen.state += seed;
-    (void)gltfx_pcg32_next(gen);
-    return gen;
-}
-
+// Seeds a generator (PCG paper warm-up). The stream selects one of 2^63 sequences.
+[[nodiscard]] GLINTFX_API gltfx_pcg32 gltfx_pcg32_seeded(std::uint64_t seed,
+                                                         std::uint64_t stream) noexcept;
 } // namespace glintfx
+#else
+#include <glintfx/core/rng/impl/pcg32_body.hpp>
+#endif

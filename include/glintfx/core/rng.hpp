@@ -15,11 +15,15 @@
 // distributions and the saved form of each state; each subject is a header of
 // its own under core/rng/, and including this one brings all of them.
 //
-// NOTHING TO LINK. The whole generator is inline in these headers, which include
-// only the standard library and each other. A program that includes this header
-// does not need to link GlintFx, nor any window, drawing, input or sound code,
-// so a game can keep its rules free of the framework.
-// Proved by: rng_standalone_test.
+// TWO MODES, ONE BODY (RNG-COMPILED-FN). The generator is compiled into the library and
+// exported (GLINTFX_API), and every function also has an inline copy in these headers, under
+// inline namespace rng_header_only. A program that links GlintFx (through CMake, which defines
+// GLINTFX_RNG_COMPILED for the library and its consumers) calls the compiled functions. A program
+// that only includes this header needs no link: it gets the inline copies, so a game can keep its
+// rules free of the framework. Both modes give the same numbers and the same state, and they never
+// collide in the linker. Proved by: rng_exports_test (the compiled functions, literal values),
+// rng_standalone_test (the header-only mode, with no link), rng_mode_mix_test (both modes in one
+// executable) and rng_export_symbols_test (the symbol table: 18 exported functions).
 //
 // THE DECISION THIS HEADER FREEZES. PCG32 is the default for game, RPG, UI,
 // loot and combat rolls. The layout (a 64-bit state and a 64-bit increment) and
@@ -64,7 +68,7 @@
 // no seeding produces. The promise: the byte format, and the sequence drawn
 // from a state, stay the same while the first number of the GlintFx version
 // does not change; when it changes, the change log says whether an old save
-// still works. Proved by: rng_standalone_test.
+// still works. Proved by: rng_standalone_test and rng_exports_test.
 //
 // SUPPORTED TARGETS. The promise that a seed gives the same numbers holds on the
 // supported targets only, the systems listed under "Supported platforms" in the

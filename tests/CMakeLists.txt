@@ -296,6 +296,40 @@ glintfx_apply_compile_options(rng_standalone_test)
 add_test(NAME rng_standalone_test COMMAND rng_standalone_test)
 set_tests_properties(rng_standalone_test PROPERTIES LABELS unit TIMEOUT 30)
 
+# RNG-COMPILED-FN (TODO.md W9-D, GL-20/GL-40): the generator functions are compiled into
+# glintfx_library (GLINTFX_API), and the headers keep their header-only copies under the inline
+# namespace rng_header_only. rng_exports_test calls the fifteen public functions through the library
+# with literal values. rng_mode_mix_test links one header-only object next to the library: the two
+# modes give the same numbers and the same state, with no collision in the linker.
+add_executable(rng_exports_test "${CMAKE_CURRENT_SOURCE_DIR}/rng_exports_test.cpp")
+target_link_libraries(rng_exports_test PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(rng_exports_test)
+glintfx_copy_runtime_dlls_after_build(rng_exports_test)
+add_test(NAME rng_exports_test COMMAND rng_exports_test)
+set_tests_properties(rng_exports_test PROPERTIES LABELS unit TIMEOUT 30)
+
+add_library(rng_mode_header_only_obj OBJECT "${CMAKE_CURRENT_SOURCE_DIR}/rng_mode_header_only.cpp")
+target_include_directories(rng_mode_header_only_obj PRIVATE "${PROJECT_SOURCE_DIR}/include")
+glintfx_apply_compile_options(rng_mode_header_only_obj)
+
+add_executable(rng_mode_mix_test "${CMAKE_CURRENT_SOURCE_DIR}/rng_mode_mix_test.cpp"
+               $<TARGET_OBJECTS:rng_mode_header_only_obj>)
+target_link_libraries(rng_mode_mix_test PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(rng_mode_mix_test)
+glintfx_copy_runtime_dlls_after_build(rng_mode_mix_test)
+add_test(NAME rng_mode_mix_test COMMAND rng_mode_mix_test)
+set_tests_properties(rng_mode_mix_test PROPERTIES LABELS unit TIMEOUT 30)
+
+# RNG-COMPILED-FN: the header-only symbol gate's subject. Only the header-only object and a main
+# that takes the address of all 21 copies; no library, so any compiled name it defines is a leak.
+add_executable(rng_header_only_exe "${CMAKE_CURRENT_SOURCE_DIR}/rng_mode_header_only_main.cpp"
+               $<TARGET_OBJECTS:rng_mode_header_only_obj>)
+target_include_directories(rng_header_only_exe PRIVATE "${PROJECT_SOURCE_DIR}/include")
+glintfx_apply_compile_options(rng_header_only_exe)
+
+# The symbol gate: nm reads the ELF and archive tables, so it runs on the POSIX targets here;
+# the Windows twin reads the same objects with dumpbin /symbols (rng_mode_symbols_win_test, below).
+
 # ASSET-LOAD (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-22/GL-40, ESCOPO.md
 # SS2 decisions 4 and 8): path-to-bytes loader - see
 # include/glintfx/platform/asset/file.hpp's own header comment (moved
@@ -5437,6 +5471,30 @@ endif()
 # Registered WITHOUT a platform guard (GODS_LAWS.md GL-04): it reads
 # text, builds nothing.
 find_program(GLINTFX_PYTHON3_EXECUTABLE NAMES python3 python REQUIRED)
+
+# RNG-COMPILED-FN (TODO.md W9-D, GL-20/GL-40): the generator functions are compiled into
+# glintfx_library (GLINTFX_API), and the headers keep their header-only copies under the inline
+# namespace rng_header_only. rng_exports_test calls the public functions through the library with
+# literal values. rng_mode_mix_test links one header-only object next to the library: the two modes
+# give the same numbers and the same state. The symbol gates (tools/check_rng_exports.py) prove the
+# exports with nm; the Windows twins rng_export_symbols_win_test and rng_mode_symbols_win_test are
+# registered under if(WIN32), next to exports_win_test (GL-04: same behaviour, proven on each side).
+add_test(NAME rng_selftest_symbols COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_exports.py" --selftest)
+set_tests_properties(rng_selftest_symbols PROPERTIES LABELS selftest)
+if(UNIX)
+    add_test(NAME rng_export_symbols_test COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_exports.py" "$<TARGET_FILE:glintfx_library>")
+    set_tests_properties(rng_export_symbols_test PROPERTIES LABELS consume)
+    # The header-only gate reads rng_header_only_exe, which links only the header-only object and
+    # no library: a compiled definition there is a real leak. rng_mode_mix_test links the static
+    # archive on purpose, so its compiled names are not a leak and are not gated.
+    add_test(NAME rng_mode_symbols_test COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_exports.py" --header-only
+        "$<TARGET_FILE:rng_header_only_exe>")
+    set_tests_properties(rng_mode_symbols_test PROPERTIES LABELS consume)
+endif()
+
 add_test(
     NAME facade_export_boundary_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
@@ -9264,6 +9322,33 @@ if(WIN32)
             -Modo "${GLINTFX_CTEST_MODO}" -BuildDir "${PROJECT_BINARY_DIR}"
     )
     set_tests_properties(exports_win_test PROPERTIES LABELS consume)
+
+    # RNG-COMPILED-FN, Windows twins of rng_export_symbols_test and rng_mode_symbols_test (UNIX above).
+    # Both legs run them: shared reads glintfx.dll (/exports), static reads glintfx.lib (/linkermember:1).
+    # The header-only gate reads the OBJECTS of the header-only build, not the .exe: an executable has
+    # no COFF symbol table without /DEBUG. $<TARGET_OBJECTS> lists the objects of an OBJECT library
+    # (rng_mode_header_only_obj) and the own objects of the executable (main), so both go in one list
+    # file written at generate time; the script reads it and fails on an empty list (GL-40).
+    file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/rng_header_only_objects.txt"
+         CONTENT "$<JOIN:$<TARGET_OBJECTS:rng_mode_header_only_obj>,\n>\n$<JOIN:$<TARGET_OBJECTS:rng_header_only_exe>,\n>\n")
+
+    # glintfx-build-dir: reads-only - INFERENCIA por leitura de tools/ci/check-rng-exports-win.ps1 (nenhuma escrita); nao medido aqui (Windows)
+    add_test(
+        NAME rng_export_symbols_win_test
+        COMMAND "${GLINTFX_PWSH_EXECUTABLE}" -NoProfile -File
+            "${PROJECT_SOURCE_DIR}/tools/ci/check-rng-exports-win.ps1"
+            -Modo "${GLINTFX_CTEST_MODO}" -BuildDir "${PROJECT_BINARY_DIR}"
+    )
+    set_tests_properties(rng_export_symbols_win_test PROPERTIES LABELS consume)
+
+    # glintfx-build-dir: reads-only - INFERENCIA por leitura de tools/ci/check-rng-exports-win.ps1 sobre os objetos do build (nenhuma escrita); nao medido aqui (Windows)
+    add_test(
+        NAME rng_mode_symbols_win_test
+        COMMAND "${GLINTFX_PWSH_EXECUTABLE}" -NoProfile -File
+            "${PROJECT_SOURCE_DIR}/tools/ci/check-rng-exports-win.ps1"
+            -HeaderOnly -ObjList "${CMAKE_CURRENT_BINARY_DIR}/rng_header_only_objects.txt"
+    )
+    set_tests_properties(rng_mode_symbols_win_test PROPERTIES LABELS consume)
 
     # LIB-NO-UNDEF-WIN: no_undef_glintfx_win_test e par de
     # lib_no_undef_test (if(UNIX) acima, tools/check_no_undef_

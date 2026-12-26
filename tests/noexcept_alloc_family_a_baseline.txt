@@ -106,6 +106,7 @@ src/platform/win32/dxcore_adapter_enumeration.cpp|read_driver_description|string
 src/platform/win32/dxcore_adapter_enumeration.cpp|read_driver_description|string:return-local(move-se-sem-NRVO)
 src/platform/win32/dxcore_adapter_enumeration.hpp|<fora de funcao>|string:default-decl
 src/platform/win32/seat_adapter.cpp|win32_seat_adapter::recompute_capabilities|vector:default-decl
+src/platform/stdin/stdin_read_to_end.cpp|read_pieces|vector:default-decl
 src/platform/win32/wgl_context_adapter.cpp|classify_current_gpu|vector:default-decl
 src/platform/win32/window_adapter.cpp|win32_window_adapter::open|wstring:default-decl
 src/platform/win32/window_adapter.cpp|win32_window_adapter::set_title|wstring:default-decl

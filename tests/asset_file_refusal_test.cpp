@@ -17,6 +17,7 @@
 
 #include <cstddef>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -177,9 +178,9 @@ GLINTFX_TEST(control_byte_does_not_spell_the_verbatim_marker) {
     GLINTFX_CHECK(path_names_named_pipe_channel("\\\\\x1F\\pipe\\x"));
 }
 
-// A directory is not a file: refused as invalid_argument on every system. On Windows the open
-// uses FILE_FLAG_BACKUP_SEMANTICS, so the directory opens and the handle check refuses it. Before
-// that, the Windows open reported io_failure (ERROR_ACCESS_DENIED), so this case was red there.
+// A directory is not a file: refused as invalid_argument on every system. On Windows the open runs
+// without FILE_FLAG_BACKUP_SEMANTICS, so the directory fails with ERROR_ACCESS_DENIED; the name's
+// attributes then tell a directory apart, and the refusal is invalid_argument as on POSIX.
 GLINTFX_TEST(directory_is_invalid_argument_on_every_system) {
     const std::filesystem::path dir =
         std::filesystem::temp_directory_path() / "glintfx_asset_refusal_directory";
@@ -188,6 +189,93 @@ GLINTFX_TEST(directory_is_invalid_argument_on_every_system) {
     const auto result = asset::gltfx_load_file_bytes(dir.string());
     GLINTFX_CHECK(result.has_error());
     GLINTFX_CHECK(result.err().code() == glintfx::gltfx_err_code::invalid_argument);
+}
+
+// A NUL byte inside a path is refused before any open, on every system. The C open stops at the
+// first NUL, so "present.bin\0tail" would otherwise read "present.bin" in silence.
+GLINTFX_TEST(nul_byte_inside_path_is_invalid_argument_on_every_system) {
+    // The scratch folder is named here, not by make_scratch_dir: that helper exists on POSIX only.
+    const std::filesystem::path dir =
+        std::filesystem::temp_directory_path() / "glintfx_refusal_nul";
+    std::error_code ignored;
+    std::filesystem::create_directories(dir, ignored);
+    const std::filesystem::path file = dir / "present.bin";
+    {
+        std::ofstream out(file);
+        out << "x";
+    }
+    const std::string text = file.string() + std::string(1, '\0') + "tail";
+    const auto result = asset::gltfx_load_file_bytes(text);
+    GLINTFX_CHECK(result.has_error());
+    GLINTFX_CHECK(result.err().code() == glintfx::gltfx_err_code::invalid_argument);
+}
+
+// A control character in the path reaches the error text only as an escape: a raw line break or
+// NUL in the text would let one log line forge another. The name is absent, so the refusal is
+// not_found and the path text is the one the error carries.
+GLINTFX_TEST(control_characters_in_error_path_are_escaped) {
+    const auto result = asset::gltfx_load_file_bytes("no_such\nname\x01.bin");
+    GLINTFX_CHECK(result.has_error());
+    GLINTFX_CHECK(result.err().path() == "no_such\\nname\\x01.bin");
+}
+
+// A device name in the middle of a path is not a device: it is one directory name among others.
+// Pinned on every system; POSIX reads each as a missing directory (not_found), and Windows must
+// refuse each as an error too, without reading any device.
+GLINTFX_TEST(device_name_in_middle_of_path_is_not_opened_as_device) {
+    const std::filesystem::path base =
+        std::filesystem::temp_directory_path() / "glintfx_refusal_middev";
+    for (const char *name : {"CON", "PRN", "AUX", "NUL", "COM1"}) {
+        const std::string text = (base / name / "x.bin").string();
+        const auto result = asset::gltfx_load_file_bytes(text);
+        GLINTFX_CHECK(result.has_error());
+#if !defined(_WIN32)
+        GLINTFX_CHECK(result.err().code() == glintfx::gltfx_err_code::not_found);
+#endif
+    }
+}
+
+// A network share (\\computador\pasta) is classified as such on every system; the refusal by
+// default is applied on Windows only (check_path_encoding), so the classification is pinned here.
+GLINTFX_TEST(network_share_path_is_classified_as_network) {
+    using asset::detail::path_names_network_share;
+    GLINTFX_CHECK(path_names_network_share("\\\\computador\\pasta\\arquivo.bin"));
+    GLINTFX_CHECK(path_names_network_share("\\\\?\\UNC\\computador\\pasta\\arquivo.bin"));
+    GLINTFX_CHECK(!path_names_network_share("C:\\pasta\\arquivo.bin"));
+    GLINTFX_CHECK(!path_names_network_share("\\\\?\\C:\\pasta\\arquivo.bin"));
+    GLINTFX_CHECK(!path_names_network_share("\\\\.\\PhysicalDrive0"));
+    GLINTFX_CHECK(!path_names_network_share("\\\\server\\pipe\\x"));
+}
+
+// A colon in a file name is refused on every system (leader, 25/12/2026: the same behaviour on
+// Linux, GL-04). On Windows the drive-letter colon stays admitted; the Linux refusal is pinned
+// here.
+GLINTFX_TEST(colon_in_file_name_is_invalid_argument_on_every_system) {
+    const auto result = asset::gltfx_load_file_bytes("arquivo.png:outro");
+    GLINTFX_CHECK(result.has_error());
+    GLINTFX_CHECK(result.err().code() == glintfx::gltfx_err_code::invalid_argument);
+}
+
+#if defined(_WIN32)
+// On Windows a network share is refused by default and admitted only when the caller turns the
+// option on (allow_network_paths).
+GLINTFX_TEST(network_share_refused_by_default_and_admitted_by_option) {
+    using asset::detail::check_path_encoding;
+    GLINTFX_CHECK(check_path_encoding("\\\\computador\\pasta\\x.bin", false).has_error());
+    GLINTFX_CHECK(!check_path_encoding("\\\\computador\\pasta\\x.bin", true).has_error());
+}
+#endif
+
+// A colon outside the drive-letter position names an alternate data stream on Windows
+// ("arquivo.png:outro" opens hidden content inside the file). Classified on every system.
+GLINTFX_TEST(colon_outside_drive_letter_is_stray_colon) {
+    using asset::detail::path_has_stray_colon;
+    GLINTFX_CHECK(path_has_stray_colon("arquivo.png:outro"));
+    GLINTFX_CHECK(path_has_stray_colon("dir\\a:b.bin"));
+    GLINTFX_CHECK(path_has_stray_colon("C:\\dir\\arquivo.png:outro"));
+    GLINTFX_CHECK(!path_has_stray_colon("C:\\dir\\arquivo.bin"));
+    GLINTFX_CHECK(!path_has_stray_colon("c:arquivo.bin"));
+    GLINTFX_CHECK(!path_has_stray_colon("\\\\?\\C:\\dir\\arquivo.bin"));
 }
 
 #if !defined(_WIN32)

@@ -418,6 +418,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
         /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/connect_smoke.cpp \
         /build/alloc_counter_classify.cpp \
@@ -435,6 +436,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
         /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/registry_smoke.cpp \
         /build/alloc_counter_classify.cpp \
@@ -452,6 +454,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
         /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/two_displays_test.cpp \
         /build/alloc_counter_classify.cpp \
@@ -469,6 +472,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
         /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/fatal_error_smoke.cpp \
         /build/alloc_counter_classify.cpp \
@@ -486,6 +490,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
         /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/pump_smoke.cpp \
         /build/alloc_counter_classify.cpp \
@@ -503,6 +508,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/wayland/global_catalog.cpp \
         /build/_arch_ports_src/src/platform/wayland/connection_failure.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/_arch_ports_src/src/core/time.cpp \
         /build/_arch_ports_src/src/platform/loop/frame_cap_schedule.cpp \
@@ -524,6 +530,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/wayland/shell_requirements.cpp \
         /build/_arch_ports_src/src/platform/wayland/shell_adapter.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/xdg-shell-protocol.o \
         /build/shell_smoke.cpp \
@@ -549,6 +556,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/core/text/utf8.cpp \
         /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/xdg-shell-protocol.o \
         /build/window_smoke.cpp \
@@ -574,6 +582,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/core/text/utf8.cpp \
         /build/_arch_ports_src/src/platform/wayland/window_adapter.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/xdg-shell-protocol.o \
         /build/egl_probe_smoke.cpp \
@@ -594,6 +603,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/wayland/seat_adapter.cpp \
         /build/_arch_ports_src/src/platform/input/seat_capabilities.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/seat_test.cpp \
         /build/alloc_counter_classify.cpp \
@@ -642,6 +652,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/core/text/utf8.cpp \
         /build/_arch_ports_src/src/core/time.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/wl_keyboard_test.cpp \
         /build/fake_input_injector.cpp \
@@ -693,6 +704,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/core/text/utf8.cpp \
         /build/_arch_ports_src/src/core/time.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/wl_pointer_test.cpp \
         /build/fake_input_injector.cpp \
@@ -715,6 +727,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/wayland/seat_adapter.cpp \
         /build/_arch_ports_src/src/platform/input/seat_capabilities.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/two_seats_test.cpp \
         /build/alloc_counter_classify.cpp \
@@ -790,6 +803,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/gl/gl_version_policy.cpp \
         /build/_arch_ports_src/src/platform/gl/gl_surface_size_policy.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/_arch_ports_src/src/core/log/severity.cpp \
         /build/_arch_ports_src/src/core/log/event.cpp \
@@ -832,6 +846,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/gl/gl_version_policy.cpp \
         /build/_arch_ports_src/src/platform/gl/gl_surface_size_policy.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/_arch_ports_src/src/core/log/severity.cpp \
         /build/_arch_ports_src/src/core/log/event.cpp \
@@ -874,6 +889,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/gl/gl_version_policy.cpp \
         /build/_arch_ports_src/src/platform/gl/gl_surface_size_policy.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/_arch_ports_src/src/core/log/severity.cpp \
         /build/_arch_ports_src/src/core/log/event.cpp \
@@ -939,6 +955,7 @@ RUN g++ -std=c++23 -O2 -g $GLINTFX_FIXTURE_SANITIZE -Wall -Wextra -Werror \
         /build/_arch_ports_src/src/platform/gl/gl_version_policy.cpp \
         /build/_arch_ports_src/src/platform/gl/gl_surface_size_policy.cpp \
         /build/_arch_ports_src/src/core/err.cpp \
+        /build/_arch_ports_src/src/core/printable_escape.cpp \
         /build/_arch_ports_src/src/core/err_code.cpp \
         /build/_arch_ports_src/src/core/log/severity.cpp \
         /build/_arch_ports_src/src/core/log/event.cpp \

@@ -24,7 +24,6 @@ using glintfx::render::GLintptr;
 using glintfx::render::GLsizeiptr;
 using glintfx::render::GLuint;
 
-constexpr GLenum k_gl_uniform_buffer = 0x8A11; // GL_UNIFORM_BUFFER
 constexpr GLuint k_point_zero = 0;
 constexpr GLuint k_buffer = 41;
 

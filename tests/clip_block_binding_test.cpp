@@ -25,7 +25,6 @@ using glintfx::render::GLsizei;
 using glintfx::render::GLsizeiptr;
 using glintfx::render::GLuint;
 
-constexpr GLenum k_gl_uniform_buffer = 0x8A11; // GL_UNIFORM_BUFFER
 constexpr GLenum k_gl_uniform_buffer_offset_alignment =
     0x8A34;                                        // GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT
 constexpr GLuint k_gl_invalid_index = 0xFFFFFFFFU; // GL_INVALID_INDEX

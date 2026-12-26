@@ -14,10 +14,11 @@
 // core/rng.hpp.
 //
 // Any random-access list of known size: std::vector, std::array, a C array, std::span. A constant
-// list, or a type whose swap can throw, does not compile. An empty list stays empty; a list of 0
-// or 1 items draws nothing. A list of n items makes n - 1 draws below a bound, from the last
-// position to the second; the width of each draw comes from the value of the bound (32 bits while
-// it fits, else 64), never from std::size_t.
+// list, or a type whose swap can throw, does not compile. The call is noexcept, so a list type of
+// your own whose begin(), size() or iterator arithmetic throws ends the program.
+// An empty list stays empty; a list of 0 or 1 items draws nothing. A list of n items makes n - 1
+// draws below a bound, from the last position to the second; the width of each draw comes from the
+// value of the bound (32 bits while it fits, else 64), never from std::size_t.
 //
 // The order of a list grows faster than a period: one PCG32 stream can reach every order only up
 // to 20 items (about 33 when the stream also varies), and xoshiro256** up to 57. Proved by:

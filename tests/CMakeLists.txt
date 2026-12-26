@@ -308,6 +308,15 @@ glintfx_apply_compile_options(rng_standalone_test)
 add_test(NAME rng_standalone_test COMMAND rng_standalone_test)
 set_tests_properties(rng_standalone_test PROPERTIES LABELS unit TIMEOUT 30)
 
+# rng_minmax_macro_test - the generator headers must survive the min and max macros of <windows.h>
+# without NOMINMAX (docs/api-conventions.md R6). Header-only, like rng_standalone_test. Other
+# systems define the same two macros themselves, so no if(UNIX) guard.
+add_executable(rng_minmax_macro_test "${CMAKE_CURRENT_SOURCE_DIR}/rng_minmax_macro_test.cpp")
+target_include_directories(rng_minmax_macro_test PRIVATE "${PROJECT_SOURCE_DIR}/include")
+glintfx_apply_compile_options(rng_minmax_macro_test)
+add_test(NAME rng_minmax_macro_test COMMAND rng_minmax_macro_test)
+set_tests_properties(rng_minmax_macro_test PROPERTIES LABELS unit TIMEOUT 30)
+
 # RNG-COMPILED-FN (TODO.md W9-D, GL-20/GL-40): the generator functions are compiled into
 # glintfx_library (GLINTFX_API), and the headers keep their header-only copies under the inline
 # namespace rng_header_only. rng_exports_test calls every public function through the library

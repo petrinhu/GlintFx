@@ -11,8 +11,9 @@
 //     inside `inline namespace rng_header_only`, so its name never equals the compiled one and the
 //     linker never sees two definitions of the same symbol.
 //
-// Each body in core/rng/impl/ and the guards of distributions.hpp define the function marker and
-// the namespace macros for their own text and undefine them at its end (the macro-balance gate).
+// Each body in core/rng/impl/ and each subject header with inline guards define the function marker
+// and the namespace macros for their own text and undefine them at its end (the macro-balance
+// gate).
 
 #if defined(GLINTFX_RNG_COMPILED)
 #include <glintfx/export.hpp>

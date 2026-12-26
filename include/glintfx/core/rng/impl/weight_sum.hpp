@@ -31,8 +31,8 @@ namespace glintfx::detail {
 [[nodiscard]] inline std::optional<double> weights_total(std::span<const float> weights) noexcept {
     double total = 0.0;
     for (const float weight : weights) {
-        // Written so that a NaN fails the test.
-        if (!(weight >= 0.0F && weight <= std::numeric_limits<float>::max())) {
+        // Written so that a NaN fails the test. The parentheses stop the max macro of <windows.h>.
+        if (!(weight >= 0.0F && weight <= (std::numeric_limits<float>::max)())) {
             return std::nullopt;
         }
         total += static_cast<double>(weight);

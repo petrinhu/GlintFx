@@ -27,9 +27,11 @@
 // A list with items answers NO VALUE, and draws nothing, when every weight is zero, and also:
 // - integer weights: more than 2^32 items;
 // - float weights: a weight that is NaN, negative or infinite (a negative zero counts as zero).
-// Otherwise the item of weight w comes out with chance w / total, and weight 0 never does. Integer
-// weights take one draw below the total (32 bits while it fits, else 64); float weights take one
-// gltfx_rng_f64_unit. A compiler option that reorders or assumes away float arithmetic
+// Otherwise the item of weight w comes out with chance w / total, and weight 0 never does. With
+// float weights that chance is approximate: the sum is rounded, so a tiny weight after a huge one
+// may add nothing and never come out.
+// Integer weights take one draw below the total (32 bits while it fits, else 64); float weights
+// take one gltfx_rng_f64_unit. A compiler option that reorders or assumes away float arithmetic
 // (-ffast-math, -ffinite-math-only, /fp:fast) breaks, for FLOAT weights only, both the
 // same-sequence promise and the refusal of NaN and infinity; integer weights keep them. Proved by:
 // rng_weighted_index_test.

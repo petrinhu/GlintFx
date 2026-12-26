@@ -3475,3 +3475,18 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Fontes da pesquisa do main:** https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file, https://invicti.com/learn/directory-traversal-path-traversal, https://github.com/Nexus-Mods/Vortex/issues/23894, https://blog.rtwilson.com/reminder-about-cross-platform-case-sensitivity-differences/, https://arxiv.org/html/2211.16735v1 e https://stackoverflow.com/questions/1976007.
 - **Onde entrou:** a linha nova `FILE-NAME-PORTABLE`.
 - Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+### 25/12/2026, 22:06 (hora do `date`) | Pedido do GusWorld: desenhar, escrever, carimbar e apagar sobre o mapa do jogo; o que existe, o que está planejado e o que falta | registro do agente, a pedido do main; nada foi decidido aqui
+- **A ordem do líder que permite responder durante a pausa**, às 22:01 (hora da mensagem no transcript da sessão `78ceddba`, 01:01:56 UTC de 26/12, convertida para -03), verbatim: *"na pausa, você pode responder outras sessoes que trouxerem pedidos, registre e volte à pausa"*.
+- **O pedido**, pelo bus (`inbox/glintfx/20261225-2203-gusworld-desenho-e-texto-no-mapa.md`, movido para `inbox/glintfx/archive/` neste registro, commit `d736b56` do bus): o líder decidiu que o mapa grande do jogo aceita anotações do jogador, e o GusWorld pergunta o que já existe, o que entraria no framework e o que fica com o jogo, em sete itens.
+- **A triagem, item a item, conferida na tabela e no código público** (`include/glintfx/draw2d/renderer_2d.hpp`):
+  1. Caneta: já existe desenhar linhas e formas em qualquer cor, e ler o mouse; planejadas a imagem de desenho fora da tela (`R2D-RENDER-TARGET`) e a linha de várias partes com cantos arredondados (`R2D-STROKE-PATH`, parcial); as 8 cores e o traço seguindo o mouse são do jogo.
+  2. Texto: planejados o texto na tela (`R2D-TEXT`) e o texto digitado com acentos (`INPUT-TEXT`, e depois a `KEYMAP-COMPOSE`); o botão, o cursor no mapa e as cores são do jogo.
+  3. Desenhos prontos: já existe desenhar imagens e pedaços de atlas; carimbar na camada usa a `R2D-RENDER-TARGET`; a arte é do jogo.
+  4. Borracha: **falta no framework** apagar dentro da camada de anotação, deixando transparente, sem mexer no mapa por baixo; não há modo de desenho que apague, e só a mistura aditiva (`R2D-BLEND-ADDITIVE`) está planejada. Mover a borracha é do jogo.
+  5. Guardar: planejados ler de volta os pixels (`R2D-READBACK`), o PNG (`IMG-PNG-ENCODE`) e a gravação segura (`FILE-SAVE`); guardar a lista de traços e redesenhar é caminho do jogo.
+  6. Mapa que se revela: planejado o campo de visão (`MAP-FOV`), cuja linha já diz que acumular o que já foi visto é do consumidor, no mapa de bits dele; pintar a névoa é do jogo; a ordem de desenho já existe; névoa de borda suave pode usar a `R2D-MASK`, depois da 1.0.
+  7. Mini-mapa: já dá para fazer, desenhando o mapa de novo em escala menor com a transformação do lote (`begin_batch`) e o recorte retangular (`push_clip_rect`); planejado o desenho do mapa pelo framework (`MAP-DRAW`); a tecla Tab e os três modos são do jogo.
+- **O que falta e vai ao líder:** só a borracha. Linha nova na INBOX, sem linha própria na tabela até a decisão.
+- **Resposta ao GusWorld pelo bus (GL-16):** `inbox/gusworld/20261225-2206-glintfx-desenho-e-texto-no-mapa.md`, commit `d7b2f74` do bus, conferido no remoto. Diz o que existe, o que está planejado, o que fica com o jogo, que a borracha depende do líder e que não há data.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.

@@ -259,7 +259,12 @@ class Pacote:
 
     def makepkg(self):
         self.srcdest.mkdir(exist_ok=True)
-        rc, out, err = self.rodar(["makepkg", "--verifysource", "--noconfirm", "--nodeps"], cwd=str(self.repo))
+        for espera in self.cfg["esperas"]:
+            time.sleep(espera)
+            rc, out, err = self.rodar(["makepkg", "--verifysource", "--noconfirm", "--nodeps"], cwd=str(self.repo))
+            # only a download failure is worth another try; a sum or signature failure is final
+            if rc == 0 or "Failure while downloading" not in out + err:
+                break
         if rc != 0:
             erros = [l for l in (out + err).splitlines() if "ERROR" in l or "FAILED" in l or "fatal:" in l]
             raise Falha(f"makepkg rc {rc}: {'; '.join(erros[-4:]) or ultima(err or out)}")

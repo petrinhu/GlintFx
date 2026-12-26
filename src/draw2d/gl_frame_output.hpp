@@ -89,9 +89,9 @@ class gl_frame_output {
     // Sets the uniforms of `variant` and leaves it in use.
     void set_program_uniforms(const embedded_program &variant, std::uint32_t width,
                               std::uint32_t height) noexcept;
-    // Packs the chain of every clip index the batch draws with; true when there is one to send.
-    [[nodiscard]] bool pack_clip_chains(std::uint32_t width, std::uint32_t height,
-                                        const clip_stack &clips) noexcept;
+    // Packs the chain of a clip index, if it has one. False only for lack of memory: the piece
+    // must not be drawn. A chain the block refuses is true: it draws under the empty clip.
+    [[nodiscard]] bool pack_chain_of(std::uint32_t index, const clip_stack &clips) noexcept;
     // Sends the packed chains and sets the clip programs' uniforms. On failure the chains are
     // forgotten, so their runs draw under the empty clip.
     [[nodiscard]] gltfx_rslt<void> send_clip_chains(std::uint32_t width,

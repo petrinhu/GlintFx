@@ -382,17 +382,25 @@ namespace {
                        uniforms.stencil_discard_location};
 }
 
+// What every step of one draw_batch() call reads and writes.
+struct draw_context {
+    const render::gl_function_table &gl;
+    const batch_uniforms &uniforms;
+    run_state state; // one batch is one segment, and every cursor starts as the batch found GL
+};
+
 // A switch of buffer or of variant is a switch of program: the array of the buffer and the program
 // are bound, and each program's uniforms are read anew. The common buffer with the common program
 // is the state the stream was set up with, so a batch with no frame and no shape never leaves it.
-void enter_program(const render::gl_function_table &gl, draw_buffer buffer, bool shaped,
-                   const batch_uniforms &uniforms, run_state &state) noexcept {
+void enter_program(draw_context &context, draw_buffer buffer, bool shaped) noexcept {
+    run_state &state = context.state;
     if (buffer == state.current && shaped == state.shaped) {
         return;
     }
-    gl.glBindVertexArray(buffer == draw_buffer::frame ? uniforms.frame_vertex_array
-                                                      : uniforms.common_vertex_array);
-    gl.glUseProgram(program_of(uniforms, buffer, shaped).program);
+    context.gl.glBindVertexArray(buffer == draw_buffer::frame
+                                     ? context.uniforms.frame_vertex_array
+                                     : context.uniforms.common_vertex_array);
+    context.gl.glUseProgram(program_of(context.uniforms, buffer, shaped).program);
     state.current = buffer;
     state.shaped = shaped;
     state.texture.textured = -1;
@@ -418,20 +426,20 @@ struct run_clip {
 }
 
 // One run: its program, chain, texture and scissor, then its passes.
-void draw_one_run(const render::gl_function_table &gl, const draw_run &run,
-                  const batch_uniforms &uniforms, run_state &state,
-                  batch_draw_counts &counts) noexcept {
-    const run_clip clip = clip_of_run(run.state.clip, uniforms);
+void draw_one_run(draw_context &context, const draw_run &run, batch_draw_counts &counts) noexcept {
+    const render::gl_function_table &gl = context.gl;
+    run_state &state = context.state;
+    const run_clip clip = clip_of_run(run.state.clip, context.uniforms);
     const bool shaped = clip.offset != k_chain_offset_unavailable;
-    enter_program(gl, run.buffer, shaped, uniforms, state);
+    enter_program(context, run.buffer, shaped);
     if (shaped) {
-        (void)bind_clip_chain(gl, state.chain, uniforms.shapes.buffer, clip.offset);
+        (void)bind_clip_chain(gl, state.chain, context.uniforms.shapes.buffer, clip.offset);
     }
-    const run_program program = program_of(uniforms, run.buffer, shaped);
+    const run_program program = program_of(context.uniforms, run.buffer, shaped);
     if (bind_run_texture(gl, program.textured_location, run.state, state.texture)) {
         ++counts.texture_switches;
     }
-    apply_clip(gl, state.scissor, clip.scissor_index, uniforms);
+    apply_clip(gl, state.scissor, clip.scissor_index, context.uniforms);
     counts.calls += draw_run_passes(gl, run, program.stencil_discard_location, state);
 }
 
@@ -441,15 +449,16 @@ gltfx_rslt<batch_draw_counts> draw_batch(const render::gl_function_table &gl,
                                          const triangle_batch &batch,
                                          const batch_uniforms &uniforms) noexcept {
     batch_draw_counts counts;
-    run_state state; // one batch is one segment, and every cursor starts as the batch found GL
+    draw_context context{gl, uniforms, run_state{}};
+    run_state &state = context.state;
     for (const draw_run &run : batch.runs()) {
-        draw_one_run(gl, run, uniforms, state, counts);
+        draw_one_run(context, run, counts);
     }
     if (state.scissor.enabled) {
         gl.glDisable(k_gl_scissor_test); // the batch leaves the test off, as it found it
     }
     // Leave GL as the common state (the common buffer, the common program).
-    enter_program(gl, draw_buffer::common, false, uniforms, state);
+    enter_program(context, draw_buffer::common, false);
     counts.shadow_segments = state.stencil.shadow_came ? 1U : 0U;
     if (counts.calls == 0) {
         return gltfx_rslt<batch_draw_counts>::ok(counts);

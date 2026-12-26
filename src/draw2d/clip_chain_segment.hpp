@@ -58,7 +58,8 @@ class clip_chain_segment {
     // Segment start: packs nothing, forgets every offset, keeps the memory.
     void begin_segment() noexcept;
 
-    // Packs the chain of clip index `index` at the next aligned offset.
+    // Packs the chain of clip index `index` at the next aligned offset. An index already packed or
+    // refused in this segment gets the same answer, and nothing is reduced again.
     [[nodiscard]] chain_result add_chain(std::uint32_t index,
                                          std::span<const clip_shape> chain) noexcept;
 
@@ -69,6 +70,7 @@ class clip_chain_segment {
     [[nodiscard]] std::span<const std::byte> payload() const noexcept;
 
   private:
+    [[nodiscard]] static chain_result decided(std::uint32_t entry) noexcept;
     [[nodiscard]] bool grow_payload(std::size_t needed) noexcept;
     [[nodiscard]] bool grow_table(std::size_t entries) noexcept;
 

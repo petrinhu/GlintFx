@@ -16,6 +16,8 @@ namespace {
 constexpr std::size_t k_block_bytes = sizeof(clip_block);
 constexpr std::size_t k_header_and_shape_bytes = 16;
 constexpr std::size_t k_shape_bytes = sizeof(clip_block_shape);
+// In the offset table: the block refused this index. No payload reaches this offset.
+constexpr std::uint32_t k_chain_offset_refused = k_chain_offset_unavailable - 1;
 
 // The next multiple of `alignment` at or after `offset`; a non-positive alignment is no rounding.
 std::size_t aligned_start(std::size_t offset, std::int32_t alignment) noexcept {
@@ -86,10 +88,25 @@ bool clip_chain_segment::grow_table(std::size_t entries) noexcept {
     return true;
 }
 
+// The answer for an index already in the table.
+chain_result clip_chain_segment::decided(std::uint32_t entry) noexcept {
+    if (entry == k_chain_offset_refused) {
+        return chain_result{.offset = 0, .status = chain_status::chain_refused};
+    }
+    return chain_result{.offset = entry, .status = chain_status::packed};
+}
+
 chain_result clip_chain_segment::add_chain(std::uint32_t index,
                                            std::span<const clip_shape> chain) noexcept {
+    if (index < offset_capacity && offsets[index] != k_chain_offset_unavailable) {
+        return decided(offsets[index]);
+    }
     clip_block block{};
     if (!clip_block_fill(chain, surface_w, surface_h, block)) {
+        // Remembered when there is room for it; without room the next call reduces again.
+        if (grow_table(static_cast<std::size_t>(index) + 1)) {
+            offsets[index] = k_chain_offset_refused;
+        }
         return chain_result{.offset = 0, .status = chain_status::chain_refused};
     }
     const std::size_t start = aligned_start(used, alignment);
@@ -108,7 +125,7 @@ chain_result clip_chain_segment::add_chain(std::uint32_t index,
 }
 
 std::uint32_t clip_chain_segment::offset_of(std::uint32_t index) const noexcept {
-    if (index >= offset_capacity) {
+    if (index >= offset_capacity || offsets[index] == k_chain_offset_refused) {
         return k_chain_offset_unavailable;
     }
     return offsets[index];

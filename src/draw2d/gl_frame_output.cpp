@@ -138,12 +138,14 @@ bool gl_frame_output::add_piece(const piece_list &pieces, const pending_piece &p
 
 std::size_t gl_frame_output::add_pieces_in_paint_order(piece_list &pieces, frame_tally &tally,
                                                        const clip_segment &segment) noexcept {
-    (void)segment;
+    chains.retarget(clip_program.clip_block.offset_alignment, segment.width, segment.height);
+    chains.begin_segment();
     // Paint order: (layer, submission). In place, allocates nothing, cannot fail (D-B4-2).
     pieces.sort();
     std::size_t added = 0;
     for (std::size_t i = 0; i < pieces.size(); ++i) {
-        if (add_piece(pieces, pieces.painted(i))) {
+        const pending_piece &piece = pieces.painted(i);
+        if (pack_chain_of(piece.clip, segment.clips) && add_piece(pieces, piece)) {
             ++added;
         } else {
             tally.piece_dropped_out_of_memory();
@@ -185,18 +187,10 @@ void gl_frame_output::set_frame_uniforms(std::uint32_t width, std::uint32_t heig
     gl.glUseProgram(program.program);
 }
 
-bool gl_frame_output::pack_clip_chains(std::uint32_t width, std::uint32_t height,
-                                       const clip_stack &clips) noexcept {
-    chains.retarget(clip_program.clip_block.offset_alignment, width, height);
-    chains.begin_segment();
-    for (const draw_run &run : batch.runs()) {
-        const auto chain = clips.chain_of(run.state.clip);
-        if (!chain.empty() && chains.offset_of(run.state.clip) == k_chain_offset_unavailable) {
-            // A refused chain keeps no offset: draw_batch() draws it under the empty clip.
-            (void)chains.add_chain(run.state.clip, chain);
-        }
-    }
-    return !chains.payload().empty();
+bool gl_frame_output::pack_chain_of(std::uint32_t index, const clip_stack &clips) noexcept {
+    const auto chain = clips.chain_of(index);
+    return chain.empty() ||
+           chains.add_chain(index, chain).status != chain_status::allocator_refused;
 }
 
 gltfx_rslt<void> gl_frame_output::send_clip_chains(std::uint32_t width,
@@ -258,7 +252,7 @@ gltfx_rslt<segment_draw> gl_frame_output::upload_and_draw(const clip_segment &se
         set_frame_uniforms(width, height);
     }
     // A segment with no shape packs nothing and makes no GL call for the clip block.
-    const bool shaped = pack_clip_chains(width, height, clips);
+    const bool shaped = !chains.payload().empty();
     const gltfx_rslt<void> clip_sent =
         shaped ? send_clip_chains(width, height) : gltfx_rslt<void>::ok();
     const gltfx_rslt<batch_draw_counts> drawn =
@@ -267,13 +261,10 @@ gltfx_rslt<segment_draw> gl_frame_output::upload_and_draw(const clip_segment &se
         clip_chain_cursor point_zero; // the line of the closed list for uniform point 0
         release_clip_chain(gl, point_zero);
     }
-    if (clip_sent.has_error()) {
-        return gltfx_rslt<segment_draw>::err(clip_sent.err());
-    }
     if (drawn.has_error()) {
         return gltfx_rslt<segment_draw>::err(drawn.err());
     }
-    return gltfx_rslt<segment_draw>::ok(segment_draw{drawn.value()});
+    return gltfx_rslt<segment_draw>::ok(segment_draw{drawn.value(), clip_sent});
 }
 
 void gl_frame_output::leave_state(std::uint32_t width, std::uint32_t height) noexcept {

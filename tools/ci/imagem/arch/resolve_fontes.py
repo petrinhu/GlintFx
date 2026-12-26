@@ -295,6 +295,25 @@ def _controle_conferir(texto, esperado_ok):
     return (rc == 0) == esperado_ok
 
 
+def _controle_licencas(licenca, com_pasta, spdx, esperado_ok):
+    import confere_fonte
+
+    with tempfile.TemporaryDirectory() as tmp:
+        raiz = Path(tmp)
+        (raiz / "lista.txt").write_text("alvo 1-1\n", encoding="utf-8")
+        desc = raiz / "var" / "lib" / "pacman" / "local" / "alvo-1-1"
+        desc.mkdir(parents=True)
+        (desc / "desc").write_text(f"%NAME%\nalvo\n\n%LICENSE%\n{licenca}\n\n", encoding="utf-8")
+        (raiz / "usr" / "share" / "licenses" / "spdx").mkdir(parents=True)
+        if com_pasta:
+            (raiz / "usr" / "share" / "licenses" / "alvo").mkdir()
+        for nome in spdx:
+            (raiz / "usr" / "share" / "licenses" / "spdx" / f"{nome}.txt").write_text("x", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = confere_fonte.cmd_licencas(str(raiz / "lista.txt"), str(raiz))
+    return (rc == 0) == esperado_ok
+
+
 def _controles():
     git = "git+https://exemplo.invalid/principal.git"
     sub = "git+https://exemplo.invalid/sub.git"
@@ -304,6 +323,11 @@ def _controles():
                          repos=["principal", "sub"], gitmodules=modulos, gitlink=f"160000 commit {'d' * 40}\tm\n")
     linha_ok = f"OK_SOMA alvo 1 f {_soma(b'x')} o\n"
     return [
+        ("licence: own directory passes", lambda: _controle_licencas("BSD-3-Clause", True, [], True)),
+        ("licence: all SPDX ids shipped passes", lambda: _controle_licencas(
+            "GPL-2.0-only OR MIT", False, ["GPL-2.0-only", "MIT"], True)),
+        ("licence: no directory and missing SPDX fails", lambda: _controle_licencas(
+            "GPL-2.0-only AND MIT", False, ["MIT"], False)),
         ("tag_de with epoch", lambda: tag_de("1:1.8.13-1") == "1-1.8.13-1"),
         ("tag_de without epoch", lambda: tag_de("1.26-2") == "1.26-2"),
         ("tag_de turns ~ into .", lambda: tag_de("1~rc1-1") == "1.rc1-1"),

@@ -195,7 +195,7 @@ def _bloco_job_r6(texto, nome):
     return linhas[inicio:fim]
 
 
-def varrer_r6(workflows, dockerfile):
+def varrer_r6(workflows, dockerfile, dockerfile_arch=None):
     """Devolve (erros, contagens). Funcao pura, testada pelo autoteste."""
     erros = []
     if not workflows:
@@ -252,7 +252,7 @@ def _ci_imagem_bom():
         "  publicar:",
         "    steps:",
         "      - name: resolver",
-        "        run: sh -c 'python3 /t/resolve_fontes.py --onda x'",
+        "        run: sh -c 'python3 /t/resolve_fontes.py --conferir /copia'",
         "      - name: publicar",
         "        run: docker push tag",
         "",
@@ -271,6 +271,48 @@ def _dockerfile_bom():
     ])
 
 
+def _ci_arch_bom():
+    return (_ci_imagem_bom().replace("tools/ci/imagem/ubuntu/", "tools/ci/imagem/arch/")
+            .replace("name: imagem", "name: imagem-arch"))
+
+
+def _dockerfile_arch_bom():
+    return (_dockerfile_bom().replace("tools/ci/imagem/ubuntu/", "tools/ci/imagem/arch/")
+            .replace("confere_fonte.py copyright", "confere_fonte.py licencas"))
+
+
+def _autoteste_r6_arch(falhas_ref):
+    wf = {"ci.yml": _ci_bom(), "ci-imagem-ubuntu.yml": _ci_imagem_bom(), "ci-imagem-arch.yml": _ci_arch_bom()}
+    df, dfa = _dockerfile_bom(), _dockerfile_arch_bom()
+
+    def controle(nome, erros, marca):
+        ok = not erros if marca is None else any(marca in e for e in erros)
+        print(f"selftest {nome}: {'ok' if ok else 'FALHOU'} ({len(erros)} erro(s))")
+        if not ok:
+            falhas_ref[0] += 1
+
+    def com(nome, texto):
+        return dict(wf, **{nome: texto})
+
+    controle("R6 positivo: Arch como deve ser passa", varrer_r6(wf, df, dfa)[0], None)
+    controle("R6 negativo a: publicar do Arch sem --conferir antes do push",
+             varrer_r6(com("ci-imagem-arch.yml", _ci_arch_bom().replace("--conferir", "--lista")), df, dfa)[0],
+             "ci-imagem-arch.yml: docker push sem resolve_fontes.py --conferir")
+    controle("R6 negativo a: publicar do Ubuntu sem --conferir antes do push",
+             varrer_r6(com("ci-imagem-ubuntu.yml", _ci_imagem_bom().replace("--conferir", "--onda")), df, dfa)[0],
+             "ci-imagem-ubuntu.yml: docker push sem resolve_fontes.py --conferir")
+    controle("R6 negativo c: Dockerfile do Arch com o SOURCES.md do Ubuntu",
+             varrer_r6(wf, df, dfa.replace("imagem/arch/SOURCES.md", "imagem/ubuntu/SOURCES.md"))[0],
+             "arch/Dockerfile nao copia o SOURCES.md")
+    controle("R6 negativo d: Dockerfile do Arch sem a licencas que reprova",
+             varrer_r6(wf, df, dfa.replace("confere_fonte.py licencas", "true"))[0],
+             "arch/Dockerfile nao confere a licenca")
+    controle("R6 negativo a: ci-imagem-cachyos.yml com docker push",
+             varrer_r6(com("ci-imagem-cachyos.yml", _ci_arch_bom()), df, dfa)[0],
+             "ci-imagem-cachyos.yml linha")
+    controle("R6 negativo: Dockerfile da tabela ausente", varrer_r6(wf, df, None)[0], "arch/Dockerfile ausente")
+
+
 def _autoteste_r6(falhas_ref):
     def controle(nome, erros, esperar_erro):
         ok = bool(erros) == esperar_erro
@@ -284,11 +326,11 @@ def _autoteste_r6(falhas_ref):
     controle("R6 negativo a: docker push no ci.yml", varrer_r6(dict(wf, **{"ci.yml": _ci_bom() + "      - run: docker push x\n"}), df)[0], True)
     sem_resolver = _ci_imagem_bom().replace("resolve_fontes.py", "outro.py")
     controle("R6 negativo a: publicar sem o resolvedor de fonte", varrer_r6(dict(wf, **{"ci-imagem-ubuntu.yml": sem_resolver}), df)[0], True)
-    fora = _ci_imagem_bom().replace("      - name: resolver\n        run: sh -c 'python3 /t/resolve_fontes.py --onda x'\n", "")
-    fora = fora.replace("  construir:\n", "  construir:\n    steps:\n      - run: sh -c 'python3 /t/resolve_fontes.py --onda x'\n", 1)
+    fora = _ci_imagem_bom().replace("      - name: resolver\n        run: sh -c 'python3 /t/resolve_fontes.py --conferir /copia'\n", "")
+    fora = fora.replace("  construir:\n", "  construir:\n    steps:\n      - run: sh -c 'python3 /t/resolve_fontes.py --conferir /copia'\n", 1)
     controle("R6 negativo a: resolvedor fora do job publicar", varrer_r6(dict(wf, **{"ci-imagem-ubuntu.yml": fora}), df)[0], True)
-    ordem = _ci_imagem_bom().replace("docker push tag", "docker push tag\n        run: sh -c 'python3 /t/resolve_fontes.py --onda x'")
-    ordem = ordem.replace("      - name: resolver\n        run: sh -c 'python3 /t/resolve_fontes.py --onda x'\n", "")
+    ordem = _ci_imagem_bom().replace("docker push tag", "docker push tag\n        run: sh -c 'python3 /t/resolve_fontes.py --conferir /copia'")
+    ordem = ordem.replace("      - name: resolver\n        run: sh -c 'python3 /t/resolve_fontes.py --conferir /copia'\n", "")
     controle("R6 negativo a: o push vem antes do resolvedor", varrer_r6(dict(wf, **{"ci-imagem-ubuntu.yml": ordem}), df)[0], True)
     controle("R6 negativo c: sem COPY do SOURCES.md", varrer_r6(wf, df.replace("COPY tools/ci/imagem/ubuntu/SOURCES.md", "COPY outro"))[0], True)
     controle("R6 negativo c: sem o rotulo glintfx.source.snapshot", varrer_r6(wf, df.replace('glintfx.source.snapshot="x"', 'outro="x"'))[0], True)
@@ -848,6 +890,7 @@ def _autoteste():
 
     falhas_r6 = [0]
     _autoteste_r6(falhas_r6)
+    _autoteste_r6_arch(falhas_r6)
     falhas += falhas_r6[0]
 
     resultados_vinc = [_controle_dir(), _controle_arq(), _controle_quebrado(), _controle_declaracao_vinculo()]

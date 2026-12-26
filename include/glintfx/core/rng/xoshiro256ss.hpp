@@ -6,9 +6,9 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <glintfx/core/rng/mode.hpp>
+#include <glintfx/core/rng/impl/mode.hpp>
+#include <glintfx/core/rng/impl/xoshiro_state.hpp>
 #include <glintfx/core/rng/splitmix64.hpp>
-#include <glintfx/core/rng/xoshiro_state.hpp>
 
 // core/rng/xoshiro256ss.hpp - xoshiro256**, the high-volume generator, written from the public
 // description of Blackman and Vigna (https://prng.di.unimi.it/; GL-29: nothing copied). Part of

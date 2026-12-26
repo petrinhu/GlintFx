@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-#include <glintfx/core/rng/mode.hpp>
+#include <glintfx/core/rng/impl/mode.hpp>
 
 // core/rng/splitmix64.hpp - SplitMix64, the seeder, and the seed derivation, written from the
 // public description of Blackman and Vigna (https://prng.di.unimi.it/; GL-29: nothing copied).

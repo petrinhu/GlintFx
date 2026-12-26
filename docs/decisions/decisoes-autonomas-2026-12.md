@@ -3841,3 +3841,12 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - O relato do main a este registro cita também a verificação de integridade como função pública. A opção do líder só nomeou a descompactação. A linha `PUBLIC-CRC32`, já pendente, trata do verificador de arquivo estragado.
 - **Onde entrou:** nas linhas novas `RNG-DIST-COMPLETE` e `CONSUMER-HEADER-SWEEP`; nas linhas `R2D-CLIP-SHAPE`, `STDIN-BYTES`, `IMG-INFLATE-PUBLIC` e `PUBLIC-CRC32`; na GL-17 do `GODS_LAWS.md`; e na linha da GL-17 da tabela de gatilhos do `CLAUDE.md`.
 - Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-seguir-2612`.
+
+### 26/12/2026, ~12:44 (hora da pergunta relatada pelo main) | O sorteio completo: lista vazia no embaralhar, mudança das cinco peças internas para `impl/` e tabela de pesos vazia | decisões do líder, por AskUserQuestion
+- Fonte: as respostas às perguntas P5, P6 e P7 do plano do CTO (`.trabalho/pesquisa-2412/plano-rng-completar-2612.md`, §8.2), repassadas pelo main ao implementador. O implementador não leu o transcript.
+- **P5, embaralhar uma lista vazia:** resposta, verbatim, *"Fica vazia (Recomendado)"*. O "lista vazia vale 00 a 99" vale só para o sorteio por pesos.
+- **P6, as cinco peças internas que estavam na pasta pública:** resposta, verbatim, *"Mover agora"*, contra a recomendada do plano (deixar e registrar). `mul_hi64.hpp`, `unit_from_bits.hpp`, `little_endian.hpp`, `xoshiro_state.hpp` e `mode.hpp` passaram para `include/glintfx/core/rng/impl/`. Efeito declarado: código que inclui um deles pelo nome deixa de compilar.
+- **P7, tabela de pesos que chega vazia de um arquivo:** resposta, verbatim, *"Manter e avisar (Recomendado)"*. O padrão 00 a 99 fica, com o aviso no comentário do cabeçalho e na wiki.
+- **Escolhas técnicas do CTO já no código, a ratificar (plano §1.2, §3.3 a §3.7 e §8.1):** o limite e o sim-ou-não nos dois geradores; o laço de Lemire em template; o embaralhar sobre qualquer intervalo de acesso aleatório; a largura de cada sorteio decidida pelo valor; a tabela de quantas saídas cada função gasta; os quatro valores de `gltfx_rng_bounds`; o padrão declarado só na guarda; a lista vazia usar o mesmo limite 100 nas duas formas de peso; `weights = {}` só na forma inteira; e a constante `gltfx_rng_empty_list_size`.
+- **Onde entrou:** linha `RNG-DIST-COMPLETE`, ramo `w9c-rng-completo-2612`.
+- Autor: agente `backend-engineer`, implementador, a pedido do main.

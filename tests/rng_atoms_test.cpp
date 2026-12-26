@@ -3,8 +3,14 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 
 #include <glintfx/core/rng.hpp>
+#include <glintfx/core/rng/impl/interval.hpp>
+#include <glintfx/core/rng/impl/mul_hi64.hpp>
+#include <glintfx/core/rng/impl/unit_from_bits.hpp>
+#include <glintfx/core/rng/impl/weight_sum.hpp>
+#include <glintfx/core/rng/impl/words.hpp>
 
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
@@ -102,4 +108,25 @@ GLINTFX_TEST(xoshiro_state_guard_does_not_fire_when_one_word_is_nonzero) {
         ++checked;
     }
     GLINTFX_CHECK_EQ(checked, 4u);
+}
+
+// RNG-DIST-COMPLETE: the two halves of a 64-bit word, the first argument being the high one.
+GLINTFX_TEST(words_split_and_join_high_first) {
+    GLINTFX_CHECK_EQ(glintfx::detail::high_word(0xa15c02b77b47f409ULL), 0xa15c02b7u);
+    GLINTFX_CHECK_EQ(glintfx::detail::join_words(0xa15c02b7u, 0x7b47f409u), 0xa15c02b77b47f409ULL);
+    GLINTFX_CHECK_EQ(glintfx::detail::join_words(0u, 0xffffffffu), 0xffffffffULL);
+}
+
+// The integer weights are summed in 64 bits; up to 2^32 items the sum cannot overflow.
+GLINTFX_TEST(weights_are_summed_and_the_item_ceiling_is_2_to_the_32) {
+    const std::array<std::uint32_t, 3> big = {0xffffffffu, 0xffffffffu, 2u};
+    GLINTFX_CHECK_EQ(glintfx::detail::weights_total(std::span<const std::uint32_t>(big)),
+                     0x200000000ULL);
+    const std::array<float, 3> floats = {0.5F, 1.5F, 0.25F};
+    const auto total = glintfx::detail::weights_total(std::span<const float>(floats));
+    GLINTFX_CHECK(total.has_value() && *total == 2.25);
+    const std::array<float, 2> negative = {1.0F, -1.0F};
+    GLINTFX_CHECK(!glintfx::detail::weights_total(std::span<const float>(negative)).has_value());
+    GLINTFX_CHECK(glintfx::detail::weight_count_can_be_summed(0x100000000ULL));
+    GLINTFX_CHECK(!glintfx::detail::weight_count_can_be_summed(0x100000001ULL));
 }

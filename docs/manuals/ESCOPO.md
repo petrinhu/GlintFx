@@ -359,6 +359,7 @@ A parte pública de carregamento faz três coisas: lê o arquivo, resolve o cami
 - Distribuições próprias, e não as da biblioteca padrão: inteiro abaixo de um limite pelo método de Lemire, sem reduzir a saída do gerador por módulo (decisão P2); float e double unitários pelos bits altos de uma saída; e sorteio de Bernoulli.
 - Estado salvo: `to_bytes`/`from_bytes` de cada família, palavra de 64 bits com o byte menos significativo primeiro, em qualquer máquina. O formato e a sequência ficam estáveis enquanto o primeiro número da versão não muda.
 - Pré-condição (limite zero, probabilidade NaN ou fora de [0, 1]) é guarda `inline` no cabeçalho, com `assert()` no build de depuração do consumidor (decisão P6).
+- 26/12/2026, ordem do líder: o cabeçalho do sorteio fica completo. Toda distribuição existe nos dois geradores, e entram o inteiro entre dois valores, o embaralhar e o índice por pesos (`RNG-DIST-COMPLETE`).
 
 **Determinismo só nos alvos suportados (decisão P3, verbatim: *"Só nos alvos suportados (Recomendado)"*).** O cabeçalho promete a mesma sequência para a mesma semente só nos alvos suportados da GL-04, todos de 64 bits, e declara que os geradores e os sorteios inteiros usam apenas inteiros de largura fixa (`std::uint32_t` e `std::uint64_t`), sem tipo de 128 bits nem ramo por compilador. Não promete alvo de 32 bits.
 

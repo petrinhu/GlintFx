@@ -5,13 +5,13 @@
 # check_rng_exports.py - proves that the generator of core/rng.hpp is compiled into the library
 # (RNG-COMPILED-FN, GODS_LAWS.md GL-20, GL-40). Two modes:
 #
-#   check_rng_exports.py <library>             the library defines the 18 exported symbols with
-#                                              type T (shared: nm -D; static: nm).
-#   check_rng_exports.py --header-only <exe>   the header-only copies of the 21 functions are
+#   check_rng_exports.py <library>             the library defines every exported symbol of the
+#                                              lists below with type T (shared: nm -D; static: nm).
+#   check_rng_exports.py --header-only <exe>   the header-only copies of every function are
 #                                              emitted under rng_header_only, and no compiled name
 #                                              is defined by that executable.
-#   check_rng_exports.py --selftest            the three controls (positive, negative, empty sweep)
-#                                              over synthetic nm output; compiles nothing.
+#   check_rng_exports.py --selftest            the positive, negative, overload and empty-sweep
+#                                              controls over synthetic nm output; compiles nothing.
 #
 # A symbol that is inline (W) or missing counts as not found: a W would pass for exported in a
 # static archive, where an emitted inline function also shows up. Finding fewer than the expected
@@ -23,50 +23,90 @@ import re
 import subprocess
 import sys
 
-PUBLIC_NAMES = (
-    "gltfx_pcg32_next",
-    "gltfx_pcg32_seeded",
-    "gltfx_splitmix64_next",
-    "gltfx_seed_derive",
-    "gltfx_xoshiro256ss_seeded",
-    "gltfx_xoshiro256ss_next",
-    "gltfx_xoshiro256ss_jump",
-    "gltfx_rng_f32_unit",
-    "gltfx_rng_f64_unit",
-    "gltfx_pcg32_to_bytes",
-    "gltfx_pcg32_from_bytes",
-    "gltfx_splitmix64_to_bytes",
-    "gltfx_splitmix64_from_bytes",
-    "gltfx_xoshiro256ss_to_bytes",
-    "gltfx_xoshiro256ss_from_bytes",
+PCG = "glintfx::gltfx_pcg32&"
+XOSHIRO = "glintfx::gltfx_xoshiro256ss&"
+U32_SPAN = "unsigned int const"
+F32_SPAN = "float const"
+
+
+def plain(*names):
+    """Entries of functions with one signature: the name alone tells them apart."""
+    return tuple((name, ()) for name in names)
+
+
+def per_generator(*names):
+    """One entry per generator overload: the generator type is the mark."""
+    return tuple((name, (mark,)) for name in names for mark in (PCG, XOSHIRO))
+
+
+# Each entry is (name, marks): a symbol counts for the entry only when it has the name AND every
+# mark, so two overloads of one name are two entries and one never stands in for the other.
+PUBLIC_ENTRIES = (
+    plain(
+        "gltfx_pcg32_next",
+        "gltfx_pcg32_seeded",
+        "gltfx_splitmix64_next",
+        "gltfx_seed_derive",
+        "gltfx_xoshiro256ss_seeded",
+        "gltfx_xoshiro256ss_next",
+        "gltfx_xoshiro256ss_jump",
+        "gltfx_pcg32_to_bytes",
+        "gltfx_pcg32_from_bytes",
+        "gltfx_splitmix64_to_bytes",
+        "gltfx_splitmix64_from_bytes",
+        "gltfx_xoshiro256ss_to_bytes",
+        "gltfx_xoshiro256ss_from_bytes",
+    )
+    + per_generator("gltfx_rng_f32_unit", "gltfx_rng_f64_unit")
+    + tuple(
+        ("gltfx_rng_weighted_index", (generator, span))
+        for generator in (PCG, XOSHIRO)
+        for span in (U32_SPAN, F32_SPAN)
+    )
 )
-UNGUARDED_NAMES = (
+UNGUARDED_ENTRIES = per_generator(
     "rng_u32_below_unguarded",
     "rng_u64_below_unguarded",
     "rng_bernoulli_unguarded",
+    "rng_i32_between_unguarded",
+    "rng_i64_between_unguarded",
 )
-GUARD_NAMES = (
+GUARD_ENTRIES = per_generator(
     "gltfx_rng_u32_below",
     "gltfx_rng_u64_below",
     "gltfx_rng_bernoulli",
+    "gltfx_rng_i32_between",
+    "gltfx_rng_i64_between",
 )
-EXPECTED_EXPORTS = len(PUBLIC_NAMES) + len(UNGUARDED_NAMES)  # 18
-EXPECTED_HEADER_ONLY = EXPECTED_EXPORTS + len(GUARD_NAMES)  # 21
+# Templates: never exported; nm prints "void ns::name<...>(generator&, ...)".
+TEMPLATE_ENTRIES = per_generator("gltfx_rng_shuffle")
+EXPECTED_EXPORTS = len(PUBLIC_ENTRIES) + len(UNGUARDED_ENTRIES)
+EXPECTED_HEADER_ONLY = EXPECTED_EXPORTS + len(GUARD_ENTRIES) + len(TEMPLATE_ENTRIES)
 MODE_NAMESPACE = "rng_header_only"
 
 
-def exported_prefixes():
-    """Demangled prefixes of the 18 exported symbols, as nm -C prints them."""
-    return [f"glintfx::{name}(" for name in PUBLIC_NAMES] + [
-        f"glintfx::detail::{name}(" for name in UNGUARDED_NAMES
+def exported_entries():
+    """(demangled prefix, marks) of every exported symbol, as nm -C prints them."""
+    return [(f"glintfx::{name}(", marks) for name, marks in PUBLIC_ENTRIES] + [
+        (f"glintfx::detail::{name}(", marks) for name, marks in UNGUARDED_ENTRIES
     ]
 
 
-def header_only_prefixes():
-    """Demangled fragments of the 21 header-only copies, all under the inline namespace."""
-    return [f"{MODE_NAMESPACE}::{name}(" for name in PUBLIC_NAMES + GUARD_NAMES] + [
-        f"{MODE_NAMESPACE}::{name}(" for name in UNGUARDED_NAMES
+def header_only_entries():
+    """(demangled fragment, marks) of every header-only copy, under the inline namespace."""
+    called = PUBLIC_ENTRIES + GUARD_ENTRIES + UNGUARDED_ENTRIES
+    return [(f"{MODE_NAMESPACE}::{name}(", marks) for name, marks in called] + [
+        (f"{MODE_NAMESPACE}::{name}<", marks) for name, marks in TEMPLATE_ENTRIES
     ]
+
+
+def has_marks(name, marks):
+    return all(mark in name for mark in marks)
+
+
+def entry_label(entry):
+    text, marks = entry
+    return f"{text} [{', '.join(marks)}]" if marks else text
 
 
 def nm_command(path):
@@ -90,16 +130,32 @@ def defined_lines(nm_text, types):
     return found
 
 
+def missing_exports(nm_text):
+    """Entries with no T (strong, global) definition."""
+    names = [name for _kind, name in defined_lines(nm_text, "T")]
+    return [
+        entry for entry in exported_entries()
+        if not any(n.startswith(entry[0]) and has_marks(n, entry[1]) for n in names)
+    ]
+
+
 def count_exact_exports(nm_text):
-    """How many of the 18 expected names appear as a T (strong, global) definition."""
-    names = [name for kind, name in defined_lines(nm_text, "T")]
-    return sum(1 for prefix in exported_prefixes() if any(n.startswith(prefix) for n in names))
+    """How many of the expected entries appear as a T (strong, global) definition."""
+    return EXPECTED_EXPORTS - len(missing_exports(nm_text))
+
+
+def missing_header_only(nm_text):
+    """Header-only entries with no definition under the inline namespace."""
+    names = [name for _kind, name in defined_lines(nm_text, "TWt")]
+    return [
+        entry for entry in header_only_entries()
+        if not any(entry[0] in n and has_marks(n, entry[1]) for n in names)
+    ]
 
 
 def count_header_only(nm_text):
-    """How many of the 21 header-only copies are defined under the inline namespace."""
-    names = [name for _kind, name in defined_lines(nm_text, "TWt")]
-    return sum(1 for frag in header_only_prefixes() if any(frag in n for n in names))
+    """How many of the header-only copies are defined under the inline namespace."""
+    return EXPECTED_HEADER_ONLY - len(missing_header_only(nm_text))
 
 
 def compiled_leak(nm_text):
@@ -109,10 +165,13 @@ def compiled_leak(nm_text):
     names = [name for _kind, name in defined_lines(nm_text, DEFINED_KINDS)]
     leaks = []
     for name in names:
-        for prefix in exported_prefixes():
+        for prefix, _marks in exported_entries():
             if name.startswith(prefix):
                 leaks.append(name)
-    return leaks
+        for template, _marks in TEMPLATE_ENTRIES:
+            if f"glintfx::{template}<" in name and MODE_NAMESPACE not in name:
+                leaks.append(name)
+    return sorted(set(leaks))
 
 
 def run_nm(command):
@@ -137,8 +196,17 @@ def verdict_exports(found, expected):
     return 0
 
 
+def print_missing(entries):
+    for entry in entries:
+        print(f"check_rng_exports.py:   falta {entry_label(entry)}", file=sys.stderr)
+
+
 def check_library(path):
-    return verdict_exports(count_exact_exports(run_nm(nm_command(path))), EXPECTED_EXPORTS)
+    text = run_nm(nm_command(path))
+    verdict = verdict_exports(count_exact_exports(text), EXPECTED_EXPORTS)
+    if verdict != 0:
+        print_missing(missing_exports(text))
+    return verdict
 
 
 def verdict_header_only(text):
@@ -156,6 +224,7 @@ def verdict_header_only(text):
     if found != EXPECTED_HEADER_ONLY:
         print(f"check_rng_exports.py: achou {found} de {EXPECTED_HEADER_ONLY} copias so-cabecalho",
               file=sys.stderr)
+        print_missing(missing_header_only(text))
         return 1
     print(f"check_rng_exports.py: {found} de {EXPECTED_HEADER_ONLY} copias so-cabecalho sob "
           f"{MODE_NAMESPACE}, sem nome compilado")
@@ -170,50 +239,70 @@ def synthetic_library(names_with_kind):
     return "".join(f"{i:016x} {kind} {name}\n" for i, (kind, name) in enumerate(names_with_kind))
 
 
-def selftest_exports_text(kind_for_all, count):
-    names = [p[:-1] for p in exported_prefixes()][:count]
-    return synthetic_library([(kind_for_all, f"{n}(glintfx::gltfx_pcg32&)") for n in names])
+def synthetic_name(entry):
+    """A demangled line that carries the fragment and every mark of one entry."""
+    text, marks = entry
+    head = text if text.startswith("glintfx::") else f"glintfx::{text}"
+    if head.endswith("<"):
+        head = f"void {head}std::span<int> >("
+    return head + ", ".join(marks) + ")"
 
 
-def selftest():
-    """Positive: 18 strong T names pass. Negative: 17 pass the count but one is W, and 17 fail.
-    Empty sweep: no symbol at all fails."""
+def synthetic_entries(entries, weak_index=None):
+    return synthetic_library(
+        [("W" if i == weak_index else "T", synthetic_name(e)) for i, e in enumerate(entries)])
+
+
+def export_controls():
+    """Positive, one W, one missing overload, short count and empty sweep, over the exports."""
+    entries = exported_entries()
     failures = []
-    positive = synthetic_library(
-        [("T", prefix + "x)") for prefix in exported_prefixes()])
-    if count_exact_exports(positive) != EXPECTED_EXPORTS:
-        failures.append("controle positivo: 18 T nao contados")
-    weak = synthetic_library(
-        [("W" if i == 0 else "T", prefix + "x)") for i, prefix in enumerate(exported_prefixes())])
-    if count_exact_exports(weak) != EXPECTED_EXPORTS - 1:
+    if count_exact_exports(synthetic_entries(entries)) != EXPECTED_EXPORTS:
+        failures.append("controle positivo: os T esperados nao foram contados")
+    if count_exact_exports(synthetic_entries(entries, weak_index=0)) != EXPECTED_EXPORTS - 1:
         failures.append("controle negativo: um W nao derrubou a contagem")
     if count_exact_exports("") != 0:
         failures.append("varredura vazia: contou simbolo do nada")
-    header_only_ok = synthetic_library(
-        [("T", f"glintfx::{MODE_NAMESPACE}::{n}(x)") for n in
-         PUBLIC_NAMES + GUARD_NAMES + UNGUARDED_NAMES])
-    if count_header_only(header_only_ok) != EXPECTED_HEADER_ONLY:
-        failures.append("controle positivo so-cabecalho: 21 nao contados")
+    # The overload control: drop the float-span overload; the same name stays in the other one.
+    overload = [e for e in entries
+                if not (e[0].endswith("weighted_index(") and e[1] == (XOSHIRO, F32_SPAN))]
+    if verdict_exports(count_exact_exports(synthetic_entries(overload)), EXPECTED_EXPORTS) == 0:
+        failures.append("controle de sobrecarga: uma sobrecarga ausente passou como verde")
+    if verdict_exports(count_exact_exports(synthetic_entries(entries[:-1])), EXPECTED_EXPORTS) == 0:
+        failures.append("contagem curta de exports passou como verde")
+    return failures
+
+
+def header_only_controls():
+    """Positive, empty sweep, leaked compiled name (plain and template) and short count."""
+    entries = header_only_entries()
+    ok = synthetic_entries(entries)
+    failures = []
+    if count_header_only(ok) != EXPECTED_HEADER_ONLY:
+        failures.append("controle positivo so-cabecalho: copias nao contadas")
     if count_header_only("") != 0:
         failures.append("varredura vazia so-cabecalho: contou simbolo do nada")
-    if verdict_exports(count_exact_exports(selftest_exports_text("T", 17)), EXPECTED_EXPORTS) == 0:
-        failures.append("17 de 18 passou como verde")
-    # Header-only negative controls: the 21 valid copies plus one compiled name leaked as a strong
-    # T (the way a body included in a test unit defines it) must FAIL, and so must a short count.
-    leaked = header_only_ok + "0000000000000099 T glintfx::gltfx_pcg32_next(glintfx::gltfx_pcg32&)\n"
+    leaked = ok + "0000000000000099 T glintfx::gltfx_pcg32_next(glintfx::gltfx_pcg32&)\n"
     if verdict_header_only(leaked) == 0:
         failures.append("controle negativo so-cabecalho: nome compilado T vazado passou como verde")
-    short = synthetic_library(
-        [("T", f"glintfx::{MODE_NAMESPACE}::{n}(x)") for n in
-         (PUBLIC_NAMES + GUARD_NAMES + UNGUARDED_NAMES)[:-1]])
-    if verdict_header_only(short) == 0:
-        failures.append("20 de 21 copias so-cabecalho passou como verde")
+    template = ok + ("0000000000000098 W void glintfx::gltfx_rng_shuffle<std::span<int> >("
+                     "glintfx::gltfx_pcg32&)\n")
+    if verdict_header_only(template) == 0:
+        failures.append("controle negativo so-cabecalho: template compilado vazado passou")
+    if verdict_header_only(synthetic_entries(entries[:-1])) == 0:
+        failures.append("copias so-cabecalho a menos passaram como verde")
+    return failures
+
+
+def selftest():
+    failures = export_controls() + header_only_controls()
     if failures:
         for line in failures:
             print("check_rng_exports.py selftest: " + line, file=sys.stderr)
         return 1
-    print("check_rng_exports.py selftest: 5 controles ok (positivo, negativo, varredura vazia, "
-          "vazamento so-cabecalho e contagem curta)")
+    print("check_rng_exports.py selftest: controles ok (exports: positivo, W, varredura vazia, "
+          "sobrecarga ausente, contagem curta; so-cabecalho: positivo, varredura vazia, dois "
+          "vazamentos, contagem curta)")
     return 0
 
 

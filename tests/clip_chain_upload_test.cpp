@@ -128,14 +128,16 @@ void one_segment_is_one_upload() {
     GLINTFX_CHECK(
         !upload_clip_payload(gl, target, vertex_upload_technique::orphan_and_sub_data, payload)
              .has_error());
-    GLINTFX_CHECK(log.size() == 4);
-    GLINTFX_CHECK(log[0].kind == op::bind && log[0].target == k_gl_uniform_buffer);
-    GLINTFX_CHECK(log[1].kind == op::data && log[1].target == k_gl_uniform_buffer);
-    GLINTFX_CHECK(log[1].size == static_cast<GLsizeiptr>(k_payload_bytes));
-    GLINTFX_CHECK(log[1].usage == k_gl_stream_draw);
-    GLINTFX_CHECK(log[2].kind == op::sub_data && log[2].offset == 0);
-    GLINTFX_CHECK(log[2].bytes == payload);
-    GLINTFX_CHECK(log[3].kind == op::get_error);
+    // [0] the drain's read of the queue (empty), then the upload itself, then its error read
+    GLINTFX_CHECK(log.size() == 5);
+    GLINTFX_CHECK(log[0].kind == op::get_error);
+    GLINTFX_CHECK(log[1].kind == op::bind && log[1].target == k_gl_uniform_buffer);
+    GLINTFX_CHECK(log[2].kind == op::data && log[2].target == k_gl_uniform_buffer);
+    GLINTFX_CHECK(log[2].size == static_cast<GLsizeiptr>(k_payload_bytes));
+    GLINTFX_CHECK(log[2].usage == k_gl_stream_draw);
+    GLINTFX_CHECK(log[3].kind == op::sub_data && log[3].offset == 0);
+    GLINTFX_CHECK(log[3].bytes == payload);
+    GLINTFX_CHECK(log[4].kind == op::get_error);
     GLINTFX_CHECK(target.capacity == k_payload_bytes);
 }
 
@@ -150,9 +152,10 @@ void smaller_segment_keeps_the_capacity() {
     GLINTFX_CHECK(
         !upload_clip_payload(gl, target, vertex_upload_technique::orphan_and_sub_data, payload)
              .has_error());
-    GLINTFX_CHECK(log.size() == 4);
-    GLINTFX_CHECK(log[1].size == static_cast<GLsizeiptr>(k_payload_bytes));
-    GLINTFX_CHECK(log[2].size == 256);
+    GLINTFX_CHECK(log.size() ==
+                  5); // the drain's read, then the upload (bind, data, sub, error read)
+    GLINTFX_CHECK(log[2].size == static_cast<GLsizeiptr>(k_payload_bytes));
+    GLINTFX_CHECK(log[3].size == 256);
     GLINTFX_CHECK(target.capacity == k_payload_bytes);
 }
 
@@ -176,7 +179,8 @@ void failed_upload_forgets_the_capacity() {
     log.clear();
     gl_function_table gl = fake_table();
     clip_upload_target target{k_buffer, 0};
-    error_queue = {k_gl_out_of_memory};
+    error_queue = {0,
+                   k_gl_out_of_memory}; // the drain reads the 0 and stops; the upload reads the OOM
     const auto payload = payload_of(k_payload_bytes, 9);
     GLINTFX_CHECK(
         upload_clip_payload(gl, target, vertex_upload_technique::orphan_and_sub_data, payload)
@@ -194,9 +198,9 @@ void map_technique_uses_the_same_path() {
     GLINTFX_CHECK(
         !upload_clip_payload(gl, target, vertex_upload_technique::map_range_invalidate, payload)
              .has_error());
-    GLINTFX_CHECK(log.size() == 4);
-    GLINTFX_CHECK(log[1].kind == op::map && log[1].size == 128);
-    GLINTFX_CHECK(log[2].kind == op::unmap);
+    GLINTFX_CHECK(log.size() == 5);
+    GLINTFX_CHECK(log[2].kind == op::map && log[2].size == 128);
+    GLINTFX_CHECK(log[3].kind == op::unmap);
     GLINTFX_CHECK(mapped_store == payload);
 }
 

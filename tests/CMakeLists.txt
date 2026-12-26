@@ -328,7 +328,7 @@ target_include_directories(rng_header_only_exe PRIVATE "${PROJECT_SOURCE_DIR}/in
 glintfx_apply_compile_options(rng_header_only_exe)
 
 # The symbol gate: nm reads the ELF and archive tables, so it runs on the POSIX targets here;
-# the Windows dumpbin check is a separate CI step (declared open in the report).
+# the Windows twin reads the same objects with dumpbin /symbols (rng_mode_symbols_win_test, below).
 
 # ASSET-LOAD (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-22/GL-40, ESCOPO.md
 # SS2 decisions 4 and 8): path-to-bytes loader - see
@@ -5477,7 +5477,8 @@ find_program(GLINTFX_PYTHON3_EXECUTABLE NAMES python3 python REQUIRED)
 # namespace rng_header_only. rng_exports_test calls the public functions through the library with
 # literal values. rng_mode_mix_test links one header-only object next to the library: the two modes
 # give the same numbers and the same state. The symbol gates (tools/check_rng_exports.py) prove the
-# exports with nm; the Windows dumpbin gate is not written yet (declared open in the MR).
+# exports with nm; the Windows twins rng_export_symbols_win_test and rng_mode_symbols_win_test are
+# registered under if(WIN32), next to exports_win_test (GL-04: same behaviour, proven on each side).
 add_test(NAME rng_selftest_symbols COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_exports.py" --selftest)
 set_tests_properties(rng_selftest_symbols PROPERTIES LABELS selftest)
@@ -9278,6 +9279,33 @@ if(WIN32)
             -Modo "${GLINTFX_CTEST_MODO}" -BuildDir "${PROJECT_BINARY_DIR}"
     )
     set_tests_properties(exports_win_test PROPERTIES LABELS consume)
+
+    # RNG-COMPILED-FN, Windows twins of rng_export_symbols_test and rng_mode_symbols_test (UNIX above).
+    # Both legs run them: shared reads glintfx.dll (/exports), static reads glintfx.lib (/linkermember:1).
+    # The header-only gate reads the OBJECTS of the header-only build, not the .exe: an executable has
+    # no COFF symbol table without /DEBUG. $<TARGET_OBJECTS> lists the objects of an OBJECT library
+    # (rng_mode_header_only_obj) and the own objects of the executable (main), so both go in one list
+    # file written at generate time; the script reads it and fails on an empty list (GL-40).
+    file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/rng_header_only_objects.txt"
+         CONTENT "$<JOIN:$<TARGET_OBJECTS:rng_mode_header_only_obj>,\n>\n$<JOIN:$<TARGET_OBJECTS:rng_header_only_exe>,\n>\n")
+
+    # glintfx-build-dir: reads-only - INFERENCIA por leitura de tools/ci/check-rng-exports-win.ps1 (nenhuma escrita); nao medido aqui (Windows)
+    add_test(
+        NAME rng_export_symbols_win_test
+        COMMAND "${GLINTFX_PWSH_EXECUTABLE}" -NoProfile -File
+            "${PROJECT_SOURCE_DIR}/tools/ci/check-rng-exports-win.ps1"
+            -Modo "${GLINTFX_CTEST_MODO}" -BuildDir "${PROJECT_BINARY_DIR}"
+    )
+    set_tests_properties(rng_export_symbols_win_test PROPERTIES LABELS consume)
+
+    # glintfx-build-dir: reads-only - INFERENCIA por leitura de tools/ci/check-rng-exports-win.ps1 sobre os objetos do build (nenhuma escrita); nao medido aqui (Windows)
+    add_test(
+        NAME rng_mode_symbols_win_test
+        COMMAND "${GLINTFX_PWSH_EXECUTABLE}" -NoProfile -File
+            "${PROJECT_SOURCE_DIR}/tools/ci/check-rng-exports-win.ps1"
+            -HeaderOnly -ObjList "${CMAKE_CURRENT_BINARY_DIR}/rng_header_only_objects.txt"
+    )
+    set_tests_properties(rng_mode_symbols_win_test PROPERTIES LABELS consume)
 
     # LIB-NO-UNDEF-WIN: no_undef_glintfx_win_test e par de
     # lib_no_undef_test (if(UNIX) acima, tools/check_no_undef_

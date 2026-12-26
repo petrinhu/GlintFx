@@ -1787,14 +1787,6 @@ jobs:
         shell: pwsh
         run: tools/ci/check-consume.ps1 -BuildDir ${{ matrix.builddir }} -PackageSrcDir tests/package
 
-      # RNG-COMPILED-FN (TODO.md W9-D, GL-20/GL-40): the DLL must export the 18 generator symbols
-      # (dumpbin /exports). Shared leg only: the static leg has no glintfx.dll. Selftest first, so
-      # the counting mechanism is proven before the real DLL is read.
-      - name: Exportacao do sorteio na DLL (${{ matrix.modo }})
-        if: ${{ (!cancelled()) && matrix.modo == 'compartilhado' && (needs.mudancas.outputs.so_texto != 'true' || steps.build.outcome == 'success') }}
-        shell: pwsh
-        run: tools/ci/check-rng-exports-win.ps1 -BuildDir ${{ matrix.builddir }}
-
       # PKG-WIN-SCOPE, revertido por ordem do lider (27/08/2026): regression
       # gate for CMakeLists.txt calling glintfx_install_pkgconfig()/
       # glintfx_register_pkgconfig_validation() unconditionally again (the

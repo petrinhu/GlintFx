@@ -10,10 +10,11 @@
 #       vazia ou se algum pacote nao tiver %BASE% (GL-40). O pkgbase e' a unidade
 #       do PKGBUILD no repositorio de empacotamento, nao o nome do binario.
 #   licencas --lista <pacman-arch.txt> --raiz <raiz>
-#       Cada pacote precisa de <raiz>/usr/share/licenses/<nome>/ ou de todos os
-#       identificadores SPDX do campo %LICENSE% em <raiz>/usr/share/licenses/spdx/
-#       (convencao do Arch). Reprova o que nao tiver nenhum dos dois, e a lista
-#       vazia (GL-40).
+#       Cada pacote precisa de <raiz>/usr/share/licenses/<nome ou pkgbase>/ ou de
+#       todos os identificadores do campo %LICENSE% em <raiz>/usr/share/licenses/spdx/
+#       (convencao do Arch; os nomes antigos do Arch valem pelos textos SPDX da
+#       tabela NOMES_ANTIGOS). So os ids de LACUNAS_NOMEADAS podem faltar, e saem
+#       no log. Reprova o resto, e a lista vazia (GL-40).
 
 import argparse
 import re
@@ -76,11 +77,35 @@ def licencas_de(raiz_db, nome, versao):
     return valores
 
 
-def spdx_presentes(valores, spdx):
-    """True se ha identificador e todos tem texto em spdx/ (ou spdx/exceptions/)."""
-    ids = [t for v in valores for t in re.split(r"[\s()]+", v) if t and t not in ("AND", "OR", "WITH")]
+# Old Arch licence names and the SPDX texts that stand for them. Closed table.
+NOMES_ANTIGOS = dict(
+    GPL=("GPL-2.0-only", "GPL-3.0-only"),
+    GPL2=("GPL-2.0-only",),
+    GPL3=("GPL-3.0-only",),
+    LGPL=("LGPL-2.1-only", "LGPL-3.0-only"),
+    LGPL3=("LGPL-3.0-only",),
+    PerlArtistic=("Artistic-1.0-Perl",),
+)
+NOMES_ANTIGOS["LGPL2.1"] = ("LGPL-2.1-only",)
+# Packages whose image ships no text for these ids: needed by the runner tests, kept by the
+# leader's order of 26/12/2026 and listed in SOURCES.md. Closed table, printed on every run.
+LACUNAS_NOMEADAS = dict(
+    e2fsprogs=("MIT",),
+    libassuan=("FSFULLR",),
+    licenses=("LicenseRef-None",),
+)
+
+
+def pedacos(valores):
+    return [t for v in valores for t in re.split(r"[\s()]+", v) if t and t not in ("AND", "OR", "WITH")]
+
+
+def spdx_presentes(valores, spdx, dispensados=()):
+    """True se ha identificador e todos (menos os dispensados) tem texto em spdx/."""
+    ids = pedacos(valores)
+    textos = [x for i in ids if i not in dispensados for x in NOMES_ANTIGOS.get(i, (i,))]
     return bool(ids) and all(
-        (spdx / f"{i}.txt").is_file() or (spdx / "exceptions" / f"{i}.txt").is_file() for i in ids)
+        (spdx / f"{i}.txt").is_file() or (spdx / "exceptions" / f"{i}.txt").is_file() for i in textos)
 
 
 def cmd_licencas(lista, raiz):
@@ -90,17 +115,23 @@ def cmd_licencas(lista, raiz):
         return 1
     pasta = Path(raiz) / "usr" / "share" / "licenses"
     raiz_db = Path(raiz) / "var" / "lib" / "pacman" / "local"
-    com_pasta, por_spdx, sem = 0, 0, []
+    com_pasta, por_spdx, sem, por_lacuna = 0, 0, [], []
     for nome, versao in pares:
         valores = licencas_de(raiz_db, nome, versao)
-        if (pasta / nome).is_dir():
+        base = pkgbase_de(raiz_db, nome, versao) or nome
+        lacunas = [i for i in pedacos(valores) if i in LACUNAS_NOMEADAS.get(nome, ())]
+        if (pasta / nome).is_dir() or (pasta / base).is_dir():
             com_pasta += 1
         elif spdx_presentes(valores, pasta / "spdx"):
             por_spdx += 1
+        elif lacunas and spdx_presentes(valores, pasta / "spdx", lacunas):
+            por_lacuna.append(f"{nome} ({', '.join(lacunas)})")
         else:
             sem.append(f"{nome} ({', '.join(valores) or 'sem %LICENSE%'})")
     print(f"licencas: {len(pares)} pacotes: {com_pasta} com pasta propria, {por_spdx} pelo spdx/, "
-          f"{len(sem)} sem texto de licenca")
+          f"{len(por_lacuna)} com lacuna nomeada, {len(sem)} sem texto de licenca")
+    for n in por_lacuna:
+        print(f"LICENCA-LACUNA-NOMEADA: {n}")
     for n in sem:
         print(f"SEM-LICENCA-NO-PACOTE: {n}")
     return 1 if sem else 0

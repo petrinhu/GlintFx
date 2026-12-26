@@ -13,6 +13,8 @@
 
 #include "core/log/emit.hpp"
 #include "draw2d/buffer_upload.hpp"
+#include "draw2d/clip_chain_binding.hpp"
+#include "draw2d/clip_chain_segment.hpp"
 #include "draw2d/embedded_program.hpp"
 #include "draw2d/gl_stencil_contract.hpp"
 #include "draw2d/shadow_group.hpp"
@@ -325,10 +327,12 @@ void apply_clip(const render::gl_function_table &gl, scissor_cursor &cursor, std
 // Everything draw_batch() carries from one run to the next: the texture, the stencil, the scissor
 // and the buffer GL is set for. One struct, so the helpers take it as one argument (GL-17).
 struct run_state {
-    texture_cursor texture; // as if none: u_textured is 0 until a run binds its own
-    stencil_cursor stencil; // one batch is one segment: no shadow has come yet
-    scissor_cursor scissor; // off, box unknown: set_gl_state_for_drawing() left it so
+    texture_cursor texture;  // as if none: u_textured is 0 until a run binds its own
+    stencil_cursor stencil;  // one batch is one segment: no shadow has come yet
+    scissor_cursor scissor;  // off, box unknown: set_gl_state_for_drawing() left it so
+    clip_chain_cursor chain; // nothing known at uniform point 0
     draw_buffer current = draw_buffer::common;
+    bool shaped = false; // the program in use is a clip variant
 };
 
 // Draws `run` with the passes shadow_group.hpp gives it, one draw call per pass, and says how many
@@ -363,34 +367,72 @@ struct run_state {
 
 namespace {
 
-// Binds the array and the program of the buffer a run reads (N5a). The common buffer is the state
-// the stream was set up with, so it is the one a batch with no frame starts from and never leaves.
-void bind_buffer_objects(const render::gl_function_table &gl, draw_buffer buffer,
-                         const batch_uniforms &uniforms) noexcept {
-    if (buffer == draw_buffer::frame) {
-        gl.glBindVertexArray(uniforms.frame_vertex_array);
-        gl.glUseProgram(uniforms.frame_program);
-        return;
+// The program of a run: by the buffer it reads, and whether its clip is a shape.
+[[nodiscard]] run_program program_of(const batch_uniforms &uniforms, draw_buffer buffer,
+                                     bool shaped) noexcept {
+    const bool frame = buffer == draw_buffer::frame;
+    if (shaped) {
+        return frame ? uniforms.shapes.frame : uniforms.shapes.common;
     }
-    gl.glBindVertexArray(uniforms.common_vertex_array);
-    gl.glUseProgram(uniforms.common_program);
+    if (frame) {
+        return run_program{uniforms.frame_program, uniforms.frame_textured_location,
+                           uniforms.frame_stencil_discard_location};
+    }
+    return run_program{uniforms.common_program, uniforms.textured_location,
+                       uniforms.stencil_discard_location};
 }
 
-} // namespace
-
-namespace {
-
-// A switch of buffer is a switch of program: the array and the program of the new buffer are bound,
-// and each program's uniforms are read anew.
-void enter_buffer(const render::gl_function_table &gl, draw_buffer buffer,
-                  const batch_uniforms &uniforms, run_state &state) noexcept {
-    if (buffer == state.current) {
+// A switch of buffer or of variant is a switch of program: the array of the buffer and the program
+// are bound, and each program's uniforms are read anew. The common buffer with the common program
+// is the state the stream was set up with, so a batch with no frame and no shape never leaves it.
+void enter_program(const render::gl_function_table &gl, draw_buffer buffer, bool shaped,
+                   const batch_uniforms &uniforms, run_state &state) noexcept {
+    if (buffer == state.current && shaped == state.shaped) {
         return;
     }
-    bind_buffer_objects(gl, buffer, uniforms);
+    gl.glBindVertexArray(buffer == draw_buffer::frame ? uniforms.frame_vertex_array
+                                                      : uniforms.common_vertex_array);
+    gl.glUseProgram(program_of(uniforms, buffer, shaped).program);
     state.current = buffer;
+    state.shaped = shaped;
     state.texture.textured = -1;
     state.stencil.discard_known = false;
+}
+
+// How a run is clipped: the index its scissor is taken from, and the offset of its chain when it
+// has one to bind.
+struct run_clip {
+    std::uint32_t scissor_index = 0;
+    std::uint32_t offset = k_chain_offset_unavailable;
+};
+
+// A chain that was not sent fails closed: index 1, the empty clip.
+[[nodiscard]] run_clip clip_of_run(std::uint32_t index, const batch_uniforms &uniforms) noexcept {
+    if (uniforms.clips == nullptr || uniforms.clips->chain_of(index).empty()) {
+        return run_clip{index, k_chain_offset_unavailable};
+    }
+    const clip_chain_segment *chains = uniforms.shapes.chains;
+    const std::uint32_t offset =
+        chains != nullptr ? chains->offset_of(index) : k_chain_offset_unavailable;
+    return run_clip{offset == k_chain_offset_unavailable ? 1U : index, offset};
+}
+
+// One run: its program, chain, texture and scissor, then its passes.
+void draw_one_run(const render::gl_function_table &gl, const draw_run &run,
+                  const batch_uniforms &uniforms, run_state &state,
+                  batch_draw_counts &counts) noexcept {
+    const run_clip clip = clip_of_run(run.state.clip, uniforms);
+    const bool shaped = clip.offset != k_chain_offset_unavailable;
+    enter_program(gl, run.buffer, shaped, uniforms, state);
+    if (shaped) {
+        (void)bind_clip_chain(gl, state.chain, uniforms.shapes.buffer, clip.offset);
+    }
+    const run_program program = program_of(uniforms, run.buffer, shaped);
+    if (bind_run_texture(gl, program.textured_location, run.state, state.texture)) {
+        ++counts.texture_switches;
+    }
+    apply_clip(gl, state.scissor, clip.scissor_index, uniforms);
+    counts.calls += draw_run_passes(gl, run, program.stencil_discard_location, state);
 }
 
 } // namespace
@@ -401,24 +443,13 @@ gltfx_rslt<batch_draw_counts> draw_batch(const render::gl_function_table &gl,
     batch_draw_counts counts;
     run_state state; // one batch is one segment, and every cursor starts as the batch found GL
     for (const draw_run &run : batch.runs()) {
-        enter_buffer(gl, run.buffer, uniforms, state);
-        const bool frame = run.buffer == draw_buffer::frame;
-        const std::int32_t textured_location =
-            frame ? uniforms.frame_textured_location : uniforms.textured_location;
-        if (bind_run_texture(gl, textured_location, run.state, state.texture)) {
-            ++counts.texture_switches;
-        }
-        apply_clip(gl, state.scissor, run.state.clip, uniforms);
-        const std::int32_t discard_location =
-            frame ? uniforms.frame_stencil_discard_location : uniforms.stencil_discard_location;
-        counts.calls += draw_run_passes(gl, run, discard_location, state);
+        draw_one_run(gl, run, uniforms, state, counts);
     }
     if (state.scissor.enabled) {
         gl.glDisable(k_gl_scissor_test); // the batch leaves the test off, as it found it
     }
-    if (state.current != draw_buffer::common) {
-        bind_buffer_objects(gl, draw_buffer::common, uniforms); // leave GL as the common state
-    }
+    // Leave GL as the common state (the common buffer, the common program).
+    enter_program(gl, draw_buffer::common, false, uniforms, state);
     counts.shadow_segments = state.stencil.shadow_came ? 1U : 0U;
     if (counts.calls == 0) {
         return gltfx_rslt<batch_draw_counts>::ok(counts);

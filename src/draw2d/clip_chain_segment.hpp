@@ -51,6 +51,10 @@ class clip_chain_segment {
     clip_chain_segment(clip_chain_segment &&) = delete;
     clip_chain_segment &operator=(clip_chain_segment &&) = delete;
 
+    // The alignment and the surface the next chains are packed for. Call before begin_segment():
+    // chains already packed are not repacked.
+    void retarget(std::int32_t new_alignment, double new_surface_w, double new_surface_h) noexcept;
+
     // Segment start: packs nothing, forgets every offset, keeps the memory.
     void begin_segment() noexcept;
 

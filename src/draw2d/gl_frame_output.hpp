@@ -8,6 +8,7 @@
 #include <glintfx/core/color.hpp>
 #include <glintfx/core/err.hpp>
 
+#include "draw2d/clip_chain_segment.hpp"
 #include "draw2d/clip_stack.hpp"
 #include "draw2d/embedded_program.hpp"
 #include "draw2d/frame_report_tally.hpp"
@@ -58,7 +59,9 @@ class gl_frame_output {
                                                         frame_tally &tally) noexcept;
     // Uploads the batch and draws it on a surface of the given size. The counts of the draw, or
     // the first error of the upload or of the draw.
-    // `clips` is the clip table of the segment being drawn: every run is scissored to its box.
+    // `clips` is the clip table of the segment being drawn: every run is scissored to its box, and
+    // the chains of its shapes are sent once, before the draw. A failed send still draws the
+    // segment, the shaped runs under the empty clip, and returns that error.
     [[nodiscard]] gltfx_rslt<batch_draw_counts>
     upload_and_draw(std::uint32_t width, std::uint32_t height, const clip_stack &clips) noexcept;
     // The closed list of what is left in GL after a draw, on a surface of the given size.
@@ -70,6 +73,18 @@ class gl_frame_output {
     // The frame program's uniforms, set only when a frame is in the batch (N5a): a batch with no
     // frame sets nothing more than before.
     void set_frame_uniforms(std::uint32_t width, std::uint32_t height) noexcept;
+    // Sets the uniforms of `variant` and leaves it in use.
+    void set_program_uniforms(const embedded_program &variant, std::uint32_t width,
+                              std::uint32_t height) noexcept;
+    // Packs the chain of every clip index the batch draws with; true when there is one to send.
+    [[nodiscard]] bool pack_clip_chains(std::uint32_t width, std::uint32_t height,
+                                        const clip_stack &clips) noexcept;
+    // Sends the packed chains and sets the clip programs' uniforms. On failure the chains are
+    // forgotten, so their runs draw under the empty clip.
+    [[nodiscard]] gltfx_rslt<void> send_clip_chains(std::uint32_t width,
+                                                    std::uint32_t height) noexcept;
+    [[nodiscard]] batch_uniforms uniforms_of_draw(const clip_stack &clips,
+                                                  std::uint32_t height) const noexcept;
 
     render::gl_function_table gl;
     embedded_program program;
@@ -80,6 +95,10 @@ class gl_frame_output {
     embedded_program clip_frame_program;
     vertex_stream stream;
     triangle_batch batch;
+    // The chains of the segment being drawn (R2D-CLIP-SHAPE F3); its memory is kept between
+    // segments. The second member is the size GL holds for the clip buffer (0: unknown).
+    clip_chain_segment chains;
+    std::size_t clip_buffer_capacity = 0;
     bool srgb_framebuffer = false;
 };
 

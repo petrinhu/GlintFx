@@ -4,6 +4,8 @@
 
 #include <glintfx/core/err_code.hpp>
 
+#include "draw2d/clip_chain_binding.hpp"
+#include "draw2d/clip_chain_upload.hpp"
 #include "draw2d/gl_state_contract.hpp"
 #include "draw2d/srgb_encoding.hpp"
 
@@ -22,7 +24,8 @@ constexpr GLenum k_gl_color_buffer_bit = 0x00004000;
 
 gl_frame_output::gl_frame_output(const render::gl_function_table &gl_in, batch_allocator allocator,
                                  bool srgb_framebuffer_in) noexcept
-    : gl(gl_in), batch(allocator), srgb_framebuffer(srgb_framebuffer_in) {}
+    : gl(gl_in), batch(allocator), chains(allocator, 0, 0.0, 0.0),
+      srgb_framebuffer(srgb_framebuffer_in) {}
 
 gltfx_rslt<void> gl_frame_output::build(std::size_t room) noexcept {
     auto made_program = create_embedded_program(gl);
@@ -162,17 +165,79 @@ void gl_frame_output::set_draw_uniforms(std::uint32_t width, std::uint32_t heigh
     gl.glUniform1i(program.stencil_discard_location, 0);
 }
 
-void gl_frame_output::set_frame_uniforms(std::uint32_t width, std::uint32_t height) noexcept {
-    // The same values as the common program (set_draw_uniforms), set on the frame program while it
-    // is bound; the common program is bound again afterwards, as the batch expects.
-    gl.glUseProgram(frame_program.program);
-    gl.glUniform2f(frame_program.viewport_location, static_cast<float>(width),
+void gl_frame_output::set_program_uniforms(const embedded_program &variant, std::uint32_t width,
+                                           std::uint32_t height) noexcept {
+    // The same values as the common program (set_draw_uniforms), set on `variant` while it is
+    // bound.
+    gl.glUseProgram(variant.program);
+    gl.glUniform2f(variant.viewport_location, static_cast<float>(width),
                    static_cast<float>(height));
-    gl.glUniform1i(frame_program.encode_srgb_location, srgb_framebuffer ? 0 : 1);
-    gl.glUniform1i(frame_program.texture_location, 0);
-    gl.glUniform1i(frame_program.textured_location, 0);
-    gl.glUniform1i(frame_program.stencil_discard_location, 0);
+    gl.glUniform1i(variant.encode_srgb_location, srgb_framebuffer ? 0 : 1);
+    gl.glUniform1i(variant.texture_location, 0);
+    gl.glUniform1i(variant.textured_location, 0);
+    gl.glUniform1i(variant.stencil_discard_location, 0);
+}
+
+void gl_frame_output::set_frame_uniforms(std::uint32_t width, std::uint32_t height) noexcept {
+    // The common program is bound again afterwards, as the batch expects.
+    set_program_uniforms(frame_program, width, height);
     gl.glUseProgram(program.program);
+}
+
+bool gl_frame_output::pack_clip_chains(std::uint32_t width, std::uint32_t height,
+                                       const clip_stack &clips) noexcept {
+    chains.retarget(clip_program.clip_block.offset_alignment, width, height);
+    chains.begin_segment();
+    for (const draw_run &run : batch.runs()) {
+        const auto chain = clips.chain_of(run.state.clip);
+        if (!chain.empty() && chains.offset_of(run.state.clip) == k_chain_offset_unavailable) {
+            // A refused chain keeps no offset: draw_batch() draws it under the empty clip.
+            (void)chains.add_chain(run.state.clip, chain);
+        }
+    }
+    return !chains.payload().empty();
+}
+
+gltfx_rslt<void> gl_frame_output::send_clip_chains(std::uint32_t width,
+                                                   std::uint32_t height) noexcept {
+    clip_upload_target target{clip_program.clip_block.buffer, clip_buffer_capacity};
+    const gltfx_rslt<void> sent = upload_clip_payload(
+        gl, target, vertex_upload_technique::orphan_and_sub_data, chains.payload());
+    clip_buffer_capacity = target.capacity;
+    if (sent.has_error()) {
+        chains.begin_segment();
+        return sent;
+    }
+    set_program_uniforms(clip_program, width, height);
+    if (!batch.frame_vertices().empty()) {
+        set_program_uniforms(clip_frame_program, width, height);
+    }
+    gl.glUseProgram(program.program);
+    return sent;
+}
+
+batch_uniforms gl_frame_output::uniforms_of_draw(const clip_stack &clips,
+                                                 std::uint32_t height) const noexcept {
+    batch_uniforms uniforms;
+    uniforms.textured_location = program.textured_location;
+    uniforms.stencil_discard_location = program.stencil_discard_location;
+    uniforms.frame_textured_location = frame_program.textured_location;
+    uniforms.frame_stencil_discard_location = frame_program.stencil_discard_location;
+    uniforms.common_program = program.program;
+    uniforms.frame_program = frame_program.program;
+    uniforms.common_vertex_array = stream.vertex_array;
+    uniforms.frame_vertex_array = stream.frame_vertex_array;
+    // The clip table of this segment is read here, before the caller begins the next one.
+    uniforms.clips = &clips;
+    uniforms.surface_height = static_cast<std::int32_t>(height);
+    uniforms.shapes.chains = &chains;
+    uniforms.shapes.buffer = clip_program.clip_block.buffer;
+    uniforms.shapes.common = run_program{clip_program.program, clip_program.textured_location,
+                                         clip_program.stencil_discard_location};
+    uniforms.shapes.frame =
+        run_program{clip_frame_program.program, clip_frame_program.textured_location,
+                    clip_frame_program.stencil_discard_location};
+    return uniforms;
 }
 
 gltfx_rslt<batch_draw_counts> gl_frame_output::upload_and_draw(std::uint32_t width,
@@ -190,19 +255,20 @@ gltfx_rslt<batch_draw_counts> gl_frame_output::upload_and_draw(std::uint32_t wid
     if (!batch.frame_vertices().empty()) {
         set_frame_uniforms(width, height);
     }
-    batch_uniforms uniforms;
-    uniforms.textured_location = program.textured_location;
-    uniforms.stencil_discard_location = program.stencil_discard_location;
-    uniforms.frame_textured_location = frame_program.textured_location;
-    uniforms.frame_stencil_discard_location = frame_program.stencil_discard_location;
-    uniforms.common_program = program.program;
-    uniforms.frame_program = frame_program.program;
-    uniforms.common_vertex_array = stream.vertex_array;
-    uniforms.frame_vertex_array = stream.frame_vertex_array;
-    // The clip table of this segment is read here, before the caller begins the next one.
-    uniforms.clips = &clips;
-    uniforms.surface_height = static_cast<std::int32_t>(height);
-    return draw_batch(gl, batch, uniforms);
+    // A segment with no shape packs nothing and makes no GL call for the clip block.
+    const bool shaped = pack_clip_chains(width, height, clips);
+    const gltfx_rslt<void> clip_sent =
+        shaped ? send_clip_chains(width, height) : gltfx_rslt<void>::ok();
+    const gltfx_rslt<batch_draw_counts> drawn =
+        draw_batch(gl, batch, uniforms_of_draw(clips, height));
+    if (shaped) {
+        clip_chain_cursor point_zero; // the line of the closed list for uniform point 0
+        release_clip_chain(gl, point_zero);
+    }
+    if (clip_sent.has_error()) {
+        return gltfx_rslt<batch_draw_counts>::err(clip_sent.err());
+    }
+    return drawn;
 }
 
 void gl_frame_output::leave_state(std::uint32_t width, std::uint32_t height) noexcept {

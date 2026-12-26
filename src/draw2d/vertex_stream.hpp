@@ -99,6 +99,26 @@ void destroy_vertex_stream(const render::gl_function_table &gl, vertex_stream &s
                                                      vertex_upload_technique technique,
                                                      const triangle_batch &batch) noexcept;
 
+class clip_chain_segment;
+
+// One program a run can be drawn with, and where its two per-run uniforms are.
+struct run_program {
+    std::uint32_t program = 0;
+    std::int32_t textured_location = -1;
+    std::int32_t stencil_discard_location = -1;
+};
+
+// The clip shapes of the segment (R2D-CLIP-SHAPE F3): the chains packed and already sent to
+// `buffer`, and the CLIP variants of the two programs. A run whose clip index has a chain is drawn
+// with the variant of its buffer, the chain bound to uniform point 0; a chain with no offset in
+// `chains` (refused, or never sent) draws under the empty clip. Null `chains` means none was sent.
+struct batch_clip_shapes {
+    const clip_chain_segment *chains = nullptr;
+    std::uint32_t buffer = 0;
+    run_program common;
+    run_program frame;
+};
+
 // Where draw_batch() finds the program's two integer uniforms it sets (embedded_program.hpp):
 // u_textured (T4b-B1) and u_stencil_discard (R2D-SPRITE-SHADE H3b). Grouped so the call stays
 // within four parameters.
@@ -118,6 +138,7 @@ struct batch_uniforms {
     // drawn without a stack makes no scissor call.
     const clip_stack *clips = nullptr;
     std::int32_t surface_height = 0;
+    batch_clip_shapes shapes{};
 };
 
 // What one draw_batch() did (T4b-B1, D-W8-471): the draw calls it issued and how many times it
@@ -150,7 +171,10 @@ struct batch_draw_counts {
 // An ordinary run after the first shadow is two draw calls (paint, then release), and both count.
 // The GL errors the calls left are read (at most k_max_gl_error_reads, D-B3c-2) and mapped:
 // GL_OUT_OF_MEMORY is `out_of_memory`, anything else `platform_failure` with rejected_value()
-// "draw" and the GL code in os_error_code(). An empty batch issues nothing and reads nothing.
+// "draw" and the GL code in os_error_code().
+// THE CLIP SHAPES (batch_clip_shapes): uniform point 0 is left bound, on success and on failure;
+// the caller that sent the chains releases it. A batch with no chain makes no call of theirs.
+// An empty batch issues nothing and reads nothing.
 [[nodiscard]] glintfx::gltfx_rslt<batch_draw_counts>
 draw_batch(const render::gl_function_table &gl, const triangle_batch &batch,
            const batch_uniforms &uniforms) noexcept;

@@ -41,6 +41,13 @@ clip_chain_segment::~clip_chain_segment() {
     }
 }
 
+void clip_chain_segment::retarget(std::int32_t new_alignment, double new_surface_w,
+                                  double new_surface_h) noexcept {
+    alignment = new_alignment;
+    surface_w = new_surface_w;
+    surface_h = new_surface_h;
+}
+
 void clip_chain_segment::begin_segment() noexcept {
     used = 0;
     reach = 0;

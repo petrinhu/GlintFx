@@ -13,12 +13,21 @@
 # Read-only API use per push or rerun: the runs of the last 30 days (paged, at most MAX_PAGES pages), then
 # the paged job list of each attempt of the failed runs (at most VIEW_CAP runs). Only jobs completed in the
 # last 24 h, and only runs of petrinhu/GlintFx (head_repository), count. Cancelled runs do not count.
-# The shell command is split with shlex: every simple command is evaluated; an unresolved target runs the check.
+
+"""Deliberately over-broad trigger (GL-42), always checking petrinhu/GlintFx.
+
+There is no shell parser and no target resolution: no shlex, no cd tracking, no remote lookup. The check
+runs whenever the raw text of a Bash command, after joining backslash-newline pairs and removing quotes
+and backslashes, contains `git` followed later by `push`, or `gh` followed later by `run` and then
+`rerun`, with any flags, quoting, shell keywords or lines in between. Every target is treated as GlintFx,
+so a push to another repository also runs one check. Known accepted false positives: a commit message,
+echo or grep whose text contains "git ... push" triggers the check, which costs one web search and nothing
+else. A false negative is not accepted: the rule trades precision for never letting a GlintFx push slip.
+"""
 
 import json
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -37,12 +46,9 @@ STATE_REL = os.path.join(".trabalho", "trava-busca", "ultima-busca")
 SEARCH_TOOLS = {"WebSearch", "WebFetch", "mcp__claude_ai_Firecrawl__firecrawl_search"}
 
 SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9 ._()/-]")
-GIT_OPTS_WITH_VALUE = {"-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
-PUSH_OPTS_WITH_VALUE = {"-o", "--push-option", "--receive-pack", "--exec"}
-REPO_FLAGS = ("-R", "--repo")
-WRAPPERS = {"env", "command", "exec", "nohup", "time"}
-ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
-SHELL_PUNCT = set("();<>|&")
+# Over-broad on purpose (see the module docstring): the raw text, with quotes and backslashes removed.
+PUSH_RE = re.compile(r"git[\s\S]*push", re.IGNORECASE)
+RERUN_RE = re.compile(r"gh[\s\S]*run[\s\S]*rerun", re.IGNORECASE)
 
 
 class GhError(Exception):
@@ -67,36 +73,6 @@ def git_out(args, cwd):
     return proc.stdout.strip() if proc.returncode == 0 else None
 
 
-def normalize_slug(text):
-    """host/owner/repo in lowercase from a URL, scp-like or HOST/OWNER/REPO form; None if not a repo address."""
-    text = text.strip().strip("\"'")
-    text = re.sub(r"^[a-z][a-z0-9+.-]*://", "", text, flags=re.IGNORECASE)
-    text = re.sub(r"^[^@/]+@", "", text)
-    if re.match(r"^[^/]*:", text):
-        text = text.replace(":", "/", 1)
-    parts = [p for p in text.strip("/").split("/") if p]
-    if len(parts) == 3:
-        host, owner, repo = parts
-    elif len(parts) == 2:
-        host, (owner, repo) = "github.com", parts
-    else:
-        return None
-    if repo.lower().endswith(".git"):
-        repo = repo[:-4]
-    return "%s/%s/%s" % (host.lower(), owner.lower(), repo.lower())
-
-
-def is_glint(slug):
-    return slug == "github.com/" + REPO_SLUG.lower()
-
-
-def origin_slug(cwd):
-    if cwd is None:
-        return None
-    url = git_out(["remote", "get-url", "origin"], cwd)
-    return normalize_slug(url) if url else None
-
-
 def main_root(cwd):
     out = git_out(["worktree", "list", "--porcelain"], cwd)
     if not out:
@@ -105,118 +81,6 @@ def main_root(cwd):
         if line.startswith("worktree "):
             return line[len("worktree "):].strip()
     return None
-
-
-def resolve_dir(base, target):
-    """Directory after cd or -C, relative to base; None when it cannot be known statically."""
-    if base is None or target == "-" or any(c in target for c in "$`"):
-        return None
-    target = os.path.expanduser(target)
-    return os.path.normpath(target if os.path.isabs(target) else os.path.join(base, target))
-
-
-def split_commands(command):
-    """Simple commands as token lists, split at shell operators; None when the text does not parse."""
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
-    lexer.whitespace_split = True
-    try:
-        tokens = list(lexer)
-    except ValueError:
-        return None
-    segments, current = [], []
-    for tok in tokens:
-        if tok and set(tok) <= SHELL_PUNCT:
-            if current:
-                segments.append(current)
-            current = []
-        else:
-            current.append(tok)
-    if current:
-        segments.append(current)
-    return segments
-
-
-def remote_slug(remote, directory):
-    """Slug of the push target: a URL given as is, or the URL of a remote name (--push). None if unresolved."""
-    if any(c in remote for c in ":/@"):
-        return normalize_slug(remote)
-    url = git_out(["remote", "get-url", "--push", remote], directory)
-    return normalize_slug(url) if url else None
-
-
-def push_slug(args, directory):
-    positional = []
-    i = 0
-    while i < len(args):
-        if args[i] == "--":
-            positional += args[i + 1:]
-            break
-        if args[i].startswith("-"):
-            i += 2 if args[i] in PUSH_OPTS_WITH_VALUE else 1
-            continue
-        positional.append(args[i])
-        i += 1
-    remote = positional[0] if positional else (
-        git_out(["config", "--get", "remote.pushDefault"], directory) or "origin")
-    return remote_slug(remote, directory)
-
-
-def rerun_slug(args, directory):
-    """The -R of this gh run rerun only; without it, the origin of the directory."""
-    repo = None
-    i = 0
-    while i < len(args):
-        tok = args[i]
-        if tok in REPO_FLAGS and i + 1 < len(args):
-            repo = args[i + 1]
-            i += 2
-            continue
-        if tok.startswith("--repo="):
-            repo = tok.split("=", 1)[1]
-        elif tok.startswith("-R") and len(tok) > 2:
-            repo = tok[2:]
-        i += 1
-    if repo is not None:
-        return normalize_slug(repo)
-    return origin_slug(directory)
-
-
-def git_parts(tokens, directory):
-    """Skip git global options (-C dir moves the directory, -c k=v and --no-pager are dropped)."""
-    i = 1
-    while i < len(tokens) and tokens[i].startswith("-"):
-        if tokens[i] == "-C" and i + 1 < len(tokens):
-            directory = resolve_dir(directory, tokens[i + 1])
-            i += 2
-            continue
-        i += 2 if tokens[i] in GIT_OPTS_WITH_VALUE else 1
-    if i >= len(tokens):
-        return directory, "", []
-    return directory, tokens[i], tokens[i + 1:]
-
-
-def targets_of(command, cwd):
-    """(kind, slug, directory) for each push or rerun of the command; slug None means unresolved."""
-    segments = split_commands(command)
-    if segments is None:
-        return [("unparsed", None, cwd)] if re.search(r"\b(?:git|gh)\b", command) else []
-    found = []
-    directory = cwd
-    for tokens in segments:
-        while tokens and (ASSIGN_RE.match(tokens[0]) or os.path.basename(tokens[0]) in WRAPPERS):
-            tokens = tokens[1:]
-        if not tokens:
-            continue
-        head = os.path.basename(tokens[0])
-        if head == "cd":
-            directory = resolve_dir(directory, tokens[1] if len(tokens) > 1 else "~")
-        elif head == "git":
-            seg_dir, sub, rest = git_parts(tokens, directory)
-            if sub == "push":
-                found.append(("push", push_slug(rest, seg_dir), seg_dir))
-        elif head == "gh" and tokens[1:3] == ["run", "rerun"]:
-            found.append(("rerun", rerun_slug(tokens[3:], directory), directory))
-    return found
 
 
 def gh_argv():
@@ -336,13 +200,11 @@ def pre(event):
         return 0
     command = (event.get("tool_input") or {}).get("command") or ""
     cwd = event.get("cwd") or os.getcwd()
-    # An unresolved target (None slug) runs the check too: unknown never means allowed.
-    pending = [d for _, slug, d in targets_of(command, cwd) if slug is None or is_glint(slug)]
-    if not pending:
+    text = re.sub(r"[\"'\\]", "", command.replace("\\\n", ""))
+    if not (PUSH_RE.search(text) or RERUN_RE.search(text)):
         return 0
-    directory = pending[0] or cwd
     now = time.time()
-    root = main_root(directory) or directory
+    root = main_root(cwd) or cwd
     last_search = read_state(os.path.join(root, STATE_REL))
     try:
         failures, notes = gather_failures(now)
@@ -497,15 +359,6 @@ def control(name):
     return register
 
 
-@control("push de outro repositorio passa sem chamar gh")
-def _c_other_repo():
-    runs, attempts = repeated_failure_runs()
-    directory, fake = fixture("other", OTHER_URL, runs, attempts)
-    rc, _, _ = invoke("pre", directory, fake, command="git push origin main")
-    assert rc == 0, "rc %d" % rc
-    assert gh_calls(directory) == 0, "chamou gh para repositorio alheio"
-
-
 @control("push do GlintFx sem falha repetida passa")
 def _c_clean_push():
     directory, fake = fixture("clean", GLINT_URL, [run_rec(3, "success", 1)])
@@ -596,16 +449,6 @@ def _c_window():
     assert rc == 0, "rc %d" % rc
 
 
-@control("git -C apontando para outro repositorio passa")
-def _c_dash_c_other():
-    runs, attempts = repeated_failure_runs()
-    directory, fake = fixture("dashc", GLINT_URL, runs, attempts)
-    other, _ = fixture("dashc_other", OTHER_URL)
-    rc, _, _ = invoke("pre", directory, fake, command="git -C %s push origin main" % other)
-    assert rc == 0, "rc %d" % rc
-    assert gh_calls(directory) == 0, "chamou gh para o repositorio alheio via -C"
-
-
 @control("post registra o instante da busca na web")
 def _c_post_records():
     directory, fake = fixture("post", GLINT_URL)
@@ -615,32 +458,12 @@ def _c_post_records():
     assert value is not None and abs(value - time.time()) < 600, "estado nao gravado"
 
 
-@control("cd para outro repositorio antes do push passa")
-def _c_cd_other():
-    runs, attempts = repeated_failure_runs()
-    directory, fake = fixture("cdother", GLINT_URL, runs, attempts)
-    other, _ = fixture("cdother_repo", OTHER_URL)
-    rc, _, err = invoke("pre", directory, fake, command="cd %s && git push origin main" % shlex.quote(other))
-    assert rc == 0, "rc %d: %s" % (rc, err)
-    assert gh_calls(directory) == 0, "chamou gh apos cd para outro repositorio"
-
-
 @control("git com -c antes do push nao esconde o push")
 def _c_git_dash_c():
     runs, attempts = repeated_failure_runs()
     directory, fake = fixture("dashc_opt", GLINT_URL, runs, attempts)
     rc, _, err = invoke("pre", directory, fake, command="git -c user.name=x push origin w9c-x")
     assert rc == 2, "rc %d" % rc
-
-
-@control("push por URL de outro repositorio resolve o alvo, nao a origin")
-def _c_push_url_other():
-    runs, attempts = repeated_failure_runs()
-    directory, fake = fixture("pushurl", GLINT_URL, runs, attempts)
-    rc, _, err = invoke("pre", directory, fake,
-                        command="git push git@github.com:petrinhu/gusworld_ia_autocomm.git main")
-    assert rc == 0, "rc %d: %s" % (rc, err)
-    assert gh_calls(directory) == 0, "chamou gh para push por URL alheia"
 
 
 @control("push para remoto nao resolvido roda a checagem")
@@ -746,6 +569,101 @@ def _c_post_stdout():
     assert rc == 0, "rc %d" % rc
     assert err == "", "aviso no stderr: %r" % err
     assert "systemMessage" in json.loads(out), "sem systemMessage: %r" % out
+
+
+def expect_block(name, command, origin=OTHER_URL, setup=None, other=False):
+    runs, attempts = repeated_failure_runs()
+    directory, fake = fixture(name, origin, runs, attempts)
+    if setup is not None:
+        setup(directory)
+    if other:
+        other_dir, _ = fixture(name + "_repo", OTHER_URL)
+        command = command.replace("OTHER", other_dir)
+    rc, _, err = invoke("pre", directory, fake, command=command)
+    assert rc == 2, "rc %d: %s" % (rc, err)
+    assert gh_calls(directory) >= 1, "bloqueou sem consultar o gh"
+
+
+def expect_allow(name, command):
+    runs, attempts = repeated_failure_runs()
+    directory, fake = fixture(name, GLINT_URL, runs, attempts)
+    rc, _, err = invoke("pre", directory, fake, command=command)
+    assert rc == 0, "rc %d: %s" % (rc, err)
+    assert gh_calls(directory) == 0, "consultou o gh sem push nem rerun"
+
+
+def _setup_push_remote(directory):
+    subprocess.run(["git", "-C", directory, "remote", "add", "glint", GLINT_URL], check=True)
+    subprocess.run(["git", "-C", directory, "config", "branch.main.pushRemote", "glint"], check=True)
+
+
+@control("quebra de linha separa comandos e o push nao some")
+def _c_newline_separator():
+    expect_block("nl", "cd OTHER\ngit push origin main", other=True)
+
+
+@control("# dentro de palavra nao esconde o push")
+def _c_hash_in_word():
+    expect_block("hash", "echo a#b && git push origin main")
+
+
+@control("if/then nao esconde o push")
+def _c_if_then():
+    expect_block("ifthen", "if true; then git push origin main; fi")
+
+
+@control("laco do nao esconde o push")
+def _c_for_do():
+    expect_block("fordo", "for x in 1; do git push origin main; done")
+
+
+@control("chaves nao escondem o push")
+def _c_braces():
+    expect_block("braces", "{ git push origin main; }")
+
+
+@control("bash -c nao esconde o push")
+def _c_bash_c():
+    expect_block("bashc", "bash -c 'git push origin main'")
+
+
+@control("cd dentro de subshell para outro repositorio nao libera o push")
+def _c_subshell_cd():
+    expect_block("subcd", "(cd OTHER) && git push origin main", origin=GLINT_URL, other=True)
+
+
+@control("cd depois de || para outro repositorio nao libera o push")
+def _c_or_cd():
+    expect_block("orcd", "false || cd OTHER; git push origin main", origin=GLINT_URL, other=True)
+
+
+@control("git push --repo= para o GlintFx com origin alheio bloqueia")
+def _c_push_repo_flag():
+    expect_block("pushrepo", "git push --repo=git@github.com:petrinhu/GlintFx.git origin w9c-x")
+
+
+@control("pushRemote da branch para o GlintFx bloqueia git push sem argumentos")
+def _c_push_remote_config():
+    expect_block("pushremote", "git push", setup=_setup_push_remote)
+
+
+@control("gh -R de outro repositorio antes de run rerun bloqueia")
+def _c_gh_repo_before_run():
+    expect_block("ghR", "gh -R petrinhu/gusworld_ia_autocomm run rerun 123")
+
+
+@control("contrabarra com quebra de linha nao esconde o push")
+def _c_backslash_newline():
+    expect_block("bsnl", "gi\\\nt pu\\\nsh origin main")
+
+
+@control("comandos sem push nem rerun nao consultam o gh")
+def _c_negative_controls():
+    expect_allow("neg_status", "git status")
+    expect_allow("neg_list", "gh run list")
+    expect_allow("neg_ls", "ls")
+    expect_allow("neg_order_push", "echo push; git status")
+    expect_allow("neg_order_rerun", "gh rerun run")
 
 
 def selftest():

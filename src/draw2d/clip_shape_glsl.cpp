@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "draw2d/clip_shape_glsl.hpp"
 
+#include <string>
+
 // draw2d/clip_shape_glsl.cpp - R2D-CLIP-SHAPE, slice F3b2: the GLSL 330 core text of the clip
 // coverage. The text has no #version: the caller splices it after the version line of the clip
 // variant. The layout of clip_entry is the one of clip_shape_buffer.hpp (four vec4 per shape).
@@ -13,9 +15,14 @@
 // chain multiplies its coverages. The pixel proof of these values is F5, in the container.
 namespace glintfx::draw2d {
 
-std::string_view clip_shape_glsl_source() noexcept {
-    static constexpr char source[] = R"GLSL(
-const int k_clip_steps = 64;
+namespace {
+
+// The snippet, with the C++ constant k_clip_steps spliced into its declaration, so that the value
+// of the bisection bound has one source: draw2d/clip_shape_glsl.hpp.
+std::string build_clip_shape_glsl() {
+    std::string text = "\nconst int k_clip_steps = ";
+    text += std::to_string(k_clip_steps);
+    text += R"GLSL(;
 
 struct clip_entry {
     vec4 a; // centre x, centre y, half width, half height
@@ -36,7 +43,7 @@ float clip_ellipse_signed(vec2 u, vec2 r) {
     bool inside = dot(u / r, u / r) <= 1.0;
     float lo = inside ? -0.999999 * min(r2.x, r2.y) : 0.0;
     float hi = inside ? 0.0 : r.x * u.x + r.y * u.y;
-    for (int i = 0; i < 64; ++i) {
+    for (int i = 0; i < k_clip_steps; ++i) {
         float t = 0.5 * (lo + hi);
         vec2 g = vec2(r.x * u.x / (t + r2.x), r.y * u.y / (t + r2.y));
         if (dot(g, g) > 1.0) {
@@ -91,7 +98,14 @@ float clip_coverage(vec2 pixel) {
     return cov;
 }
 )GLSL";
-    return std::string_view(source, sizeof(source) - 1);
+    return text;
+}
+
+} // namespace
+
+std::string_view clip_shape_glsl_source() noexcept {
+    static const std::string source = build_clip_shape_glsl();
+    return source;
 }
 
 } // namespace glintfx::draw2d

@@ -437,7 +437,10 @@ def base_assinada(nome, fontes):
 
 def mesma_origem(a, b):
     def limpa(url):
-        return url.removeprefix("git+").rstrip("/").removesuffix(".git").rstrip("/")
+        url = url.removeprefix("git+").rstrip("/").removesuffix(".git").rstrip("/")
+        # GNU Savannah serves one repository under two official names; the gitlink hash, not the
+        # address, is what fixes the content.
+        return re.sub(r"^(?:git|https)://git\.(?:sv|savannah)\.gnu\.org/(?:git/)?", "savannah:", url)
 
     return limpa(a) == limpa(b)
 

@@ -57,9 +57,26 @@ void xoshiro_jump_agrees_across_modes() {
     check(header.words == compiled.words, "one jump agrees across the two modes");
 }
 
+void completed_distributions_agree_across_modes() {
+    const rng_mode_probe::completed_draws header =
+        rng_mode_probe::header_only_completed_draws(glintfx::gltfx_pcg32_seeded(42u, 54u));
+    glintfx::gltfx_pcg32 compiled = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    std::array<int, 10> permutation = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+    glintfx::gltfx_rng_shuffle(compiled, permutation);
+    check(permutation == header.permutation, "same permutation in the two modes");
+    check(glintfx::gltfx_rng_i32_between(compiled, -100, 100) == header.between32,
+          "same i32_between");
+    check(glintfx::gltfx_rng_i64_between(compiled, -100, 100) == header.between64,
+          "same i64_between");
+    check(glintfx::gltfx_rng_weighted_index(compiled) == header.weighted, "same weighted_index");
+    check(glintfx::gltfx_rng_f64_unit(compiled) == header.unit64, "same f64_unit on pcg32");
+    check(compiled == header.after, "same state after, so it crosses between the modes");
+}
+
 } // namespace
 
 int main() {
+    completed_distributions_agree_across_modes();
     rng_mode_probe::keep_every_header_only_copy();
     header_only_and_compiled_give_the_published_numbers();
     state_crosses_from_header_only_to_compiled();

@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-// core/rng/unit_from_bits.hpp - turns the HIGH bits of a generator output into a value in
+// core/rng/impl/unit_from_bits.hpp - turns the HIGH bits of a generator output into a value in
 // [0, 1) (D-RNG-5): the integer fits the significand exactly and the multiplication by a power of
 // two is exact, so 1 is never produced. Part of core/rng.hpp.
 

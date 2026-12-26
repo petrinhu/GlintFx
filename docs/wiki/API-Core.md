@@ -194,6 +194,74 @@ This is opt-in: [API Reference: Main Loop](API-Main-Loop)'s own loop never
 calls `gltfx_fixed_step_accumulate()` on your behalf, it only ever hands
 you plain `elapsed` time.
 
+## Random numbers
+
+A **generator** is a small value that gives a sequence of numbers that look
+random. Starting it from the same **seed** (a number you choose) gives the
+same sequence again, on every supported system.
+[`rng.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/core/rng.hpp)
+is the one header to include. It works by itself, with nothing to link, or
+together with the framework.
+
+There are two generators. `gltfx_pcg32` is the usual choice for game rules.
+`gltfx_xoshiro256ss` is for large volumes. Every function below exists for
+both, under the same name. They are not for passwords or secrets.
+
+| Name | Effect |
+|---|---|
+| `gltfx_pcg32_seeded(seed, stream)`, `gltfx_xoshiro256ss_seeded(seed)` | A new generator. |
+| `gltfx_rng_f32_unit(gen)`, `gltfx_rng_f64_unit(gen)` | A decimal number from 0 up to, but never equal to, 1. |
+| `gltfx_rng_u32_below(gen, bound)`, `gltfx_rng_u64_below(gen, bound)` | A whole number from 0 to `bound - 1`. `bound` must be above 0. |
+| `gltfx_rng_bernoulli(gen, probability)` | `true` with that probability, from 0 to 1. |
+| `gltfx_rng_i32_between(gen, low, high)`, `gltfx_rng_i64_between(gen, low, high)` | A whole number between two values. Both ends can come out. |
+| `gltfx_rng_shuffle(gen, list)` | Puts a list in random order, in place. Takes a `std::vector`, a `std::array`, a C array or a `std::span`. An empty list stays empty. |
+| `gltfx_rng_weighted_index(gen, weights)` | A position in the list of weights: a weight of 6 comes out six times as often as a weight of 1, and a weight of 0 never. |
+
+```cpp
+auto gen = glintfx::gltfx_pcg32_seeded(42u, 54u);
+int die = glintfx::gltfx_rng_i32_between(gen, 1, 6); // 1 to 6
+auto d100 = glintfx::gltfx_rng_weighted_index(gen);  // 00 to 99
+```
+
+**The ends of "between".** A fourth argument changes which ends can come out:
+`gltfx_rng_bounds::include_both` (the default), `exclude_high`, `exclude_low`
+or `exclude_both`. An interval with nothing in it, such as `low` above
+`high`, is a mistake in the program: a debug build stops and says so.
+
+**An empty list of weights draws from 00 to 99**, all with the same chance.
+`gltfx_rng_weighted_index(gen)`, with no list at all, does the same, and the
+count is the constant `gltfx_rng_empty_list_size`. **Be careful with a table
+loaded from a file:** if it arrives empty by mistake, you still get a number
+from 00 to 99, which may point outside your own item table. Check that the
+table is not empty before drawing from it.
+
+The answer has **no value** when the list has items and every weight is zero,
+when a decimal weight is negative, infinite or not a number, or when a list of
+whole weights has more than 2^32 items. Weights are `std::uint32_t` (exact on
+every system) or `float`. Compiler options such as `-ffast-math` break the
+"same sequence" promise for `float` weights only.
+
+**How many numbers each function takes from the generator** matters if you
+save its state: these counts do not change while the first number of the
+GlintFx version does not change.
+
+| Function | `gltfx_pcg32` | `gltfx_xoshiro256ss` |
+|---|---|---|
+| `f32_unit` | 1 | 1 |
+| `f64_unit` | 2 | 1 |
+| `u32_below` | 1 per try | 1 per try |
+| `u64_below` | 2 per try | 1 per try |
+| `bernoulli` | 1 | 1 |
+| `i32_between` | as `u32_below` (whole range: 1) | as `u32_below` (whole range: 1) |
+| `i64_between` | as `u64_below` (whole range: 2) | as `u64_below` (whole range: 1) |
+| `shuffle` of n items | n - 1 draws below a bound, none for 0 or 1 item | the same |
+| `weighted_index`, empty list | as `u32_below(gen, 100)` | the same |
+| `weighted_index`, whole weights | one draw below the total, none if there is no value | the same |
+| `weighted_index`, decimal weights | as `f64_unit`, none if there is no value | the same |
+
+A "try" is repeated now and then, so that every number below the bound has
+exactly the same chance.
+
 ## See also
 
 - [Getting Started](Getting-Started) - if you have not built glintfx yet.

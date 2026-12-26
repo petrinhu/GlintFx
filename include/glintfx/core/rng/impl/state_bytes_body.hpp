@@ -8,18 +8,18 @@
 #include <optional>
 #include <span>
 
-#include <glintfx/core/rng/little_endian.hpp>
-#include <glintfx/core/rng/mode.hpp>
+#include <glintfx/core/rng/impl/little_endian.hpp>
+#include <glintfx/core/rng/impl/mode.hpp>
 
 // Compiled mode defines these functions only in the library's own unit, which sets
 // GLINTFX_RNG_LIBRARY_UNIT (set by the library's rng sources). Any other unit that includes
 // this body (the header hygiene test) gets nothing, so it cannot shadow the library's
 // definitions (ODR, RNG-COMPILED-FN).
 #if !defined(GLINTFX_RNG_COMPILED) || defined(GLINTFX_RNG_LIBRARY_UNIT)
+#include <glintfx/core/rng/impl/xoshiro_state.hpp>
 #include <glintfx/core/rng/pcg32.hpp>
 #include <glintfx/core/rng/splitmix64.hpp>
 #include <glintfx/core/rng/xoshiro256ss.hpp>
-#include <glintfx/core/rng/xoshiro_state.hpp>
 
 // core/rng/impl/state_bytes_body.hpp - the body of the saved-state functions. Included by
 // state_bytes.hpp in header-only mode and by the library's state_bytes unit in compiled mode.

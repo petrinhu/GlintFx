@@ -281,6 +281,18 @@ glintfx_add_test(rng_test)
 # A rejection loop that never ends must fail this test, not hold the suite (RNG-DIST).
 set_tests_properties(rng_test PROPERTIES TIMEOUT 30)
 
+# RNG-DIST-COMPLETE: every distribution on both generators, the integer between two values, the
+# shuffle and the index by weights, against the vectors of an independent oracle. No if(UNIX)
+# guard: pure core.
+glintfx_add_test(rng_cross_generator_test)
+set_tests_properties(rng_cross_generator_test PROPERTIES TIMEOUT 30)
+glintfx_add_test(rng_between_test)
+set_tests_properties(rng_between_test PROPERTIES TIMEOUT 30)
+glintfx_add_test(rng_shuffle_test)
+set_tests_properties(rng_shuffle_test PROPERTIES TIMEOUT 30)
+glintfx_add_test(rng_weighted_index_test)
+set_tests_properties(rng_weighted_index_test PROPERTIES TIMEOUT 30)
+
 # RNG-XOSHIRO and RNG-DIST (TODO.md W9-D, GL-19/GL-40): the atoms of the generators (namespace
 # detail) - the all-zero guard (D-RNG-4), the high half of a 64x64 product (D-RNG-3) and the unit
 # floats from bits (D-RNG-5) - tested directly. No if(UNIX) guard.
@@ -296,9 +308,18 @@ glintfx_apply_compile_options(rng_standalone_test)
 add_test(NAME rng_standalone_test COMMAND rng_standalone_test)
 set_tests_properties(rng_standalone_test PROPERTIES LABELS unit TIMEOUT 30)
 
+# rng_minmax_macro_test - the generator headers must survive the min and max macros of <windows.h>
+# without NOMINMAX (docs/api-conventions.md R6). Header-only, like rng_standalone_test. Other
+# systems define the same two macros themselves, so no if(UNIX) guard.
+add_executable(rng_minmax_macro_test "${CMAKE_CURRENT_SOURCE_DIR}/rng_minmax_macro_test.cpp")
+target_include_directories(rng_minmax_macro_test PRIVATE "${PROJECT_SOURCE_DIR}/include")
+glintfx_apply_compile_options(rng_minmax_macro_test)
+add_test(NAME rng_minmax_macro_test COMMAND rng_minmax_macro_test)
+set_tests_properties(rng_minmax_macro_test PROPERTIES LABELS unit TIMEOUT 30)
+
 # RNG-COMPILED-FN (TODO.md W9-D, GL-20/GL-40): the generator functions are compiled into
 # glintfx_library (GLINTFX_API), and the headers keep their header-only copies under the inline
-# namespace rng_header_only. rng_exports_test calls the fifteen public functions through the library
+# namespace rng_header_only. rng_exports_test calls every public function through the library
 # with literal values. rng_mode_mix_test links one header-only object next to the library: the two
 # modes give the same numbers and the same state, with no collision in the linker.
 add_executable(rng_exports_test "${CMAKE_CURRENT_SOURCE_DIR}/rng_exports_test.cpp")
@@ -321,7 +342,7 @@ add_test(NAME rng_mode_mix_test COMMAND rng_mode_mix_test)
 set_tests_properties(rng_mode_mix_test PROPERTIES LABELS unit TIMEOUT 30)
 
 # RNG-COMPILED-FN: the header-only symbol gate's subject. Only the header-only object and a main
-# that takes the address of all 21 copies; no library, so any compiled name it defines is a leak.
+# that takes the address of every copy; no library, so any compiled name it defines is a leak.
 add_executable(rng_header_only_exe "${CMAKE_CURRENT_SOURCE_DIR}/rng_mode_header_only_main.cpp"
                $<TARGET_OBJECTS:rng_mode_header_only_obj>)
 target_include_directories(rng_header_only_exe PRIVATE "${PROJECT_SOURCE_DIR}/include")

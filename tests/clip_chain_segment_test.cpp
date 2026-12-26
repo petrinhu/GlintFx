@@ -132,6 +132,26 @@ void refused_chain_packs_nothing() {
     GLINTFX_CHECK(segment.payload().empty());
 }
 
+// --- An index is decided once per segment: a packed one is not packed again, a refused one is not
+//     reduced again. begin_segment() forgets both. ---
+
+void an_index_is_decided_once_per_segment() {
+    refuse_growth = false;
+    clip_chain_segment segment(counting_allocator(), k_alignment, k_surface_w, k_surface_h);
+    const clip_shape good[1] = {rect()};
+    clip_shape bad[1] = {rect()};
+    bad[0].x = std::numeric_limits<double>::quiet_NaN();
+    GLINTFX_CHECK(segment.add_chain(2, good).offset == 0);
+    const std::size_t size = segment.payload().size();
+    GLINTFX_CHECK(segment.add_chain(2, good).offset == 0);
+    GLINTFX_CHECK(segment.payload().size() == size);
+    GLINTFX_CHECK(segment.add_chain(3, bad).status == chain_status::chain_refused);
+    GLINTFX_CHECK(segment.add_chain(3, good).status == chain_status::chain_refused);
+    GLINTFX_CHECK(segment.offset_of(3) == k_chain_offset_unavailable);
+    segment.begin_segment();
+    GLINTFX_CHECK(segment.add_chain(3, good).status == chain_status::packed);
+}
+
 // --- begin_segment forgets the offsets and starts again at zero; the memory is kept. ---
 
 void begin_segment_starts_again_at_zero() {
@@ -155,4 +175,5 @@ GLINTFX_TEST(clip_chain_segment_three_hundred_stride) {
 }
 GLINTFX_TEST(clip_chain_segment_allocator_refusal) { allocator_refusal_packs_nothing(); }
 GLINTFX_TEST(clip_chain_segment_refused_chain) { refused_chain_packs_nothing(); }
+GLINTFX_TEST(clip_chain_segment_decided_once) { an_index_is_decided_once_per_segment(); }
 GLINTFX_TEST(clip_chain_segment_begin_resets) { begin_segment_starts_again_at_zero(); }

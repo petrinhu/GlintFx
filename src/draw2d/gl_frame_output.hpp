@@ -31,6 +31,20 @@
 // compiles and runs on all five systems against a fake table (tests/renderer_2d_impl_test.cpp).
 namespace glintfx::draw2d {
 
+// The segment being drawn: its clip table and the size of the surface it goes to.
+struct clip_segment {
+    const clip_stack &clips;
+    std::uint32_t width = 0;
+    std::uint32_t height = 0;
+};
+
+// What one drawn segment gives back: the counts of the draw, and apart from them the failure of
+// the clip block send, which does not stop the draw.
+struct segment_draw {
+    batch_draw_counts counts{};
+    gltfx_rslt<void> clip_sent = gltfx_rslt<void>::ok();
+};
+
 class gl_frame_output {
   public:
     gl_frame_output(const render::gl_function_table &gl_in, batch_allocator allocator,
@@ -55,15 +69,14 @@ class gl_frame_output {
     void clear_surface(std::uint32_t width, std::uint32_t height, gltfx_rgba linear_color) noexcept;
     // Sorts `pieces` into paint order and adds each to the batch; a piece the batch cannot take is
     // counted as dropped in `tally`. Returns how many entered the batch.
-    [[nodiscard]] std::size_t add_pieces_in_paint_order(piece_list &pieces,
-                                                        frame_tally &tally) noexcept;
+    [[nodiscard]] std::size_t add_pieces_in_paint_order(piece_list &pieces, frame_tally &tally,
+                                                        const clip_segment &segment) noexcept;
     // Uploads the batch and draws it on a surface of the given size. The counts of the draw, or
     // the first error of the upload or of the draw.
-    // `clips` is the clip table of the segment being drawn: every run is scissored to its box, and
-    // the chains of its shapes are sent once, before the draw. A failed send still draws the
-    // segment, the shaped runs under the empty clip, and returns that error.
-    [[nodiscard]] gltfx_rslt<batch_draw_counts>
-    upload_and_draw(std::uint32_t width, std::uint32_t height, const clip_stack &clips) noexcept;
+    // `segment.clips` is the clip table of the segment being drawn: every run is scissored to its
+    // box, and the chains of its shapes are sent once, before the draw. A failed send still draws
+    // the segment, the shaped runs under the empty clip, and comes back in `clip_sent`.
+    [[nodiscard]] gltfx_rslt<segment_draw> upload_and_draw(const clip_segment &segment) noexcept;
     // The closed list of what is left in GL after a draw, on a surface of the given size.
     void leave_state(std::uint32_t width, std::uint32_t height) noexcept;
 

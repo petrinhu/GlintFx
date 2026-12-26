@@ -136,8 +136,9 @@ bool gl_frame_output::add_piece(const piece_list &pieces, const pending_piece &p
         batch_state{program.program, piece.texture, 0, piece.stencil, piece.pixel_art, piece.clip});
 }
 
-std::size_t gl_frame_output::add_pieces_in_paint_order(piece_list &pieces,
-                                                       frame_tally &tally) noexcept {
+std::size_t gl_frame_output::add_pieces_in_paint_order(piece_list &pieces, frame_tally &tally,
+                                                       const clip_segment &segment) noexcept {
+    (void)segment;
     // Paint order: (layer, submission). In place, allocates nothing, cannot fail (D-B4-2).
     pieces.sort();
     std::size_t added = 0;
@@ -240,13 +241,14 @@ batch_uniforms gl_frame_output::uniforms_of_draw(const clip_stack &clips,
     return uniforms;
 }
 
-gltfx_rslt<batch_draw_counts> gl_frame_output::upload_and_draw(std::uint32_t width,
-                                                               std::uint32_t height,
-                                                               const clip_stack &clips) noexcept {
+gltfx_rslt<segment_draw> gl_frame_output::upload_and_draw(const clip_segment &segment) noexcept {
+    const std::uint32_t width = segment.width;
+    const std::uint32_t height = segment.height;
+    const clip_stack &clips = segment.clips;
     const gltfx_rslt<void> uploaded =
         upload_batch(gl, stream, vertex_upload_technique::orphan_and_sub_data, batch);
     if (uploaded.has_error()) {
-        return gltfx_rslt<batch_draw_counts>::err(uploaded.err());
+        return gltfx_rslt<segment_draw>::err(uploaded.err());
     }
     set_gl_state_for_drawing(gl, draw_state_request{program.program, stream.vertex_array,
                                                     stream.vertex_buffer, stream.index_buffer,
@@ -266,9 +268,12 @@ gltfx_rslt<batch_draw_counts> gl_frame_output::upload_and_draw(std::uint32_t wid
         release_clip_chain(gl, point_zero);
     }
     if (clip_sent.has_error()) {
-        return gltfx_rslt<batch_draw_counts>::err(clip_sent.err());
+        return gltfx_rslt<segment_draw>::err(clip_sent.err());
     }
-    return drawn;
+    if (drawn.has_error()) {
+        return gltfx_rslt<segment_draw>::err(drawn.err());
+    }
+    return gltfx_rslt<segment_draw>::ok(segment_draw{drawn.value()});
 }
 
 void gl_frame_output::leave_state(std::uint32_t width, std::uint32_t height) noexcept {

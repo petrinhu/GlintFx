@@ -200,6 +200,16 @@ gl_function_table fake_table() {
     return t;
 }
 
+bool refuse_growth = false;
+batch_allocator refusable_allocator() {
+    return batch_allocator{[](void *block, std::size_t bytes) noexcept -> void * {
+                               return refuse_growth
+                                          ? nullptr
+                                          : default_batch_allocator().reallocate(block, bytes);
+                           },
+                           default_batch_allocator().release};
+}
+
 // One renderer output with its clip stack and pieces, on a fresh fake card.
 struct scene {
     gl_function_table table;
@@ -207,13 +217,15 @@ struct scene {
     clip_stack clips;
     piece_list pieces;
     frame_tally tally;
+    std::size_t added = 0;
 
     scene()
-        : table((card = fake_card{}, fake_table())),
-          output(table, default_batch_allocator(), true) {
+        : table((card = fake_card{}, fake_table())), output(table, refusable_allocator(), true) {
         GLINTFX_CHECK(output.build(16).has_value());
         clips.reset_frame(k_side, k_side);
         pieces.attach_clips(&clips);
+        refuse_growth = false;
+        tally.begin_frame();
         card.log.clear();
     }
     ~scene() { output.release(); }
@@ -238,9 +250,14 @@ struct scene {
         s.corners = {{8.0, 8.0}, {8.0, 8.0}, {8.0, 8.0}, {8.0, 8.0}};
         clips.push_shape(s, clip_shape_extent{x, 10.0, x + 100.0, 110.0}, clip_refusal::none);
     }
-    bool draw() {
-        GLINTFX_CHECK(output.add_pieces_in_paint_order(pieces, tally) == pieces.size());
-        return output.upload_and_draw(k_side, k_side, clips).has_value();
+    glintfx::gltfx_rslt<segment_draw> draw() {
+        const clip_segment segment{clips, k_side, k_side};
+        added = output.add_pieces_in_paint_order(pieces, tally, segment);
+        return output.upload_and_draw(segment);
+    }
+    glintfx::gltfx_frame_2d_report report() {
+        (void)tally.finish();
+        return tally.last_report();
     }
 };
 
@@ -275,7 +292,7 @@ int clip_calls() { return count("ubo_") + count("range ") + count("base ") + cou
 void a_frame_without_shapes_makes_no_new_call() {
     scene s;
     s.quad();
-    GLINTFX_CHECK(s.draw());
+    GLINTFX_CHECK(s.draw().has_value());
     const std::vector<std::string> expected{
         "vao",           "bind_buffer",  "data",         "sub_data",      "bind_buffer",
         "data",          "sub_data",     "enable 3042",  "disable 35977", "disable 3058",
@@ -293,7 +310,7 @@ void a_shaped_quad_uploads_binds_draws_and_releases() {
     scene s;
     s.shape(10.0);
     s.quad();
-    GLINTFX_CHECK(s.draw());
+    GLINTFX_CHECK(s.draw().has_value());
     const int upload = find("ubo_data");
     const int range = find("range 0 0 4112");
     const int draw = find("draw ");
@@ -314,7 +331,7 @@ void one_upload_per_segment_and_one_bind_per_chain_change() {
     s.clips.pop();
     s.shape(200.0);
     s.quad();
-    GLINTFX_CHECK(s.draw());
+    GLINTFX_CHECK(s.draw().has_value());
     GLINTFX_CHECK_EQ(count("ubo_data"), 1);
     GLINTFX_CHECK_EQ(count("range "), 2);
     GLINTFX_CHECK_EQ(count("range 0 0 4112"), 1);
@@ -329,7 +346,7 @@ void the_variant_is_chosen_run_by_run() {
     s.quad();
     s.clips.pop();
     s.quad();
-    GLINTFX_CHECK(s.draw());
+    GLINTFX_CHECK(s.draw().has_value());
     const int first = find("draw ");
     const int second = find("draw ", first + 1);
     const int third = find("draw ", second + 1);
@@ -343,7 +360,7 @@ void a_shaped_frame_uses_the_clip_frame_program() {
     scene s;
     s.shape(10.0);
     s.frame();
-    GLINTFX_CHECK(s.draw());
+    GLINTFX_CHECK(s.draw().has_value());
     GLINTFX_CHECK(program_at(find("draw ")) == "use clip_frame");
     GLINTFX_CHECK(find("uniform2f", find("use clip_frame")) >= 0);
     GLINTFX_CHECK_EQ(count("range "), 1);
@@ -354,13 +371,30 @@ void a_refused_chain_draws_under_the_empty_clip() {
     scene s;
     s.shape(10.0, -1.0);
     s.quad();
-    GLINTFX_CHECK(s.draw());
+    GLINTFX_CHECK(s.draw().has_value());
     const int draw = find("draw ");
     const int box = find("scissor 0 ");
     GLINTFX_CHECK(box >= 0 && box < draw);
     GLINTFX_CHECK(card.log[static_cast<std::size_t>(box)].ends_with(" 0 0"));
     GLINTFX_CHECK(program_at(draw) == "use common");
     GLINTFX_CHECK_EQ(clip_calls(), 0);
+}
+
+// No memory for the chain: the pieces under that clip are not drawn and the report counts them.
+void a_chain_without_memory_counts_the_piece_as_out_of_memory() {
+    scene s;
+    s.quad();
+    s.shape(10.0);
+    s.quad();
+    s.quad();
+    refuse_growth = true;
+    GLINTFX_CHECK(s.draw().has_value());
+    refuse_growth = false;
+    GLINTFX_CHECK_EQ(s.added, std::size_t{1});
+    GLINTFX_CHECK_EQ(count("draw "), 1);
+    GLINTFX_CHECK_EQ(count("draw 6"), 1);
+    GLINTFX_CHECK_EQ(clip_calls(), 0);
+    GLINTFX_CHECK_EQ(s.report().pieces_dropped_out_of_memory, std::uint64_t{2});
 }
 
 // The payload upload fails: the error comes back, the frame is still drawn with the shaped run
@@ -370,7 +404,10 @@ void a_failed_upload_draws_the_shape_empty_and_releases() {
     s.shape(10.0);
     s.quad();
     card.error_after_uniform_data = 0x0505;
-    GLINTFX_CHECK(!s.draw());
+    const auto result = s.draw();
+    GLINTFX_CHECK(result.has_value());
+    GLINTFX_CHECK(result.value().clip_sent.has_error());
+    GLINTFX_CHECK_EQ(result.value().counts.calls, std::uint64_t{1});
     const int draw = find("draw ");
     GLINTFX_CHECK(draw >= 0 && program_at(draw) == "use common");
     GLINTFX_CHECK_EQ(count("range "), 0);
@@ -383,7 +420,7 @@ void a_failed_draw_releases_the_uniform_point() {
     s.shape(10.0);
     s.quad();
     card.error_after_draw = 0x0502;
-    GLINTFX_CHECK(!s.draw());
+    GLINTFX_CHECK(!s.draw().has_value());
     GLINTFX_CHECK_EQ(count("base 0 0"), 1);
 }
 
@@ -399,6 +436,9 @@ GLINTFX_TEST(gl_frame_output_clip_one_upload_one_bind_per_change) {
 GLINTFX_TEST(gl_frame_output_clip_variant_per_run) { the_variant_is_chosen_run_by_run(); }
 GLINTFX_TEST(gl_frame_output_clip_frame_variant) { a_shaped_frame_uses_the_clip_frame_program(); }
 GLINTFX_TEST(gl_frame_output_clip_refused_chain) { a_refused_chain_draws_under_the_empty_clip(); }
+GLINTFX_TEST(gl_frame_output_clip_no_memory_for_the_chain) {
+    a_chain_without_memory_counts_the_piece_as_out_of_memory();
+}
 GLINTFX_TEST(gl_frame_output_clip_upload_error) {
     a_failed_upload_draws_the_shape_empty_and_releases();
 }

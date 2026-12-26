@@ -670,11 +670,15 @@ class _Duble:
         self.chamadas.append(list(cmd))
         c = self.c
         if cmd[0] == "makepkg":
+            if c.get("so_espelho") and "insteadOf" not in _config_do_git(env):
+                return 1, "", "==> ERROR: Failure while downloading alvo git repo"
             destino = Path(env["SRCDEST"])
             for nome, dados in c["baixados"].items():
                 (destino / nome).write_bytes(dados)
             for nome in c["repos"]:
-                (destino / nome).mkdir()
+                (destino / nome).mkdir(exist_ok=True)
+            if c.get("pgp_falha"):
+                return 1, "", "==> ERROR: One or more PGP signatures could not be verified!"
             return 0, "", ""
         if cmd[0] == "gpg":
             if "--list-keys" in cmd:
@@ -703,6 +707,11 @@ class _Duble:
             Path(saida).write_bytes(f"tar of {repo}".encode())
             return 0, "", ""
         return 127, "", f"unexpected command {cmd}"
+
+
+def _config_do_git(env):
+    caminho = Path(env.get("GIT_CONFIG_GLOBAL", os.devnull))
+    return caminho.read_text(encoding="utf-8") if caminho.is_file() else ""
 
 
 def _rodar(c, tmp):
@@ -777,6 +786,13 @@ def _controle_licencas(licenca, com_pasta, spdx, esperado_ok):
     return (rc == 0) == esperado_ok
 
 
+def _controle_pgp_declarada(c):
+    with tempfile.TemporaryDirectory() as tmp:
+        rc, texto, _ = _rodar(c, tmp)
+        resumo = (Path(tmp) / "copia" / "RESUMO.md").read_text(encoding="utf-8")
+    return rc == 0 and "OK_SOMA alvo" in texto and "PGP upstream not verified: alvo" in resumo
+
+
 def _controles():
     git = "git+https://exemplo.invalid/principal.git"
     sub = "git+https://exemplo.invalid/sub.git"
@@ -822,6 +838,18 @@ def _controles():
             _cenario(srcinfo=_srcinfo(["https://exemplo.invalid/a-1.tar.gz"], ["SKIP"])), falha="a-1.tar.gz")),
         ("VCS source without archive fails", lambda: _espera(
             _cenario(srcinfo=_srcinfo([git + "#tag=v1"], [soma_git]), baixados={}, repos=[]), falha="principal")),
+        ("PGP failure with a checksum is accepted and declared", lambda: _controle_pgp_declarada(
+            _cenario(pgp_falha=True))),
+        ("PGP failure on a SKIP source fails", lambda: _espera(
+            _cenario(srcinfo=_srcinfo(["https://exemplo.invalid/a-1.tar.gz"], ["SKIP"]), pgp_falha=True),
+            falha="a-1.tar.gz")),
+        ("PGP failure on a signed tag with SKIP fails", lambda: _espera(
+            _cenario(srcinfo=_srcinfo([git + "?signed#tag=v1"], ["SKIP"]), baixados={}, repos=["principal"],
+                     pgp_falha=True), falha="principal")),
+        ("download failure falls back to the official mirror", lambda: _espera(
+            _cenario(srcinfo=_srcinfo(["git+https://gitlab.kitware.com/cmake/cmake.git#tag=v1"],
+                                      [_soma(b"tar of cmake")]), baixados={}, repos=["cmake"],
+                     so_espelho=True), ["OK_SOMA"])),
         ("check: good manifest passes", lambda: _controle_conferir(linha_ok, True)),
         ("check: FALHA rejected", lambda: _controle_conferir(linha_ok + "FALHA alvo 1 x\n", False)),
         ("check: unknown status rejected", lambda: _controle_conferir(linha_ok + "GIT alvo 1 g - o\n", False)),

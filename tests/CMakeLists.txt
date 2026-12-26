@@ -73,6 +73,9 @@ glintfx_add_test(image_resolver_layout_test)
 # N1 of the nine-patch frame (R2D-NINEPATCH): the frozen layout of the public value types of
 # draw2d/nine_patch.hpp. See the static_asserts of nine_patch_layout_test.cpp.
 glintfx_add_test(nine_patch_layout_test)
+# R2D-CLIP-SHAPE F4: the frozen layout of the public value types of push_clip_shape(), in
+# draw2d/clip_shape.hpp. See the static_asserts of clip_shape_layout_test.cpp.
+glintfx_add_test(clip_shape_layout_test)
 # N2 of the nine-patch frame (R2D-NINEPATCH): the pure geometry of the nine parts, the shared edges
 # and the fit of the widths (src/draw2d/nine_patch_geometry.cpp). See nine_patch_geometry_test.cpp.
 glintfx_add_test(nine_patch_geometry_test)

@@ -35,8 +35,9 @@
 #
 # INBOX (drenagem de 06/09/2026, "nenhum portao de arquivo esta armado
 # neste clone"): the second gate below, tests/tools/check_spdx.py
-# (SPDX-GATE, GODS_LAWS.md GL-08 - the repo is public under AGPL-3.0,
-# and a file born without its header weakens the license), used to run
+# (SPDX-GATE, GODS_LAWS.md GL-08 - the repo is public under
+# AGPL-3.0-or-later, with the section 7 Steamworks permission, and a
+# file born without its header weakens the license), used to run
 # ONLY in CI. Measured consequence: seven files landed in a commit
 # without an SPDX header and the red only ever showed up later, on the
 # server, because THIS hook itself had never been installed in this

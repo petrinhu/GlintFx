@@ -69,6 +69,24 @@ clip_block_binding bind_clip_block(const render::gl_function_table &gl,
     return result;
 }
 
+clip_block_binding bind_shared_clip_block(const render::gl_function_table &gl,
+                                          std::uint32_t program,
+                                          const clip_block_binding &owner) noexcept {
+    clip_block_binding result;
+    if (owner.buffer == 0) {
+        result.refusal = clip_block_refusal::no_owner_buffer;
+        return result;
+    }
+    const GLuint index = gl.glGetUniformBlockIndex(program, k_block_name);
+    if (index == k_gl_invalid_index) {
+        result.refusal = clip_block_refusal::block_missing;
+        return result;
+    }
+    gl.glUniformBlockBinding(program, index, k_clip_block_binding_point);
+    result.offset_alignment = owner.offset_alignment;
+    return result;
+}
+
 void destroy_clip_block_binding(const render::gl_function_table &gl,
                                 clip_block_binding &binding) noexcept {
     if (binding.buffer != 0) {

@@ -26,6 +26,7 @@ enum class clip_block_refusal : std::uint8_t {
     none = 0,
     block_missing = 1,
     alignment_invalid = 2,
+    no_owner_buffer = 3, // bind_shared_clip_block() was given a binding with no buffer
 };
 
 struct clip_block_binding {
@@ -42,6 +43,15 @@ struct clip_block_binding {
 // refusal `buffer` is 0 and every object made on the way is deleted.
 [[nodiscard]] clip_block_binding bind_clip_block(const render::gl_function_table &gl,
                                                  std::uint32_t program) noexcept;
+
+// Binds the clip block of `program` to point 0 WITHOUT a buffer: the buffer is the one of `owner`,
+// the binding of the clip program of the same renderer (R2D-CLIP-SHAPE F3). Creates nothing and
+// reads nothing. The result takes the owner's alignment and its `buffer` stays 0, so
+// destroy_clip_block_binding() deletes nothing. A refusal is block_missing, or no_owner_buffer when
+// `owner` has no buffer. The owner must outlive the program that uses this binding.
+[[nodiscard]] clip_block_binding bind_shared_clip_block(const render::gl_function_table &gl,
+                                                        std::uint32_t program,
+                                                        const clip_block_binding &owner) noexcept;
 
 // Deletes the buffer (harmless on an empty binding) and empties the binding.
 void destroy_clip_block_binding(const render::gl_function_table &gl,

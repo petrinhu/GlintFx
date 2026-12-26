@@ -117,6 +117,14 @@ create_clip_program(const render::gl_function_table &gl) noexcept;
 [[nodiscard]] glintfx::gltfx_rslt<embedded_program>
 create_clip_frame_program(const render::gl_function_table &gl) noexcept;
 
+// The clip frame program of a renderer that already owns a clip block (R2D-CLIP-SHAPE F3): it
+// binds the block index to point 0 and creates NO buffer. Its clip_block.buffer stays 0, so the
+// program deletes nothing; `owner` (the clip program's binding) owns the buffer and must outlive
+// this program. A refusal leaves no object.
+[[nodiscard]] glintfx::gltfx_rslt<embedded_program>
+create_clip_frame_program(const render::gl_function_table &gl,
+                          const clip_block_binding &owner) noexcept;
+
 // Compiles both shaders and links the program. On success the shaders are already deleted and
 // `program` is a linked GL program; on failure nothing is left alive.
 [[nodiscard]] glintfx::gltfx_rslt<embedded_program>

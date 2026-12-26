@@ -408,9 +408,11 @@ void GLINTFX_GL_APIENTRY f_scissor(GLint x, GLint y, GLsizei w, GLsizei h) {
 void GLINTFX_GL_APIENTRY f_enum_uint(GLenum, GLuint) { GLINTFX_COUNT(); }
 // R2D-SPRITE-SHADE H3b-2: create() asks the surface for its stencil bits (surface_stencil.hpp,
 // whose own test proves the reading); no framebuffer of the consumer is bound on this card.
-void GLINTFX_GL_APIENTRY f_get_integerv(GLenum, GLint *out) {
+// GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT (R2D-CLIP-SHAPE F3): a positive alignment, as a driver gives.
+constexpr GLenum k_uniform_buffer_offset_alignment = 0x8A34;
+void GLINTFX_GL_APIENTRY f_get_integerv(GLenum pname, GLint *out) {
     GLINTFX_COUNT();
-    *out = 0;
+    *out = pname == k_uniform_buffer_offset_alignment ? 256 : 0;
 }
 void GLINTFX_GL_APIENTRY f_attachment(GLenum, GLenum, GLenum pname, GLint *out) {
     GLINTFX_COUNT();

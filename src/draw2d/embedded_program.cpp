@@ -421,10 +421,12 @@ bool assemble_clip_fragment(std::array<char, k_clip_fragment_capacity> &buf,
 }
 
 // Assembles the clip fragment of `fragment_source`, builds it with `vertex_source` and binds the
-// clip block. The buffer of the text lives until the compile is done.
+// clip block. With `owner` null the block gets its own buffer; otherwise it shares the owner's
+// (R2D-CLIP-SHAPE F3). The buffer of the text lives until the compile is done.
 gltfx_rslt<embedded_program> create_clip_from_sources(const render::gl_function_table &gl,
                                                       const char *vertex_source,
-                                                      std::string_view fragment_source) noexcept {
+                                                      std::string_view fragment_source,
+                                                      const clip_block_binding *owner) noexcept {
     std::array<char, k_clip_fragment_capacity> text{};
     if (!assemble_clip_fragment(text, fragment_source)) {
         return gltfx_rslt<embedded_program>::err(rejection(k_reject_program_link));
@@ -434,7 +436,8 @@ gltfx_rslt<embedded_program> create_clip_from_sources(const render::gl_function_
         return built;
     }
     embedded_program program = built.value();
-    program.clip_block = bind_clip_block(gl, program.program);
+    program.clip_block = owner == nullptr ? bind_clip_block(gl, program.program)
+                                          : bind_shared_clip_block(gl, program.program, *owner);
     if (program.clip_block.refusal != clip_block_refusal::none) {
         destroy_embedded_program(gl, program);
         return gltfx_rslt<embedded_program>::err(rejection(k_reject_clip_block));
@@ -446,14 +449,22 @@ gltfx_rslt<embedded_program> create_clip_from_sources(const render::gl_function_
 
 gltfx_rslt<embedded_program> create_clip_program(const render::gl_function_table &gl) noexcept {
     return create_clip_from_sources(
-        gl, k_vertex_source, std::string_view(k_fragment_source, sizeof(k_fragment_source) - 1));
+        gl, k_vertex_source, std::string_view(k_fragment_source, sizeof(k_fragment_source) - 1),
+        nullptr);
 }
 
 gltfx_rslt<embedded_program>
 create_clip_frame_program(const render::gl_function_table &gl) noexcept {
     return create_clip_from_sources(
         gl, k_frame_vertex_source,
-        std::string_view(k_frame_fragment_source, sizeof(k_frame_fragment_source) - 1));
+        std::string_view(k_frame_fragment_source, sizeof(k_frame_fragment_source) - 1), nullptr);
+}
+
+gltfx_rslt<embedded_program> create_clip_frame_program(const render::gl_function_table &gl,
+                                                       const clip_block_binding &owner) noexcept {
+    return create_clip_from_sources(
+        gl, k_frame_vertex_source,
+        std::string_view(k_frame_fragment_source, sizeof(k_frame_fragment_source) - 1), &owner);
 }
 
 gltfx_rslt<embedded_program> create_frame_program(const render::gl_function_table &gl) noexcept {

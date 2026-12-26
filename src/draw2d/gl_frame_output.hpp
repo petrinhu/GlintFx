@@ -74,6 +74,10 @@ class gl_frame_output {
     render::gl_function_table gl;
     embedded_program program;
     embedded_program frame_program;
+    // The clip variants (R2D-CLIP-SHAPE F3): clip_program owns the one clip_block buffer of the
+    // renderer; clip_frame_program binds the same block and owns nothing.
+    embedded_program clip_program;
+    embedded_program clip_frame_program;
     vertex_stream stream;
     triangle_batch batch;
     bool srgb_framebuffer = false;

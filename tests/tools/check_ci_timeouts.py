@@ -129,6 +129,8 @@ EXPECTED = {
     # cada pacote do Arch, e a classe imagem (150 min) cobre o pior caso.
     "ci-imagem-arch.yml": {
         "construir": "imagem",
+        "referencia": "imagem",
+        "comparar": "curta",
         "publicar": "imagem",
     },
     "ci.yml": {
@@ -687,7 +689,7 @@ def selftest_arvore_real(dir_path):
     28 em CI-TEXTO-LEVE (11/12/2026): job `texto`, classe `curta`, no ci.yml.
     29 em W9 input-distros: o job `wayland-container-arch` entrou no ci.yml
     sem atualizar este literal, no mesmo commit que o pos (rodada 2 do PR 383).
-    31 em CI-IMAGEM-ARCH (26/12/2026): dois jobs do workflow ci-imagem-arch.yml."""
+    33 em CI-IMAGEM-ARCH (26/12/2026): quatro jobs do workflow ci-imagem-arch.yml."""
     if not os.path.isdir(dir_path):
         print(f"selftest: ARVORE REAL - diretorio nao encontrado ({dir_path}), controle pulado")
         return SELFTEST_SKIPPED
@@ -695,7 +697,7 @@ def selftest_arvore_real(dir_path):
     if rc != 0:
         print(f"selftest: ARVORE REAL FALHOU: rc={rc} saida={saida!r}", file=sys.stderr)
         return False
-    if "31 job(s), 31 com teto declarado" not in saida:
+    if "33 job(s), 33 com teto declarado" not in saida:
         print(f"selftest: ARVORE REAL FALHOU (contagem inesperada): {saida!r}", file=sys.stderr)
         return False
     print(f"selftest: ARVORE REAL OK: {saida.strip()}")

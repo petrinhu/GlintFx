@@ -10,11 +10,13 @@
 #       vazia ou se algum pacote nao tiver %BASE% (GL-40). O pkgbase e' a unidade
 #       do PKGBUILD no repositorio de empacotamento, nao o nome do binario.
 #   licencas --lista <pacman-arch.txt> --raiz <raiz>
-#       Conta os pacotes com <raiz>/usr/share/licenses/<nome>/. Reprova se a lista
-#       estiver vazia (GL-40). Os sem licenca sao IMPRESSOS, nao escondidos: a
-#       conferencia humana (CLO) decide a ressalva deles em SOURCES.md.
+#       Cada pacote precisa de <raiz>/usr/share/licenses/<nome>/ ou de todos os
+#       identificadores SPDX do campo %LICENSE% em <raiz>/usr/share/licenses/spdx/
+#       (convencao do Arch). Reprova o que nao tiver nenhum dos dois, e a lista
+#       vazia (GL-40).
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -58,17 +60,70 @@ def cmd_pkgbase(lista, saida, raiz_db="/var/lib/pacman/local"):
     return 0
 
 
+def licencas_de(raiz_db, nome, versao):
+    """Os valores de %LICENSE% do pacote instalado (pode ser vazio)."""
+    desc = Path(raiz_db) / f"{nome}-{versao}" / "desc"
+    if not desc.is_file():
+        return []
+    linhas = desc.read_text(encoding="utf-8", errors="replace").splitlines()
+    if "%LICENSE%" not in linhas:
+        return []
+    valores = []
+    for linha in linhas[linhas.index("%LICENSE%") + 1:]:
+        if not linha.strip():
+            break
+        valores.append(linha.strip())
+    return valores
+
+
+def spdx_presentes(valores, spdx):
+    """True se ha identificador e todos tem texto em spdx/ (ou spdx/exceptions/)."""
+    ids = [t for v in valores for t in re.split(r"[\s()]+", v) if t and t not in ("AND", "OR", "WITH")]
+    return bool(ids) and all(
+        (spdx / f"{i}.txt").is_file() or (spdx / "exceptions" / f"{i}.txt").is_file() for i in ids)
+
+
 def cmd_licencas(lista, raiz):
     pares = ler_lista(lista)
     if not pares:
         print("FALHOU: lista de pacotes vazia (GL-40: varredura vazia reprova)")
         return 1
-    sem = [n for n, _ in pares if not (Path(raiz) / "usr" / "share" / "licenses" / n).is_dir()]
-    com = len(pares) - len(sem)
-    print(f"licencas: {com} de {len(pares)} pacotes com /usr/share/licenses/<nome>/")
+    pasta = Path(raiz) / "usr" / "share" / "licenses"
+    raiz_db = Path(raiz) / "var" / "lib" / "pacman" / "local"
+    com_pasta, por_spdx, sem = 0, 0, []
+    for nome, versao in pares:
+        valores = licencas_de(raiz_db, nome, versao)
+        if (pasta / nome).is_dir():
+            com_pasta += 1
+        elif spdx_presentes(valores, pasta / "spdx"):
+            por_spdx += 1
+        else:
+            sem.append(f"{nome} ({', '.join(valores) or 'sem %LICENSE%'})")
+    print(f"licencas: {len(pares)} pacotes: {com_pasta} com pasta propria, {por_spdx} pelo spdx/, "
+          f"{len(sem)} sem texto de licenca")
     for n in sem:
         print(f"SEM-LICENCA-NO-PACOTE: {n}")
-    return 0
+    return 1 if sem else 0
+
+
+SNAPSHOT_ARCH = "https://archive.archlinux.org/repos/"
+LISTA_ARCH = "/etc/glintfx-ci/pacman-arch.txt"
+
+
+def cmd_rotulos(onda, snapshot, lista):
+    """Os rotulos de fonte da imagem, contra o ONDA_STAMP (vazio reprova)."""
+    erros = []
+    if not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z", onda):
+        erros.append(f"ONDA_STAMP invalido: {onda!r}")
+    if snapshot != SNAPSHOT_ARCH:
+        erros.append(f"glintfx.source.snapshot e {snapshot!r}, esperado {SNAPSHOT_ARCH}")
+    if lista != LISTA_ARCH:
+        erros.append(f"glintfx.source.list e {lista!r}, esperado {LISTA_ARCH}")
+    for e in erros:
+        print(f"FALHOU rotulos de fonte: {e}")
+    if not erros:
+        print(f"rotulos de fonte: conferidos para a onda {onda}")
+    return 1 if erros else 0
 
 
 def main(argv=None):
@@ -80,7 +135,13 @@ def main(argv=None):
     p2 = sub.add_parser("licencas")
     p2.add_argument("--lista", required=True)
     p2.add_argument("--raiz", required=True)
+    p3 = sub.add_parser("rotulos")
+    p3.add_argument("--onda", required=True)
+    p3.add_argument("--snapshot", required=True)
+    p3.add_argument("--lista", required=True)
     args = parser.parse_args(argv)
+    if args.cmd == "rotulos":
+        return cmd_rotulos(args.onda, args.snapshot, args.lista)
     if args.cmd == "pkgbase":
         return cmd_pkgbase(args.lista, args.saida)
     return cmd_licencas(args.lista, args.raiz)

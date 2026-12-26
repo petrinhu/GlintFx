@@ -2,7 +2,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <vector>
+
+#include <glintfx/core/log/event.hpp>
+#include <glintfx/core/log/sink.hpp>
 
 #include "draw2d/clip_chain_upload.hpp"
 #include "harness/check.hpp"
@@ -16,6 +20,10 @@
 
 namespace {
 
+using glintfx::gltfx_log_event;
+using glintfx::gltfx_log_set_sink;
+using glintfx::gltfx_log_severity;
+using glintfx::gltfx_log_sink;
 using glintfx::draw2d::clip_upload_target;
 using glintfx::draw2d::upload_clip_payload;
 using glintfx::draw2d::vertex_upload_technique;
@@ -46,7 +54,7 @@ struct record {
 };
 
 std::vector<record> log;
-GLenum next_error = 0; // returned by the next glGetError, then cleared
+std::vector<GLenum> error_queue; // the errors glGetError returns, one per call, first first
 std::vector<std::byte> mapped_store;
 
 void GLINTFX_GL_APIENTRY fake_bind_buffer(GLenum target, GLuint buffer) {
@@ -68,9 +76,12 @@ void GLINTFX_GL_APIENTRY fake_buffer_sub_data(GLenum target, GLintptr offset, GL
 }
 
 GLenum GLINTFX_GL_APIENTRY fake_get_error() {
-    const GLenum error = next_error;
-    next_error = 0;
     log.push_back(record{op::get_error, 0, 0, 0, 0, {}});
+    if (error_queue.empty()) {
+        return 0;
+    }
+    const GLenum error = error_queue.front();
+    error_queue.erase(error_queue.begin());
     return error;
 }
 
@@ -165,7 +176,7 @@ void failed_upload_forgets_the_capacity() {
     log.clear();
     gl_function_table gl = fake_table();
     clip_upload_target target{k_buffer, 0};
-    next_error = k_gl_out_of_memory;
+    error_queue = {k_gl_out_of_memory};
     const auto payload = payload_of(k_payload_bytes, 9);
     GLINTFX_CHECK(
         upload_clip_payload(gl, target, vertex_upload_technique::orphan_and_sub_data, payload)
@@ -189,8 +200,71 @@ void map_technique_uses_the_same_path() {
     GLINTFX_CHECK(mapped_store == payload);
 }
 
+// --- (d) The consumer's errors pending before the upload are drained, said once each, and not
+// blamed on the upload: the drain runs after the empty-payload return, so a frame with no shape
+// makes no GL call at all (the queue is left as it was). ---
+
+struct captured_event {
+    std::string name;
+    GLenum gl_error = 0;
+};
+std::vector<captured_event> captured;
+
+void capture_sink(void *, const gltfx_log_event &event) noexcept {
+    captured_event entry;
+    entry.name = std::string(event.name());
+    if (!event.fields().empty()) {
+        entry.gl_error = static_cast<GLenum>(event.fields()[0].value.unsigned_integer());
+    }
+    captured.push_back(entry);
+}
+
+void drains_prior_errors_before_the_upload() {
+    log.clear();
+    captured.clear();
+    gltfx_log_set_sink(gltfx_log_sink{&capture_sink, nullptr, gltfx_log_severity::trace});
+    gl_function_table gl = fake_table();
+    clip_upload_target target{k_buffer, 0};
+    error_queue = {0x0502}; // GL_INVALID_OPERATION, left by someone else
+    const auto payload = payload_of(256, 4);
+    GLINTFX_CHECK(
+        !upload_clip_payload(gl, target, vertex_upload_technique::orphan_and_sub_data, payload)
+             .has_error());
+    // the drain reads the error (and says it), reads the empty queue, then the upload follows
+    GLINTFX_CHECK(log.size() == 6);
+    GLINTFX_CHECK(log[0].kind == op::get_error && log[1].kind == op::get_error);
+    GLINTFX_CHECK(log[2].kind == op::bind && log[2].target == k_gl_uniform_buffer);
+    GLINTFX_CHECK(captured.size() == 1);
+    if (captured.size() == 1) {
+        GLINTFX_CHECK(captured[0].name == "draw2d_prior_gl_error");
+        GLINTFX_CHECK(captured[0].gl_error == 0x0502);
+    }
+    gltfx_log_set_sink(gltfx_log_sink{});
+}
+
+void empty_payload_makes_no_gl_call_and_does_not_drain() {
+    log.clear();
+    captured.clear();
+    gl_function_table gl = fake_table();
+    clip_upload_target target{k_buffer, 0};
+    error_queue = {0x0502};
+    GLINTFX_CHECK(!upload_clip_payload(gl, target, vertex_upload_technique::orphan_and_sub_data,
+                                       std::span<const std::byte>{})
+                       .has_error());
+    GLINTFX_CHECK(log.empty());
+    GLINTFX_CHECK(error_queue.size() == 1); // nothing was read
+    GLINTFX_CHECK(captured.empty());
+    error_queue.clear();
+}
+
 } // namespace
 
+GLINTFX_TEST(clip_chain_upload_drains_prior_errors_first) {
+    drains_prior_errors_before_the_upload();
+}
+GLINTFX_TEST(clip_chain_upload_empty_payload_no_drain) {
+    empty_payload_makes_no_gl_call_and_does_not_drain();
+}
 GLINTFX_TEST(clip_chain_upload_one_segment_is_one_upload) { one_segment_is_one_upload(); }
 GLINTFX_TEST(clip_chain_upload_smaller_segment_keeps_capacity) {
     smaller_segment_keeps_the_capacity();

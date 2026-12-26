@@ -11646,6 +11646,7 @@ target_include_directories(clip_chain_upload_test PRIVATE
 )
 target_sources(clip_chain_upload_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_chain_upload.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
 )
 
 # R2D-CLIP-SHAPE, F3b5 (GL-20): the binding of the clip block run by run, against fake GL functions.

@@ -655,6 +655,21 @@ Regra qualitativa sem lugar no processo é regra que ninguém aplica.
 
 **O que a lei não é:** licença para fatiar em funções de uma linha sem sentido próprio, nem para criar helper genérico especulativo. `CONTRACT.md` §6 continua valendo: helper genérico só com **três ocorrências reais**. Átomo é a menor unidade **com significado**, não a menor unidade possível.
 
+### EMENDA de 26/12/2026, 12:11, ordem do líder: o que o consumidor toca nasce atomizado e com cabeçalho público
+
+**Data:** 26/12/2026, horas das respostas no transcript. Às 12:04, por `AskUserQuestion`, ao responder sobre completar o cabeçalho do sorteio, **verbatim:** *"Funcoes que faltam. No fim diga ao jogo e diga o cabeçalho. Nunca crie nada num unico arquivo, quebra a lei da atomizacao. Sempre atomize e depois crie o cabeçalho"*. Às 12:05, na conversa, **verbatim:** *"faça a lei deste projeto (ou atualize a atual) de sempre atomizar e criar o cabeçalho público"*.
+
+**Confirmado às 12:11, por `AskUserQuestion`, depois do argumento contra** (*"cada cabeçalho público vira promessa a jogos que não conhecemos, e peça interna publicada não pode mais mudar sem quebrá-los"*). Respostas, verbatim:
+- o alcance: *"apenas o que o consumidor toca, sem cabeçalho público para peça interna"*;
+- a trava contra a fragmentação: *"Manter a trava (Recomendado)"*;
+- o que já existe sem cabeçalho: *"Novo e pendente (Recomendado)"*.
+
+**A regra:** toda função do framework que o consumidor toca nasce atomizada, com um assunto por arquivo e nunca tudo num arquivo único, e só está pronta com o seu cabeçalho público, criado depois de atomizar. Peça interna não ganha cabeçalho público. A contraparte, a fragmentação, continua valendo. Nada disso muda o que a lei já isenta: testes, ferramentas, CI e documentos.
+
+**Alcance no tempo:** vale para o que for feito daqui em diante. O que já existe sem cabeçalho fica registrado como pendência.
+
+**Registro:** `docs/decisions/decisoes-autonomas-2026-12.md`, entrada de 26/12/2026, 12:04.
+
 ## GL-18
 
 **Data:** 21/08/2026. **Verbatim:** *"a partir de agora, é regra, decore: main apenas orquestra, delega agentes, avalia retorno de agentes. Usa apenas agentes bigtech. Auditoria e criacao de projetos: clevel fable sempre. Implementadores sonnet."*

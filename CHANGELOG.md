@@ -8,9 +8,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.17.0.0] - 2026-12-26
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It adds the exported generator functions of `core/rng.hpp`, and it changes how the file loader treats three kinds of path (see "Changed"). `find_package(glintfx 0.17)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.16)` against it (`SameMinorVersion`), so a consumer asks for `0.17`.
+
 ### Added
 
 - **The generator functions are also compiled and exported by the library** (`include/glintfx/core/rng.hpp`, `include/glintfx/core/rng/impl/`, `src/core/rng/`). The functions of `gltfx_pcg32`, `gltfx_splitmix64` and `gltfx_xoshiro256ss` (the seeds, `next`, `jump`, the unit draws and the saved-state functions) are defined once in the library and exported with `GLINTFX_API`; a program that links GlintFx through CMake calls them. A program that only includes the headers keeps working with no link, as in 0.15: the same functions are inline under `inline namespace rng_header_only`, and both modes give the same numbers and the same state. The state layout and the byte format do not change, and the signatures are those of 0.15. Note: the release notes of 0.15 said "nothing to link"; that stays true for the header-only mode and is no longer the only mode. `gltfx_xoshiro256ss_from_bytes` keeps its `std::optional` return.
+
+### Changed
+
+- **`gltfx_load_file_bytes()` refuses three kinds of path on every system, and a network share on Windows by default.** A path with a NUL byte is `invalid_argument`: before, the open read the text up to the NUL in silence. A colon in the name is refused too; on Windows only the drive-letter colon (`C:`) is admitted, because any other colon names an alternate data stream. A UNC network share (`\\host\pasta`) is refused on Windows, because Windows resolves it on another machine. A new third parameter, `allow_network_paths` (default `false`), admits it. The parameter is a one-way door on the public API, and its choice is pending the leader's ratification.
+- **`gltfx_err::path()` returns the neutralised text.** `with_path()` writes the path through the report's escape rule (`\n`, `\r`, `\t` and `\xHH` for the other control bytes), so a line break or a NUL in a path never reaches a log line raw. The caller's bytes are not kept.
+
+### Fixed
+
+- **Windows: a file path longer than 260 characters opens.** `gltfx_load_file_bytes()` adds the `\\?\` prefix to a long drive or UNC path before the open, and keeps the original spelling for a legacy device name (`CON`, `NUL`, `COMn`, `LPTn` and the like), because the prefix would change its target. The error for a name the system still refuses is unchanged.
+- **The failure report copies an already neutralised path whole.** It no longer escapes the path a second time, and it cuts no escape sequence in the middle.
 
 ## [0.16.0.0] - 2026-12-25
 
@@ -613,7 +627,8 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.16.0.0...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.17.0.0...HEAD
+[0.17.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.16.0.0...v0.17.0.0
 [0.16.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.15.0.0...v0.16.0.0
 [0.15.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.14.0.0...v0.15.0.0
 [0.14.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.13.1.0...v0.14.0.0

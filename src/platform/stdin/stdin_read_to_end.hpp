@@ -12,20 +12,21 @@
 //
 // The ceiling (F2): the input may not exceed max_bytes. The count is checked before each piece is
 // kept, so an input one byte over the ceiling returns EFBIG and NO byte of it. max_bytes == 0 means
-// k_default_max_stdin_bytes. The default value is a PROPOSAL, not the leader's decision (D1 in
-// plano-stdin.md sec. 7): it is the file ceiling, 512 MiB, and it is marked here until D1 is
-// answered.
+// k_default_max_stdin_bytes, 512 MiB, the same ceiling as the file read (leader's decision of
+// 25/12/2026, decisoes-autonomas-2026-12.md).
 //
-// Not yet here: the terminal refusal (F3, D2). Descriptor 0 is never read by this core on its own.
+// The terminal refusal (F3, D2, leader's decision of 25/12/2026): a descriptor that is a terminal
+// gives ENOTTY at once, without reading. Descriptor 0 is never read by this core on its own.
 //
-// Errors are returned as the errno of the failed step: EINVAL for chunk_bytes == 0, EFBIG when the
-// input is over the ceiling (the internal code until the public API review names it, D4), otherwise
-// the errno of read(2). Nothing is returned by halves.
+// Errors are returned as the errno of the failed step: EINVAL for chunk_bytes == 0, ENOTTY for a
+// terminal input, EFBIG when the input is over the ceiling (internal codes until the public API
+// review names them, D4), otherwise the errno of read(2). Nothing is returned by halves.
 namespace glintfx::platform {
 
 using read_result = std::expected<std::vector<std::byte>, int>;
 
-// PROPOSTA (plano-stdin.md D1, pendente do líder): 512 MiB, igual ao teto de arquivo.
+// Default ceiling for the standard input: 512 MiB, the same as the file read (leader's decision of
+// 25/12/2026).
 inline constexpr std::size_t k_default_max_stdin_bytes = std::size_t{512} << 20U;
 
 [[nodiscard]] read_result read_fd_to_end(int fd, std::size_t chunk_bytes,

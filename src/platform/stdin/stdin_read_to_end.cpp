@@ -52,6 +52,10 @@ read_result read_fd_to_end(int fd, std::size_t chunk_bytes, std::size_t max_byte
     if (chunk_bytes == 0) {
         return std::unexpected(EINVAL);
     }
+    // D2 (leader, 25/12/2026): a terminal is refused, never waited on. ENOTTY is the internal code.
+    if (is_terminal_posix(fd)) {
+        return std::unexpected(ENOTTY);
+    }
     const std::size_t ceiling = max_bytes == 0 ? k_default_max_stdin_bytes : max_bytes;
     try {
         return read_pieces(fd, chunk_bytes, ceiling);

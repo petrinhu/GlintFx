@@ -16,4 +16,8 @@ namespace glintfx::platform {
 [[nodiscard]] std::expected<std::size_t, int> read_chunk_posix(int fd, std::byte *dst,
                                                                std::size_t capacity);
 
+// True when the descriptor is a terminal (isatty). A closed or invalid descriptor is not a
+// terminal.
+[[nodiscard]] bool is_terminal_posix(int fd) noexcept;
+
 } // namespace glintfx::platform

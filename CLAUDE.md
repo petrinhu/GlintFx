@@ -39,7 +39,7 @@ Framework 2D completo e reutilizável em C++23, sob AGPL-3.0 ou posterior (`AGPL
 | GL-20 | escrever qualquer código com comportamento | vermelho antes de verde |
 | GL-21 | nomear qualquer coisa, escrever comentário, commit ou documento | código em inglês e `snake_case`; commit em pt-br e inglês; documento pelo leitor |
 | GL-22 | projetar assinatura pública ou tratar erro | nenhuma exceção cruza a API |
-| GL-23 | commitar, fechar uma fatia, ou dar push | `preci.sh --changed` por fatia, `--fast` antes do envio; o portão é o CI |
+| GL-23 | commitar, fechar uma fatia, ou dar push | `preci.sh --changed` por fatia; `--fast` antes do envio só quando mexe em construção, ferramenta de CI ou seletor (27/12); o portão é o CI |
 | GL-24 | pensar em cobertura, formatação ou auditoria | sem meta de cobertura; clang-format LLVM; dossiê na 1.0 |
 | GL-25 | iniciar build pesado, ASan, teste de janela ou demo | armar o `watchcode` e desarmar ao fim |
 | GL-26 | criar tag, publicar release, ou mexer na versão | tag `vA.B.C.D`; `SOVERSION` segue o `A` |

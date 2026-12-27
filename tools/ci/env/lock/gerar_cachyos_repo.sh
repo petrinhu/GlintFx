@@ -139,11 +139,10 @@ echo "gerar_cachyos_repo: $n_arquivos arquivo(s): $n_arch de core/extra/multilib
 [ "$n_cachyos" -ge 1 ] || fail "piso: nenhum pacote cachyos no fecho (GL-40)"
 # Publicacao fechada no conjunto revisado (SOURCES.md e licencas escritos a mao, um bloco por pacote).
 # Conjunto revisado em 27/12 pelo lider (licenca conferida no upstream, ver SOURCES.md):
-# archlinux-keyring (GPL-3.0-or-later), mesa, python, xz (0BSD/GPL/LGPL) e zstd (BSD-3-Clause OR GPL-2.0).
-# cachyos-hooks fica de fora: o upstream nao traz arquivo LICENSE e a PKGBUILD so declara GPL-3.0-or-later,
-# o que nao concede licenca de redistribuicao. Sem decisao do lider, o gate reprova com o nome dele.
-# Um pacote cachyos fora do conjunto revisado nunca entra no artifact calado.
-cachyos_revisados="archlinux-keyring mesa python xz zstd"
+# archlinux-keyring (GPL-3.0-or-later), cachyos-hooks (GPL-3.0-or-later, so pela receita: sem LICENSE no
+# upstream, decisao do lider 27/12 "Publicar", ressalva em SOURCES.md), mesa, python, xz (0BSD/GPL/LGPL) e
+# zstd (BSD-3-Clause OR GPL-2.0). Um pacote cachyos fora do conjunto revisado nunca entra no artifact calado.
+cachyos_revisados="archlinux-keyring cachyos-hooks mesa python xz zstd"
 cachyos_bases="$(awk '$1 == "cachyos" { print $7 }' "$itens" | sort -u | tr '\n' ' ')"
 pendentes=""
 for base in $cachyos_bases; do
@@ -153,8 +152,8 @@ for base in $cachyos_bases; do
     esac
 done
 [ -z "$pendentes" ] \
-    || fail "decisao pendente: pkgbase(s) cachyos fora do conjunto revisado [$cachyos_revisados]:$pendentes (cachyos-hooks: sem LICENSE no upstream, licenca nao concedida); publicar exige decisao do lider (GL-40)"
-[ "$cachyos_bases" = "archlinux-keyring mesa python xz zstd " ] \
+    || fail "decisao pendente: pkgbase(s) cachyos fora do conjunto revisado [$cachyos_revisados]:$pendentes ; publicar exige decisao do lider (GL-40)"
+[ "$cachyos_bases" = "archlinux-keyring cachyos-hooks mesa python xz zstd " ] \
     || fail "decisao pendente: o [cachyos] da lista de hoje traz [${cachyos_bases}], diferente do conjunto revisado [$cachyos_revisados] (GL-40)"
 [ "$n_arch" -ge 1 ] || fail "piso: nenhum pacote do Arch no fecho (GL-40)"
 
@@ -387,7 +386,7 @@ done
 {
     echo "# SOURCES.md - artifact cachyos-repo-onda (CI-PIN-PKG-C, D-WP1-0014)"
     echo
-    echo "Este artifact traz cinco pacotes do repositorio [cachyos] que o CI usa na onda: archlinux-keyring, mesa, python, xz e zstd. cachyos-hooks NAO esta aqui (decisao do lider pendente: sem arquivo LICENSE no upstream)."
+    echo "Este artifact traz seis pacotes do repositorio [cachyos] que o CI usa na onda: archlinux-keyring, cachyos-hooks, mesa, python, xz e zstd."
     echo "Os demais pacotes da onda (core, extra e multilib) NAO estao aqui; sao baixados do Arch Linux Archive (archive.archlinux.org) pelo sha256 gravado em cachyos.lock, e nao sao redistribuidos por este artifact."
     echo
     echo "## Ressalvas de licenca (parecer do CLO, secao 7.4)"
@@ -398,11 +397,12 @@ done
     echo "- python: PSF-2.0 nao exige distribuir o fonte. O pacote depende de gdbm, GPL-3.0-or-later; o modulo _gdbm pode estar ligado a essa biblioteca. O fonte correspondente esta em fonte/python/."
     echo "- archlinux-keyring: GPL-3.0-or-later. O PKGBUILD do CachyOS e o .SRCINFO do Arch declaram GPL-3.0-or-later; o LICENSE do upstream (github.com/archlinux/archlinux-keyring, espelho de snapshot 2023) e GPL-3.0. Fonte: tag 20261204 do gitlab.archlinux.org, conferida por sha256 contra o .SRCINFO. Ressalva: a assinatura da tag (?signed) NAO e' conferida pelo caminho git do gerador (fonte_git.sh); a soma prova o conteudo, nao a autoria."
     echo "- xz: liblzma 0BSD; xz, xzdec, lzmadec e lzmainfo 0BSD (getopt_long, quando o sistema nao tem, LGPL-2.1-or-later); xzgrep, xzdiff, xzless e xzmore GPL-2.0-or-later. Fonte: COPYING da tag v5.8.5 (github.com/tukaani-project/xz). O PKGBUILD do CachyOS declara GPL LGPL custom, rotulo mais vago que o COPYING."
+    echo "- cachyos-hooks: GPL-3.0-or-later, SEM arquivo de licenca no upstream (github.com/CachyOS/cachyos-hooks nao traz LICENSE nem COPYING; a arvore inteira foi conferida). A unica declaracao de licenca e a receita do CachyOS (PKGBUILD, license=GPL-3.0-or-later). Publicado por decisao do lider em 27/12, com essa ressalva: a licenca e a declarada pelo empacotador, nao concedida pelos autores do codigo. O fonte e o do commit da receita em fonte/cachyos-hooks/."
     echo "- zstd: BSD-3-Clause OR GPL-2.0 (dupla licenca; a tag v1.6.0 do upstream, github.com/facebook/zstd, diz 'dual-licensed under BSD OR GPLv2'). O PKGBUILD do CachyOS declara BSD-3-Clause e GPL-2.0-only; o pacote pode ser usado sob qualquer uma das duas."
     echo
     echo "## Conteudo"
     echo
-    echo "- binarios/: os .pkg.tar.zst dos cinco pacotes revisados, com as assinaturas .sig."
+    echo "- binarios/: os .pkg.tar.zst dos seis pacotes revisados, com as assinaturas .sig."
     echo "- fonte/<pkgbase>/: a receita (PKGBUILD, .SRCINFO, patches) no commit exato, mais tarballs/ com as fontes conferidas por sha256 contra o .SRCINFO. O commit fica em fonte/<pkgbase>/COMMIT."
     echo "- licencas/<pkgbase>/fonte/ e licencas/<pkgbase>/binario/: textos de licenca tirados das fontes e do pacote."
     echo "- manifesto.txt: pkgname pkgbase versao origem sha256(binario) sha256(PKGBUILD) licenca."

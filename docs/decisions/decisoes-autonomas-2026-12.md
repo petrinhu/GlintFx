@@ -4022,3 +4022,84 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - FATO, PR #409 (ramo `w9c-plan-scope-2712`, aberto): o PR não mudou desde que foi aberto, às 02:06, e o topo segue `9b47fbe8`. O commit `23794294`, das 02:07, que só mexe em `docs/manuals/AUDITORIAS.md`, está no ramo local, um à frente do remoto, e nenhuma referência do remoto aponta para ele.
 - FATO, sem conclusão: o `e45743e2`, das 00:21, diz que o gancho da L-78 global recusou o envio e que os mutantes não foram empurrados. Às 00:23 os dois ramos dos mutantes já estavam no remoto, com as runs disparadas, e às 00:24 o ramo do PR #405 também, com o PR aberto. O git não mostra quem os enviou.
 - FATO deste registro: entre 03:49 e 04:01, a trava GL-50 barrou uma leitura da API do GitHub cujo endereço era montado na hora. A leitura não foi refeita por outro caminho, e a ausência do `23794294` no remoto foi medida só pelo `git ls-remote`.
+
+## 27/12/2026, por volta de 06:33 a 06:45 (relato do main) | Apagar os ramos já mesclados, a mudança da lei GL-50 e a trava nova, o CachyOS e o registro da tabela de tarefas (D-WP1-0623 a D-WP1-0634) | decisões do líder, por AskUserQuestion, na opção recomendada, salvo onde o texto diz outra coisa
+
+- **Fonte:** relato do main, que repassou as respostas do líder entre 06:33 e 06:45 de 27/12/2026 (hora -03). Este registro não tem transcrição própria. Onde o texto da pergunta não chegou a este registro, a entrada diz isso e não reconstrói a pergunta. Registro feito em 27/12/2026, às 06:47 (hora do `date`).
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`, PR 406.
+- **Este registro não muda nenhuma lei:** `GODS_LAWS.md` e a GL-50 ficam como estão. A redação da lei, se for alterada, é tarefa do líder.
+
+### D-WP1-0623 - Apagar os quatro ramos já mesclados
+
+- **Pergunta:** texto não disponível a este registro (relato do main).
+- **Resposta, verbatim:** *"Apagar os 4 (Recomendado)"*.
+- **O que fica decidido:** apagar os quatro ramos já mesclados. Relato do main: a ação já foi feita. Este registro não conferiu a remoção.
+
+### D-WP1-0624 - Mudança da lei GL-50: a trava passa a conferir só a revisão da mudança que entra
+
+- **Pergunta, verbatim:** *"Aprova a mudança da lei GL-50: a trava passa a conferir só a revisão da mudança que está entrando, e as revisões antigas deixam de contar? (Contra: defeito que só aparece na soma de duas mudanças fica por conta dos testes do servidor.)"*
+- **Resposta, verbatim:** *"Aprovo (Recomendado)"*.
+- **O que fica decidido:** o líder aprova a mudança. Relato do main: o líder faz ele mesmo a mesclagem, e não o agente.
+- **Ponto contra, escrito na pergunta:** o defeito que só aparece na soma de duas mudanças fica por conta dos testes do servidor.
+
+### D-WP1-0625 - Quem desbloqueia a trava: a questão vai a `@configs`
+
+- **Pergunta, verbatim, do líder a `@configs`:** *"mande o problema e a opção um para `@configs`"* e *"pergunte a `@configs` quem faz"*.
+- **Resposta registrada pelo main:** GlintFx implementa, e o líder mescla.
+- **Classificação:** a resposta é de `@configs`, repassada pelo main, e não uma resposta do líder. Só o trecho "o líder mescla" é a ordem dele, por D-WP1-0624.
+- **O que fica decidido:** quem faz a mudança da trava é o GlintFx. A mesclagem fica com o líder.
+
+### D-WP1-0626 - Trava nova: se o `main` avança sem conflito, a mudança entra sem nova revisão
+
+- **Pergunta, verbatim:** *"Na trava nova: se o main avançar com outras mudanças depois de uma revisão, sem conflito, a mudança pode entrar sem nova revisão (com os testes do servidor verdes)?"*
+- **Resposta, verbatim:** *"Entra (Recomendado)"*.
+- **O que fica decidido:** o `main` avançar com outras mudanças, sem conflito, não exige nova revisão, desde que os testes do servidor estejam verdes.
+
+### D-WP1-0627 - Trava nova: proposta que só acrescenta registros de revisão não precisa de revisão
+
+- **Pergunta, verbatim:** *"Na trava nova: uma proposta que só acrescenta registros de revisão, sem nenhum código, precisa ela mesma de revisão?"*
+- **Resposta, verbatim:** *"Não precisa (Recomendado)"*.
+- **O que fica decidido:** uma proposta que só acrescenta registros de revisão, sem código, não precisa de revisão própria.
+
+### D-WP1-0628 - Trava nova: ao marcar uma versão, todas as mesclagens desde a anterior são conferidas
+
+- **Pergunta, verbatim:** *"Na trava nova: ao marcar uma versão, confiro todas as mesclagens desde a versão anterior, ou só a última?"*
+- **Resposta, verbatim:** *"Todas (Recomendado)"*.
+- **O que fica decidido:** ao marcar uma versão, a conferência cobre todas as mesclagens desde a versão anterior, e não só a última.
+
+### D-WP1-0629 - Quatro testes de caminho longo, pré-verdes, aceitos como guardas
+
+- **Pergunta:** texto não disponível a este registro (relato do main).
+- **Resposta, verbatim:** *"Aceitar (Recomendado)"*.
+- **O que fica decidido:** os quatro testes de caminho longo que já passavam antes do conserto ficam como guardas aceitas. Relato do main; este registro não reabriu os testes.
+
+### D-WP1-0630 - Ausência de selftest do buscador, só no Linux, aceita
+
+- **Pergunta:** texto não disponível a este registro (relato do main).
+- **Resposta, verbatim:** *"Aceitar (Recomendado)"*.
+- **O que fica decidido:** fica aceita a falta de selftest do buscador (fetcher) que roda só no Linux. Relato do main.
+
+### D-WP1-0631 - PR 373: refazer
+
+- **Pergunta:** texto não disponível a este registro (relato do main).
+- **Resposta, verbatim:** *"Refazer (Recomendado)"*.
+- **O que fica decidido:** o PR 373 é refeito. Este registro não verificou o estado do PR.
+
+### D-WP1-0632 - Registro da tabela de tarefas (PR 399): o item das supressões fica como terminado
+
+- **Pergunta livre do líder, verbatim:** *"isso estaria correto? está pronto ou não?"*. É mensagem em texto, não AskUserQuestion.
+- **Pergunta por AskUserQuestion, verbatim:** *"A tabela de tarefas (proposta 399) está certa ao marcar o item das supressões como parcial. Uma atualização assim, que só registra a situação, pode entrar?"*
+- **Resposta, verbatim:** *"Terminar o item (Recomendado)"*.
+- **O que fica decidido:** o item NOLINT-INERTE é terminado, e não só registrado como parcial. Relato do main.
+
+### D-WP1-0633 - CachyOS: conferir e publicar
+
+- **Pergunta:** texto não disponível a este registro (relato do main).
+- **Resposta, verbatim:** *"Conferir e publicar (Recomendado)"*.
+- **O que fica decidido:** conferir e publicar o pacote do CachyOS. Publicação é ação irreversível (GL-11). Este registro não confirma que a publicação foi feita.
+
+### D-WP1-0634 - CachyOS: pacote `cachyos-hooks` sem arquivo de licença no repositório dele
+
+- **Pergunta, verbatim:** *"CachyOS: publiquei nada ainda. O pacote cachyos-hooks não tem arquivo de licença no repositório dele; só a receita diz GPL 3 ou posterior. O que faço?"*
+- **Resposta, verbatim:** *"Publicar"*.
+- **O que fica decidido:** publicar o `cachyos-hooks`. A licença vem só da receita (GPL 3 ou posterior), e o repositório dele não tem arquivo de licença. Relato do main; este registro não confirma a publicação.

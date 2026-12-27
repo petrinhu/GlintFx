@@ -130,8 +130,12 @@ def status_mudado(raiz, sha):
         raise RuntimeError(f"commit de origem invalido: {sha!r}")
     if subprocess.run(["git", "-C", raiz, "merge-base", "--is-ancestor", sha, "HEAD"], capture_output=True).returncode:
         raise RuntimeError(f"o commit da rodada de origem ({sha}) nao e' ancestral do HEAD")
+    # O nome da marca e' so' o que a rodada de origem disse. No PR, a cabeca com esta mesma arvore tambem prova que o PR
+    # nao estava atras do main; atras dele, roda tudo.
+    if chave(raiz, sha) != chave(raiz):
+        raise RuntimeError(f"o commit da rodada de origem ({sha}) tem outra arvore")
     final = _git(raiz, "diff", "--name-only", "--no-renames", "-z", sha, "HEAD", "--", *STATUS)
-    meio = _git(raiz, "log", "--format=", "--name-only", "--no-renames", "-z", f"{sha}..HEAD", "--", *STATUS)
+    meio = _git(raiz, "log", "--full-history", "-m", "--format=", "--name-only", "--no-renames", "-z", f"{sha}..HEAD", "--", *STATUS)
     return {os.fsdecode(p) for p in (final + b"\0" + meio).split(b"\0") if p.strip()}
 
 

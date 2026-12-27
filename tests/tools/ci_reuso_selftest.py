@@ -150,6 +150,31 @@ def casos_de_status(raiz, sha):
         cr.seletor.classificar = original
 
 
+def casos_de_origem(raiz):
+    """A rodada de origem tem de ter testado esta arvore, e o status mudado do outro lado de uma mescla aparece."""
+    def decidir(sha):
+        ch = cr.chave(raiz)
+        api = Api({"1": [marca("1", ch)]}, {400: rodada(sha)})
+        saidas, _, linhas = cr.decidir(raiz, *MAIN, api, REPO, REPO_ID, RUN_ATUAL)
+        return saidas["reuso_camada1"], any("outra arvore" in linha for linha in linhas)
+
+    def mescla(arvore, *pais):
+        return git(raiz, "commit-tree", f"{arvore}^{{tree}}", *(a for pai in pais for a in ("-p", pai)), "-m", "m")
+
+    base = commit(raiz, TODO_md="a\n", ci_yml="bom\n")
+    adulterado = commit(raiz, ci_yml="so' sobe a marca\n")
+    limpo = commit(raiz, ci_yml="bom\n")
+    confere("marca plantada por commit de outra arvore", decidir(adulterado), ("", True))
+    confere("commit da mesma arvore", decidir(limpo), ("400", False))
+    pr = commit(raiz, TODO_md="b\n")
+    veredito = commit(raiz, docs__reviews__v_md="outro\n")
+    lado = mescla(base, mescla(veredito, base))  # no main, o veredito mudou e voltou
+    git(raiz, "update-ref", "HEAD", mescla(pr, lado, pr))
+    confere("status mudado do outro lado da mescla", "docs/reviews/v.md" in cr.status_mudado(raiz, pr), True)
+    git(raiz, "update-ref", "HEAD", mescla(pr, mescla(base, pr, mescla(pr, pr)), pr))
+    confere("status mudado dentro da mescla", cr.status_mudado(raiz, pr), {"TODO.md"})
+
+
 def casos_de_marcar():
     def needs(rodou, **saidas):
         base = {j: {"result": "success" if j in rodou else "skipped"} for j in cc.CONHECIDOS}
@@ -184,6 +209,7 @@ def selftest_main():
         sha = commit(raiz, TODO_md="status\n", docs__TODO_md="a\n", README_md="a\n")
         casos_de_marca(raiz, sha)
         casos_de_status(raiz, sha)
+        casos_de_origem(raiz)
     casos_de_marcar()
     confere("sem argumento sai com 2", subprocess.run([sys.executable, os.path.abspath(__file__)], capture_output=True).returncode, 2)
     for falha in falhas:

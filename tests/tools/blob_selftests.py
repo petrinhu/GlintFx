@@ -229,7 +229,7 @@ def _run_one(root, entrada):
     caminho = os.path.join(root, entrada["script"])
     cmd = [sys.executable, caminho, "--selftest"] if entrada["forma"] == "py" else ["bash", caminho, "--selftest"]
     t0 = time.monotonic()
-    # D-A27 (GL-09/L-50, C-1/C-b): o selftest cujo add_test usa run_com_armadilha.sh roda DENTRO do
+    # D-A27 (GL-09/L-50 global, C-1/C-b): o selftest cujo add_test usa run_com_armadilha.sh roda DENTRO do
     # bwrap dele, vindo do BLOB; run_all EXIGE o envoltorio de todo selftest que toca a VM.
     if entrada.get("envolvido"):
         envoltorio = os.path.join(root, "tests", "tools", "armadilha", "run_com_armadilha.sh")

@@ -1115,8 +1115,11 @@ stage_cppcheck() {
 # - bare NOLINT: suppresses only its OWN physical line (measured), so it
 #   is a candidate only when that line carries code. On a comment-only
 #   line it is inert prose - the case this gate used to over-report.
-# No escape route: a comment-only NOLINT is inert for clang-tidy as well,
-# so the diagnostic it was meant to silence still fires and fails the CI.
+# A comment-only NOLINT is inert for clang-tidy as well, so it protects
+# nothing. NOLINT-INERTE: an inert line whose comment (from the first `//`)
+# STARTS with NOLINT or NOLINTNEXTLINE followed by `(` or ` reason:` was
+# written as a directive, and the gate refuses it. Prose that only mentions
+# the word, or opens with it and goes on in words, is still discarded.
 # A candidate still MUST carry `reason:` on its own line, parens or not
 # - dropping the check list never exempts it.
 stage_nolint_justification() {
@@ -1128,6 +1131,9 @@ stage_nolint_justification() {
 # Estagio 5b sobre FILES ja escolhido (o --changed passa so' a lista do seletor).
 nolint_sobre_files() {
     offenders=""
+    dead=""
+    # `^([^/]|/[^/])*` keeps the match on the first `//` of the line.
+    local dead_re='^([^/]|/[^/])*//+[[:space:]]*NOLINT(NEXTLINE)?(\(| reason:)'
     directive_count=0
     inert_count=0
     for f in "${FILES[@]}"; do
@@ -1161,12 +1167,20 @@ nolint_sobre_files() {
                 esac
             else
                 inert_count=$((inert_count + 1))
+                if [[ "$content" =~ $dead_re ]]; then
+                    dead="${dead}${f}:${lineno}:${content}"$'\n'
+                fi
             fi
         done < <(grep -n 'NOLINT' "$ROOT_DIR/$f" 2>/dev/null || true)
     done
     echo "NOLINT-justification: ${directive_count} diretiva(s) real(is) varrida(s), ${inert_count} mencao(oes) inerte(s)/prosa descartada(s) (nao adjacente a codigo)"
+    # Both lists are printed before refusing, so one run shows everything.
+    printf '%s' "$offenders" >&2
+    if [ -n "$dead" ]; then
+        printf '%s' "$dead" | sed 's/^/NOLINT inerte: /' >&2
+        [ -n "$offenders" ] || fail "diretiva NOLINT inerte: nao alcanca codigo (ponha diretiva e justificativa na linha que alcanca o codigo)"
+    fi
     if [ -n "$offenders" ]; then
-        printf '%s' "$offenders" >&2
         fail "NOLINT sem justificativa 'reason:' na mesma linha (ver .clang-tidy)"
     fi
     echo "NOLINT-justification: ok"
@@ -2794,6 +2808,10 @@ run_selftest_nolint_controls() {
     nolint_selftest_expect "diretiva real sem razao reprova" tests/preci_fixtures/nolint/diretiva_sem_razao.cpp 1 1 0
     nolint_selftest_expect "diretiva de faixa sem razao reprova" tests/preci_fixtures/nolint/diretiva_faixa_sem_razao.cpp 1 2 0
     nolint_selftest_expect "diretivas reais com razao passam" tests/preci_fixtures/nolint/diretiva_com_razao.cpp 0 2 0
+    nolint_selftest_expect "diretiva inerte: NEXTLINE sobre comentario reprova" tests/preci_fixtures/nolint/inerte_nextline_sobre_comentario.cpp 1 0 1
+    nolint_selftest_expect "diretiva inerte: NEXTLINE sobre linha vazia reprova" tests/preci_fixtures/nolint/inerte_nextline_sobre_linha_vazia.cpp 1 0 1
+    nolint_selftest_expect "diretiva inerte: NOLINT em linha de comentario reprova" tests/preci_fixtures/nolint/inerte_nolint_em_comentario.cpp 1 0 1
+    nolint_selftest_expect "prosa que comeca o comentario passa" tests/preci_fixtures/nolint/prosa_no_inicio_do_comentario.cpp 0 0 3
     nolint_selftest_floor_expect
 }
 

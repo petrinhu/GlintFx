@@ -22,7 +22,9 @@
 # is exact, so every slice that adds a site moves it here.
 # 30 = 29 + trava_check_verde_selftest (GL-50, 26/12/2026): the selftest of the green check lock, whose exact
 # "selftest: N controles OK" line makes a dropped control fail.
-set(CHECK_NO_PASS_REGEX_SITES 30)
+# 31 = 30 + trava_agente_bigtech_selftest (GL-51, 27/12/2026): the selftest of the agent lock, whose exact
+# "selftest OK: 17 controles" line makes a dropped control fail.
+set(CHECK_NO_PASS_REGEX_SITES 31)
 
 # Puts in `out_pass` and `out_sites` the non-comment uses of PASS_REGULAR_EXPRESSION and the sites of `text`.
 function(check_no_pass_regex_count text out_pass out_sites)

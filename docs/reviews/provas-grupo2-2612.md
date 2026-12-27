@@ -50,7 +50,7 @@ A saída também declara o limite conhecido: o link simbólico `.trabalho/` não
 
 **Veredito:** passa no host, pelo caminho físico e pelo caminho com atalho, na mesma fila.
 
-**Limite: o grupo 2 só prova no host.** No CI o `bwrap` não está disponível, então o grupo 2 segue pulado e nomeado. O item continua 🔍 até um run de CI com `bwrap` executar `g2_comando_por_atalho_resolve`.
+**Limite: o grupo 2 só prova no host; a prova em CI está pendente.** Nenhum log de CI mostra o grupo 2 pulado por falta de `bwrap`. Nos runs `52052293997` e `52050292391`, o `armadilha_selftest` aparece como `Passed` (Test #566), sem linha do grupo 2. O item continua 🔍 até um run de CI em que o grupo 2 rode com `bwrap` e execute `g2_comando_por_atalho_resolve`.
 
 ## Logs
 
@@ -65,6 +65,6 @@ Two verification items were re-measured on the host, against `origin/main` `be93
 - **CONTIDO-PROVAS-POS-KILL:** both mutants that the TODO row said were never measured as dead are now killed. Threshold 3000 fails 1 of 90 cases. M10 (no post-KILL wait) fails 4 of 90, and M10 (`after=$3`) fails 5 of 90. The control run is green at 90 of 90. Mutants were built as single-line edits of the `origin/main` file, each matching exactly once. Base measured: `be935b88`.
 - **SANDBOX-SYMLINK-CONSUMER:** `armadilha_selftest.sh` was read before running. It opens no window and recurses at most one level. Run by physical path and by symlinked path, both pass: group 1 8 of 8, group 2 16 of 16 with bwrap, rc 0. Base measured: `be935b88`.
 
-**Limit:** group 2 only proves on the host. CI has no bwrap and skips it, so the SANDBOX-SYMLINK-CONSUMER row stays pending until a CI run with bwrap.
+**Limit:** group 2 only proves on the host; CI proof is pending. No CI log shows group 2 skipped for lack of bwrap: in runs `52052293997` and `52050292391`, `armadilha_selftest` shows as `Passed` (Test #566) with no group 2 line. The SANDBOX-SYMLINK-CONSUMER row stays pending until a CI run executes group 2 with bwrap.
 
 **Deviation:** the requested `systemd-run --user --scope -p TasksMax=200` was not added on top of the queue (law L-11 global). `pesado` already applies `TasksMax=400` per job.

@@ -1971,13 +1971,14 @@ jobs:
         run: echo "preparo concluido"
 
       # CI-TEXTO-LEVE (decisao do CTO, opcao c, parte 2): pedido so' de texto com as entradas da paridade intactas.
-      # O seletor ja' desliga o so_texto quando tests/parity_aliases.txt, tests/parity_exceptions.txt ou TODO.md mudam
+      # O seletor ja' desliga o so_texto quando tests/parity_aliases.txt ou tests/parity_exceptions.txt mudam
       # (parte 1). Sem as pernas de build, o inventario sairia incompleto por construcao; por isso os passos de
-      # comparacao abaixo nao rodam nesse caso, e este passo imprime a linha e a conta no resumo.
+      # comparacao abaixo nao rodam nesse caso, e este passo imprime a linha e a conta no resumo. TODO.md mudado: a
+      # regra do item concluido (GL-04) sai de parity_textual_test e measured_parity_textual_test, nas pernas acima.
       - name: Pedido so de texto - paridade sem comparacao
         if: ${{ success() && needs.mudancas.outputs.so_texto == 'true' }}
         run: |
-          linha="pedido só de texto, entradas da paridade intactas: veredito igual ao da base"
+          linha="pedido só de texto, inventario de testes intacto: comparacao igual a da base; excecoes contra o TODO.md conferidas nas pernas"
           echo "$linha"
           echo "- paridade: $linha (contado: 1 passo, 0 comparacoes)" >> "$GITHUB_STEP_SUMMARY"
 

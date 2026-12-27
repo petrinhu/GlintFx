@@ -727,6 +727,9 @@ def _entrada_c5_ou_c4(caminho, classe, ctx, textos, varreduras):
         return ef, [{"leitor": caminho, "papel": PAPEL_SCRIPT, "efeito": _resumo(ef)}]
     ef = _vazio()
     registros = []
+    if caminho == "TODO.md" and set(TESTES_DO_TODO) <= set(_add_tests_literais(ctx["cmake"])):
+        ef["testes"] = set(TESTES_DO_TODO)
+        return ef, [{"leitor": "tests/CMakeLists.txt", "papel": PAPEL_CMAKE, "efeito": _resumo(ef)}]
     for leitor in leitores_de(caminho, classe, textos, varreduras, ctx):
         e1 = efeito_do_leitor(caminho, nome, leitor, ctx)
         _soma(ef, e1)
@@ -750,6 +753,18 @@ def _add_test_de_texto(args):
     return True
 
 
+def _add_tests_literais(cmake):
+    """Name to argument lists of every add_test of the CMake files."""
+    literais = {}
+    for info in cmake.values():
+        for c in info["chamadas"]:
+            if c["name"].lower() == "add_test" and "NAME" in c["args"]:
+                i = c["args"].index("NAME")
+                if i + 1 < len(c["args"]):
+                    literais.setdefault(c["args"][i + 1], []).append(c["args"])
+    return literais
+
+
 def _so_texto(modo, por_caminho, cmake):
     """(verdadeiro, motivo). Verdadeiro so' se o modo e' subconjunto, todo caminho e' texto (C5), nenhum alvo foi
     selecionado, e cada teste selecionado e' um add_test de nome literal cujos argumentos sao de texto."""
@@ -762,13 +777,7 @@ def _so_texto(modo, por_caminho, cmake):
     nomes = sorted({t for e in por_caminho for t in e["testes"]})
     if not nomes:
         return False, "nenhum teste selecionado"
-    literais = {}
-    for info in cmake.values():
-        for c in info["chamadas"]:
-            if c["name"].lower() == "add_test" and "NAME" in c["args"]:
-                i = c["args"].index("NAME")
-                if i + 1 < len(c["args"]):
-                    literais.setdefault(c["args"][i + 1], []).append(c["args"])
+    literais = _add_tests_literais(cmake)
     for nome in nomes:
         if "${" in nome or nome not in literais:
             return False, f"{nome}: nome que nao e' add_test literal"
@@ -777,9 +786,18 @@ def _so_texto(modo, por_caminho, cmake):
     return True, f"{len(nomes)} teste(s) de texto, todos add_test literal, sem build"
 
 
-# CI-TEXTO-LEVE (decisao do CTO, opcao c, parte 1): estas entradas alimentam o check_test_parity e o check_test_parity
-# le TODO.md. Um pedido que as toca nao e' so' texto: o build, o conteiner e a paridade completa rodam.
-ENTRADAS_DA_PARIDADE = ("tests/parity_aliases.txt", "tests/parity_exceptions.txt", "TODO.md")
+# CI-TEXTO-LEVE (decisao do CTO, opcao c, parte 1): estas entradas alimentam o check_test_parity. Um pedido que as toca
+# nao e' so' texto: o build, o conteiner e a paridade completa rodam.
+ENTRADAS_DA_PARIDADE = ("tests/parity_aliases.txt", "tests/parity_exceptions.txt")
+
+# The root TODO.md selects these text tests and nothing else (order of the leader, 27/12/2026). They are the tests that
+# open the file (measured with strace over the text tests of the registry): the closed item of an exception, the wave,
+# the table and the privacy search. A new test that reads TODO.md enters here.
+TESTES_DO_TODO = (
+    "check_wave_closure_coherence_test", "claim_citations_test", "law_prefix_test", "machine_paths_test",
+    "measured_parity_textual_test", "noexcept_alloc_test", "parity_textual_test", "sibling_lists_test",
+    "todo_dep_order_test", "todo_table_shape_test",
+)
 
 
 # Labels of tests/CMakeLists.txt that a subset may leave out. A selftest of a CI tool runs when a script changes (class

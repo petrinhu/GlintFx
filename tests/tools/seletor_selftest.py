@@ -589,12 +589,29 @@ def caso_paridade_gods_laws(scratch):
 
 
 def caso_paridade_todo(scratch):
-    # CI-TEXTO-LEVE (opcao c, parte 1): TODO.md e' entrada do check_test_parity; diff nele desliga o so_texto
-    rc, data, text = _repo_leitor_do_arquivo(scratch, "paridade_todo", "TODO.md")
-    so = data.get("so_texto") if data else None
-    motivo = data.get("motivo_so_texto", "") if data else ""
-    check("paridade-texto: diff em TODO.md desliga so_texto pelo motivo da paridade",
-          rc == 0 and so is False and "entrada da paridade" in motivo, f"rc={rc} so_texto={so} motivo={motivo!r}")
+    # TODO.md alone: only the text tests that open it, without compiling, and never as a document of the closed list
+    # (GL-04, 11/12/2026). A named test missing from the CMake falls back to the reading of the tree.
+    sys.path.insert(0, os.path.dirname(SELETOR))
+    import seletor
+    todos = getattr(seletor, "TESTES_DO_TODO", ("parity_textual_test",))
+    for falta in (False, True):
+        nomes = todos[1:] if falta else todos
+        files = dict(BASE_FILES, **{"TODO.md": "tabela\n", "tests/dados.txt": "ver TODO.md\n"})
+        files["tests/CMakeLists.txt"] = (
+            BASE_FILES["tests/CMakeLists.txt"] + "set(dados ${CMAKE_CURRENT_SOURCE_DIR}/dados.txt)\n"
+            + "".join(f"add_test(NAME {n} COMMAND python3 ${{CMAKE_CURRENT_SOURCE_DIR}}/tools/{n}.py)\n" for n in nomes))
+        nome = f"paridade_todo_{falta}"
+        repo = make_repo(scratch, nome, files)
+        base = head_of(repo)
+        with open(os.path.join(repo, "TODO.md"), "a", encoding="utf-8") as handle:
+            handle.write("mudou\n")
+        rc, data, text = classificar(repo, scratch, nome, "--base", base, "--head", commit_all(repo))
+        data = data or {"por_caminho": [{}]}
+        escolha = (data.get("modo"), data.get("so_texto"), data.get("so_documento"),
+                   data["por_caminho"][0].get("testes") == sorted(todos))
+        quer = ("completo", False, False, False) if falta else ("subconjunto", True, False, True)
+        check(f"paridade-texto: diff so' em TODO.md, teste da lista {'ausente do' if falta else 'presente no'} CMake",
+              rc == 0 and escolha == quer, f"rc={rc} (modo, so_texto, so_documento, testes da lista)={escolha}")
 
 
 def caso_paridade_aliases(scratch):

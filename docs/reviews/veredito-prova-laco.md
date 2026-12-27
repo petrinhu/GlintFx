@@ -1,8 +1,10 @@
 # Veredito da revisão: prova vermelha de LOOP-OPEN-VALIDATION-GAP (rodada 2, final)
 
-**Veredito: APROVADO**
+Veredito: APROVADO
 
-**Commit revisado: 85b99dfc478ac5716ee8404a00d307fa563dbc2f** (merge de `origin/main` a6dd9a9c, sem conflito)
+Commit revisado: 85b99dfc478ac5716ee8404a00d307fa563dbc2f
+
+Nota: o commit revisado é o merge de `origin/main` a6dd9a9c, sem conflito.
 
 Delta desde o commit revisado anterior (c34ec61c): só o merge de `origin/main`, sem conflito; o conteúdo do ramo não mudou.
 **Documento revisado:** `docs/reviews/prova-vermelha-laco.md`

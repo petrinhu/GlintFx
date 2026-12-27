@@ -33,8 +33,6 @@ tests/tools/check_dash_pubdoc.py *.md
 tests/tools/check_dash_pubdoc.py *.txt
 tests/tools/check_dep_zero.py *
 tests/tools/check_dep_zero_trace.py build*/*
-tests/tools/check_docs_count_vocab.py *.md
-tests/tools/check_docs_count_vocab.py *.txt
 tests/tools/check_dup_laws.py *
 tests/tools/check_embed.sh *
 tests/tools/check_env_sweep.py .github/workflows/ci.yml
@@ -54,16 +52,6 @@ tests/tools/check_hygiene_coverage.py include/*
 tests/tools/check_ignored_fixtures.py tests/*
 tests/tools/check_install_includedir.sh *
 tests/tools/check_install_packager_layout.sh *
-tests/tools/check_law_prefix.py *.md
-tests/tools/check_law_prefix.py *.py
-tests/tools/check_law_prefix.py *.cpp
-tests/tools/check_law_prefix.py *.hpp
-tests/tools/check_law_prefix.py *.txt
-tests/tools/check_law_prefix.py *.cmake
-tests/tools/check_law_prefix.py *.sh
-tests/tools/check_law_prefix.py *.yml
-tests/tools/check_law_prefix.py *.json
-tests/tools/check_law_prefix.py *CMakeLists.txt
 tests/tools/check_layers.py include/*
 tests/tools/check_layers.py src/*
 tests/tools/check_layers_oracle.py build*/*

@@ -1618,7 +1618,13 @@ e, em seguida:
 - Etiqueta, release e aviso conferem todo commit de primeiro pai do `main` desde a etiqueta anterior ou desde o corte `be935b88`, o que for mais recente. O merge de um PR não depende de o `main` estar liberável, para que um conserto sempre possa entrar.
 - Mudança que toca só `docs/reviews/` não libera código e dispensa veredito.
 
-**O que foi aprovado e o que é recomendação aplicada (GL-27).** A resposta acima aprova a regra de conferir só a revisão da mudança. Os pontos abaixo seguem a opção recomendada pelo CTO na proposta e ainda **não têm resposta própria do líder**: linha `Commit revisado` repetida com o mesmo valor é aceita; `main` que avançou sem conflito não pede revisão nova; PR só de `docs/reviews/` dispensa veredito; só commit de merge; faixa desde a etiqueta anterior, com o corte; veredito antigo alterado conta como veredito da mudança.
+**Três pontos respondidos pelo líder em 27/12/2026, por volta das 06:43** (pergunta e **verbatim da resposta**):
+
+- *"Na trava nova: se o main avançar com outras mudanças depois de uma revisão, sem conflito, a mudança pode entrar sem nova revisão (com os testes do servidor verdes)?"* Resposta: *"Entra (Recomendado)"*.
+- *"Na trava nova: uma proposta que só acrescenta registros de revisão, sem nenhum código, precisa ela mesma de revisão?"* Resposta: *"Não precisa (Recomendado)"*.
+- *"Na trava nova: ao marcar uma versão, confiro todas as mesclagens desde a versão anterior, ou só a última?"* Resposta: *"Todas (Recomendado)"*.
+
+**Recomendação aplicada, ainda sem resposta própria do líder (GL-27):** linha `Commit revisado` repetida com o mesmo valor é aceita; só commit de merge; veredito antigo alterado conta como veredito da mudança. São a opção recomendada pelo CTO na proposta.
 
 **Limites declarados desta emenda:** defeito que só aparece na soma de duas mudanças revisadas fica a cargo do CI do commit de merge; merge, etiqueta ou release feitos pelo líder no próprio terminal ou na web ficam fora da trava, e a faixa acusa o merge sem veredito na etiqueta seguinte; a faixa tem teto de 200 commits, e acima dele a trava bloqueia. O modo `--confere-revisao <sha>` da trava mostra o julgamento sem liberar nem bloquear nada.
 

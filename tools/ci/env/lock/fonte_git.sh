@@ -41,6 +41,10 @@ fonte_git_arquivo() {
     rm -rf "$_fg_trab/clone"
     mkdir -p "$_fg_trab"
     git clone -q "$_fg_repo" "$_fg_trab/clone" || return 1
+    # Como o makepkg (pacman, scripts/libmakepkg/source/git.sh.in): desliga export-subst e export-ignore
+    # no clone, para o archive sair igual ao que a soma do .SRCINFO registra. Sem isso, o xz (que marca
+    # arquivos com export-ignore) sai com outra soma.
+    printf '* -export-subst -export-ignore\n' >"$_fg_trab/clone/.git/info/attributes" || return 1
     git -C "$_fg_trab/clone" -c core.abbrev=no archive --format tar "$_fg_ref" >"$_fg_saida" || return 1
     [ -s "$_fg_saida" ] || { echo "fonte_git: archive vazio para $_fg_ref" >&2; return 1; }
 }
@@ -54,12 +58,16 @@ _fonte_git_selftest() {
     git -C "$_fs_repo" init -q
     git -C "$_fs_repo" config core.hooksPath /dev/null
     printf 'um\n' >"$_fs_repo/arq.txt"
-    git -C "$_fs_repo" add arq.txt
+    printf 'so no clone\n' >"$_fs_repo/ignorado.txt"
+    printf 'ignorado.txt export-ignore\n' >"$_fs_repo/.gitattributes"
+    git -C "$_fs_repo" add arq.txt ignorado.txt .gitattributes
     git -C "$_fs_repo" -c user.name=ci -c user.email=ci@invalid -c commit.gpgsign=false commit -q -m v1
     git -C "$_fs_repo" -c user.name=ci -c user.email=ci@invalid tag -a v1 -m v1
     printf 'dois\n' >"$_fs_repo/arq.txt"
     git -C "$_fs_repo" -c user.name=ci -c user.email=ci@invalid -c commit.gpgsign=false commit -q -am v2
     git -C "$_fs_repo" -c user.name=ci -c user.email=ci@invalid tag -a v2 -m v2
+    # A soma esperada usa o mesmo corte de atributos que o makepkg faz no clone.
+    printf '* -export-subst -export-ignore\n' >"$_fs_repo/.git/info/attributes"
 
     _fs_falhas=0
     esperado="$(git -C "$_fs_repo" -c core.abbrev=no archive --format tar v1 | sha256sum | awk '{ print $1 }')"
@@ -68,6 +76,7 @@ _fonte_git_selftest() {
     if [ "$obtido" = "$esperado" ]; then echo "selftest fonte git tag: ok"; else echo "selftest fonte git tag: FALHOU"; _fs_falhas=$((_fs_falhas + 1)); fi
 
     fonte_git_arquivo "git+file://$_fs_repo#tag=v1?signed" "$_fs_base/c.tar" "$_fs_base/t3" || _fs_falhas=$((_fs_falhas + 1))
+    if tar -tf "$_fs_base/c.tar" | grep -qx "ignorado.txt"; then echo "selftest fonte git export-ignore nao exclui arquivo: ok"; else echo "selftest fonte git export-ignore nao exclui arquivo: FALHOU"; _fs_falhas=$((_fs_falhas + 1)); fi
     if [ "$(sha256sum "$_fs_base/c.tar" | awk '{ print $1 }')" = "$esperado" ]; then echo "selftest fonte git ?signed apos o fragmento: ok"; else echo "selftest fonte git ?signed apos o fragmento: FALHOU"; _fs_falhas=$((_fs_falhas + 1)); fi
 
     errado="$(git -C "$_fs_repo" -c core.abbrev=no archive --format tar v2 | sha256sum | awk '{ print $1 }')"

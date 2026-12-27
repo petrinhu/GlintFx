@@ -47,7 +47,7 @@ name: CI
 # inteiro, pulando o estatico sem rodar (aconteceu duas vezes na mesma
 # tarde: CI-CONSUME e CI-CONSUME-2). A regra de `fail-fast` (EFIC-FAIL-FAST, GL-04 do
 # projeto, emenda de 26/11): no meio do ramo a primeira entrada vermelha cancela as
-# irmas; no fechamento (push ao main, dispatch, PR com o rotulo `ci-completo`) todas
+# irmas; no fechamento (push ao main, dispatch com modo=completo, PR com o rotulo `ci-completo`) todas
 # vao ate o fim. Antes do compartilhado/estatico virarem entradas, isso nunca ajudou
 # aqui, porque eles eram passos, nao entradas.
 #
@@ -123,7 +123,8 @@ permissions:
   contents: read
   actions: read
 
-# O disparo parcial tem grupo proprio: nao cancela a rodada do ramo nem outro mutante.
+# O disparo parcial tem grupo proprio: nao cancela a rodada do ramo nem um disparo de outro trabalho ou outro teste.
+# Repetir o mesmo pedido no mesmo ramo cancela o anterior.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}${{ (github.event_name == 'workflow_dispatch' && inputs.modo != 'completo') && format('-{0}-{1}', inputs.job, inputs.teste) || '' }}
   cancel-in-progress: true
@@ -181,7 +182,7 @@ jobs:
   # reprova, teto fora do valor da classe reprova.
   # ============================================================
   # EFIC-CI-SELETIVO (E3, D-W8-1270, decisoes D1-D4 do CTO em 26/11/2026): decide, uma vez,
-  # o modo deste envio. `completo` roda tudo (push ao main, workflow_dispatch, PR com o rotulo
+  # o modo deste envio. `completo` roda tudo (push ao main, workflow_dispatch com modo=completo, PR com o rotulo
   # `ci-completo`, evento nao previsto); `subconjunto` roda so o que a mudanca toca, pelo
   # seletor (tools/ci/seletor.py); `texto-sem-leitor` pula os trabalhos de teste e de lint.
   # Base do PR: a execucao mais nova DESTE workflow, do evento pull_request, no ramo da cabeca, com status=success,
@@ -269,7 +270,7 @@ jobs:
             exit 0
           fi
           if [ "$EVENT_NAME" != "pull_request" ]; then
-            rotulo_completo "evento $EVENT_NAME: envio ao main, dispatch ou evento sem seletor"
+            rotulo_completo "evento $EVENT_NAME: envio ao main, dispatch com modo=completo ou evento sem seletor"
             exit 0
           fi
           if python3 -c 'import json,os,sys; sys.exit(0 if "ci-completo" in json.loads(os.environ["LABELS_JSON"]) else 1)'; then
@@ -887,8 +888,10 @@ jobs:
           if [ "$se" = sim ]; then echo "so_texto_efetivo=true" >> "$GITHUB_OUTPUT"; else echo "so_texto_efetivo=false" >> "$GITHUB_OUTPUT"; fi
           echo "- resolver (${{ matrix.modo }}): precisa de build $pb, so_texto efetivo $se" >> "$GITHUB_STEP_SUMMARY"
           if [ "$se" = sim ]; then
-            ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 --tests-from-file "$sel/lista.txt" > "$sel/selecao.json"
-            python3 tools/ci/conferir_lista.py --lista "$sel/lista.txt" --inventario "$sel/inventario.json" --universo "$sel/inventario.json" --selecao "$sel/selecao.json" --saida-veredito "$sel/veredito.txt"
+            # universo = o registro sem os rotulos de FORA: selecao que so' tem teste fora desta perna da' `pular`.
+            ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 -LE "$FORA" > "$sel/universo.json"
+            ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 --tests-from-file "$sel/lista.txt" -LE "$FORA" > "$sel/selecao.json"
+            python3 tools/ci/conferir_lista.py --lista "$sel/lista.txt" --inventario "$sel/inventario.json" --universo "$sel/universo.json" --selecao "$sel/selecao.json" --saida-veredito "$sel/veredito.txt"
             echo "- selecao de testes so_texto (${{ matrix.modo }}): veredito $(cat "$sel/veredito.txt"); compilar pulado; o agregado confere a lista (--lista)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
@@ -998,7 +1001,7 @@ jobs:
 
       - name: Resultado agregado (${{ matrix.modo }})
         if: ${{ !cancelled() }}
-        run: python3 tests/tools/ctest_aggregate.py --builddir ${{ matrix.builddir }} --inventory "${{ steps.agregado.outputs.inventario }}" --tests-json ctest-show.json ${{ steps.agregado.outputs.lista }}
+        run: python3 tests/tools/ctest_aggregate.py --builddir ${{ matrix.builddir }} --inventory "${{ steps.agregado.outputs.inventario }}" --tests-json ctest-show.json --fora "$FORA" ${{ steps.agregado.outputs.lista }}
 
       - name: Publicar inventario de paridade (${{ matrix.modo }})
         if: ${{ !cancelled() }}
@@ -1444,9 +1447,13 @@ jobs:
           if ($se -eq 'sim') { Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'so_texto_efetivo=true' } else { Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'so_texto_efetivo=false' }
           Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- resolver (${{ matrix.modo }}): precisa de build $pb, so_texto efetivo $se"
           if ($se -eq 'sim') {
-            ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 --tests-from-file $lista > (Join-Path $sel 'selecao.json')
+            # universo = o registro sem os rotulos de FORA: selecao que so' tem teste fora desta perna da' `pular`.
+            $uni = Join-Path $sel 'universo.json'
+            ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 -LE $env:FORA > $uni
+            if ($LASTEXITCODE -ne 0) { Write-Error "FALHOU: ctest -LE rc=$LASTEXITCODE"; exit 1 }
+            ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 --tests-from-file $lista -LE $env:FORA > (Join-Path $sel 'selecao.json')
             if ($LASTEXITCODE -ne 0) { Write-Error "FALHOU: ctest --tests-from-file rc=$LASTEXITCODE"; exit 1 }
-            & python tools/ci/conferir_lista.py --lista $lista --inventario $inv --universo $inv --selecao (Join-Path $sel 'selecao.json') --saida-veredito (Join-Path $sel 'veredito.txt')
+            & python tools/ci/conferir_lista.py --lista $lista --inventario $inv --universo $uni --selecao (Join-Path $sel 'selecao.json') --saida-veredito (Join-Path $sel 'veredito.txt')
             if ($LASTEXITCODE -ne 0) { Write-Error "FALHOU: conferir_lista rc=$LASTEXITCODE"; exit 1 }
             $v = (Get-Content -Raw -LiteralPath (Join-Path $sel 'veredito.txt')).Trim()
             Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- selecao de testes so_texto (${{ matrix.modo }}): veredito $v; compilar pulado; o agregado confere a lista (--lista)"
@@ -1603,7 +1610,7 @@ jobs:
         shell: pwsh
         run: |
           $py = if (Get-Command python3 -ErrorAction SilentlyContinue) { 'python3' } else { 'python' }
-          & $py tests/tools/ctest_aggregate.py --builddir "${{ matrix.builddir }}" --inventory "${{ steps.agregado.outputs.inventario }}" --tests-json ctest-show.json ${{ steps.agregado.outputs.lista }}
+          & $py tests/tools/ctest_aggregate.py --builddir "${{ matrix.builddir }}" --inventory "${{ steps.agregado.outputs.inventario }}" --tests-json ctest-show.json --fora $env:FORA ${{ steps.agregado.outputs.lista }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Publicar inventario de paridade (${{ matrix.modo }})
@@ -1947,7 +1954,7 @@ jobs:
     needs: [mudancas, linux, windows, wayland-container, wayland-container-arch, lint]
     # EFIC-FAIL-FAST (GL-04 do projeto, emenda de 26/11): no meio do ramo (PR sem o rotulo
     # `ci-completo`) o parity so roda com as pernas todas verdes (`success()`); no
-    # fechamento (push ao main, dispatch, PR com o rotulo, ou evento sem PR) roda com
+    # fechamento (push ao main, dispatch com modo=completo, PR com o rotulo, ou evento sem PR) roda com
     # `!cancelled()`, para reportar mesmo com perna vermelha. M = o predicado do meio.
     if: ${{ (needs.mudancas.outputs.so_texto == 'true' && !cancelled() && needs.linux.result == 'success' && needs.windows.result == 'success') || (needs.mudancas.outputs.so_texto != 'true' && (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor' && ((github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && success()) || (!(github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo')) && !cancelled())))) }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     runs-on: ubuntu-24.04
@@ -6929,8 +6936,10 @@ jobs:
             1) : > "$sel/lista.txt"; : > "$sel/lint.txt"; echo "resolver: sem alvo de teste nem de lint (rc 1, SemAlvo): lista vazia" ;;
             *) echo "FALHOU: resolver rc=$rc" >&2; exit 1 ;;
           esac
-          ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 --tests-from-file "$sel/lista.txt" > "$sel/selecao.json"
-          python3 tools/ci/conferir_lista.py --lista "$sel/lista.txt" --inventario "$sel/inventario.json" --universo "$sel/inventario.json" --selecao "$sel/selecao.json" --saida-veredito "$sel/veredito.txt"
+          # universo = o registro sem os rotulos de FORA: selecao que so' tem teste fora desta perna da' `pular`.
+          ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 -LE "$FORA" > "$sel/universo.json"
+          ctest --test-dir "${{ matrix.builddir }}" --show-only=json-v1 --tests-from-file "$sel/lista.txt" -LE "$FORA" > "$sel/selecao.json"
+          python3 tools/ci/conferir_lista.py --lista "$sel/lista.txt" --inventario "$sel/inventario.json" --universo "$sel/universo.json" --selecao "$sel/selecao.json" --saida-veredito "$sel/veredito.txt"
           echo "- selecao de testes (E3, ${{ matrix.modo }}): veredito $(cat "$sel/veredito.txt")" >> "$GITHUB_STEP_SUMMARY"
           if [ -n "$ORACULO" ]; then
             echo "- relatorio do oraculo de camadas: so' em completo neste envio (declarado, D6)" >> "$GITHUB_STEP_SUMMARY"
@@ -7754,7 +7763,8 @@ jobs:
           retention-days: 90
 
   # Mutante (disparo parcial): compila uma perna e roda so' o teste alvo. Matar o mutante e' o passo do teste reprovar;
-  # zero teste casado tambem reprova (--no-tests=error, GL-40). Mesma imagem e mesmo preparo da perna Fedora de `linux`.
+  # zero teste casado e teste pulado (rc 77) tambem reprovam (GL-40). Mesma imagem, mesmo preparo e mesmas opcoes do
+  # CMake da perna Fedora de `linux` (o oraculo de camadas so' na compartilhada).
   mutante-linux:
     name: Mutante Fedora (disparo parcial)
     runs-on: ubuntu-24.04
@@ -7816,6 +7826,9 @@ jobs:
       - name: Checkout e' repositorio git
         run: tools/ci/prova_checkout.sh
 
+      - name: Configurar diretorio seguro do git
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - name: Piso de ferramentas
         run: tools/ci/floor.sh
 
@@ -7838,14 +7851,17 @@ jobs:
           COMPARTILHADA: ${{ inputs.job == 'mutante-fedora-compartilhado' && 'ON' || 'OFF' }}
         run: |
           set -eux
-          cmake -S . -B build-mutante -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=c++ -DCMAKE_C_COMPILER=cc -DBUILD_SHARED_LIBS="$COMPARTILHADA" -DGLINTFX_WERROR=ON
+          cmake -S . -B build-mutante -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=c++ -DCMAKE_C_COMPILER=cc -DBUILD_SHARED_LIBS="$COMPARTILHADA" -DGLINTFX_WERROR=ON -DGLINTFX_LAYERS_ORACLE="$COMPARTILHADA"
           cmake --build build-mutante
 
       - name: Teste alvo
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         env:
           TESTE: ${{ inputs.teste }}
-        run: ctest --test-dir build-mutante -R "^($TESTE)$" --no-tests=error --output-on-failure
+        run: |
+          set -eu
+          ctest --test-dir build-mutante -R "^($TESTE)$" --no-tests=error --output-on-failure --output-junit mutante.xml
+          if grep '<skipped' build-mutante/mutante.xml; then echo "FALHOU: teste alvo pulado, o mutante nao foi provado (GL-40)" >&2; exit 1; fi
 
   # Gemeo Windows do mutante-linux: mesmo compilador e mesmo preparo de `windows`.
   mutante-windows:
@@ -7934,5 +7950,6 @@ jobs:
         env:
           TESTE: ${{ inputs.teste }}
         run: |
-          ctest --test-dir build-mutante -R "^($env:TESTE)$" --no-tests=error --output-on-failure
-          exit $LASTEXITCODE
+          ctest --test-dir build-mutante -R "^($env:TESTE)$" --no-tests=error --output-on-failure --output-junit mutante.xml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Select-String -LiteralPath build-mutante/mutante.xml -SimpleMatch '<skipped') { Write-Error "FALHOU: teste alvo pulado, o mutante nao foi provado (GL-40)"; exit 1 }

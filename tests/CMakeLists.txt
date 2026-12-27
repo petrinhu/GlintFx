@@ -8746,7 +8746,7 @@ set_tests_properties(trava_busca_na_web_selftest PROPERTIES LABELS selftest)
 add_test(
     NAME trava_check_verde_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 85 controles OK"
+        "-DEXPECT_LINE=selftest: 87 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/hooks/trava_check_verde.py" --selftest

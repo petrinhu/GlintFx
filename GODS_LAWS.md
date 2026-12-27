@@ -1632,7 +1632,9 @@ e, em seguida:
 
 **Linha repetida, respondida pelo líder em 27/12/2026, por volta das 07:27.** Pergunta feita a ele: *"A ficha de revisão termina com "revisei a versão X". Por ser escrita em português e inglês, a frase às vezes aparece duas vezes. Se as duas citam a mesma versão, a trava aceita?"*. **Verbatim da resposta:** *"Aceitar (Recomendado)"*.
 
-**Como a trava cumpre isso (descrição do mecanismo, não regra nova):** a etiqueta anterior só encerra a faixa quando o GitHub a tem no mesmo commit; o corte é guardado com os 40 caracteres e precisa resolver para ele mesmo; referências de `git replace` e o arquivo de grafts locais são ignorados.
+**Terceira rodada de revisão, autorizada pelo líder em 27/12/2026, por volta das 08:00** (a GL-12 limita a duas). Pergunta feita a ele: *"A trava nova reprovou pela segunda vez, que é o limite de revisões. Os dois furos anteriores foram fechados; sobrou um: quem mexer de propósito na configuração do Git desta máquina consegue passar código sem revisão. O que faço?"*. **Verbatim da resposta:** *"Fechar e revisar (Recomendado)"*. Leitura do orquestrador (GL-27): uma terceira rodada, só sobre esse furo.
+
+**Como a trava cumpre isso (descrição do mecanismo, não regra nova):** a etiqueta anterior só encerra a faixa quando o GitHub a tem no mesmo commit; o corte é guardado com os 40 caracteres e precisa resolver para ele mesmo; a revisão lê o histórico num repositório próprio e vazio, que só empresta os objetos do clone, para que nenhuma configuração ou atributo local ou global mude o que o git calcula (driver de merge, `merge.default`, `info/attributes`, `core.attributesFile`, `diff.ignoreSubmodules`, `git replace`, grafts). Fica fora do alcance quem adultera os próprios objetos do git em disco.
 
 **Limites declarados desta emenda:** defeito que só aparece na soma de duas mudanças revisadas fica a cargo do CI do commit de merge; merge, etiqueta ou release feitos pelo líder no próprio terminal ou na web ficam fora da trava, e a faixa acusa o merge sem veredito na etiqueta seguinte; O modo `--confere-revisao <sha>` da trava mostra o julgamento sem liberar nem bloquear nada.
 

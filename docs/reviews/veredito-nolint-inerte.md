@@ -19,7 +19,7 @@ Review: round 1 (GL-12, two at most), by an agent that is not the author. Criter
 
 ## Criteria (English)
 
-All eight criteria above are met: the three new refusal controls give rc 1; the prose control bites both halves of the regex; the real tree (1578 files, 220 directives, 6 inert prose lines, none matching, no `/*` form) passes; the floor and fixture-exclusion controls are intact; no check was weakened; the base gate gives rc 0 on the three refusal fixtures, so the controls are red without the fix; the server runs the stage through `--lint-only` and the controls through `--selftest`; the `TODO.md` row keeps 10 columns and stays at 🔍.
+All eight criteria above are met: each new refusal control gives rc 1; the prose control bites both halves of the regex; the real tree (1578 files, 220 directives, 6 inert prose lines, none matching, no `/*` form) passes; the floor and fixture-exclusion controls are intact; no check was weakened; the base gate gives rc 0 on each refusal fixture, so the controls are red without the fix; the server runs the stage through `--lint-only` and the controls through `--selftest`; the `TODO.md` row keeps 10 columns and stays at 🔍.
 
 ## Nota que não bloqueia
 

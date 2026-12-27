@@ -8753,6 +8753,18 @@ add_test(
 )
 set_tests_properties(trava_check_verde_selftest PROPERTIES LABELS selftest)
 
+# GL-51 (trava de agentes do bigtech): o autoteste do hook roda em processo proprio e exige
+# a saida exata da contagem de controles; controle perdido reprova. Python puro.
+add_test(
+    NAME trava_agente_bigtech_selftest
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
+        "-DEXPECT_LINE=selftest OK: 17 controles"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tools/hooks/trava_agente_bigtech.py" --selftest
+)
+set_tests_properties(trava_agente_bigtech_selftest PROPERTIES LABELS selftest)
+
 add_test(
     NAME auditoria_manifesto_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"

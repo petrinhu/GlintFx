@@ -30,7 +30,7 @@ Commit revisado: b7e88ad53968011e13418fb71745d37b6c24f93e
 
 **Critério 3 (conflito com main):** `git diff origin/main HEAD --stat` mostra três arquivos: `CLAUDE.md` (+1), `GODS_LAWS.md` (+16) e `tools/hooks/trava_agente_bigtech.py` (+117). Não há nenhuma remoção nos dois documentos de lei. A linha da GL-50 em `GODS_LAWS.md` e em `CLAUDE.md` está idêntica à de `origin/main`. O commit `b7e88ad5` é um merge de `3db86cf5` com `a6dd9a9c` (main), e a árvore resultante é exatamente a de main mais a GL-51. / `git diff origin/main HEAD --stat` shows three files, only additions in the two law documents; the merge result equals main plus GL-51.
 
-**Critério 4 (autoteste):** `python3 -I tools/hooks/trava_agente_bigtech.py --selftest` saiu com código 0 e imprimiu `selftest OK: 17 controles`. / Selftest exit 0, 17 controls.
+**Critério 4 (autoteste):** `python3 -I tools/hooks/trava_agente_bigtech.py --selftest` saiu com código 0 e imprimiu `selftest OK: 17 controles`. / Selftest exit 0, all controls OK.
 
 ## Ressalvas (não bloqueantes) / Caveats (non-blocking)
 

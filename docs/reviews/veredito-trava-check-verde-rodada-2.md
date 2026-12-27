@@ -53,3 +53,13 @@ Review: round 2 (GL-12), by an agent that is not the author, the last round. Cri
 **Not done:** live session test, CI check of PR 407 (no `gh` calls), merge, tag, release, GitHub writes.
 
 Commit revisado: 21bf902b25744a5357b8288718f08566b47d255f
+
+---
+
+## Nota de registro (pt-br)
+
+Execução do servidor 52057986879 na cabeça 9c5f1398 terminou com sucesso (32 passaram, 4 pulados). As execuções canceladas anteriores deixaram entradas obsoletas no registro; por isso esta nota cria uma nova cabeça, para que o teste seja feito de forma limpa.
+
+## Registration note (English)
+
+Server run 52057986879 on head 9c5f1398 ended with success (32 passed, 4 skipped). Earlier cancelled runs left stale entries in the record; this note therefore creates a new head, so that it can be tested cleanly.

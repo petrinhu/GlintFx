@@ -7599,7 +7599,8 @@ jobs:
       - name: Uniao dos pacotes Fedora (dos pontos de instalacao)
         run: |
           set -eu
-          python3 tools/ci/env/lock/uniao_fedora.py > "$RUNNER_TEMP/uniao.txt"
+          python3 -I tools/ci/env/lock/uniao_fedora.py --selftest
+          python3 -I tools/ci/env/lock/uniao_fedora.py > "$RUNNER_TEMP/uniao.txt"
           echo "uniao: $(wc -l < "$RUNNER_TEMP/uniao.txt") pacote(s)"
 
       - name: Instala a uniao numa imagem viva e trava as versoes

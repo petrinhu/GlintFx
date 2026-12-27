@@ -33,6 +33,7 @@
 
 set -eu
 
+. "$(dirname "$0")/fonte_git.sh"
 env_dir="${1:?gerar_cachyos_repo: falta a pasta com cachyos.sh}"
 saida="${2:?gerar_cachyos_repo: falta a pasta de saida}"
 testes="${3:?gerar_cachyos_repo: falta a pasta tests/tools}"
@@ -136,6 +137,12 @@ n_cachyos=$(awk '$1 == "cachyos"' "$itens" | wc -l)
 n_arch=$(awk '$1 != "cachyos"' "$itens" | wc -l)
 echo "gerar_cachyos_repo: $n_arquivos arquivo(s): $n_arch de core/extra/multilib, $n_cachyos de cachyos"
 [ "$n_cachyos" -ge 1 ] || fail "piso: nenhum pacote cachyos no fecho (GL-40)"
+# Publicacao fechada no conjunto revisado (SOURCES.md e licencas escritos a mao para mesa e python).
+# Um pacote cachyos novo na lista de hoje (27/12: archlinux-keyring) nao entra no artifact sem
+# decisao do lider: licenca, fonte e texto. Reprovar aqui e' a decisao pendente, nunca publicar calado.
+cachyos_bases="$(awk '$1 == "cachyos" { print $7 }' "$itens" | sort -u | tr '\n' ' ')"
+[ "$cachyos_bases" = "mesa python " ] \
+    || fail "decisao pendente: o [cachyos] da lista de hoje traz pkgbase(s) [${cachyos_bases}] fora do conjunto revisado [mesa python]; publicar exige decisao do lider (GL-40)"
 [ "$n_arch" -ge 1 ] || fail "piso: nenhum pacote do Arch no fecho (GL-40)"
 
 # ---------------------------------------------------------------------------
@@ -289,14 +296,25 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
             *"::"*) nome_arq="${entrada%%::*}"; url="${entrada#*::}" ;;
             *"://"*) url="$entrada"; nome_arq="${entrada##*/}" ;;
         esac
+        alvo="$tarballs/$nome_arq"
         if [ -n "$url" ]; then
-            curl -fsSL --retry 5 --retry-delay 5 -o "$tarballs/$nome_arq" "$url" \
-                || fail "fonte $nome_arq nao baixou de $url (GL-40)"
+            case "$url" in
+                git+*)
+                    # Fonte git (ex.: archlinux-keyring, 27/12): o sha256 e' do `git archive` do ref.
+                    alvo="$tarballs/$nome_arq.tar"
+                    fonte_git_arquivo "$url" "$alvo" "$trab/git-$pkgbase" \
+                        || fail "fonte $nome_arq nao baixou de $url (GL-40)"
+                    ;;
+                *)
+                    curl -fsSL --retry 5 --retry-delay 5 -o "$alvo" "$url" \
+                        || fail "fonte $nome_arq nao baixou de $url (GL-40)"
+                    ;;
+            esac
         else
             [ -s "$rec/$nome_arq" ] || fail "fonte local ausente na receita: $nome_arq (GL-40)"
-            cp "$rec/$nome_arq" "$tarballs/$nome_arq"
+            cp "$rec/$nome_arq" "$alvo"
         fi
-        h="$($cmdsoma "$tarballs/$nome_arq" | awk '{ print $1 }')"
+        h="$($cmdsoma "$alvo" | awk '{ print $1 }')"
         [ "$h" = "$soma" ] || fail "$familia de $nome_arq diverge do .SRCINFO ($h != $soma) (GL-40)"
     done <"$trab/pares2-$pkgbase.txt"
     echo "gerar_cachyos_repo: $pkgbase: $npares fonte(s) conferida(s) contra o .SRCINFO ($familia)"

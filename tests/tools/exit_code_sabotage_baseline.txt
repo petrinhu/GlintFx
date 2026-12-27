@@ -3,7 +3,7 @@
 # Read by tests/tools/check_exit_code_sabotage.py. The list may only shrink: a new survivor fails,
 # a listed gate that stops surviving fails, and the count must match. Regenerate only in a deliberate
 # cleanup PR, never in CI. EXCLUDED lines name gates that run only in the container CI.
-SURVIVOR_COUNT 62
+SURVIVOR_COUNT 61
 SURVIVOR tests/tools/check_auditorias_cap9_freshness.py
 SURVIVOR tests/tools/check_c_heap_confined.py
 SURVIVOR tests/tools/check_changelog_matches_tags.py
@@ -24,7 +24,6 @@ SURVIVOR tests/tools/check_gfx_option_ids.py
 SURVIVOR tests/tools/check_gl_codegen_host_leak.py
 SURVIVOR tests/tools/check_hygiene_coverage.py
 SURVIVOR tests/tools/check_ignored_fixtures.py
-SURVIVOR tests/tools/check_law_prefix.py
 SURVIVOR tests/tools/check_layer_direction.py
 SURVIVOR tests/tools/check_layers.py
 SURVIVOR tests/tools/check_layers_oracle.py

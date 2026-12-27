@@ -794,7 +794,7 @@ ENTRADAS_DA_PARIDADE = ("tests/parity_aliases.txt", "tests/parity_exceptions.txt
 # open the file (measured with strace over the text tests of the registry): the closed item of an exception, the wave,
 # the table and the privacy search. A new test that reads TODO.md enters here.
 TESTES_DO_TODO = (
-    "check_wave_closure_coherence_test", "claim_citations_test", "law_prefix_test", "machine_paths_test",
+    "check_wave_closure_coherence_test", "claim_citations_test", "machine_paths_test",
     "measured_parity_textual_test", "noexcept_alloc_test", "parity_textual_test", "sibling_lists_test",
     "todo_dep_order_test", "todo_table_shape_test",
 )

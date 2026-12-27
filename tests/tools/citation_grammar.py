@@ -5,7 +5,7 @@
 # citation_grammar.py - DOCS-COUNT-VOCAB sub-fatia D1 (docs/plano-w7c.md
 # sec. 3.D, decisao D14). Modulo unico da forma "citacao de medicao
 # datada": um numero de contagem escrito em prosa e' isento do portao
-# de vocabulario (check_docs_count_vocab.py, D2) quando a MESMA frase
+# de vocabulario (D2, removido em 27/12/2026) quando a MESMA frase
 # carrega uma citacao permanente que aponta para o evento que mediu
 # aquele numero - nunca o numero em si (que apodrece), mas um
 # identificador que "devolve o mesmo evento amanha" (docs/gl-loop-

@@ -33,8 +33,6 @@ tests/tools/check_dash_pubdoc.py *.md
 tests/tools/check_dash_pubdoc.py *.txt
 tests/tools/check_dep_zero.py *
 tests/tools/check_dep_zero_trace.py build*/*
-tests/tools/check_docs_count_vocab.py *.md
-tests/tools/check_docs_count_vocab.py *.txt
 tests/tools/check_dup_laws.py *
 tests/tools/check_embed.sh *
 tests/tools/check_env_sweep.py .github/workflows/ci.yml

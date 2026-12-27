@@ -211,7 +211,6 @@ tests/tools/check_container_smokes_in_compile_db.py
 tests/tools/check_ctest_parallel_policy.py
 tests/tools/check_dash_pubdoc.py
 tests/tools/check_dep_zero.py
-tests/tools/check_docs_count_vocab.py
 tests/tools/check_drm_driver_table.py
 tests/tools/check_env_sweep.py
 tests/tools/check_exports.sh

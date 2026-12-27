@@ -531,6 +531,39 @@ def caso_texto_lido(scratch):
           f"rc={rc_r} testes={tests}")
 
 
+def _ctest_com_rotulos():
+    """CTEST_FIXTURE plus one tool selftest and one test of the complete run, labelled as the json-v1 of ctest does."""
+    def rotulado(nome, rotulo):
+        return {"name": nome, "command": ["python3", nome + ".py"],
+                "properties": [{"name": "LABELS", "value": ["selftest", rotulo]}]}
+    return {"tests": CTEST_FIXTURE["tests"] + [rotulado("ferramenta_selftest", "ferramenta_ci"),
+                                               rotulado("so_completa_test", "so_rodada_completa")]}
+
+
+def caso_rotulos_fora(scratch):
+    # Tool selftests run only when a tool changes; the so_rodada_completa tests, only in the complete run.
+    for label, mudado, fora, quer in (
+            ("biblioteca", "src/core/a.cpp", "so_rodada_completa|ferramenta_ci", set()),
+            ("ferramenta", "tests/tools/lendo.py", "so_rodada_completa", {"ferramenta_selftest"}),
+            ("completo", "CMakeLists.txt", "", {"ferramenta_selftest", "so_completa_test"})):
+        repo = make_repo(scratch, "rotulos_" + label, dict(BASE_FILES, **{"src/core/a.cpp": "int a();\n"}))
+        base = head_of(repo)
+        with open(os.path.join(repo, mudado), "a", encoding="utf-8") as handle:
+            handle.write("\n")
+        head = commit_all(repo)
+        rc, data, text = classificar(repo, scratch, "rotulos_" + label, "--base", base, "--head", head)
+        check(f"rotulos-fora ({label}): o classificar diz quais rotulos ficam fora",
+              rc == 0 and data and data.get("rotulos_fora") == fora,
+              f"rc={rc} rotulos_fora={data and data.get('rotulos_fora')!r} {text.strip()}")
+        rc2, testes, saida = resolver(scratch, "rotulos_" + label, os.path.join(scratch, "rotulos_" + label + ".json"),
+                                             make_build(scratch, TARGETS_FIXTURE, nome="b_" + label),
+                                             write_ctest(scratch, _ctest_com_rotulos()))
+        achados = {"ferramenta_selftest", "so_completa_test"} & set(testes)
+        check(f"rotulos-fora ({label}): o resolver escolhe os rotulados certos",
+              rc2 == 0 and achados == quer and len(testes) > len(achados),
+              f"rc={rc2} achados={sorted(achados)} testes={testes} {saida.strip()}")
+
+
 def _repo_leitor_do_arquivo(scratch, nome, arquivo):
     """Repo com um teste que le `arquivo` (cita o caminho, registrado no CMake) e uma mudanca so' nesse arquivo."""
     files = dict(BASE_FILES)
@@ -1428,7 +1461,7 @@ def main():
         for caso in (caso_positivo, caso_teste_sem_command, caso_leitor_c3, caso_leitor_c1,
                      caso_glob_sem_citacao, caso_argv_sem_linha, caso_glob_c1,
                      caso_leitor_c3_literal, caso_cmake_positivo, caso_cmake_negativo, caso_cmake_piso,
-                     caso_cmake_comentario_bloco, caso_cmake_so_comentario_texto, caso_cabecalho_c3, caso_completo_lint_tests, caso_negativo, caso_vazio, caso_texto_lido, caso_texto_sem_leitor, caso_paridade_gods_laws, caso_paridade_todo, caso_paridade_aliases,
+                     caso_cmake_comentario_bloco, caso_cmake_so_comentario_texto, caso_cabecalho_c3, caso_completo_lint_tests, caso_negativo, caso_vazio, caso_texto_lido, caso_texto_sem_leitor, caso_paridade_gods_laws, caso_paridade_todo, caso_paridade_aliases, caso_rotulos_fora,
                      caso_varredura, caso_orfa, caso_arvore, caso_dado_de_teste, caso_renomeacao,
                      caso_base_invalida, caso_raiz_errada, caso_raiz_por_flag, caso_unidade_ausente,
                      caso_ausentes_c4, caso_ausentes_sem_alvo, caso_mudancas_inexistente,

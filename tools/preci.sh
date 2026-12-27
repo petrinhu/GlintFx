@@ -1969,7 +1969,8 @@ stage_debug() {
     test_count="$(count_ctest_tests "$DEBUG_BUILD_DIR")"
     require_nonempty_tests "ctest (debug)" "$test_count" \
         || fail "estagio debug recusado (varredura vazia de testes)"
-    ctest_executa --test-dir "$DEBUG_BUILD_DIR" --output-on-failure
+    # GLINTFX_ROTULOS_FORA: labels the CI leaves out of a subset run (tools/ci/seletor.py). Unset locally: the full suite.
+    ctest_executa --test-dir "$DEBUG_BUILD_DIR" ${GLINTFX_ROTULOS_FORA:+-LE "^($GLINTFX_ROTULOS_FORA)$"} --output-on-failure
 }
 
 # GATE-WIN32-LINK (CORE-LOG-CI fatia 4, tests/tools/check_win32_test_

@@ -782,6 +782,21 @@ def _so_texto(modo, por_caminho, cmake):
 ENTRADAS_DA_PARIDADE = ("tests/parity_aliases.txt", "tests/parity_exceptions.txt", "TODO.md")
 
 
+# Labels of tests/CMakeLists.txt that a subset may leave out. A selftest of a CI tool runs when a script changes (class
+# C4) or in a complete run; every other tool file (CMake, .github, tools/ci, data under tests/) already gives completo.
+ROTULO_FERRAMENTA = "ferramenta_ci"
+ROTULO_SO_COMPLETA = "so_rodada_completa"
+
+
+def _rotulos_fora(modo, por_caminho):
+    """Labels left out of this run, joined by '|' (the form `ctest -LE` takes). Empty in every mode but subconjunto."""
+    if modo != "subconjunto":
+        return ""
+    if any(e["classe"] == "C4" for e in por_caminho):
+        return ROTULO_SO_COMPLETA
+    return f"{ROTULO_SO_COMPLETA}|{ROTULO_FERRAMENTA}"
+
+
 def _e_documento_do_lider(caminho):
     """Lista fechada do lider (GL-04, emenda de 11/12/2026): docs/**, CHANGELOG.md e README.md da raiz, e .md de
     .github fora de workflows e actions. Ampliar esta lista e' decisao do lider, nunca de agente."""
@@ -865,6 +880,7 @@ def classificar(raiz, base, head, arvore):
         "motivo": motivo,
         "so_texto": so_texto,
         "motivo_so_texto": motivo_so_texto,
+        "rotulos_fora": _rotulos_fora(modo, por_caminho),
         "so_documento": bool(so_texto and all(_e_documento_do_lider(c) for c in caminhos)),
         "base": origem,
         "head": head_usado,
@@ -904,7 +920,8 @@ def _inventario_testes(build, ctest_json):
         dados = json.loads(proc.stdout.decode("utf-8"))
     testes = []
     for teste in dados.get("tests", []):
-        testes.append({"name": teste["name"], "command": [str(c) for c in teste.get("command", [])]})
+        rotulos = {r for p in teste.get("properties", []) if p.get("name") == "LABELS" for r in p.get("value", [])}
+        testes.append({"name": teste["name"], "command": [str(c) for c in teste.get("command", [])], "rotulos": rotulos})
     return testes
 
 
@@ -1079,6 +1096,10 @@ def resolver(mudancas, build, ctest_json, raiz, sem_inventario=False):
                     ausentes |= {nome for nome in entrada.get("testes", []) if nome not in nomes}
                 for alvo in entrada.get("alvos", []):
                     selecionados |= {t["name"] for t in testes if _alvo_do_teste(t) == alvo}
+        fora = set(filter(None, mudancas.get("rotulos_fora", "").split("|")))
+        if any(e["classe"] == "C4" for e in mudancas["por_caminho"]):
+            selecionados |= {t["name"] for t in testes if ROTULO_FERRAMENTA in t["rotulos"]}
+        selecionados -= {t["name"] for t in testes if t["rotulos"] & fora}
         if not selecionados and not lint:
             erro = SemAlvo("subconjunto sem teste nem unidade de lint: a classificacao disse que havia o que conferir "
                            "(GL-40 do projeto)")
@@ -1149,6 +1170,7 @@ def cmd_resolver(args):
     print(f"seletor: so_texto efetivo: {'sim' if so_texto_efetivo else 'nao'}")
     for linha in _linhas_contagem(ausentes, geradas_fora, sem):
         print(linha)
+    print(f"seletor: rotulos fora desta rodada: {mudancas.get('rotulos_fora') or 'nenhum'}")
     return 0
 
 

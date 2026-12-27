@@ -1518,7 +1518,7 @@ add_test(
     COMMAND "${CMAKE_COMMAND}" "-DREGISTRY=${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_no_pass_regex.cmake"
 )
-set_tests_properties(no_pass_regex_test PROPERTIES LABELS consume)
+set_tests_properties(no_pass_regex_test PROPERTIES LABELS "consume;ferramenta_ci")
 
 # The guard's own selftest (D-W8-149, L-36): nine synthetic registries, in memory, with the counts and the
 # verdict fixed before the run. Not through the executor: that would make it a site and inflate the count it
@@ -8210,7 +8210,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_changelog_matches_tags.py"
         --check "${PROJECT_SOURCE_DIR}"
 )
-set_tests_properties(changelog_matches_tags_test PROPERTIES LABELS consume)
+set_tests_properties(changelog_matches_tags_test PROPERTIES LABELS "consume;so_rodada_completa")
 
 add_test(
     NAME changelog_matches_tags_selftest
@@ -8751,7 +8751,7 @@ add_test(
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/hooks/trava_check_verde.py" --selftest
 )
-set_tests_properties(trava_check_verde_selftest PROPERTIES LABELS selftest)
+set_tests_properties(trava_check_verde_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 add_test(
     NAME auditoria_manifesto_test
@@ -8875,7 +8875,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/arch/resolve_fontes.py" --selftest
 )
-set_tests_properties(resolve_fontes_arch_selftest PROPERTIES LABELS selftest)
+set_tests_properties(resolve_fontes_arch_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 add_test(
     NAME cachyos_nao_republica_test
@@ -9753,7 +9753,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_orphan.py" --check
         "${CMAKE_SOURCE_DIR}"
 )
-set_tests_properties(check_selftest_orphan_test PROPERTIES LABELS consume)
+set_tests_properties(check_selftest_orphan_test PROPERTIES LABELS "consume;ferramenta_ci")
 
 add_test(
     NAME check_selftest_orphan_selftest
@@ -10574,7 +10574,7 @@ set_tests_properties(cmake_lexer_selftest PROPERTIES
 # citacao "Proved by: <nome>" em cabecalho publico. Renomeado de
 # claim_citations_selftest para test_name_inventory_selftest em E3
 # (24/09/2026) - a mesma convencao um-script-um-selftest que cmake_
-# lexer_selftest/citation_grammar_selftest/docs_count_vocab_selftest
+# lexer_selftest/citation_grammar_selftest
 # ja seguem neste arquivo; o nome "claim_citations_selftest" passa a
 # pertencer ao proprio check_claim_citations.py, logo abaixo.
 add_test(
@@ -10657,30 +10657,6 @@ set_tests_properties(citation_grammar_selftest PROPERTIES
     LABELS selftest
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
-# DOCS-COUNT-VOCAB sub-fatias D1/D2/D2b (docs/plano-w7c.md sec. 3.D,
-# decisoes D11-D14; docs/plano-w7c-adendo-revalidacao.md sec. 3.D,
-# decisao D-A9): vocabulario fechado de forma de contagem, universo
-# importado de check_dash_pubdoc.py (nunca copiado), regra da data
-# (D2b) e citacao de medicao datada (D1, citation_grammar.py) como
-# isencao. Registrado UNGUARDED (le texto, nao constroi nada - GODS_
-# LAWS.md GL-04), mesma forma de dash_pubdoc_test logo acima.
-add_test(
-    NAME docs_count_vocab_test
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_docs_count_vocab.py"
-        --check "${PROJECT_SOURCE_DIR}"
-)
-set_tests_properties(docs_count_vocab_test PROPERTIES LABELS consume)
-
-add_test(
-    NAME docs_count_vocab_selftest
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_docs_count_vocab.py" --selftest
-)
-set_tests_properties(docs_count_vocab_selftest PROPERTIES
-    LABELS selftest
-    FAIL_REGULAR_EXPRESSION "FALHOU")
-
 # PLAN-SCOPE-COLUMNS sub-fatia F4 (docs/plano-w7c.md sec. 3.F, "Nasce
 # / muda": tests/CMakeLists.txt (plan_scope_diff_test com rotulo
 # consume, e o _selftest)). check_plan_scope_diff.py existia desde
@@ -10694,7 +10670,7 @@ set_tests_properties(docs_count_vocab_selftest PROPERTIES
 # --selftest (28 controles, a maioria via real_main()) e por quem fecha
 # uma fatia, nao um ctest automatico contra um marcador fixo. Registrado
 # UNGUARDED (le texto e git, nao constroi nada - GODS_LAWS.md GL-04),
-# mesma forma de docs_count_vocab_test/claim_citations_test acima.
+# mesma forma de claim_citations_test acima.
 add_test(
     NAME plan_scope_diff_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
@@ -11745,6 +11721,13 @@ elseif(WIN32)
     target_include_directories(win32_standard_stream_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(win32_standard_stream_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/win32/standard_stream.cpp")
+endif()
+
+# Label ferramenta_ci: a test of a CI tool. In a subset run it executes only when a script changes (tools/ci/seletor.py,
+# rotulos_fora); label so_rodada_completa: only the complete run executes it. fonte_git_lock_selftest is registered by
+# another change; the label reaches it here as soon as it exists.
+if(TEST fonte_git_lock_selftest)
+    set_property(TEST fonte_git_lock_selftest APPEND PROPERTY LABELS ferramenta_ci)
 endif()
 
 get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)

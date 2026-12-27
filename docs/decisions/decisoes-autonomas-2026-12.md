@@ -3882,3 +3882,101 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Decisão técnica do agente, a rever por quem revisa o PR:** 7 pkgbases (`e2fsprogs`, `libgcrypt`, `libnghttp3`, `libxcb`, `procps-ng`, `shadow`, `xcb-proto`) passam sem a PGP do upstream, porque a chave não está no repositório de empacotamento. A PGP continua sendo pedida ao `makepkg` (nada de `--skippgpcheck`); o conteúdo só é aceito com soma forte do `PKGBUILD` de tag assinada, e o `RESUMO.md` nomeia cada um. `cmake` e `gdbm` usam o endereço oficial secundário quando o primeiro falha.
 - **Licença (texto na imagem):** três lacunas nomeadas em `confere_fonte.py` (`e2fsprogs` MIT, `libassuan` FSFULLR, `licenses` LicenseRef-None), impressas a cada construção.
 - **Autor:** agente `devops-sre`, a pedido do main. Ramo `w9c-imagem-arch-2612`.
+
+## 24/12/2026, 07:36 (hora da resposta no transcript) | A checagem de caminhos citados nos cabeçalhos entrou no PR #297 junto com código, e o item pedia só comentários: fecha com a exceção registrada (D-WP1-0614) | decisão do líder, por AskUserQuestion, na opção recomendada
+
+- **Fonte:** o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. A pergunta saiu às 07:31 (10:31:24 UTC), num bloco de quatro, e a resposta chegou às 07:36 (10:36:02 UTC). Registro feito em 27/12/2026, às 00:40 (hora do `date`).
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`.
+
+### D-WP1-0614 - O código que o PR #297 trouxe junto com a checagem fica aceito como exceção ao critério de só comentário
+
+- **Pergunta ("Escopo"), verbatim:** *"A checagem de caminhos citados na documentação entrou junto com outro PR, e o item pedia um PR só de comentários. Como fechar?"*
+- **Resposta, verbatim:** *"Aceitar (Recomendado)"*, com a descrição *"Fecha o item e registra a exceção."*
+- **Recusadas:** *"Separar"* (*"Tira a checagem do ramo principal e a traz de volta num PR próprio."*) e *"Deixar aberto"* (*"O item continua em conferência."*).
+- **O que fica decidido:** o item da linha `HEADER-DOC-PATHS` fecha, e fica registrada a exceção ao critério de pronto dela, que pede um diff sem linha de código. A exceção cobre o código que o PR #297 trouxe junto com a checagem: `tests/CMakeLists.txt`, com 11 linhas a mais e 4 a menos, e `tests/tools/check_header_doc_refs.py`, com 51 a mais e 2 a menos (contagem de `gh pr view 297 --json files`). A checagem fica no `main`, como está.
+- **A ligação com o PR #297 (INFERÊNCIA deste registro, GL-27):** o texto da pergunta não cita o PR nem a linha. A ligação vem de dois textos da sessão: o relato de um agente às 06:34 (09:34:51 UTC), que parou sem abrir proposta e deu ao líder, como primeira opção, aceitar o escopo do #297 e fechar registrando a exceção; e o repasse do main às 08:10 (11:10:03 UTC), que põe a linha `HEADER-DOC-PATHS` ao lado de *"Aceitar (Recomendado)"*. O PR #297, mesclado em 23/12/2026 às 05:33, não tem comentário nem revisão no GitHub.
+- **O 10:36 que circula para esta resposta é a hora UTC (FATO):** a linha `HEADER-DOC-PATHS` do `TODO.md` no `main` registra esta mesma resposta duas vezes, uma como "~07:30-08:10" e outra como "~10:36 ("Aceitar")", e a entrada de 24/12/2026 ~11:51 deste registro diz "Exceção de HEADER-DOC-PATHS aceita às 10:36". O transcript não tem outra resposta com "Aceitar" entre 07:00 e 11:59 de 24/12. O rótulo escolhido é *"Aceitar (Recomendado)"*.
+- **O caminho do portão (FATO):** a linha do `TODO.md` cita `tools/check_header_doc_refs.py`; no PR #297, o arquivo é `tests/tools/check_header_doc_refs.py`.
+- **O que este registro não faz:** não muda o `TODO.md`. A linha diz que o Status segue em verificação até a exceção ser escrita "no arquivo de exceções"; esta entrada a escreve no registro de decisões. Mudar o Status cabe a quem mexe na tabela.
+
+## 26/12/2026, 23:51 (hora da resposta no transcript) | A prova do laço refeita no servidor, a revisão só do ponto do nome longo, o conferidor dos planos antigos fechado com limite e a imagem de teste do PR #200 na manutenção (D-WP1-0615 a D-WP1-0618) | decisões do líder, por AskUserQuestion, todas na opção recomendada
+
+- **Fonte:** o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. As quatro perguntas saíram juntas às 23:49 (02:49:11 UTC de 27/12; o texto de cada uma traz o carimbo 23:49:03) e foram respondidas às 23:51 (02:51:50 UTC). Registro feito em 27/12/2026, às 00:40 (hora do `date`).
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`.
+
+### D-WP1-0615 - A prova de que o laço recusa abrir sem janela ou sem tela é refeita no servidor, por um agente que não escreveu o teste
+
+- **Pergunta ("Laço"), verbatim:** *"[26/12/26 - 23:49:03] Petrus, o Sábio: o teste que prova que o programa recusa abrir o laço sem janela ou sem tela foi visto falhar uma vez, em 24/12, mas o registro dessa prova se perdeu do disco. Refazer?"*
+- **Resposta, verbatim:** *"Refazer no servidor (Recomendado)"*, com a descrição *"Um agente que não escreveu o teste, em ramos descartáveis, sem mesclar. Cerca de 1 h"*.
+- **Recusadas:** *"Aceitar a nota"* (*"Vale o registro escrito de 24/12 e o item fecha"*) e *"Deixar para depois"* (*"Vai para a onda de manutenção"*).
+- **O que fica decidido:** a prova de que o teste falha quando a checagem falta, vista uma vez em 24/12 e perdida do disco, é refeita no servidor, por um agente que não escreveu o teste, em ramos descartáveis que não se mesclam. A nota escrita em 24/12 não fecha o item.
+- **Linha:** `LOOP-OPEN-VALIDATION-GAP`. A pergunta não a nomeia; os commits dos ramos de prova, abaixo, a citam.
+- **Depois da resposta (FATO, lido no remoto às 00:23 de 27/12):** os ramos `mut/loop-open-1`, `mut/loop-open-2` e `mut/loop-open-3` estão no remoto, com um mutante cada, marcado no título do commit como descartável e para não mesclar. Os commits são de 27/12, às 00:00 e às 00:01. Este registro não conferiu o resultado do servidor sobre eles.
+
+### D-WP1-0616 - A leitura de arquivo com nome longo, mesclada sem nova revisão depois da prova juntada, é revisada só nesse ponto, por outro agente
+
+- **Pergunta ("Nome longo"), verbatim:** *"[26/12/26 - 23:49:03] Petrus, o Sábio: a leitura de arquivo com nome longo foi mesclada depois de uma revisão que só pedia a prova de que os testes falhavam antes. A prova foi juntada, mas ninguém revisou de novo. O que fazer?"*
+- **Resposta, verbatim:** *"Revisar só esse ponto (Recomendado)"*, com a descrição *"Outro agente revisa agora; se reprovar, conserto em proposta nova. 30 a 60 min"*.
+- **Recusadas:** *"Aceitar como está"* (*"A mescla fica ratificada sem nova revisão"*) e *"Revisão completa"* (*"Revisão pesada de tudo, 2 a 3 h"*).
+- **O que fica decidido:** outro agente revisa agora só a prova juntada depois da revisão. Se ela reprovar, o conserto vai numa proposta nova. A mescla não fica ratificada sem essa revisão.
+- **Linha:** `FILE-UTF8`, entregue pelo PR #372. A pergunta não a nomeia; o documento da revisão, abaixo, cita esta resposta e a linha.
+- **Depois da resposta (FATO, lido às 00:40 de 27/12):** a revisão saiu no commit `c7988b08`, de 26/12 às 23:56, no ramo `w9c-revisao-utf8-2612`, que é o PR #402, aberto, com "(REPROVADO)" no título. O documento `docs/reviews/revisao-file-utf8-prova-vermelha.md` desse ramo dá a esta resposta a hora 23:49, que é a da pergunta. Este registro não conferiu o conteúdo da revisão.
+
+### D-WP1-0617 - O conferidor que compara o que cada plano prometeu com o que foi entregue fecha com limite: a comparação roda quando uma fatia fecha, e o teste automático confere só o formato
+
+- **Pergunta ("Planos"), verbatim:** *"[26/12/26 - 23:49:03] Petrus, o Sábio: o conferidor que compara o que cada plano prometeu com o que foi entregue reprova 91 de 145 linhas dos planos antigos, porque os arquivos mudaram de lugar depois. O que fazer?"*
+- **Resposta, verbatim:** *"Fechar com limite (Recomendado)"*, com a descrição *"A comparação roda quando uma fatia fecha; o teste automático só confere o formato. Cerca de 15 min"*.
+- **Recusadas:** *"Criar lista das 91"* (*"Portão novo que confere tudo, menos a lista. 3 a 4 h"*) e *"Consertar os planos"* (*"Reescreve 11 documentos antigos. Cerca de 1 dia"*).
+- **O que fica decidido:** o item fecha com um limite declarado. A comparação entre o prometido e o entregue roda quando uma fatia fecha, e o teste automático confere só o formato. Pelas opções recusadas, os 11 planos antigos não são reescritos, e as 91 linhas não viram lista de exceção.
+- **Linha (INFERÊNCIA pelo assunto e pelos números; a pergunta não a nomeia):** `PLAN-SCOPE-COLUMNS`, cujo texto no `main` diz "91 de 145 linhas reprovam no `--compare`", sobre o `tests/tools/check_plan_scope_diff.py`.
+
+### D-WP1-0618 - A mudança que faz a imagem de teste recompilar só o que mudou é atualizada, testada de novo e mesclada na onda de manutenção
+
+- **Pergunta ("Compilar"), verbatim:** *"[26/12/26 - 23:49:03] Petrus, o Sábio: a mudança que faz a imagem de teste recompilar só o que mudou (hoje são 4 min por compilação) está pronta há 4 dias, mas ficou muito atrás do main. O que fazer?"*
+- **Resposta, verbatim:** *"Na manutenção (Recomendado)"*, com a descrição *"Atualiza, testa de novo e mescla na onda de manutenção"*.
+- **Recusadas:** *"Mesclar agora"* (*"Abre exceção às regras de imagem fixa e de ordem das fatias"*) e *"Fechar a proposta"* (*"Fica para depois da 1.0"*).
+- **O que fica decidido:** a proposta é atualizada com o `main`, testada de novo e mesclada na onda de manutenção, sem exceção às regras de imagem fixa e de ordem das fatias. Leitura deste registro, e não do líder: essas regras são a GL-04 (imagem e ferramentas do CI fixas na onda) e a GL-32 (ordem das fatias). A pergunta não diz qual onda de manutenção.
+- **PR e linha (INFERÊNCIA; a pergunta não os nomeia):** o pedido do main a este registro nomeia o PR #200, ramo `w9c-layers-split-2012`, aberto desde 20/12/2026; pelo assunto, a linha é `CONTAINER-BUILD-PER-FIXTURE-LAYERS`.
+
+## 26/12/2026, 23:52 (hora da resposta no transcript) | O check verde passa a exigir também a revisão terminada, e os avisos da placa de vídeo são investigados só por leitura (D-WP1-0619 e D-WP1-0620) | decisões do líder, por AskUserQuestion, as duas na opção recomendada
+
+- **Fonte:** o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. As duas perguntas saíram às 23:52 (02:52:12 UTC de 27/12; o texto traz o carimbo 23:52:06) e foram respondidas no mesmo minuto (02:52:58 UTC). Registro feito em 27/12/2026, às 00:40 (hora do `date`).
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`.
+
+### D-WP1-0619 - Para liberar qualquer coisa do framework, a trava do check verde exige o teste do servidor verde e também a revisão terminada
+
+- **Pergunta ("Check verde"), verbatim:** *"[26/12/26 - 23:52:06] Grande Orador: quando você diz "check verde" para liberar algo do framework, a trava deve exigir só o teste do servidor verde, ou também a revisão terminada? Hoje ela confere só o teste."*
+- **Resposta, verbatim:** *"Teste e revisão (Recomendado)"*, com a descrição *"Nada se libera com revisão pendente; foi o erro do aviso das 21:20"*.
+- **Recusada:** *"Só o teste"* (*"Fica como a trava está hoje"*).
+- **O que fica decidido:** nada do framework se libera para uso com revisão pendente. A trava do check verde passa a exigir, além do teste do servidor verde, a revisão terminada.
+- **Onde está a trava (FATO, lido às 00:40 de 27/12):** a trava e a lei dela, a GL-50, estão no PR #401, ramo `w9c-trava-verde-2612`, aberto e fora do `main`. O texto do PR lista, entre o que a trava não pega, "revisão não terminada, porque ela só lê o CI". A mudança que esta resposta pede não está feita, e este registro não a faz.
+- **O aviso das 21:20:** pelo texto da GL-50 no PR #401, foi o aviso ao `gusworld` que deu a revisão da API do sorteio como fechada antes de a revisão completa terminar; a correção saiu às 21:40.
+
+### D-WP1-0620 - Os cinco eventos da placa de vídeo que deixaram o vigia de travamentos vermelho são investigados só por leitura
+
+- **Pergunta ("Placa"), verbatim:** *"[26/12/26 - 23:52:06] Grande Orador: o vigia de travamentos ficou vermelho com cinco eventos da placa de vídeo sem programa identificado. Investigar?"*
+- **Resposta, verbatim:** *"Investigar só lendo (Recomendado)"*, com a descrição *"Um diretor técnico lê os registros e propõe; não usa a placa nem muda nada"*.
+- **Recusada:** *"Deixar para depois"* (*"Fica anotado e nada é feito agora"*).
+- **O que fica decidido:** um diretor técnico lê os registros e propõe, sem usar a placa e sem mudar nada.
+- **O que a leitura achou** veio na pergunta das 00:03, na entrada seguinte.
+
+## 27/12/2026, 00:11 (hora da resposta no transcript) | Avisos da placa de vídeo: a brecha se fecha no atalho do Brave, e o vigia de travamentos continua vermelho (D-WP1-0621 e D-WP1-0622) | decisões do líder, por AskUserQuestion; uma fora da opção recomendada
+
+- **Fonte:** o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. As duas perguntas saíram às 00:03 (03:03:02 UTC; o texto traz o carimbo 00:02:57) e foram respondidas às 00:11 (03:11:37 UTC). Registro feito em 27/12/2026, às 00:40 (hora do `date`).
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`.
+- **As duas tratam da máquina do líder, e não do framework:** o texto da primeira diz que a leitura não achou ligação dos avisos com o GlintFx.
+
+### D-WP1-0621 - A brecha pela qual o Brave acorda a placa NVIDIA se fecha no atalho `brave-igpu` do líder
+
+- **Pergunta ("Brave"), verbatim:** *"[27/12/26 - 00:02:57] Rei do Universo: os cinco avisos da placa de vídeo eram de falta de memória, sem travamento, e não achei ligação com o GlintFx. A causa provável é o Brave acordando a placa NVIDIA por um caminho que o seu atalho brave-igpu não fecha. Fecho essa brecha no atalho?"*
+- **Resposta, verbatim:** *"Fechar no atalho (Recomendado)"*, com a descrição *"Altera só o seu arquivo ~/.local/bin/brave-igpu, com cópia de segurança; vale na próxima abertura do Brave"*.
+- **Recusada:** *"Deixar como está"* (*"Os avisos continuam, cerca de um por dia, sem efeito percebido"*).
+- **O que fica decidido:** a brecha se fecha só no arquivo `~/.local/bin/brave-igpu`, com cópia de segurança, e passa a valer na próxima abertura do Brave.
+- **Relato, não conferido aqui:** o que a leitura achou (cinco avisos de falta de memória, sem travamento) e a causa provável vêm do texto da pergunta. Este registro não conferiu se o atalho já foi alterado.
+
+### D-WP1-0622 - O vigia de travamentos continua vermelho para todo aviso de memória da placa de vídeo
+
+- **Pergunta ("Vigia"), verbatim:** *"[27/12/26 - 00:02:57] Rei do Universo: o vigia de travamentos fica vermelho por esses avisos soltos de memória. Pedaço à sessão de configurações para gravá-los com hora e tratá-los como informação quando nada cair?"* O "Pedaço" está assim no texto da pergunta.
+- **Resposta, verbatim:** *"Manter vermelho"*, com a descrição *"Todo aviso de memória continua em vermelho"*. É fora da opção recomendada.
+- **Recusada:** *"Pedir o ajuste (Recomendado)"* (*"Vermelho fica só para falha da placa ou programa que caiu"*).
+- **O que fica decidido:** o vigia segue vermelho para todo aviso de memória da placa de vídeo, e nenhum pedido de ajuste vai à sessão de configurações.

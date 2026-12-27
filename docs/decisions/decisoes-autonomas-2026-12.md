@@ -3850,3 +3850,12 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Escolhas técnicas do CTO já no código, a ratificar (plano §1.2, §3.3 a §3.7 e §8.1):** o limite e o sim-ou-não nos dois geradores; o laço de Lemire em template; o embaralhar sobre qualquer intervalo de acesso aleatório; a largura de cada sorteio decidida pelo valor; a tabela de quantas saídas cada função gasta; os quatro valores de `gltfx_rng_bounds`; o padrão declarado só na guarda; a lista vazia usar o mesmo limite 100 nas duas formas de peso; `weights = {}` só na forma inteira; e a constante `gltfx_rng_empty_list_size`.
 - **Onde entrou:** linha `RNG-DIST-COMPLETE`, ramo `w9c-rng-completo-2612`.
 - Autor: agente `backend-engineer`, implementador, a pedido do main.
+
+### 26/12/2026, ~21:15 (hora relatada pelo main) | Sorteio dado por concluído, diretiva inerte reprova e função interna da janela no modo estático | decisões do líder, por AskUserQuestion
+
+- Fonte: as respostas do líder, repassadas pelo main. Quem registra não leu o transcript.
+- **Sorteio:** à pergunta sobre fechar o sorteio usado só pelo cabeçalho, resposta, verbatim, *"ja respondi isso e vc já concluiu até a parte publica"*. Fecham `RNG-DIST`, `RNG-SO-CABECALHO` e `RNG-API-REVIEW`.
+- **Sorteio, complemento do líder, repassado pelo main:** verbatim *"esta concluida pois vc mandou a mensagem para o jogo pelo bus"*. O sorteio foi anunciado ao jogo como pronto, na versão 0.18.0.0.
+- **Diretiva inerte:** resposta, verbatim, *"Aprovar (Recomendado)"*. O portão passa a reprovar. Linha `NOLINT-INERTE`, parcial até o portão existir.
+- **Função interna da janela no modo estático:** resposta, verbatim, *"Aceitar e avisar (Recomendado)"*. O aviso entra no cabeçalho. Linha `DISPLAY-PASSKEY-CONTROL`.
+

@@ -123,11 +123,12 @@ permissions:
   contents: read
   actions: read
 
-# O disparo parcial tem grupo proprio: nao cancela a rodada do ramo nem um disparo de outro trabalho ou outro teste.
-# Repetir o mesmo pedido no mesmo ramo cancela o anterior.
+# Envio novo num PR cancela o anterior do mesmo PR. O main, a etiqueta e o disparo completo tem um grupo por rodada
+# (run_id): nunca cancelam nem esperam na fila (GL-11, emenda de 27/12/2026). O disparo parcial tem grupo proprio: nao
+# cancela a rodada do ramo nem outro pedido, e repetir o mesmo pedido no mesmo ramo cancela o anterior.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}${{ (github.event_name == 'workflow_dispatch' && inputs.modo != 'completo') && format('-{0}-{1}', inputs.job, inputs.teste) || '' }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || (github.event_name == 'workflow_dispatch' && inputs.modo != 'completo') && format('{0}-{1}-{2}', github.ref, inputs.job, inputs.teste) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.modo != 'completo') }}
 
 # LAYERS-ORACLE-REPORT sub-fatia J2 (docs/plano-w7c-adendo-revalidacao.md
 # secao 3.J, N9, D-A11, 24/09/2026): reforco no nivel do WORKFLOW,

@@ -48,7 +48,10 @@ TRABALHO_TEXTO = "Texto (pedido so de documento, Fedora estatico, sem compilar)"
 # The mutant jobs run only in a partial workflow_dispatch (modo `parcial`, refused here): in a complete run they are skipped.
 TRABALHO_MUTANTE_LINUX = "Mutante Fedora (disparo parcial)"  # `name:` do job `mutante-linux` no ci.yml
 TRABALHO_MUTANTE_WINDOWS = "Mutante Windows (disparo parcial)"  # `name:` do job `mutante-windows` no ci.yml
+# Camada 1 do Windows (GL-04, emenda de 27/12/2026): so' roda quando a camada 2 nao roda, ou seja, fora do run completo.
+TRABALHO_WINDOWS_COMPILA = "Windows so compila (MSVC, compartilhado)"  # `name:` do job `windows-compila` no ci.yml
 FORA_DO_COMPLETO = {
+    TRABALHO_WINDOWS_COMPILA: "camada 1 do Windows",
     TRABALHO_TEXTO: "pedido so de documento",
     TRABALHO_MUTANTE_LINUX: "disparo parcial",
     TRABALHO_MUTANTE_WINDOWS: "disparo parcial",

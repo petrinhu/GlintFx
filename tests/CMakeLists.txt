@@ -10100,6 +10100,22 @@ add_test(
 )
 set_tests_properties(ci_verde_completo_ci_yml_test PROPERTIES LABELS consume)
 
+# Camadas do CI (GODS_LAWS.md GL-04, emenda de 27/12/2026): autoteste de tools/ci/ci_camadas.py, em memoria, e a
+# conferencia do ci.yml real contra a tabela de trabalhos por modo. Texto puro, sem guarda de sistema.
+add_test(
+    NAME ci_camadas_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/ci_camadas_selftest.py" --selftest
+)
+set_tests_properties(ci_camadas_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
+add_test(
+    NAME ci_camadas_ci_yml_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/ci_camadas_selftest.py"
+        --ci-yml "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+)
+set_tests_properties(ci_camadas_ci_yml_test PROPERTIES LABELS consume)
+
 # EFIC-CI-SELETIVO (E3, Ordem B, decisao D2 do CTO): autoteste de tools/ci/conferir_lista.py. Os JSON
 # de inventario, universo e selecao saem do ctest real de um projeto descartavel em TMPDIR. Sem guarda
 # de sistema: exige cmake e ctest no PATH, e reprova sem eles (sem pulo para isso).

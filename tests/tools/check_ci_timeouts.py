@@ -136,7 +136,9 @@ EXPECTED = {
     "ci.yml": {
         "mudancas": "curta",
         "linux": "compilacao",
+        "linux-camada2": "compilacao",
         "windows": "compilacao",
+        "windows-compila": "compilacao",
         "parity": "dependente",
         "wayland-container": "compilacao",
         "wayland-container-arch": "compilacao",
@@ -161,6 +163,7 @@ EXPECTED = {
         "cachyos-repo-gerar": "compilacao",
         "mutante-linux": "compilacao",
         "mutante-windows": "compilacao",
+        "final": "dependente",
     },
 }
 
@@ -699,7 +702,7 @@ def selftest_arvore_real(dir_path):
     if rc != 0:
         print(f"selftest: ARVORE REAL FALHOU: rc={rc} saida={saida!r}", file=sys.stderr)
         return False
-    if "35 job(s), 35 com teto declarado" not in saida:
+    if "38 job(s), 38 com teto declarado" not in saida:
         print(f"selftest: ARVORE REAL FALHOU (contagem inesperada): {saida!r}", file=sys.stderr)
         return False
     print(f"selftest: ARVORE REAL OK: {saida.strip()}")

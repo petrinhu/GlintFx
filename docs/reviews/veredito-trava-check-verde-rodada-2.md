@@ -52,8 +52,6 @@ Review: round 2 (GL-12), by an agent that is not the author, the last round. Cri
 
 **Not done:** live session test, CI check of PR 407 (no `gh` calls), merge, tag, release, GitHub writes.
 
-Commit revisado: 21bf902b25744a5357b8288718f08566b47d255f
-
 ---
 
 ## Nota de registro (pt-br)

@@ -8911,6 +8911,18 @@ add_test(
 )
 set_tests_properties(fedora_lock_union_test PROPERTIES LABELS consume)
 
+# CI-PIN-PKG-C (tools/ci/env/lock/fonte_git.sh): autoteste POSIX sh com fixture local (git init + tags, sem rede).
+# Registrado em if(UNIX) pela mesma forma de visibility_selftest e port_privacy_selftest: o unico chamador
+# (gerar_cachyos_repo.sh) e' gerador POSIX que so roda no job Linux. No Windows o autoteste nao roda, e essa
+# exclusao esta declarada aqui, nao silenciosa.
+if(UNIX)
+    add_test(
+        NAME fonte_git_lock_selftest
+        COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/env/lock/fonte_git.sh" --selftest
+    )
+    set_tests_properties(fonte_git_lock_selftest PROPERTIES LABELS selftest)
+endif()
+
 # Container fixture INCLUDES gate (06/09/2026, GODS_LAWS.md GL-04/L-17/
 # L-36/GL-40, conserto dos dois vermelhos da onda W6b): closes the blind
 # spot the whole-tree rewrite of prepare_arch_ports_fixture.sh's own

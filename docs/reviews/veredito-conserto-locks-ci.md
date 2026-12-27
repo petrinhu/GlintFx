@@ -80,7 +80,7 @@ Base: `origin/main` (be935b881). Scope: one commit, four files.
 
 - **Criterion 1 holds.** The CI change only adds the `--selftest` call. Comparing the names produced by `origin/main` and by the new union over the three real sources, no real package name was lost; every name present only in the old version is shell noise or options. The new union rejects non-package tokens that the old one accepted. The CachyOS gate adds a stricter check. The SKIP guard fails closed before the source loop.
 - **Criterion 2 holds.** The fetcher only clones, archives and writes a tar; it runs no repository code. Content is then checked by sha256 against `.SRCINFO`. The unverified `?signed` is declared in the file header. Non-blocking hardening: add `--` before the repo argument, an https allowlist, and `--end-of-options` or rejection of refs starting with `-`.
-- **Criterion 3 holds.** The new union fixtures fail on the `origin/main` version. Mutating the fetcher's ref to `HEAD` makes its selftest fail (2 controls).
+- **Criterion 3 holds.** The new union fixtures fail on the `origin/main` version. Mutating the fetcher's ref to `HEAD` makes its selftest fail.
 - **Facts:** the git path has no server evidence (the pkgbase gate stops the CachyOS job first). `fonte_git.sh --selftest` is not wired into any CI step.
 
 ## Open items for the leader (not blocking)

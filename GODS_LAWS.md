@@ -75,6 +75,7 @@
 | [GL-47](#gl-47) | um job do CI falha por ambiente (rede, servidor de pacotes, runner, tempo esgotado em download), e não por código ou teste | Confirmar a causa pelo log e repetir só os jobs que falharam, com `gh run rerun --failed <id>`; falha de teste não se repete |
 | [GL-48](#gl-48) | alguma coisa do GlintFx é escrita em assembly e faz parte da v1 | Ordem do líder de 24/12/2026: entra na v1, em assembly; a escolha do que será feito ainda está aberta |
 | [GL-49](#gl-49) | tiver uma dúvida durante o trabalho (técnica, de lore, design, arquitetura ou de gasto e permissão) | Classificar antes de agir; técnica se resolve sem o líder, com pesquisa, 10 recomendações com fonte e o C-level do domínio; o resto vai ao líder. Vale no que conflitar com GL-34 e GL-44 |
+| [GL-50](#gl-50) | ir dizer a um consumidor que algo do framework está pronto, fechado ou disponível, criar ou enviar etiqueta, publicar release, mesclar no `main`, ou escrever em documento ou wiki que algo está disponível | Ordem do líder de 26/12/2026: nada do framework se libera para uso sem check verde; na leitura do orquestrador, o CI do commit exato concluído com sucesso; a trava `tools/hooks/trava_check_verde.py` barra etiqueta, release, merge e aviso no bus sem verde, e bloqueia quando não consegue conferir |
 
 ---
 
@@ -1578,3 +1579,39 @@ e, em seguida, o texto da ordem da gerência, verbatim como veio:
 **Regra:** esta lei vale no que conflitar com a `GL-34` e a `GL-44`, por ordem do líder. As leis `GL-34` e `GL-44` continuam escritas como estão; esta lei não as apaga.
 
 **Liga a:** `GL-44` (dúvidas e decisões no lugar do líder) e `GL-34` (ciclo de fatia e onda).
+
+## GL-50
+
+**Data:** 26/12/2026, por volta das 21:22 e das 21:23, duas ordens do líder dadas nesta sessão, nesta ordem. **Verbatim dele:**
+
+> *"NUNCA mais libere NADA do framework para uso sem check verde!"*
+
+e, em seguida:
+
+> *"crie a trava"*
+
+**Regra (a ordem):** nada do framework se libera para uso sem check verde.
+
+**O que veio antes da ordem (fato, medido no bus e no CI):** o aviso "Sorteio pronto no framework (0.18.0.0)" saiu pelo bus ao `gusworld` e ao `site` no commit `fd83f538` do bus, às 17:43 de 26/12/2026. O CI do `main` no commit mesclado (`0ba40e70`, execução 52005738640) tinha começado às 17:41 e só terminou às 18:26. Às 21:20, outro aviso ao `gusworld` deu a revisão da API do sorteio como fechada antes de a revisão completa ter sido feita; a correção saiu pelo bus às 21:40.
+
+**Leitura do orquestrador, registrada como interpretação (GL-27), e não como palavra do líder:**
+
+- **"liberar para uso"** cobre: dizer a um consumidor que algo está pronto, fechado ou disponível (o bus, GL-16); criar ou enviar etiqueta; publicar release no GitHub; mesclar no `main`; e documento ou wiki dizendo que algo está disponível.
+- **"check verde"** é o CI do commit exato, concluído com sucesso. Verde num PR não vale pelo commit do `main` quando o aviso é sobre o `main`: o commit da mescla é outro, e o CI dele também.
+
+**Ponto de leitura que o próximo editor deve conferir com o líder em vez de presumir:** no mesmo dia, antes desta ordem, o líder usou "check verde" para a marca ✅ da tabela de pendências (verbatim: *"tem coisas feitas faltando apenas o check verde?"*). Nessa outra leitura, o check verde é o item concluído e conferido no `TODO.md`, o que pede também a revisão terminada, e não só o CI; e o caso das 21:20 foi de revisão, que o CI não pega. A trava abaixo confere só o CI. **Se o líder quis a leitura que inclui o ✅ da tabela, ele a dá; agente nenhum amplia nem estreita sozinho.**
+
+**Relação com a GL-11 (leitura do agente, a confirmar com o líder):** a emenda de 08/09/2026 da GL-11 diz que a marca da fatia sai "na hora" e que "não se espera resultado de servidor para criá-la". Esse trecho já cede à terceira emenda de 22/09/2026 da mesma lei, que mantém proibida a "marca antes do veredito do servidor" (nota de 08/10/2026 na GL-11). Esta lei vai no mesmo sentido e o estende a todo modo de liberar: onde um texto anterior permitir liberar antes do CI verde, vale esta lei, por ser a ordem mais recente. O aval da GL-11 (o OK do líder ou o modo autônomo) continua exigido: o verde não dispensa o aval, e o aval não dispensa o verde.
+
+**A trava (o pedido "crie a trava"):** `tools/hooks/trava_check_verde.py`, hook de `PreToolUse` registrado em `.claude/settings.local.json` (arquivo local, fora do git), com `onFailure` em `block`. Vale para os comandos da sessão deste projeto e dos agentes que ela despacha. Barra, com o motivo em pt-br:
+
+1. **Etiqueta e release:** criar etiqueta (`git tag`), enviar etiqueta (pelo nome, por `refs/tags/`, `--tags` ou `--follow-tags`) e publicar release (`gh release create`, `gh release edit --draft=false`), a menos que todas as execuções de CI do commit da etiqueta no `main`, disparadas por envio, estejam concluídas com sucesso, com pelo menos uma do CI principal (`ci.yml`).
+2. **Merge:** `gh pr merge` e a ferramenta de merge do servidor MCP do GitHub, a menos que todo check do commit de cabeça do PR esteja aprovado ou pulado, com pelo menos um check e nenhuma execução desse commit ainda rodando.
+3. **Aviso:** commit ou envio no clone do bus quando uma mensagem nova do `glintfx` a outro projeto diz que algo está pronto, fechado, disponível, liberado, publicado ou mesclado, ou cita uma versão, e o commit de cabeça do `main` do GlintFx não tem CI concluído com sucesso. O mesmo vale para o envio à wiki do GlintFx e para a escrita no bus pela API do GitHub.
+4. **Sempre:** envio direto ao `main` do GlintFx, e escrita crua na API do GitHub de release, etiqueta, referência ou merge.
+
+Quando o `gh` não responde, ou a trava não consegue ler o comando que libera algo, ela bloqueia. Comando só de leitura nunca é barrado. O registro aponta para a árvore principal do repositório: enquanto o script não estiver lá, ele só avisa a cada comando e não bloqueia nada.
+
+**O que a trava não pega, e a lei continua valendo nesses casos:** script ou programa que chama o git ou o `gh` por dentro; comando do líder no próprio terminal (`!`), sessões de outros projetos e a interface web do GitHub; anúncio escrito sem as palavras da lista; anúncio de algo que ainda não está no commit de cabeça do `main`; e revisão não terminada, como o caso das 21:20, porque a trava só lê o CI. A trava também não distingue a negação: "ainda não está pronto" casa com a lista, e a mensagem espera o `main` verde como qualquer outra.
+
+**Liga a:** `GL-11` (envio, merge e marca), `GL-16` (bus), `GL-26` (etiqueta), `GL-27` (fato e interpretação) e `GL-40` (contou zero, reprova).

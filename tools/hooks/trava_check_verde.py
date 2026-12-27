@@ -2511,10 +2511,13 @@ def _release_publish_draft(lab):
 
 # --- merges ----------------------------------------------------------------
 
-@control("merge com check falho bloqueia e nomeia o check")
+@control("merge com check falho bloqueia e nomeia o check, tambem com --disable-auto=false")
 def _merge_failed(lab):
     pr_spec(lab, [{"name": "Fedora", "bucket": "pass"}, {"name": "Windows", "bucket": "fail"}])
     expect(lab, "gh pr merge 5 --merge", has="Windows")
+    # --disable-auto=false (or =0, =f) leaves auto-merge alone and merges: it is no read-only form.
+    for value in ("false", "0", "f"):
+        expect(lab, "gh pr merge 5 --merge --disable-auto=" + value, has="Windows")
 
 
 @control("merge com check pendente ou cancelado bloqueia")

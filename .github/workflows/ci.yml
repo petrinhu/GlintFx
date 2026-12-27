@@ -348,8 +348,9 @@ jobs:
     needs: mudancas
     container: ${{ matrix.imagem }}
     # Rotulos que o ctest desta perna nao executa (-LE). O registro e o inventario de paridade nao mudam.
+    # montagem_propria: monta a propria arvore, igual nos dois modos, e roda so' na perna compartilhada.
     env:
-      FORA: ${{ format('^({0})$', needs.mudancas.outputs.rotulos_fora || 'nenhum') }}
+      FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', matrix.modo == 'estatico' && 'montagem_propria' || 'nenhum') }}
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
       matrix:
@@ -1140,8 +1141,9 @@ jobs:
     if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor' && needs.mudancas.outputs.so_documento != 'true'  # VERSION-TAG-SYNC, ver on:push:tags acima; CI-TEXTO-LEVE: so' documento sai pelo trabalho `texto`
     needs: mudancas
     # Rotulos que o ctest desta perna nao executa (-LE). O registro e o inventario de paridade nao mudam.
+    # montagem_propria: monta a propria arvore, igual nos dois modos, e roda so' na perna compartilhada.
     env:
-      FORA: ${{ format('^({0})$', needs.mudancas.outputs.rotulos_fora || 'nenhum') }}
+      FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', matrix.modo == 'estatico' && 'montagem_propria' || 'nenhum') }}
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
       matrix:
@@ -6763,6 +6765,10 @@ jobs:
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+    # Rotulos que o ctest desta perna nao executa (-LE). O registro e o inventario de paridade nao mudam.
+    # montagem_propria: monta a propria arvore, igual nos dois modos, e roda so' na perna compartilhada.
+    env:
+      FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', matrix.modo == 'estatico' && 'montagem_propria' || 'nenhum') }}
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
       matrix:
@@ -7002,12 +7008,12 @@ jobs:
           if [ "$MODO" = "subconjunto" ]; then
             veredito="$(cat "$RUNNER_TEMP/ci-selecao/veredito.txt" 2>/dev/null || echo ausente)"
             case "$veredito" in
-              rodar) ctest --test-dir ${{ matrix.builddir }} --output-on-failure --tests-from-file "$RUNNER_TEMP/ci-selecao/lista.txt" --no-tests=error ;;
+              rodar) ctest --test-dir ${{ matrix.builddir }} --output-on-failure --tests-from-file "$RUNNER_TEMP/ci-selecao/lista.txt" -LE "$FORA" --no-tests=error ;;
               pular) echo "ctest PULADO neste passo (veredito pular: a linha de conferencia esta acima)"; exit 0 ;;
               *) echo "FALHOU: veredito '$veredito' (o passo de selecao nao concluiu)" >&2; exit 1 ;;
             esac
           else
-            ctest --test-dir ${{ matrix.builddir }} --output-on-failure
+            ctest --test-dir ${{ matrix.builddir }} --output-on-failure -LE "$FORA"
           fi
           ctest_ec=$?
           set -e

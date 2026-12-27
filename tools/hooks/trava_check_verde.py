@@ -1686,6 +1686,19 @@ def judge_plumbing_push(dirs, sub):
     return []
 
 
+def gh_bool(value):
+    """The value of a gh bool flag as gh reads it (Go's strconv.ParseBool, spf13/pflag bool.go): True for the
+    bare flag and for 1, t, true; False for 0, f, false; None when absent or unreadable (gh refuses it)."""
+    if value is True:
+        return True
+    if isinstance(value, str):
+        if value.lower() in ("1", "t", "true"):
+            return True
+        if value.lower() in ("0", "f", "false"):
+            return False
+    return None
+
+
 def gh_options(args, value_options):
     opts, positionals, i = {}, [], 0
     while i < len(args):
@@ -1789,8 +1802,8 @@ def first_top(dirs):
 
 def judge_merge(dirs, args):
     opts, positionals = gh_options(args, MERGE_VALUE_OPTIONS)
-    if opts.get("--disable-auto"):
-        return []
+    if gh_bool(opts.get("--disable-auto")) is True:
+        return []  # only switches auto-merge off; with a false value gh merges, and that is checked below
     repo = opts.get("--repo", opts.get("-R"))
     selector = positionals[0] if positionals else ""
     if selector is None or (("--repo" in opts or "-R" in opts) and not isinstance(repo, str)):
@@ -1805,12 +1818,8 @@ def judge_merge(dirs, args):
 
 def judge_release(dirs, args, mode):
     opts, positionals = gh_options(args, RELEASE_VALUE_OPTIONS)
-    if mode == "edit":
-        # gh reads a bool flag with Go's strconv.ParseBool (spf13/pflag bool.go): 0, f, F, false, False and
-        # FALSE all mean false, and any of them publishes the draft.
-        draft = opts.get("--draft")
-        if not (isinstance(draft, str) and draft.lower() in ("false", "f", "0")):
-            return []
+    if mode == "edit" and gh_bool(opts.get("--draft")) is not False:
+        return []  # only --draft set to a false value (false, 0, f, any case) publishes the draft
     repo = opts.get("--repo", opts.get("-R"))
     if ("--repo" in opts or "-R" in opts) and not isinstance(repo, str):
         return ["release com repositório que só se sabe na hora"]

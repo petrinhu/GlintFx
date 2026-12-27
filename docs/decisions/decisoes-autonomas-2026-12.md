@@ -3980,3 +3980,45 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Resposta, verbatim:** *"Manter vermelho"*, com a descrição *"Todo aviso de memória continua em vermelho"*. É fora da opção recomendada.
 - **Recusada:** *"Pedir o ajuste (Recomendado)"* (*"Vermelho fica só para falha da placa ou programa que caiu"*).
 - **O que fica decidido:** o vigia segue vermelho para todo aviso de memória da placa de vídeo, e nenhum pedido de ajuste vai à sessão de configurações.
+
+## 27/12/2026, 04:02 (hora do registro, pelo `date`) | Fatos da madrugada de 27/12: a trava do check verde já exige a revisão no `main` e hoje recusa o próprio topo; a revisão do PR #409 reprovou; os mutantes do FILE-UTF8 rodaram no servidor; as recusas nos PRs #405 e #409 | registro do agente, a pedido do main; nada foi decidido aqui
+
+- **Fonte:** git e GitHub, lidos entre 03:49 e 04:02 de 27/12/2026 (hora do `date`), com as horas do GitHub convertidas de UTC para -03. O que só o main relatou vem marcado como relato.
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`.
+- Este registro só leu: não mudou o `TODO.md`, a trava nem os ramos citados.
+
+### Correção da D-WP1-0619: a exigência da revisão terminada está feita e no `main`
+
+- A D-WP1-0619, no item "Onde está a trava", lido às 00:40, diz que a trava está no PR #401, aberto e fora do `main`, e que a mudança pedida pelo líder não está feita. As duas coisas deixaram de valer às 03:00. A entrada original fica como está.
+- FATO: o PR #407 (ramo `w9c-trava-revisao-2712`) foi mesclado às 03:00:53 como `a6dd9a9c`, que às 04:02 seguia como topo do `main`. O PR #401 aparece como mesclado às 03:00:55, e o topo dele, `628e83a4`, é ancestral do `a6dd9a9c`.
+- FATO, lido no `tools/hooks/trava_check_verde.py` do `a6dd9a9c`: a liberação de um commit do `main` (`main_green`) e a mescla de um PR (`pr_reasons`) chamam, além da conferência do CI, a da revisão (`review_reason`).
+
+### A trava do `main` recusa hoje a revisão do próprio topo; o conserto está rascunhado, sem commit, e a decisão é do líder
+
+- FATO, pela leitura do código no `a6dd9a9c`: a conferência da revisão lê todo `docs/reviews/veredito-*.md` da árvore do commit, e não só o da mudança. Cada um precisa ter `Veredito: APROVADO`, uma só linha `Commit revisado`, com um commit ancestral do liberado, e nada mudado fora de `docs/reviews/` desde esse commit.
+- FATO, medido com as expressões da própria trava, sem executá-la: a árvore do `a6dd9a9c` tem um só veredito, `docs/reviews/veredito-trava-check-verde-rodada-2.md`, e ele traz duas linhas `Commit revisado`, as linhas 3 e 55, ambas com o `21bf902b`. A regra pede uma só, e essa conferência vem antes da do ancestral e da do que mudou. Pela leitura do código, a revisão do próprio `a6dd9a9c` não passa.
+- INFERÊNCIA deste registro: enquanto esse arquivo estiver assim na árvore, toda marca e release do `main` e toda mescla de ramo que traga o `main` atual são recusadas. Com a linha duplicada consertada, a regra da árvore inteira ainda recusaria toda mudança fora de `docs/reviews/` feita depois do `21bf902b`. Nenhuma mescla, marca ou release foi tentada para provar isso.
+- FATO: o conserto está rascunhado em `tools/hooks/trava_check_verde.py`, na cópia de trabalho `.trabalho/w9/conserto-trava-2712`, ramo `w9c-conserto-trava-2712`, que não está no remoto. Não tem commit: 39 linhas a mais e 11 a menos, gravadas às 03:09. Pela leitura, ele passa a contar só os vereditos que a própria mudança acrescenta ou altera, e mantém a regra da linha única. Assim, ainda recusaria o `a6dd9a9c`.
+- Relato do main, não conferido aqui: o rascunho não foi testado, parou depois de uma recusa de permissão, e a decisão é do líder.
+
+### A revisão do PR #409 reprovou
+
+- FATO: o veredito está no commit `a104a4a2`, das 03:19, no ramo `w9c-revisao-plan-2712`, que está no remoto e não tem PR. O arquivo `docs/reviews/veredito-plan-scope.md` dá a rodada 1 (GL-12) como `REPROVADO`, sobre o `9b47fbe8`, topo do PR #409 (ramo `w9c-plan-scope-2712`, linha `PLAN-SCOPE-COLUMNS`, aberto). O veredito liga o PR à resposta *"Fechar com limite (Recomendado)"*, da D-WP1-0617.
+- Os três motivos, pelo veredito, são de texto que afirma mais do que o código prova: a frase *"O `--compare` roda no fechamento de cada fatia"* afirma um processo que nada aplica; a explicação da falha do Gitleaks no `preci.sh --changed` contradiz o histórico; e o controle `selftest_scope_limit_is_declared` prova que o texto está lá, e não o limite.
+- Próximo passo, pelo veredito: corrigir os três pontos no ramo do PR e voltar à rodada 2, que confere só eles e o selftest.
+
+### Os mutantes do FILE-UTF8 no servidor: o 1 reprovou só no caso previsto; o 2 passou no Windows, e o teste dele não percebe a exclusão retirada
+
+- Previsão escrita antes, no acompanhamento do PR #405 (`e45743e2`, em `docs/reviews/revisao-file-utf8-prova-vermelha.md`): o mutante 1, da lacuna G3, devia reprovar `device_namespace_spellings_are_refused_before_open` na linha 469 (`invalid_argument`); o mutante 2, da lacuna G2, devia reprovar `legacy_device_name_nul_outcome_is_pinned` na linha 559. Para o 2, o texto diz: *"Se sair `err:3:0` de novo, o teste não depende da exclusão, e isso vira achado."*
+- **Mutante 1**, run `52050180172`, disparada à mão às 00:23 no ramo `mut/utf8-1` (topo `fcb2c003`, que tira a recusa de namespace de dispositivo de `check_path_encoding`). FATO dos logs: nos quatro jobs de teste do Windows que reprovaram (compartilhado, estático, ASan e Debug), o único teste falho foi o previsto, o #62 do ctest, na linha 469: 1 de 654, 1 de 654, 1 de 397 e 1 de 629. Os outros cinco jobs vermelhos não têm teste falho: o lock do Fedora, o repositório do CachyOS e o Gitleaks, que também falharam na run do mutante 2; o Arch estático, no download dos pacotes; e a paridade, que acusou testes faltando no Arch.
+- **Mutante 2**, run `52050183486`, disparada à mão às 00:23 no ramo `mut/utf8-2` (topo `0a2a7778`, que desliga a exclusão de nome legado de dispositivo em `src/platform/asset/file_win.cpp`). FATO: todos os jobs do Windows terminaram verdes, e nos logs do compartilhado e do estático o #65, `legacy_device_name_nul_outcome_is_pinned`, passou, com 654 de 654. A run ficou vermelha só no lock do Fedora, no repositório do CachyOS e no Gitleaks.
+- Conclusão, pelo critério escrito antes: no Windows, o teste fixado não percebe que a exclusão de nome legado foi retirada, isto é, é cego para esse mutante. A lacuna G2 não fecha com ele.
+- Onde se leu: os logs do mutante 1, nas cópias de `.trabalho/w9/mut-utf8-1/`, que têm os ids dos jobs da run; os do mutante 2, pela API do GitHub, entre 03:49 e 04:01.
+
+### As recusas nos PRs #405 e #409 não foram contornadas
+
+- Relato do main, não conferido aqui: houve recusa de commit ou de envio de agente nos ramos dos dois PRs, e nenhuma foi contornada.
+- FATO, PR #405 (ramo `w9c-utf8-conserto-2612`, rascunho, aberto): o PR não mudou desde que foi aberto, às 00:24, e o topo segue `e45743e2`. A cópia de trabalho `.trabalho/w9/utf8-conserto-2612` guarda, sem commit, uma mudança em `tests/asset_long_path_test.cpp`, com 11 linhas a mais e 2 a menos, gravada às 01:58.
+- FATO, PR #409 (ramo `w9c-plan-scope-2712`, aberto): o PR não mudou desde que foi aberto, às 02:06, e o topo segue `9b47fbe8`. O commit `23794294`, das 02:07, que só mexe em `docs/manuals/AUDITORIAS.md`, está no ramo local, um à frente do remoto, e nenhuma referência do remoto aponta para ele.
+- FATO, sem conclusão: o `e45743e2`, das 00:21, diz que o gancho da L-78 global recusou o envio e que os mutantes não foram empurrados. Às 00:23 os dois ramos dos mutantes já estavam no remoto, com as runs disparadas, e às 00:24 o ramo do PR #405 também, com o PR aberto. O git não mostra quem os enviou.
+- FATO deste registro: entre 03:49 e 04:01, a trava GL-50 barrou uma leitura da API do GitHub cujo endereço era montado na hora. A leitura não foi refeita por outro caminho, e a ausência do `23794294` no remoto foi medida só pelo `git ls-remote`.

@@ -1607,13 +1607,13 @@ e, em seguida:
 
 - Os dois primeiros itens desta emenda (todo veredito guardado na árvore tinha de cobrir o commit liberado) foram **substituídos** pela segunda emenda de 27/12, logo abaixo. Os demais seguem.
 - Veredito fora de `docs/reviews/`, com outro nome, ou sem a linha exata não conta. Commit que não está no clone local bloqueia, com a instrução de `git fetch`.
-- A conferência dos vereditos lê só git local; do GitHub ela pede apenas o commit do `main`.
+- Hoje a conferência dos vereditos lê o git local e pede ao GitHub o commit do `main` e as etiquetas que encerrariam a faixa (descrição do mecanismo).
 - **O que a trava não pega nesta emenda:** que o veredito seja genuíno, feito por alguém distinto do autor, ou que a revisão tenha olhado o que devia. Ela prova que um veredito `APROVADO`, bem formado, vem na mudança liberada e cobre o código dela; quem assina a revisão responde por ela. Veredito de revisão antiga (sem as linhas acima) não conta: a próxima liberação, inclusive a do PR 401, precisa de veredito novo.
 
 **Segunda emenda de 27/12/2026, por volta das 06:38: só conta a revisão da mudança que está entrando.** Pergunta feita ao líder: *"Aprova a mudança da lei GL-50: a trava passa a conferir só a revisão da mudança que está entrando, e as revisões antigas deixam de contar? (Contra: defeito que só aparece na soma de duas mudanças fica por conta dos testes do servidor.)"*. **Verbatim da resposta:** *"Aprovo (Recomendado)"*.
 
 - Conta só o veredito **da mudança liberada**: os `docs/reviews/veredito-*.md` que ela acrescenta ou altera. A mudança de um PR vai do merge-base com o `main` até a cabeça. A de um merge no `main`, do merge-base dos dois pais até o segundo pai. A de um commit de um pai só, do pai até ele. Veredito que já estava no `main` não conta, nem a favor nem contra.
-- Cada veredito da mudança tem exatamente uma linha `Veredito:` e uma ou mais linhas `Commit revisado: <40 hex>`, todas com o mesmo valor. Ao menos um deles cobre o código liberado: o commit revisado (X) é ancestral próprio da cabeça, e a diferença de X até ela toca só `docs/reviews/`. Todo veredito que cobre precisa ser `APROVADO`. Veredito sobre código já corrigido é histórico e não conta.
+- Cada veredito da mudança tem exatamente uma linha `Veredito:` e a linha `Commit revisado: <40 hex>`; a linha repetida com o mesmo commit conta uma vez, e valores diferentes são recusados. Ao menos um deles cobre o código liberado: o commit revisado (X) é ancestral próprio da cabeça, e a diferença de X até ela toca só `docs/reviews/`. Todo veredito que cobre precisa ser `APROVADO`. Veredito sobre código já corrigido é histórico e não conta.
 - Um merge no `main` só vale se for mecânico: sua árvore é igual à do `git merge-tree` dos dois pais. A revisão cobre a mudança, e o CI do commit exato cobre a combinação. Merge por squash ou rebase não é aceito no framework.
 - Etiqueta, release e aviso conferem todo commit de primeiro pai do `main` desde a etiqueta anterior ou desde o corte `be935b88`, o que for mais recente. O merge de um PR não depende de o `main` estar liberável, para que um conserto sempre possa entrar.
 - Mudança que toca só `docs/reviews/` não libera código e dispensa veredito.
@@ -1624,9 +1624,17 @@ e, em seguida:
 - *"Na trava nova: uma proposta que só acrescenta registros de revisão, sem nenhum código, precisa ela mesma de revisão?"* Resposta: *"Não precisa (Recomendado)"*.
 - *"Na trava nova: ao marcar uma versão, confiro todas as mesclagens desde a versão anterior, ou só a última?"* Resposta: *"Todas (Recomendado)"*.
 
-**Recomendação aplicada, ainda sem resposta própria do líder (GL-27):** linha `Commit revisado` repetida com o mesmo valor é aceita; só commit de merge; veredito antigo alterado conta como veredito da mudança. São a opção recomendada pelo CTO na proposta.
+**Mais três pontos respondidos pelo líder em 27/12/2026, por volta das 07:02.** O assunto de cada um é resumo do agente (GL-27); entre aspas está o **verbatim da resposta**:
 
-**Limites declarados desta emenda:** defeito que só aparece na soma de duas mudanças revisadas fica a cargo do CI do commit de merge; merge, etiqueta ou release feitos pelo líder no próprio terminal ou na web ficam fora da trava, e a faixa acusa o merge sem veredito na etiqueta seguinte; a faixa tem teto de 200 commits, e acima dele a trava bloqueia. O modo `--confere-revisao <sha>` da trava mostra o julgamento sem liberar nem bloquear nada.
+- Método de mescla: só o commit de merge comum entra; squash e rebase são recusados. Resposta: *"Só a comum (Recomendado)"*.
+- Registro de revisão antigo alterado: conta como revisão da mudança que o alterou. Resposta: *"Conta (Recomendado)"*.
+- Teto da faixa: 200 mesclagens; acima disso a trava bloqueia. Resposta: *"200 (Recomendado)"*.
+
+**Linha repetida, respondida pelo líder em 27/12/2026, por volta das 07:27.** Pergunta feita a ele: *"A ficha de revisão termina com "revisei a versão X". Por ser escrita em português e inglês, a frase às vezes aparece duas vezes. Se as duas citam a mesma versão, a trava aceita?"*. **Verbatim da resposta:** *"Aceitar (Recomendado)"*.
+
+**Como a trava cumpre isso (descrição do mecanismo, não regra nova):** a etiqueta anterior só encerra a faixa quando o GitHub a tem no mesmo commit; o corte é guardado com os 40 caracteres e precisa resolver para ele mesmo; referências de `git replace` e o arquivo de grafts locais são ignorados.
+
+**Limites declarados desta emenda:** defeito que só aparece na soma de duas mudanças revisadas fica a cargo do CI do commit de merge; merge, etiqueta ou release feitos pelo líder no próprio terminal ou na web ficam fora da trava, e a faixa acusa o merge sem veredito na etiqueta seguinte; O modo `--confere-revisao <sha>` da trava mostra o julgamento sem liberar nem bloquear nada.
 
 **A trava (o pedido "crie a trava"):** `tools/hooks/trava_check_verde.py`, hook de `PreToolUse` registrado em `.claude/settings.local.json` (arquivo local, fora do git), com `onFailure` em `block`. Vale para os comandos da sessão deste projeto e dos agentes que ela despacha. Barra, com o motivo em pt-br:
 

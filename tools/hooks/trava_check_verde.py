@@ -9,7 +9,7 @@
 #
 # Exit codes: 0 allows; 2 blocks, with the reason on stderr in pt-br, which Claude Code shows to the
 # model. The registration sets onFailure to block, so a crash or a timeout of this script also blocks.
-# `--confere-revisao <sha>` only prints the review judgement of a commit (local git, no gh, blocks nothing).
+# `--confere-revisao <sha>` only prints the review judgement of a commit (it blocks nothing).
 
 """Release lock of GL-50 (the order and the orchestrator's reading are in the GL-50 section of GODS_LAWS.md).
 
@@ -17,7 +17,7 @@ The review half of the green check judges the change being released, never the v
 the docs/reviews/veredito-*.md that the change adds or alters (a PR: from the merge-base with the main of GitHub
 to its head; a merge on main: from the merge-base of the parents to the second one; a one-parent commit: from the
 parent). A merge on main must be mechanical (same tree as git merge-tree). A tag, a release or a notice judges
-every first-parent commit since the previous version tag or the cut RANGE_CUT, capped at RANGE_MAX. Only
+every first-parent commit since the previous version tag that GitHub has at that commit, or the cut RANGE_CUT, capped at RANGE_MAX. Only
 gh pr merge --merge is accepted. A change that touches only docs/reviews needs no verdict.
 
 What it blocks unless the green check exists (the reason goes to stderr, exit 2):
@@ -118,7 +118,9 @@ def time_left():
 def child_env():
     env = dict(os.environ)
     env.update({"GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0", "LC_ALL": "C", "GH_PROMPT_DISABLED": "1",
-                "GH_NO_UPDATE_NOTIFIER": "1", "NO_COLOR": "1"})
+                "GH_NO_UPDATE_NOTIFIER": "1", "NO_COLOR": "1",
+                # The lock judges the real history: local replace refs and grafts rewrite what git shows.
+                "GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": os.devnull})
     return env
 
 
@@ -1179,7 +1181,7 @@ VERDICT_FILE_RE = re.compile(r"docs/reviews/veredito-[^/]+\.md")
 VERDICT_LINE_RE = re.compile(r"^Veredito:(.*)$", re.MULTILINE)
 REVISED_LINE_RE = re.compile(r"^Commit revisado:(.*)$", re.MULTILINE)
 # The last commit of main before the review requirement: nothing up to it is judged by the range of a release.
-RANGE_CUT = "be935b88"
+RANGE_CUT = "be935b88149760f292ed0413fa113d2004831efb"  # all 40 characters: git reads a short name as a ref first
 RANGE_MAX = 200
 VERSION_TAG_RE = re.compile(r"refs/tags/v\d+\.\d+\.\d+\.\d+")
 
@@ -1307,26 +1309,30 @@ def commit_gap(top, sha):
 
 
 def range_gap(top, sha):
-    """Review of every first-parent commit from sha back to the previous version tag or the cut."""
+    """Review of every first-parent commit from sha back to the previous version tag that GitHub has, or the
+    cut."""
     limit = int(selftest_value("TRAVA_VERDE_RANGE_MAX", RANGE_MAX))
-    cut = commit_of(top, selftest_value("TRAVA_VERDE_CUT", RANGE_CUT))
+    cut = selftest_value("TRAVA_VERDE_CUT", RANGE_CUT)
+    if commit_of(top, cut) != cut:
+        raise CheckFailed("o corte da faixa %s não está no clone, ou o nome dele não resolve para ele mesmo"
+                          % clean(cut, 40))
     rc, out = git(["for-each-ref", "--merged", sha, "--format=%(refname)%09%(objectname)%09%(*objectname)",
                    "refs/tags"], top)
     if rc != 0:
         raise CheckFailed("não consegui listar as etiquetas locais")
-    tagged = set()
+    tagged = {}
     for line in out.splitlines():
         name, direct, peeled = (line.split("\t") + ["", ""])[:3]
         if VERSION_TAG_RE.fullmatch(name):
-            tagged.add(peeled or direct)
-    # Without the cut in the clone the walk goes further back, never less.
+            tagged.setdefault(peeled or direct, []).append(name[len("refs/tags/"):])
     rc, out = git(["rev-list", "--first-parent", "--max-count=%d" % (limit + 2), sha]
-                  + (["^" + cut] if cut else []), top)
+                  + ["^" + cut], top)
     if rc != 0:
         raise CheckFailed("não consegui listar os commits até %s" % sha[:10])
     chain = []
     for commit in out.split():
-        if commit != sha and commit in tagged:
+        # A local tag ends the range only when GitHub has it at this very commit.
+        if commit != sha and any(remote_tag_commit(tag) == commit for tag in tagged.get(commit, ())):
             break
         chain.append(commit)
     if len(chain) > limit:
@@ -1350,7 +1356,8 @@ def review_reason(top, sha):
 
 
 def review_report(sha_text):
-    """--confere-revisao: print the judgement of a commit with local git only; releases and blocks nothing."""
+    """--confere-revisao: print the judgement of a commit; releases and blocks nothing. It reads local git, and
+    from GitHub only the version tags that would end the range."""
     top = framework_top()
     sha = commit_of(top, sha_text)
     main = commit_of(top, "refs/remotes/origin/main")
@@ -1370,7 +1377,7 @@ def review_report(sha_text):
     except CheckFailed as exc:
         print("REVISÃO NÃO CONFERIDA: %s" % exc)
         return 1
-    print("%s: %s (%s; origin/main local %s; o CI e o GitHub não foram consultados)"
+    print("%s: %s (%s; origin/main local %s; o CI não foi consultado; do GitHub, só as etiquetas da faixa)"
           % ("REVISÃO NÃO TERMINADA" if why else "REVISÃO TERMINADA", sha[:10], what, main[:10]))
     if why:
         print("motivo: " + why)
@@ -2624,9 +2631,10 @@ def reviewed_pr(lab, repo, name):
     return pr_branch(lab, repo, [("code", {name + ".txt": name + "\n"}), ("veredito-" + name, "APROVADO")])
 
 
-def review_tag(lab, repo, env, sha, has=None, main=None):
+def review_tag(lab, repo, env, sha, has=None, main=None, remote_tags=None):
     """Tag sha with a green CI and main of GitHub at main (sha when not given); blocks when has is given."""
-    lab.spec(runs=green(sha), branches={"main": main or sha}, commits={"main": main or sha})
+    lab.spec(runs=green(sha), branches={"main": main or sha}, commits={"main": main or sha},
+             remote_tags=remote_tags or {})
     return expect(lab, "git tag v9.2.0.1 " + sha, cwd=repo, env=env, block=has is not None, has=has)
 
 
@@ -3144,7 +3152,44 @@ def _t19(lab):
     last = merge_commit(lab, repo, reviewed_pr(lab, repo, "novo"))
     review_tag(lab, repo, env, last, has=bad[:10])
     lab.git(["tag", "v9.1.0.1", bad], cwd=repo)
-    review_tag(lab, repo, env, last)
+    review_tag(lab, repo, env, last, remote_tags={"v9.1.0.1": {"sha": bad, "type": "commit"}})
+
+
+@control("corte: um ramo com o nome do corte nao esvazia a faixa")
+def _cut_shadowed(lab):
+    repo, env = review_clone(lab)
+    bad = lab.commit(repo, {"x.txt": "sem revisao\n"})
+    # The real constant, with no override: a branch named as its short form must change nothing.
+    real = {key: value for key, value in env.items() if key != "TRAVA_VERDE_CUT"}
+    lab.git(["branch", "be935b88", bad], cwd=repo)
+    review_tag(lab, repo, real, bad, has="corte")
+    # A cut that resolves to anything but itself (here a branch shadowing a short name) blocks.
+    short = lab.fw_code[:8]
+    lab.git(["branch", short, bad], cwd=repo)
+    review_tag(lab, repo, dict(env, TRAVA_VERDE_CUT=short), bad, has="corte")
+
+
+@control("faixa: etiqueta local que o GitHub nao tem nesse commit nao encurta a faixa")
+def _local_only_tag(lab):
+    repo, env = review_clone(lab)
+    bad = merge_commit(lab, repo, pr_branch(lab, repo, [("code", {"x.txt": "x\n"})]))
+    last = merge_commit(lab, repo, reviewed_pr(lab, repo, "novo"))
+    lab.git(["tag", "v9.9.9.9", bad], cwd=repo)
+    review_tag(lab, repo, env, last, has=bad[:10])
+    review_tag(lab, repo, env, last, has=bad[:10], remote_tags={"v9.9.9.9": {"sha": last, "type": "commit"}})
+
+
+@control("git replace e grafts locais nao mudam o que a trava julga")
+def _local_rewrite(lab):
+    repo, env = review_clone(lab)
+    bad = lab.commit(repo, {"x.txt": "sem revisao\n"})
+    # A replace ref that shows the unreviewed commit as the record-only commit of the base.
+    lab.git(["replace", bad, lab.fw_head], cwd=repo)
+    review_tag(lab, repo, env, bad, has="falta o veredito")
+    lab.git(["replace", "-d", bad], cwd=repo)
+    # A graft that makes the unreviewed commit a parent of the cut would empty the range.
+    lab.write(repo, {".git/info/grafts": "%s %s\n" % (lab.fw_code, bad)})
+    review_tag(lab, repo, env, bad, has="falta o veredito")
 
 
 @control("T20: commits anteriores ao corte nao sao julgados")

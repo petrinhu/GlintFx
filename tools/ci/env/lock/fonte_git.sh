@@ -44,7 +44,9 @@ fonte_git_arquivo() {
 }
 
 _fonte_git_selftest() {
-    _fs_base="$(mktemp -d "${TMPDIR:-.}/fonte-git-selftest.XXXXXX")" || return 1
+    _fs_tmp="$(mktemp -d "${TMPDIR:-.}/fonte-git-selftest.XXXXXX")" || return 1
+    # file:// exige caminho absoluto: sem TMPDIR (CI) o mktemp devolve relativo.
+    _fs_base="$(cd "$_fs_tmp" && pwd)" || return 1
     _fs_repo="$_fs_base/repo"
     mkdir -p "$_fs_repo"
     git -C "$_fs_repo" init -q

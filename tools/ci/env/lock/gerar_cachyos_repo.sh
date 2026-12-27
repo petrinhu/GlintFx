@@ -11,7 +11,8 @@
 #   2. os 35 pacotes de core, extra e multilib NAO saem daqui para publicacao:
 #      o lock grava nome, versao, sha256 e origem, e cada sha256 e provado no
 #      Arch Linux Archive (ALA) antes de o lock ser escrito;
-#   3. os pacotes de origem cachyos revisados (hoje archlinux-keyring, mesa, python, xz e zstd) saem com o fonte exato:
+#   3. os pacotes de origem cachyos revisados (hoje archlinux-keyring, cachyos-hooks, mesa, python, xz e zstd) saem com o fonte exato;
+#      mesa e' a unica excecao nomeada: sai byte a byte sem a receita exata (ver SOURCES.md):
 #      a pasta da receita no commit cujo PKGBUILD tem o pkgbuild_sha256sum do
 #      .BUILDINFO, as fontes conferidas contra o .SRCINFO, as licencas e os
 #      binarios com .sig.
@@ -236,7 +237,26 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
             break
         fi
     done
-    [ -n "$achado" ] || fail "nenhum commit dos ultimos 500 de $dir tem o PKGBUILD de $nome (sha $bsha) (GL-40)"
+    if [ -z "$achado" ]; then
+        # Excecao nomeada (lider 27/12, parecer do CLO): so o mesa, sem receita exata. A prova do binario
+        # e o sha do PKGBUILD no .BUILDINFO (acima); a licenca vem do proprio pacote. Qualquer outro pkgbase reprova.
+        [ "$pkgbase" = mesa ] || fail "nenhum commit dos ultimos 500 de $dir tem o PKGBUILD de $nome (sha $bsha) (GL-40)"
+        lics_campo="$(bsdtar -xOf "$caminho" .PKGINFO | sed -n 's/^license = //p')"
+        if printf '%s\n' "$lics_campo" | grep -Eq '(^|[^A-Za-z-])(L|A)?GPL'; then
+            fail "mesa: campo license do pacote traz GPL ($(printf '%s\n' "$lics_campo" | paste -sd'|' -)); parar e reportar (GL-40)"
+        fi
+        mkdir -p "$stage/fonte/$pkgbase" "$stage/licencas/$pkgbase/binario"
+        printf '%s\n' "$bsha" >"$stage/fonte/$pkgbase/SEM_RECEITA"
+        bsdtar -xf "$caminho" -C "$stage/licencas/$pkgbase/binario" 'usr/share/licenses/*' 2>/dev/null || true
+        bsdtar -tf "$caminho" >"$stage/licencas/$pkgbase/conteudo-binario.txt"
+        cp "$caminho" "$stage/binarios/$arq"
+        cp "$caminho.sig" "$stage/binarios/$arq.sig"
+        lics="$(printf '%s\n' "$lics_campo" | paste -sd'|' -)"
+        printf '%s %s %s %s %s %s %s\n' "$nome" "$pkgbase" "$versao" "$repo" "$sha" "$bsha" "${lics:-desconhecida}" >>"$manifesto"
+        printf '%s %s %s\n' "$pkgbase" "sem-receita" "$dir" >>"$commits"
+        echo "gerar_cachyos_repo: $pkgbase: sem receita exata (excecao nomeada); binario, licencas e .BUILDINFO conferidos"
+        continue
+    fi
 
     # O .SRCINFO daquele commit tem de dar a mesma versao do binario (epoch:pkgver-pkgrel).
     srcinfo="$(git -C "$pkgb" show "$achado:$dir/.SRCINFO")" || fail "sem .SRCINFO em $dir@$achado (GL-40)"
@@ -387,13 +407,14 @@ done
     echo "# SOURCES.md - artifact cachyos-repo-onda (CI-PIN-PKG-C, D-WP1-0014)"
     echo
     echo "Este artifact traz seis pacotes do repositorio [cachyos] que o CI usa na onda: archlinux-keyring, cachyos-hooks, mesa, python, xz e zstd."
+    echo "mesa: o binario e' publicado byte a byte, como esta no CachyOS. A receita exata deste build (PKGBUILD com o sha256 do .BUILDINFO) NAO e' publicada pelo CachyOS; o fonte de referencia e' a tag upstream da versao publicada mais a receita do master do CachyOS, que nao e' a exata e nao e' exigida pela licenca. Os textos de licenca do pacote vao em licencas/mesa/binario/ e a lista de arquivos em licencas/mesa/conteudo-binario.txt."
     echo "Os demais pacotes da onda (core, extra e multilib) NAO estao aqui; sao baixados do Arch Linux Archive (archive.archlinux.org) pelo sha256 gravado em cachyos.lock, e nao sao redistribuidos por este artifact."
     echo
     echo "## Ressalvas de licenca (parecer do CLO, secao 7.4)"
     echo
     echo "> pode conter material GPL-2.0 (uapi) e um módulo ligado a GPL-3.0 (\`gdbm\`); o fonte correspondente está neste artifact"
     echo
-    echo "- mesa: a etiqueta MIT AND BSD-3-Clause AND SGI-B-2.0 nao cobre tudo o que o fonte traz. A pasta licencas/mesa/fonte/ traz textos GPL-1.0-or-later e GPL-2.0-only, e cabecalhos uapi do kernel marcados com GPL."
+    echo "- mesa: a etiqueta MIT AND BSD-3-Clause AND SGI-B-2.0 nao cobre tudo. Os textos GPL-1.0-or-later e GPL-2.0-only e os cabecalhos uapi marcados com GPL vem do fonte do Mesa, nao do binario. O que o pacote traz esta em licencas/mesa/binario/ e na lista licencas/mesa/conteudo-binario.txt; o gate reprova se o campo license do pacote trouxer GPL."
     echo "- python: PSF-2.0 nao exige distribuir o fonte. O pacote depende de gdbm, GPL-3.0-or-later; o modulo _gdbm pode estar ligado a essa biblioteca. O fonte correspondente esta em fonte/python/."
     echo "- archlinux-keyring: GPL-3.0-or-later. O PKGBUILD do CachyOS e o .SRCINFO do Arch declaram GPL-3.0-or-later; o LICENSE do upstream (github.com/archlinux/archlinux-keyring, espelho de snapshot 2023) e GPL-3.0. Fonte: tag 20261204 do gitlab.archlinux.org, conferida por sha256 contra o .SRCINFO. Ressalva: a assinatura da tag (?signed) NAO e' conferida pelo caminho git do gerador (fonte_git.sh); a soma prova o conteudo, nao a autoria."
     echo "- xz: liblzma 0BSD; xz, xzdec, lzmadec e lzmainfo 0BSD (getopt_long, quando o sistema nao tem, LGPL-2.1-or-later); xzgrep, xzdiff, xzless e xzmore GPL-2.0-or-later. Fonte: COPYING da tag v5.8.5 (github.com/tukaani-project/xz). O PKGBUILD do CachyOS declara GPL LGPL custom, rotulo mais vago que o COPYING."

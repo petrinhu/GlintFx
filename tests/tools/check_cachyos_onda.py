@@ -46,6 +46,10 @@ from pathlib import Path
 FRASE_CLO = ("pode conter material GPL-2.0 (uapi) e um módulo ligado a "
              "GPL-3.0 (`gdbm`); o fonte correspondente está neste artifact")
 REPOS_ARCH = {"core", "extra", "multilib"}
+# Excecao nomeada (ordem do lider, 27/12, e parecer do CLO): o pacote do mesa e publicado byte a byte sem a
+# receita exata do build (nao publicada pelo CachyOS). A prova do binario continua pelo sha do .BUILDINFO e
+# a licenca pelos textos do pacote. Qualquer outro pkgbase sem receita exata reprova.
+SEM_RECEITA_EXATA = {"mesa"}
 ARQUIVOS_PUBLICACAO = ("cachyos-onda.tar", "cachyos.lock", "manifesto.txt",
                        "SOURCES.md", "cachyos-versoes.txt")
 
@@ -154,6 +158,14 @@ def decidir(lock, binarios, fontes, licencas, manifesto, sources_md, versoes):
         f = fontes.get(pb)
         if f is None:
             erros.append(f"fonte: {pb} sem a pasta fonte/{pb}/ no artifact (GL-40)")
+            continue
+        if f.get("sem_receita"):
+            if pb not in SEM_RECEITA_EXATA:
+                erros.append(f"fonte: {pb} sem receita exata, sem excecao nomeada (GL-40)")
+            elif f.get("pbsha") not in {b["pbsha"] for b in binarios.values() if b["pkgbase"] == pb}:
+                erros.append(f"fonte: {pb} sem receita, com sha do .BUILDINFO diferente do binario")
+            if licencas.get(pb, 0) < 1:
+                erros.append(f"licenca: {pb} sem nenhum texto de licenca (GL-40)")
             continue
         if not f.get("commit"):
             erros.append(f"fonte: {pb} sem COMMIT (GL-40)")
@@ -312,6 +324,9 @@ def coletar(pub):
         d = tmp / "fonte" / pb
         if not d.is_dir():
             continue
+        if (d / "SEM_RECEITA").is_file():
+            fontes[pb] = {"sem_receita": True, "pbsha": (d / "SEM_RECEITA").read_text(encoding="utf-8").strip()}
+            continue
         pb_path = d / "PKGBUILD"
         commit = (d / "COMMIT").read_text(encoding="utf-8").strip() if (d / "COMMIT").is_file() else ""
         por_arq, familia, entradas, sums = pares_do_srcinfo(
@@ -432,6 +447,10 @@ def _autoteste():
              lambda a: a["fontes"]["mesa"]["arquivos"].pop("gamescope.patch"))
     controle("negativo: sha de fonte diverge do .SRCINFO", "python Python-3.14.10.tar.xz sha errado diverge do .SRCINFO s3",
              lambda a: a["fontes"]["python"]["arquivos"].update({"Python-3.14.10.tar.xz": "errado"}))
+    controle("positivo: mesa sem receita exata, por excecao nomeada, passa", None,
+             lambda a: a["fontes"].update({"mesa": {"sem_receita": True, "pbsha": "p1"}}))
+    controle("negativo: python sem receita exata, sem excecao nomeada", "fonte: python sem receita exata",
+             lambda a: a["fontes"].update({"python": {"sem_receita": True, "pbsha": "p2"}}))
     controle("negativo: pasta fonte de um pacote inteira ausente", "python sem a pasta fonte/python/",
              lambda a: a["fontes"].pop("python"))
     controle("negativo: binario sem assinatura", f"assinatura: {python} sem .sig",

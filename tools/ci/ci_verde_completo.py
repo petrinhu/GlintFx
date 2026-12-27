@@ -45,6 +45,14 @@ TRABALHOS_DISPARO = (TRABALHO_SO_EM_DISPARO, TRABALHO_SO_EM_DISPARO_CACHYOS)
 # CI-TEXTO-LEVE (GL-04 do projeto, emenda de 11/12/2026): o trabalho `texto` roda so' no pedido so' de documento,
 # que nunca e' completo. Num run completo ele tem de sair `skipped`; qualquer outra conclusao reprova.
 TRABALHO_TEXTO = "Texto (pedido so de documento, Fedora estatico, sem compilar)"  # `name:` do job `texto` no ci.yml
+# The mutant jobs run only in a partial workflow_dispatch (modo `parcial`, refused here): in a complete run they are skipped.
+TRABALHO_MUTANTE_LINUX = "Mutante Fedora (disparo parcial)"  # `name:` do job `mutante-linux` no ci.yml
+TRABALHO_MUTANTE_WINDOWS = "Mutante Windows (disparo parcial)"  # `name:` do job `mutante-windows` no ci.yml
+FORA_DO_COMPLETO = {
+    TRABALHO_TEXTO: "pedido so de documento",
+    TRABALHO_MUTANTE_LINUX: "disparo parcial",
+    TRABALHO_MUTANTE_WINDOWS: "disparo parcial",
+}
 EVENTO_DISPARO = "workflow_dispatch"
 MODOS_ACEITOS = ("completo",)
 
@@ -74,14 +82,14 @@ def veredito(trabalhos, modo, evento):
         conclusao = trabalho.get("conclusion", "")
         if conclusao == "skipped":
             pulados += 1
-        if nome == TRABALHO_TEXTO:
-            # o trabalho texto nao conta como CI de fato; num run completo ele so' pode sair pulado
+        if nome in FORA_DO_COMPLETO:
+            # nao conta como CI de fato; num run completo so' pode sair pulado
             if conclusao == "skipped":
                 verdes += 1
             elif conclusao == "":
                 motivos.append(f"{nome} sem conclusao (run em curso ou dado ausente)")
             else:
-                motivos.append(f"{nome} saiu {conclusao} (pedido so de documento nao roda em run completo)")
+                motivos.append(f"{nome} saiu {conclusao} ({FORA_DO_COMPLETO[nome]} nao roda em run completo)")
             continue
         if nome not in SO_EM_EVENTO_ESPECIAL:
             de_ci += 1

@@ -63,6 +63,8 @@ name: CI
 # x 2 modos) = 10 job-runs, 10 celulas, TODAS independentes - nenhuma
 # celula da matriz se perdeu no caminho.
 
+run-name: ${{ (github.event_name == 'workflow_dispatch' && inputs.modo != 'completo') && format('CI PARCIAL - {0} {1}', inputs.job, inputs.teste) || '' }}
+
 on:
   push:
     branches: [main]
@@ -81,8 +83,34 @@ on:
   # uma rodada normal, no modo do meio; nunca se pula a rodada inteira por rotulo.
   pull_request:
     types: [opened, synchronize, reopened, labeled]
+  # Disparo manual: por padrao roda SO o trabalho pedido em `job` (mais mudancas, gitleaks e leis, que rodam em todo
+  # envio). A rodada inteira pede `modo=completo`. Um disparo parcial nunca vale como CI verde: o artefato mudancas
+  # grava `modo: parcial`, e a trava do merge (tools/hooks/trava_check_verde.py) exige a execucao do pull_request.
   workflow_dispatch:
     inputs:
+      modo:
+        description: "so-o-job-pedido = roda so' o `job`; completo = roda tudo"
+        type: choice
+        default: so-o-job-pedido
+        options: [so-o-job-pedido, completo]
+      job:
+        description: "Trabalho do disparo parcial (obrigatorio fora do modo completo)"
+        type: choice
+        default: nenhum
+        options:
+          - nenhum
+          - fedora-lock
+          - cachyos-repo-gerar
+          - mutante-fedora-compartilhado
+          - mutante-fedora-estatico
+          - mutante-windows-compartilhado
+          - mutante-windows-estatico
+          - mutante-wayland-plain
+          - mutante-wayland-asan
+      teste:
+        description: "Mutante Fedora ou Windows: nome do teste alvo (expressao do ctest -R, casada inteira)"
+        required: false
+        default: ""
       ctest_paralelo:
         description: "Calibracao da A5: grau do ctest. Vazio = paralelo de producao (nproc / NUMBER_OF_PROCESSORS); 1 = serial; N = N."
         required: false
@@ -95,8 +123,9 @@ permissions:
   contents: read
   actions: read
 
+# O disparo parcial tem grupo proprio: nao cancela a rodada do ramo nem outro mutante.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ (github.event_name == 'workflow_dispatch' && inputs.modo != 'completo') && format('-{0}-{1}', inputs.job, inputs.teste) || '' }}
   cancel-in-progress: true
 
 # LAYERS-ORACLE-REPORT sub-fatia J2 (docs/plano-w7c-adendo-revalidacao.md
@@ -155,7 +184,7 @@ jobs:
   # o modo deste envio. `completo` roda tudo (push ao main, workflow_dispatch, PR com o rotulo
   # `ci-completo`, evento nao previsto); `subconjunto` roda so o que a mudanca toca, pelo
   # seletor (tools/ci/seletor.py); `texto-sem-leitor` pula os trabalhos de teste e de lint.
-  # Base do PR: a execucao mais nova DESTE workflow, no ramo da cabeca, com status=success,
+  # Base do PR: a execucao mais nova DESTE workflow, do evento pull_request, no ramo da cabeca, com status=success,
   # cuja cabeca e' ancestral da cabeca atual e diferente dela (regras D4 a e b). Se a API do
   # GitHub falhar, o modo e' `completo` com o motivo impresso (critério d: o desconhecido roda
   # tudo). Todo valor do evento entra por `env:`, nunca por `${{ }}` dentro de `run:`.
@@ -192,6 +221,9 @@ jobs:
         id: decidir
         env:
           EVENT_NAME: ${{ github.event_name }}
+          DISPARO_MODO: ${{ inputs.modo }}
+          DISPARO_JOB: ${{ inputs.job }}
+          DISPARO_TESTE: ${{ inputs.teste }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
@@ -214,6 +246,28 @@ jobs:
               echo "- modo: **completo** - $1"
             } >> "$GITHUB_STEP_SUMMARY"
           }
+          # Disparo parcial: os trabalhos de teste, de lint e a paridade saem pulados (modo texto-sem-leitor) e o
+          # artefato diz `parcial`, que o ci_verde_completo.py recusa. Pedido incompleto reprova (GL-40).
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$DISPARO_MODO" != "completo" ]; then
+            {
+              echo "modo=texto-sem-leitor"
+              echo "base="
+              echo "so_texto=false"
+              echo "so_documento=false"
+              echo "rotulos_fora="
+            } >> "$GITHUB_OUTPUT"
+            case "$DISPARO_JOB:$DISPARO_TESTE" in
+              fedora-lock: | cachyos-repo-gerar: | mutante-wayland-plain: | mutante-wayland-asan:) ;;
+              mutante-fedora-*:?* | mutante-windows-*:?*) ;;
+              *)
+                echo "FALHOU: disparo parcial com job='$DISPARO_JOB' e teste='$DISPARO_TESTE'. Rodada inteira: -f modo=completo." >&2
+                echo "teste e' obrigatorio nos mutantes Fedora e Windows e nao vale nos outros trabalhos." >&2
+                exit 1 ;;
+            esac
+            python3 -c 'import json,sys; json.dump({"modo": "parcial", "base": "", "head": "", "motivo": sys.argv[1]}, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False)' "disparo parcial: $DISPARO_JOB $DISPARO_TESTE" "$saida"
+            echo "### CI PARCIAL: so' $DISPARO_JOB $DISPARO_TESTE. Nao vale como CI verde do commit." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [ "$EVENT_NAME" != "pull_request" ]; then
             rotulo_completo "evento $EVENT_NAME: envio ao main, dispatch ou evento sem seletor"
             exit 0
@@ -225,7 +279,7 @@ jobs:
           # Base: a execucao mais nova deste workflow no ramo da cabeca, com sucesso (regra D4 b:
           # se a API falhar, o modo e' completo; nunca se adivinha a base).
           runs="$RUNNER_TEMP/runs.json"
-          if gh api -X GET "repos/$REPO/actions/workflows/ci.yml/runs" -f branch="$HEAD_REF" -f status=success -f per_page=50 > "$runs" 2> "$RUNNER_TEMP/gh.err"; then
+          if gh api -X GET "repos/$REPO/actions/workflows/ci.yml/runs" -f branch="$HEAD_REF" -f event=pull_request -f status=success -f per_page=50 > "$runs" 2> "$RUNNER_TEMP/gh.err"; then
             api_rc=0
           else
             api_rc=$?
@@ -2176,12 +2230,15 @@ jobs:
     name: Container Wayland isolado (TEST-WLCONT, GL-09) - ${{ matrix.perna }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ ((github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true')) || (github.event_name == 'workflow_dispatch' && startsWith(inputs.job, 'mutante-wayland-')) }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
       matrix:
         perna: [plain, asan]
+        # Mutante (disparo parcial): fica so' a perna pedida.
+        exclude:
+          - perna: ${{ (inputs.modo != 'completo' && inputs.job == 'mutante-wayland-plain') && 'asan' || (inputs.modo != 'completo' && inputs.job == 'mutante-wayland-asan') && 'plain' || 'nenhuma' }}
     env:
       # D-CAUDA-4: as MESMAS flags que cmake/GlintfxCompileOptions.cmake:125
       # ja usa para a biblioteca, espelhadas aqui, nunca inventadas -
@@ -7601,7 +7658,7 @@ jobs:
     name: Gera o lock Fedora da onda (CI-PIN-PKG-B)
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && (inputs.modo == 'completo' || inputs.job == 'fedora-lock')
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -7652,7 +7709,7 @@ jobs:
     name: Gera o repositorio CachyOS da onda (CI-PIN-PKG-C)
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && (inputs.modo == 'completo' || inputs.job == 'cachyos-repo-gerar')
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -7688,3 +7745,187 @@ jobs:
           path: ${{ runner.temp }}/saida/publicar/
           if-no-files-found: error
           retention-days: 90
+
+  # Mutante (disparo parcial): compila uma perna e roda so' o teste alvo. Matar o mutante e' o passo do teste reprovar;
+  # zero teste casado tambem reprova (--no-tests=error, GL-40). Mesma imagem e mesmo preparo da perna Fedora de `linux`.
+  mutante-linux:
+    name: Mutante Fedora (disparo parcial)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.modo != 'completo' && startsWith(inputs.job, 'mutante-fedora-') }}
+    needs: mudancas
+    container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+    steps:
+      - name: Checkout de bootstrap (so' o preparo)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: _bootstrap
+
+      - name: Aplica o lock Fedora da onda (CI-PIN-PKG-B)
+        run: |
+          t=1
+          while :; do
+            rc=0
+            sh _bootstrap/tools/ci/env/lock/aplicar_fedora_lock.sh _bootstrap/tools/ci/env/lock > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
+
+      - name: Instalar toolchain
+        run: |
+          t=1
+          while :; do
+            rc=0
+            dnf -y install gcc-c++ cmake ninja-build pkgconf-pkg-config git \
+            wayland-devel wayland-protocols-devel libglvnd-devel python3 > "$RUNNER_TEMP/dnf-tentativa.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/dnf-tentativa.log"
+            if [ "$rc" -eq 0 ]; then break; fi
+            if [ "$t" -ge 3 ] || ! grep -q 'Unable to validate zchunk checksums' "$RUNNER_TEMP/dnf-tentativa.log"; then
+              echo "CI-DNF-RETRY: falha sem repeticao (tentativa $t de 3, rc=$rc)" >&2
+              exit "$rc"
+            fi
+            echo "CI-DNF-RETRY: metadado zchunk corrompido; limpando o cache e tentando de novo ($t de 3)" >&2
+            dnf clean metadata || true
+            sleep 10
+            t=$((t + 1))
+          done
+
+      - name: Remove o checkout de bootstrap
+        run: rm -rf _bootstrap
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Checkout e' repositorio git
+        run: tools/ci/prova_checkout.sh
+
+      - name: Piso de ferramentas
+        run: tools/ci/floor.sh
+
+      - name: Guarda de reexecucao (rerun_guard)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python3 tools/ci/rerun_guard.py
+
+      - name: Preparo concluido
+        id: prep
+        run: echo "preparo concluido"
+
+      - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
+        run: python3 tests/tools/check_wave_manifest.py --slug fedora
+
+      - name: Compilar
+        id: build
+        env:
+          COMPARTILHADA: ${{ inputs.job == 'mutante-fedora-compartilhado' && 'ON' || 'OFF' }}
+        run: |
+          set -eux
+          cmake -S . -B build-mutante -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=c++ -DCMAKE_C_COMPILER=cc -DBUILD_SHARED_LIBS="$COMPARTILHADA" -DGLINTFX_WERROR=ON
+          cmake --build build-mutante
+
+      - name: Teste alvo
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          TESTE: ${{ inputs.teste }}
+        run: ctest --test-dir build-mutante -R "^($TESTE)$" --no-tests=error --output-on-failure
+
+  # Gemeo Windows do mutante-linux: mesmo compilador e mesmo preparo de `windows`.
+  mutante-windows:
+    name: Mutante Windows (disparo parcial)
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.modo != 'completo' && startsWith(inputs.job, 'mutante-windows-') }}
+    needs: mudancas
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Preparar ambiente do compilador (MSVC x64)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $installPath = & $vswhere -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+          if (-not $installPath) {
+            Write-Error "Nenhuma instalacao do MSVC com o componente VC.Tools.x86.x64 foi encontrada por vswhere."
+            exit 1
+          }
+          $vcvarsall = Join-Path $installPath "VC\Auxiliary\Build\vcvarsall.bat"
+          if (-not (Test-Path $vcvarsall)) {
+            Write-Error "vcvarsall.bat nao encontrado em $vcvarsall"
+            exit 1
+          }
+          $envDump = cmd /c "`"$vcvarsall`" x64 && set"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "vcvarsall.bat x64 falhou com codigo $LASTEXITCODE"
+            exit 1
+          }
+          foreach ($line in $envDump) {
+            if ($line -match '^([^=]+)=(.*)$') {
+              Add-Content -Path $env:GITHUB_ENV -Value "$($matches[1])=$($matches[2])"
+            }
+          }
+
+      - name: Piso de ferramentas (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1
+
+      - name: Guarda de reexecucao (rerun_guard)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python tools/ci/rerun_guard.py
+
+      - name: Preparo concluido
+        id: prep
+        shell: pwsh
+        run: Write-Host "preparo concluido"
+
+      - name: CMake pinado (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1 -VerifyCmake
+
+      - name: Compilar
+        id: build
+        shell: pwsh
+        env:
+          COMPARTILHADA: ${{ inputs.job == 'mutante-windows-compartilhado' && 'ON' || 'OFF' }}
+        run: |
+          cmake -S . -B build-mutante -G Ninja -DCMAKE_BUILD_TYPE=Release "-DBUILD_SHARED_LIBS=$env:COMPARTILHADA" -DGLINTFX_WERROR=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-mutante
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Aparato de teste - Mesa opengl32 (llvmpipe) para os testes
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-mutante/tests"
+
+      - name: Aparato de teste - Mesa opengl32 (llvmpipe) para o exemplo first_window
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-mutante/examples/bin"
+
+      - name: Teste alvo
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        env:
+          TESTE: ${{ inputs.teste }}
+        run: |
+          ctest --test-dir build-mutante -R "^($env:TESTE)$" --no-tests=error --output-on-failure
+          exit $LASTEXITCODE

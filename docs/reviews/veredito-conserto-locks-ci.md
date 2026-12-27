@@ -2,11 +2,9 @@
 
 Veredito: APROVADO
 
-Commit revisado: d36d4eb8cda098186d4acedd910b539220dd75f7
+Commit revisado: 54d3d892d67ce375da1b3961e73c4b39ff369df9
 
-Nota: o commit revisado é o merge de `origin/main` a6dd9a9c, sem conflito.
-
-Delta desde o commit revisado anterior (37a9d020): só o merge de `origin/main`, sem conflito; o conteúdo do ramo não mudou.
+Rodada 2 (final), delta desde bb518c9d: um `add_test` `fonte_git_lock_selftest` em `tests/CMakeLists.txt`, dentro de `if(UNIX)`, com a mesma forma de `visibility_selftest` e `port_privacy_selftest`; exclusão do Windows declarada no comentário; e uma frase de contagem removida do veredito. Sem dependência nova.
 
 Branch: `w9c-conserto-locks-2712` · Base de comparação: `origin/main` (be935b881) · Diff: um commit, quatro arquivos, 192 inserções e 22 remoções.
 

@@ -35,6 +35,8 @@ fonte_git_arquivo() {
         tag=*|commit=*|branch=*) _fg_ref="${_fg_ref#*=}" ;;
         *) echo "fonte_git: fragmento nao suportado em $1" >&2; return 1 ;;
     esac
+    # `?signed` pode vir depois do fragmento (xz: #tag=v5.8.5?signed); sem o corte, o ref vira lixo.
+    _fg_ref="${_fg_ref%%\?*}"
     [ -n "$_fg_ref" ] || { echo "fonte_git: ref vazio em $1" >&2; return 1; }
     rm -rf "$_fg_trab/clone"
     mkdir -p "$_fg_trab"
@@ -64,6 +66,9 @@ _fonte_git_selftest() {
     fonte_git_arquivo "git+file://$_fs_repo?signed#tag=v1" "$_fs_base/a.tar" "$_fs_base/t1" || _fs_falhas=$((_fs_falhas + 1))
     obtido="$(sha256sum "$_fs_base/a.tar" | awk '{ print $1 }')"
     if [ "$obtido" = "$esperado" ]; then echo "selftest fonte git tag: ok"; else echo "selftest fonte git tag: FALHOU"; _fs_falhas=$((_fs_falhas + 1)); fi
+
+    fonte_git_arquivo "git+file://$_fs_repo#tag=v1?signed" "$_fs_base/c.tar" "$_fs_base/t3" || _fs_falhas=$((_fs_falhas + 1))
+    if [ "$(sha256sum "$_fs_base/c.tar" | awk '{ print $1 }')" = "$esperado" ]; then echo "selftest fonte git ?signed apos o fragmento: ok"; else echo "selftest fonte git ?signed apos o fragmento: FALHOU"; _fs_falhas=$((_fs_falhas + 1)); fi
 
     errado="$(git -C "$_fs_repo" -c core.abbrev=no archive --format tar v2 | sha256sum | awk '{ print $1 }')"
     if [ "$obtido" != "$errado" ]; then echo "selftest fonte git tag distingue v1 de v2: ok"; else echo "selftest fonte git tag distingue v1 de v2: FALHOU"; _fs_falhas=$((_fs_falhas + 1)); fi

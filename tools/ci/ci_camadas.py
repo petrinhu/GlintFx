@@ -15,7 +15,7 @@
 #   ci_camadas.py conferir [--resumo <arquivo>]
 #       trabalho `final`: sai 1 se um trabalho falhou ou foi cancelado, se um trabalho que o modo pede nao terminou em
 #       success, ou se o modo ou o trabalho nao esta na tabela. Ambiente: NEEDS (toJSON(needs)), EVENT_NAME, REF_TYPE,
-#       DISPARO_MODO, DISPARO_JOB.
+#       DISPARO_MODO, DISPARO_JOB, LABELS_JSON (os rotulos do PR: as camadas da rodada tem de ser as que eles pedem).
 
 import argparse
 import json
@@ -69,7 +69,7 @@ def modo_gravado(modo, camada2, reuso=False):
     return "completo-reuso" if reuso else "completo" if camada2 else "completo-fatia"
 
 
-def esperados(saidas, evento, ref_type, disparo_modo, disparo_job):
+def esperados(saidas, evento, ref_type, disparo_modo, disparo_job, rotulos):
     """Trabalhos que tem de terminar em success. ValueError = modo que a tabela nao conhece."""
     if ref_type == "tag":
         return set(SO_ETIQUETA)
@@ -81,12 +81,14 @@ def esperados(saidas, evento, ref_type, disparo_modo, disparo_job):
     if modo not in ("completo", "subconjunto", "texto-sem-leitor"):
         raise ValueError(f"modo desconhecido: {modo!r}")
     ligada = {}
-    for camada in ("camada1", "camada2"):
+    for camada, pedida in zip(("camada1", "camada2"), camadas(evento, disparo_modo, rotulos, modo)):
         if saidas.get(camada) not in ("true", "false"):
             raise ValueError(f"saida {camada} do trabalho mudancas ausente ou invalida: {saidas.get(camada)!r}")
         ligada[camada] = saidas[camada] == "true"
         if evento != "pull_request" and not ligada[camada] and not (evento == "push" and saidas.get(f"reuso_{camada}")):
             raise ValueError(f"evento {evento!r} tem de rodar as duas camadas: {camada} nem rodou nem foi reaproveitada")
+        if evento == "pull_request" and ligada[camada] != pedida:
+            raise ValueError(f"{camada} saiu {saidas[camada]}, e o modo {modo} com os rotulos {rotulos} pede {str(pedida).lower()}")
     if modo == "texto-sem-leitor":
         return set(SEMPRE)
     if saidas.get("so_documento") == "true":
@@ -107,14 +109,14 @@ def esperados(saidas, evento, ref_type, disparo_modo, disparo_job):
     return espera
 
 
-def conferir(needs, evento, ref_type, disparo_modo, disparo_job):
+def conferir(needs, evento, ref_type, disparo_modo, disparo_job, rotulos):
     """Motivos de reprovacao (lista vazia = aprovado)."""
     motivos = [f"trabalho fora da tabela: {job}" for job in sorted(set(needs) - CONHECIDOS)]
     for job, info in sorted(needs.items()):
         if (info or {}).get("result") in ("failure", "cancelled"):
             motivos.append(f"{job} terminou em {info['result']}")
     try:
-        espera = esperados((needs.get("mudancas") or {}).get("outputs") or {}, evento, ref_type, disparo_modo, disparo_job)
+        espera = esperados((needs.get("mudancas") or {}).get("outputs") or {}, evento, ref_type, disparo_modo, disparo_job, rotulos)
     except ValueError as exc:
         return motivos + [str(exc)]
     for job in sorted(espera):
@@ -157,7 +159,7 @@ def cmd_conferir(args):
     needs = json.loads(os.environ["NEEDS"])
     contexto = (os.environ.get("EVENT_NAME", ""), os.environ.get("REF_TYPE", ""), os.environ.get("DISPARO_MODO", ""),
                 os.environ.get("DISPARO_JOB", ""))
-    motivos = conferir(needs, *contexto)
+    motivos = conferir(needs, *contexto, json.loads(os.environ["LABELS_JSON"]) or [])
     linhas = [f"rodada: {descricao(needs, *contexto)}"]
     linhas += [f"  {job}: {(info or {}).get('result')}" for job, info in sorted(needs.items())]
     linhas += [f"REPROVADO: {motivo}" for motivo in motivos] or ["APROVADO: todo trabalho que este modo pede terminou em success"]

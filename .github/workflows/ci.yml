@@ -8162,10 +8162,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (Select-String -LiteralPath build-mutante/mutante.xml -SimpleMatch '<skipped') { Write-Error "FALHOU: teste alvo pulado, o mutante nao foi provado (GL-40)"; exit 1 }
 
-  # G3: confere a rodada contra a tabela de tools/ci/ci_camadas.py. Reprova quando um trabalho falhou ou foi cancelado,
-  # quando um trabalho que o modo pede saiu pulado, e quando o modo ou o trabalho nao esta na tabela. Trabalho pulado
-  # aparece verde no GitHub: sem isto, uma condicao errada passaria calada. `!cancelled()` em vez de `always()`: a
-  # rodada cancelada ja nao vale como verde, e o envio seguinte do PR nao espera por este trabalho.
+  # G3: confere a rodada contra a tabela de tools/ci/ci_camadas.py, que diz o que reprova. Trabalho pulado aparece verde
+  # no GitHub: sem isto, uma condicao errada passaria calada. `!cancelled()` em vez de `always()`: a rodada cancelada
+  # ja nao vale como verde, e o envio seguinte do PR nao espera por este trabalho.
   final:
     name: Final (confere o modo da rodada)
     runs-on: ubuntu-24.04
@@ -8194,6 +8193,7 @@ jobs:
           REF_TYPE: ${{ github.ref_type }}
           DISPARO_MODO: ${{ inputs.modo }}
           DISPARO_JOB: ${{ inputs.job }}
+          LABELS_JSON: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: python3 tools/ci/ci_camadas.py conferir --resumo "$GITHUB_STEP_SUMMARY"
 
       # Marcas do reuso, so' depois da aprovacao acima. Valem 5 dias, menos que os inventarios (7), que o main baixa da

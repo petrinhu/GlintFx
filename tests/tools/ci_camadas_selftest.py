@@ -58,9 +58,10 @@ S_REUSO1 = dict(S_TUDO, camada1="false", reuso_camada1="400")
 S_REUSO = dict(S_REUSO1, camada2="false", reuso_camada2="401")
 CAMADA2_JOBS = cc.SEMPRE | cc.CAMADA2 | cc.QUALQUER_CAMADA
 S_SEM_LEITOR = {"modo": "texto-sem-leitor", "camada1": "false", "camada2": "false", "so_texto": "false", "so_documento": "false"}
-PR, PUSH = ("pull_request", "branch", "", ""), ("push", "branch", "", "")
-COMPLETO = ("workflow_dispatch", "branch", "completo", "nenhum")
-PARCIAL = ("workflow_dispatch", "branch", "so-o-job-pedido", "mutante-wayland-asan")
+PR, PUSH = ("pull_request", "branch", "", "", []), ("push", "branch", "", "", [])
+PR_PARTE = PR[:4] + ([cc.ROTULO_PARTE],)
+COMPLETO = ("workflow_dispatch", "branch", "completo", "nenhum", [])
+PARCIAL = ("workflow_dispatch", "branch", "so-o-job-pedido", "mutante-wayland-asan", [])
 
 
 def _casos_conferir():
@@ -68,11 +69,11 @@ def _casos_conferir():
     casos = [
         ("fatia verde", _needs(FATIA_JOBS, **S_FATIA), PR, None),
         ("main verde", _needs(TUDO, **S_TUDO), PUSH, None),
-        ("PR que fecha a parte, verde", _needs(TUDO, **S_TUDO), PR, None),
+        ("PR que fecha a parte, verde", _needs(TUDO, **S_TUDO), PR_PARTE, None),
         ("so texto verde", _needs(cc.SEMPRE | cc.SO_TEXTO, **S_TEXTO), PR, None),
         ("so documento verde", _needs(cc.SEMPRE | cc.SO_DOCUMENTO, **S_DOC), PR, None),
         ("texto sem leitor verde", _needs(cc.SEMPRE, **S_SEM_LEITOR), PR, None),
-        ("etiqueta verde", _needs(cc.SO_ETIQUETA), ("push", "tag", "", ""), None),
+        ("etiqueta verde", _needs(cc.SO_ETIQUETA), ("push", "tag", "", "", []), None),
         ("disparo completo verde", _needs(TUDO | cc.DISPARO_COMPLETO, **S_TUDO), COMPLETO, None),
         ("disparo parcial verde", _needs(cc.SEMPRE | {"wayland-container"}, **S_SEM_LEITOR), PARCIAL, None),
         ("main com a camada 1 reaproveitada", _needs(CAMADA2_JOBS, **S_REUSO1), PUSH, None),
@@ -82,12 +83,15 @@ def _casos_conferir():
         ("reuso da camada 1 sem a camada 2 rodar", _needs(cc.SEMPRE, **dict(S_REUSO, reuso_camada2="")), PUSH, "camada2 nem rodou"),
         ("reuso da camada 1 com o parity pulado", _needs(CAMADA2_JOBS - {"parity"}, **S_REUSO1), PUSH, "parity e' pedido"),
         ("disparo completo nao reaproveita", _needs(cc.SEMPRE | cc.DISPARO_COMPLETO, **S_REUSO), COMPLETO, "tem de rodar as duas camadas"),
-        ("etiqueta sem o version-tag", _needs(()), ("push", "tag", "", ""), "version-tag e' pedido"),
+        ("etiqueta sem o version-tag", _needs(()), ("push", "tag", "", "", []), "version-tag e' pedido"),
         ("disparo completo sem o lock", _needs(TUDO | {"cachyos-repo-gerar"}, **S_TUDO), COMPLETO, "fedora-lock e' pedido"),
         ("disparo parcial sem o trabalho pedido", _needs(cc.SEMPRE, **S_SEM_LEITOR), PARCIAL, "wayland-container e' pedido"),
-        ("disparo parcial desconhecido", _needs(cc.SEMPRE, **S_SEM_LEITOR), PARCIAL[:3] + ("outro",), "trabalho desconhecido"),
+        ("disparo parcial desconhecido", _needs(cc.SEMPRE, **S_SEM_LEITOR), PARCIAL[:3] + ("outro", []), "trabalho desconhecido"),
         ("so documento sem o trabalho texto", _needs(cc.SEMPRE, **S_DOC), PR, "texto e' pedido"),
         ("main sem a camada 2", _needs(FATIA_JOBS, **S_FATIA), PUSH, "tem de rodar as duas camadas"),
+        ("PR completo com tudo pulado", _needs(cc.SEMPRE, **dict(S_FATIA, modo="completo", camada1="false")), PR, "camada1 saiu false"),
+        ("fecha-parte so' com a camada 1", _needs(FATIA_JOBS, **dict(S_FATIA, modo="completo")), PR_PARTE, "camada2 saiu false"),
+        ("fatia com a camada 2 ligada", _needs(TUDO, **S_TUDO), PR, "camada2 saiu true"),
         ("trabalho falhou", _needs(FATIA_JOBS, {"lint": "failure"}, **S_FATIA), PR, "lint terminou em failure"),
         ("trabalho cancelado", _needs(FATIA_JOBS, {"debug": "cancelled"}, **S_FATIA), PR, "debug terminou em cancelled"),
         ("trabalho nao pedido falhou", _needs(FATIA_JOBS, {"windows": "failure"}, **S_FATIA), PR, "windows terminou em failure"),

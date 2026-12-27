@@ -7,9 +7,9 @@ Registro de duas medições de conferência do TODO.md (ramo `w9c-conferencia-26
 ## Regras seguidas
 
 - Os mutantes ficam numa cópia em `.trabalho/w9/provas-grupo2/`. Nada muda na árvore principal.
-- Cada job pesado sai por `flock .trabalho/preci.lock /home/petrus/.local/bin/pesado -- <comando>`, em sequência, um de cada vez.
+- Cada job pesado sai por `flock .trabalho/preci.lock pesado -- <comando>`, em sequência, um de cada vez.
 - `TMPDIR=.trabalho/tmp`.
-- **Desvio declarado:** o pedido de `systemd-run --user --scope -p TasksMax=200` por cima da fila não foi aplicado. A L-11 manda não pôr nada por cima da fila. O `pesado` já põe cada job num escopo com `TasksMax=400` e `MemoryMax` (linha 473 de `~/.local/bin/pesado`). Esse teto por job é o que vale nesta medição.
+- **Desvio declarado:** o pedido de `systemd-run --user --scope -p TasksMax=200` por cima da fila não foi aplicado. A L-11 global manda não pôr nada por cima da fila. O `pesado` já põe cada job num escopo com `TasksMax=400` e `MemoryMax` (linha 473 de `~/.local/bin/pesado`). Esse teto por job é o que vale nesta medição.
 
 ## 1. CONTIDO-PROVAS-POS-KILL
 
@@ -62,9 +62,9 @@ Em `.trabalho/w9/provas-grupo2/`: `base.log`, `m_lim.log`, `m_m10a.log`, `m_m10b
 
 Two verification items were re-measured on the host, against `origin/main` `be935b88` (which includes PR #365):
 
-- **CONTIDO-PROVAS-POS-KILL:** both mutants that the TODO row said were never measured as dead are now killed. Threshold 3000 fails 1 of 90 cases. M10 (no post-KILL wait) fails 4 of 90, and M10 (`after=$3`) fails 5 of 90. The control run is green at 90 of 90. Mutants were built as single-line edits of the `origin/main` file, each matching exactly once.
-- **SANDBOX-SYMLINK-CONSUMER:** `armadilha_selftest.sh` was read before running. It opens no window and recurses at most one level. Run by physical path and by symlinked path, both pass: group 1 8 of 8, group 2 16 of 16 with bwrap, rc 0.
+- **CONTIDO-PROVAS-POS-KILL:** both mutants that the TODO row said were never measured as dead are now killed. Threshold 3000 fails 1 of 90 cases. M10 (no post-KILL wait) fails 4 of 90, and M10 (`after=$3`) fails 5 of 90. The control run is green at 90 of 90. Mutants were built as single-line edits of the `origin/main` file, each matching exactly once. Base measured: `be935b88`.
+- **SANDBOX-SYMLINK-CONSUMER:** `armadilha_selftest.sh` was read before running. It opens no window and recurses at most one level. Run by physical path and by symlinked path, both pass: group 1 8 of 8, group 2 16 of 16 with bwrap, rc 0. Base measured: `be935b88`.
 
 **Limit:** group 2 only proves on the host. CI has no bwrap and skips it, so the SANDBOX-SYMLINK-CONSUMER row stays pending until a CI run with bwrap.
 
-**Deviation:** the requested `systemd-run --user --scope -p TasksMax=200` was not added on top of the queue (law L-11). `pesado` already applies `TasksMax=400` per job.
+**Deviation:** the requested `systemd-run --user --scope -p TasksMax=200` was not added on top of the queue (law L-11 global). `pesado` already applies `TasksMax=400` per job.

@@ -1806,8 +1806,10 @@ def judge_merge(dirs, args):
 def judge_release(dirs, args, mode):
     opts, positionals = gh_options(args, RELEASE_VALUE_OPTIONS)
     if mode == "edit":
+        # gh reads a bool flag with Go's strconv.ParseBool (spf13/pflag bool.go): 0, f, F, false, False and
+        # FALSE all mean false, and any of them publishes the draft.
         draft = opts.get("--draft")
-        if not (isinstance(draft, str) and draft.lower() == "false"):
+        if not (isinstance(draft, str) and draft.lower() in ("false", "f", "0")):
             return []
     repo = opts.get("--repo", opts.get("-R"))
     if ("--repo" in opts or "-R" in opts) and not isinstance(repo, str):

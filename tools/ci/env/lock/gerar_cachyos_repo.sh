@@ -209,7 +209,8 @@ n_lock=$(grep -cv '^#' "$lock" || true)
 # ---------------------------------------------------------------------------
 pkgb="$trab/pkgbuilds"
 rm -rf "$pkgb"
-git clone -q --filter=blob:none --no-checkout https://github.com/CachyOS/CachyOS-PKGBUILDS.git "$pkgb" \
+# Clone inteiro (13 MB): a busca le o PKGBUILD de todas as pastas, e com blob:none cada um seria um pedido de rede.
+git clone -q --no-checkout https://github.com/CachyOS/CachyOS-PKGBUILDS.git "$pkgb" \
     || fail "nao clonou CachyOS-PKGBUILDS (GL-40)"
 
 stage="$trab/stage"
@@ -221,26 +222,20 @@ commits="$trab/commits.txt"
 : >"$commits"
 
 awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkgbase caminho; do
-    # Pasta da receita no HEAD: <categoria>/<pkgbase>/PKGBUILD, exatamente uma.
-    pk_path="$(git -C "$pkgb" ls-tree -r --name-only HEAD \
-        | awk -v b="$pkgbase" '{ n = split($0, p, "/"); if (n >= 2 && p[n] == "PKGBUILD" && p[n - 1] == b) print }')"
-    [ "$(printf '%s\n' "$pk_path" | grep -c .)" -eq 1 ] \
-        || fail "receita de $pkgbase: esperava 1 PKGBUILD, achei $(printf '%s\n' "$pk_path" | grep -c .) (GL-40)"
-    dir="$(dirname "$pk_path")"
+    # Pastas do HEAD que declaram o pacote (fonte_git.sh); o nome da pasta pode ser outro (zstd/zstd-pgo).
+    pastas="$(receita_pastas "$pkgb" "$pkgbase" "$nome")"
+    [ -n "$pastas" ] || fail "receita de $pkgbase: nenhuma pasta com PKGBUILD que o declare (GL-40)"
+    pastas_txt="$(printf '%s\n' "$pastas" | paste -sd, -)"
 
-    # Commit cujo PKGBUILD tem o pkgbuild_sha256sum do binario (provado por hash, nao por versao).
-    achado=""
-    for c in $(git -C "$pkgb" log -n 500 --format=%H -- "$dir"); do
-        h="$(git -C "$pkgb" show "$c:$dir/PKGBUILD" 2>/dev/null | sha256sum | awk '{ print $1 }')"
-        if [ "$h" = "$bsha" ]; then
-            achado="$c"
-            break
-        fi
-    done
+    # Commit e pasta cujo PKGBUILD tem o pkgbuild_sha256sum do binario (provado por hash, nao por versao).
+    # shellcheck disable=SC2086 # uma pasta por argumento
+    achado="$(receita_por_sha "$pkgb" "$bsha" $pastas)"
+    dir="${achado#* }"
+    achado="${achado%% *}"
     if [ -z "$achado" ]; then
         # Excecao nomeada (lider 27/12, parecer do CLO): so o mesa, sem receita exata. A prova do binario
         # e o sha do PKGBUILD no .BUILDINFO (acima); a licenca vem do proprio pacote. Qualquer outro pkgbase reprova.
-        [ "$pkgbase" = mesa ] || fail "nenhum commit dos ultimos 500 de $dir tem o PKGBUILD de $nome (sha $bsha) (GL-40)"
+        [ "$pkgbase" = mesa ] || fail "nenhum commit dos ultimos 500 de cada pasta [$pastas_txt] tem o PKGBUILD de $nome (sha $bsha) (GL-40)"
         lics_campo="$(bsdtar -xOf "$caminho" .PKGINFO | sed -n 's/^license = //p')"
         if printf '%s\n' "$lics_campo" | grep -Eq '(^|[^A-Za-z-])(L|A)?GPL'; then
             fail "mesa: campo license do pacote traz GPL ($(printf '%s\n' "$lics_campo" | paste -sd'|' -)); parar e reportar (GL-40)"
@@ -253,7 +248,7 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
         cp "$caminho.sig" "$stage/binarios/$arq.sig"
         lics="$(printf '%s\n' "$lics_campo" | paste -sd'|' -)"
         printf '%s %s %s %s %s %s %s\n' "$nome" "$pkgbase" "$versao" "$repo" "$sha" "$bsha" "${lics:-desconhecida}" >>"$manifesto"
-        printf '%s %s %s\n' "$pkgbase" "sem-receita" "$dir" >>"$commits"
+        printf '%s %s %s\n' "$pkgbase" "sem-receita" "$pastas_txt" >>"$commits"
         echo "gerar_cachyos_repo: $pkgbase: sem receita exata (excecao nomeada); binario, licencas e .BUILDINFO conferidos"
         continue
     fi
@@ -314,7 +309,8 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
         b2sums) cmdsoma=b2sum ;;
         *) fail "$pkgbase: familia de soma desconhecida: $familia (GL-40)" ;;
     esac
-    sed '1d' "$trab/pares-$pkgbase.txt" >"$trab/pares2-$pkgbase.txt"
+    sed '1d' "$trab/pares-$pkgbase.txt" >"$trab/pares1-$pkgbase.txt"
+    fontes_sem_assinatura "$trab/pares1-$pkgbase.txt" >"$trab/pares2-$pkgbase.txt"
     npares=$(grep -c . "$trab/pares2-$pkgbase.txt")
     [ "$npares" -ge 1 ] || fail "$pkgbase: .SRCINFO sem nenhuma fonte (GL-40)"
     grep -q 'SKIP' "$trab/pares2-$pkgbase.txt" && fail "$pkgbase: fonte com soma SKIP, nao ha prova de integridade (GL-40)"
@@ -362,13 +358,23 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
         xtmp="$trab/xtar-$pkgbase-$(basename "$t")"
         rm -rf "$xtmp"
         mkdir -p "$xtmp"
-        bsdtar -xf "$t" -C "$xtmp" '*/licenses/*' '*/LICENSE*' '*/COPYING*' 2>/dev/null || true
+        # O tar de fonte git nao tem pasta raiz: sem os dois ultimos padroes, a licenca dele nao sai.
+        bsdtar -xf "$t" -C "$xtmp" '*/licenses/*' '*/LICENSE*' '*/COPYING*' 'LICENSE*' 'COPYING*' 2>/dev/null || true
         if [ -n "$(find "$xtmp" -type f | head -1)" ]; then
             mkdir -p "$lic/fonte/$(basename "$t")"
             cp -a "$xtmp/." "$lic/fonte/$(basename "$t")/"
         fi
     done
     bsdtar -xf "$caminho" -C "$lic/binario" 'usr/share/licenses/*' 2>/dev/null || true
+    # Vinculo absoluto (xz: COPYING -> /usr/share/doc/xz/COPYING) sairia quebrado, e o portao recusa extrair:
+    # no lugar dele vai o texto apontado, lido do mesmo pacote.
+    find "$lic/binario" -type l | while IFS= read -r vinculo; do
+        apontado="$(readlink "$vinculo")"
+        case "$apontado" in /*) ;; *) continue ;; esac
+        rm -f "$vinculo"
+        bsdtar -xOf "$caminho" "${apontado#/}" >"$vinculo" && [ -s "$vinculo" ] \
+            || fail "$pkgbase: licenca $apontado nao esta no pacote (GL-40)"
+    done
 
     # Fonte exato para o artifact: a receita daquele commit, mais as fontes conferidas.
     fonte_out="$stage/fonte/$pkgbase"
@@ -424,7 +430,7 @@ done
     echo "## Conteudo"
     echo
     echo "- binarios/: os .pkg.tar.zst dos seis pacotes revisados, com as assinaturas .sig."
-    echo "- fonte/<pkgbase>/: a receita (PKGBUILD, .SRCINFO, patches) no commit exato, mais tarballs/ com as fontes conferidas por sha256 contra o .SRCINFO. O commit fica em fonte/<pkgbase>/COMMIT."
+    echo "- fonte/<pkgbase>/: a receita (PKGBUILD, .SRCINFO, patches) no commit exato, mais tarballs/ com as fontes conferidas por soma contra o .SRCINFO. Assinatura destacada (.sig) que a receita traz sem soma nao e' incluida. O commit fica em fonte/<pkgbase>/COMMIT."
     echo "- licencas/<pkgbase>/fonte/ e licencas/<pkgbase>/binario/: textos de licenca tirados das fontes e do pacote."
     echo "- manifesto.txt: pkgname pkgbase versao origem sha256(binario) sha256(PKGBUILD) licenca."
     echo "- cachyos.lock: lock de toda a onda, com a origem e o sha256 de cada pacote."

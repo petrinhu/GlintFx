@@ -96,12 +96,26 @@ def hash_de(caminho, familia):
 
 
 def nome_do_arquivo_da_fonte(entrada):
-    """`nome::url` usa o nome antes de `::`; `url` usa o ultimo segmento."""
-    if "::" in entrada:
-        return entrada.split("::", 1)[0]
-    if "://" in entrada:
-        return entrada.rsplit("/", 1)[-1]
-    return entrada
+    """`nome::url` usa o nome antes de `::`; `url` usa o ultimo segmento. Fonte git ganha
+    `.tar`, o nome com que o gerador grava o `git archive`."""
+    nome, separador, url = entrada.partition("::")
+    if not separador:
+        url = entrada
+        nome = url.rsplit("/", 1)[-1] if "://" in url else url
+    return nome + ".tar" if url.startswith("git+") else nome
+
+
+def sem_assinaturas(entradas, somas):
+    """Espelha fontes_sem_assinatura (fonte_git.sh): tira a assinatura destacada com soma SKIP
+    quando a fonte que ela assina esta na lista com soma. Qualquer outro SKIP fica."""
+    pares = list(zip(entradas, somas))
+    com_soma = {e.split("::", 1)[0] for e, s in pares if s != "SKIP"}
+
+    def assinatura_coberta(entrada, soma):
+        base, ponto, sufixo = entrada.split("::", 1)[0].rpartition(".")
+        return soma == "SKIP" and sufixo in ("sig", "asc", "sign") and base in com_soma
+
+    return [p for p in pares if not assinatura_coberta(*p)]
 
 
 def decidir(lock, binarios, fontes, licencas, manifesto, sources_md, versoes):
@@ -324,6 +338,8 @@ def coletar(pub):
         d = tmp / "fonte" / pb
         if not d.is_dir():
             continue
+        lic = tmp / "licencas" / pb
+        licencas[pb] = sum(1 for p in lic.rglob("*") if p.is_file()) if lic.is_dir() else 0
         if (d / "SEM_RECEITA").is_file():
             fontes[pb] = {"sem_receita": True, "pbsha": (d / "SEM_RECEITA").read_text(encoding="utf-8").strip()}
             continue
@@ -331,10 +347,11 @@ def coletar(pub):
         commit = (d / "COMMIT").read_text(encoding="utf-8").strip() if (d / "COMMIT").is_file() else ""
         por_arq, familia, entradas, sums = pares_do_srcinfo(
             (d / ".SRCINFO").read_text(encoding="utf-8")) if (d / ".SRCINFO").is_file() else (False, "", [], [])
-        if por_arq or not familia or len(entradas) != len(sums) or "SKIP" in sums:
+        pares = sem_assinaturas(entradas, sums)
+        if por_arq or not familia or len(entradas) != len(sums) or any(s == "SKIP" for _, s in pares):
             raise SystemExit(f"{pb}: .SRCINFO com arquitetura, sem soma, desigual ou SKIP (GL-40)")
         esperados, arquivos = [], {}
-        for entrada, soma in zip(entradas, sums):
+        for entrada, soma in pares:
             nome = nome_do_arquivo_da_fonte(entrada)
             esperados.append((nome, soma))
             # O gerador grava toda fonte em tarballs/ (as locais tambem); a copia
@@ -348,8 +365,6 @@ def coletar(pub):
             "esperados": esperados,
             "arquivos": arquivos,
         }
-        lic = tmp / "licencas" / pb
-        licencas[pb] = sum(1 for p in lic.rglob("*") if p.is_file()) if lic.is_dir() else 0
 
     manifesto = []
     for linha in (pub / "manifesto.txt").read_text(encoding="utf-8").splitlines():
@@ -573,31 +588,41 @@ def _tem_ferramentas():
     return bool(shutil.which("zstd") and shutil.which("tar"))
 
 
-def _publicacao_minima(raiz, vinculos=(), diretorios=()):
+def _publicacao_minima(raiz, vinculos=(), diretorios=(), base="zzpkg",
+                       fontes=(("src.tar.xz", "src.tar.xz"),), sem_receita=False):
     """Publicacao real e minima em raiz/pub: um pacote zstd (zzpkg) com fonte, licenca,
     assinatura, manifesto, SOURCES.md com a ressalva do CLO e cachyos-onda.tar.
     vinculos: (nome, alvo, e_diretorio) dentro de binarios/. Vinculo para arquivo ganha
     linha no lock, assinatura e manifesto, como um binario real; vinculo para diretorio
-    nao entra no lock nem no manifesto. diretorios: pastas reais dentro de binarios/."""
+    nao entra no lock nem no manifesto. diretorios: pastas reais dentro de binarios/.
+    base: o pkgbase. fontes: (entrada do .SRCINFO, arquivo gravado em tarballs/; None grava nada e
+    poe SKIP na soma). sem_receita: so' SEM_RECEITA em fonte/, como a excecao do mesa."""
     raiz = Path(raiz)
     stage, pub = raiz / "stage", raiz / "pub"
-    for d in (stage / "binarios", stage / "fonte" / "zzpkg" / "tarballs",
-              stage / "licencas" / "zzpkg", pub):
+    for d in (stage / "binarios", stage / "fonte" / base / "tarballs",
+              stage / "licencas" / base, pub):
         d.mkdir(parents=True, exist_ok=True)
     pkgbuild = b"pkgname=zzpkg\n"
-    (stage / "fonte" / "zzpkg" / "PKGBUILD").write_bytes(pkgbuild)
     pbsha = hashlib.sha256(pkgbuild).hexdigest()
-    fonte = b"fonte de teste\n"
-    (stage / "fonte" / "zzpkg" / "tarballs" / "src.tar.xz").write_bytes(fonte)
-    srcinfo = ("pkgbase = zzpkg\n\tpkgver = 1.0\n\tsource = src.tar.xz\n"
-               f"\tsha256sums = {hashlib.sha256(fonte).hexdigest()}\n\npkgname = zzpkg\n")
-    (stage / "fonte" / "zzpkg" / ".SRCINFO").write_text(srcinfo, encoding="utf-8")
-    (stage / "fonte" / "zzpkg" / "COMMIT").write_text("0a748aa\n", encoding="utf-8")
-    (stage / "licencas" / "zzpkg" / "LICENSE").write_text("GPL de teste\n", encoding="utf-8")
+    pasta = stage / "fonte" / base
+    if sem_receita:
+        (pasta / "SEM_RECEITA").write_text(pbsha + "\n", encoding="utf-8")
+    else:
+        (pasta / "PKGBUILD").write_bytes(pkgbuild)
+        fonte = b"fonte de teste\n"
+        srcinfo = f"pkgbase = {base}\n\tpkgver = 1.0\n"
+        for entrada, arquivo in fontes:
+            if arquivo:
+                (pasta / "tarballs" / arquivo).write_bytes(fonte)
+            soma = hashlib.sha256(fonte).hexdigest() if arquivo else "SKIP"
+            srcinfo += f"\tsource = {entrada}\n\tsha256sums = {soma}\n"
+        (pasta / ".SRCINFO").write_text(srcinfo + "\npkgname = zzpkg\n", encoding="utf-8")
+        (pasta / "COMMIT").write_text("0a748aa\n", encoding="utf-8")
+    (stage / "licencas" / base / "LICENSE").write_text("GPL de teste\n", encoding="utf-8")
 
     interno = io.BytesIO()
     with tarfile.open(fileobj=interno, mode="w") as t:
-        for nome, dados in ((".PKGINFO", b"pkgname = zzpkg\npkgbase = zzpkg\npkgver = 1.0-1\n"),
+        for nome, dados in ((".PKGINFO", f"pkgname = zzpkg\npkgbase = {base}\npkgver = 1.0-1\n".encode()),
                             (".BUILDINFO", f"pkgbuild_sha256sum = {pbsha}\n".encode())):
             ti = tarfile.TarInfo(nome)
             ti.size = len(dados)
@@ -609,13 +634,13 @@ def _publicacao_minima(raiz, vinculos=(), diretorios=()):
     (stage / "binarios" / (PACOTE_MINIMO + ".sig")).write_bytes(b"assinatura de teste\n")
     lock = [f"core gcc 16.2.1-1 gcc-16.2.1-1-x86_64.pkg.tar.zst {'0' * 64} -",
             f"cachyos zzpkg 1.0-1 {PACOTE_MINIMO} {sha} {pbsha}"]
-    manifesto = [f"zzpkg zzpkg 1.0-1 cachyos {sha} {pbsha}"]
+    manifesto = [f"zzpkg {base} 1.0-1 cachyos {sha} {pbsha}"]
     for nome, alvo, e_dir in vinculos:
         os.symlink(alvo, stage / "binarios" / nome, target_is_directory=e_dir)
         if not e_dir:
             os.symlink(PACOTE_MINIMO + ".sig", stage / "binarios" / (nome + ".sig"))
             lock.append(f"cachyos zzpkg 1.0-1 {nome} {sha} {pbsha}")
-            manifesto.append(f"zzpkg zzpkg 1.0-1 cachyos {sha} {pbsha}")
+            manifesto.append(f"zzpkg {base} 1.0-1 cachyos {sha} {pbsha}")
     for nome in diretorios:
         (stage / "binarios" / nome).mkdir()
     (pub / "cachyos.lock").write_text("\n".join(lock) + "\n", encoding="utf-8")
@@ -723,6 +748,17 @@ def _controle_vinculo_quebrado_sem_sufixo(raiz):
 def _controle_diretorio_real(raiz):
     return _controle_entrada_invalida("DIRETORIO-REAL", "dir-real", raiz, "zz-pasta-real",
                                       diretorios=("zz-pasta-real",))
+
+
+def _controle_receita(raiz, controle, rc_esperado, trecho, **receita):
+    """Publicacao no formato que o gerador grava para as receitas reais: rc e trecho da saida."""
+    pub = _publicacao_minima(Path(raiz) / f"receita-{uuid.uuid4().hex[:8]}", **receita)
+    rc, out = _rodar_publicar(pub, raiz, "receita-" + uuid.uuid4().hex[:8])
+    ok = rc == rc_esperado and trecho in out and "Traceback" not in out
+    print(f"selftest controle {controle}: {'ok' if ok else 'FALHOU'} (rc={rc}, esperado {rc_esperado})")
+    if not ok:
+        print(out, file=sys.stderr)
+    return ok
 
 
 @contextlib.contextmanager
@@ -1038,6 +1074,18 @@ def _controles_de_vinculo_locais_base():
             ("VINCULO-QUEBRADO-COM-SUFIXO", lambda: _controle_vinculo_quebrado_com_sufixo(raiz)),
             ("VINCULO-QUEBRADO-SEM-SUFIXO", lambda: _controle_vinculo_quebrado_sem_sufixo(raiz)),
             ("DIRETORIO-REAL", lambda: _controle_diretorio_real(raiz)),
+            ("RECEITA-ASSINATURA-SKIP", lambda: _controle_receita(
+                raiz, "RECEITA-ASSINATURA-SKIP", 0, "fontes_conferidas=1",
+                fontes=(("https://x/z.tar.zst", "z.tar.zst"), ("https://x/z.tar.zst.sig", None)))),
+            ("RECEITA-SKIP-SEM-PROVA", lambda: _controle_receita(
+                raiz, "RECEITA-SKIP-SEM-PROVA", 1, "SKIP (GL-40)",
+                fontes=(("https://x/z.tar.zst", None), ("https://x/z.tar.zst.sig", None)))),
+            ("RECEITA-FONTE-GIT", lambda: _controle_receita(
+                raiz, "RECEITA-FONTE-GIT", 0, "fontes_conferidas=1",
+                fontes=(("zz::git+https://x/zz.git?signed#tag=1", "zz.tar"),
+                        ("git+https://x/yy#tag=1", "yy#tag=1.tar")))),
+            ("RECEITA-MESA-SEM-RECEITA", lambda: _controle_receita(
+                raiz, "RECEITA-MESA-SEM-RECEITA", 0, "pkgbases=1", base="mesa", sem_receita=True)),
         )
         injetados = ("SYMLINK-RECUSA-PARCIAL", "SYMLINK-RECUSA-A-PARTIR-DA-2A")
         ambiente_recusa = motivo == "recusa"

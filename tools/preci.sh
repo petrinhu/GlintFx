@@ -1955,11 +1955,18 @@ require_nonempty_asserts() {
 # no runtime-interposition-must-come-first constraint, so the
 # consumption gates (LABELS consume) run here exactly like every other
 # non-sanitized build in this project.
+#
+# GLINTFX_DEBUG_MUDANCAS (GL-18, 27/12/2026): classification JSON of tools/ci/seletor.py. Set by the CI on a slice run,
+# where Debug runs only the tests linked to the change. Unset (locally and on main): the full suite.
 stage_debug() {
     count="$(count_product_asserts)"
     require_nonempty_asserts "debug" "$count" \
         || fail "estagio debug recusado (varredura vazia de assert() de produto - GODS_LAWS.md GL-40, GATE-DEBUG)"
 
+    if [ -n "${GLINTFX_DEBUG_MUDANCAS:-}" ]; then
+        mkdir -p "$DEBUG_BUILD_DIR/.cmake/api/v1/query"
+        touch "$DEBUG_BUILD_DIR/.cmake/api/v1/query/codemodel-v2"
+    fi
     cmake -S "$ROOT_DIR" -B "$DEBUG_BUILD_DIR" -G Ninja "${CCACHE_CMAKE_ARGS[@]}" \
         -DCMAKE_BUILD_TYPE=Debug -DGLINTFX_WERROR=ON -DGLINTFX_BUILD_TESTS=ON
     cmake --build "$DEBUG_BUILD_DIR"
@@ -1967,8 +1974,34 @@ stage_debug() {
     test_count="$(count_ctest_tests "$DEBUG_BUILD_DIR")"
     require_nonempty_tests "ctest (debug)" "$test_count" \
         || fail "estagio debug recusado (varredura vazia de testes)"
+    if [ -n "${GLINTFX_DEBUG_MUDANCAS:-}" ]; then
+        debug_ctest_da_selecao
+        return
+    fi
     # GLINTFX_ROTULOS_FORA: labels the CI leaves out of a subset run (tools/ci/seletor.py). Unset locally: the full suite.
     ctest_executa --test-dir "$DEBUG_BUILD_DIR" ${GLINTFX_ROTULOS_FORA:+-LE "^($GLINTFX_ROTULOS_FORA)$"} --output-on-failure
+}
+
+# The selected tests only. An empty selection fails; the declared skip is only for a selection whose tests all carry a
+# label left out of this leg (conferir_lista.py, verdict `pular`).
+debug_ctest_da_selecao() {
+    _ds_dir="$(mktemp -d "${TMPDIR}/preci-debug-selecao.XXXXXX")" || fail "debug: mktemp -d falhou sob TMPDIR"
+    _ds_fora=(-LE "^(${GLINTFX_ROTULOS_FORA:-nenhum})$")
+    ctest --test-dir "$DEBUG_BUILD_DIR" --show-only=json-v1 > "$_ds_dir/inventario.json"
+    python3 "$ROOT_DIR/tools/ci/seletor.py" resolver --mudancas "$GLINTFX_DEBUG_MUDANCAS" --build "$DEBUG_BUILD_DIR" \
+        --saida-testes "$_ds_dir/lista.txt" --saida-lint "$_ds_dir/lint.txt" --ctest-json "$_ds_dir/inventario.json" \
+        --raiz "$ROOT_DIR" || fail "estagio debug recusado (o seletor nao deu a lista de testes)"
+    [ -s "$_ds_dir/lista.txt" ] || fail "estagio debug recusado (selecao vazia de testes)"
+    ctest --test-dir "$DEBUG_BUILD_DIR" --show-only=json-v1 "${_ds_fora[@]}" > "$_ds_dir/universo.json"
+    ctest --test-dir "$DEBUG_BUILD_DIR" --show-only=json-v1 --tests-from-file "$_ds_dir/lista.txt" "${_ds_fora[@]}" > "$_ds_dir/selecao.json"
+    python3 "$ROOT_DIR/tools/ci/conferir_lista.py" --lista "$_ds_dir/lista.txt" --inventario "$_ds_dir/inventario.json" \
+        --universo "$_ds_dir/universo.json" --selecao "$_ds_dir/selecao.json" --saida-veredito "$_ds_dir/veredito.txt" \
+        || fail "estagio debug recusado (a lista selecionada nao confere com o registro)"
+    if [ "$(cat "$_ds_dir/veredito.txt")" = "pular" ]; then
+        echo "debug: PULADO, declarado: todo teste selecionado tem rotulo fora desta perna (${GLINTFX_ROTULOS_FORA:-nenhum})"
+        return 0
+    fi
+    ctest_executa --test-dir "$DEBUG_BUILD_DIR" --tests-from-file "$_ds_dir/lista.txt" "${_ds_fora[@]}" --no-tests=error --output-on-failure
 }
 
 # GATE-WIN32-LINK (CORE-LOG-CI fatia 4, tests/tools/check_win32_test_
@@ -2918,6 +2951,61 @@ run_selftest_stage_floor_real_controls() {
     stage_floor_real_stubs_expect stage_clang_ctest "estagio 11 recusado (varredura vazia de testes no build Clang compartilhado" vazio clang++
     [ "$_pfr_ran" -eq 7 ] || fail "selftest: controles do piso real rodaram $_pfr_ran de 7 (um controle foi removido ou quebrou)"
     echo "selftest: 7 de 7 controles do piso real rodaram"
+}
+
+# Debug on the selection (debug_ctest_da_selecao): the real function in a throwaway tree, with a fake selector that writes
+# the list, a fake ctest whose registry is `comum_test` and `aninhado_test` (label montagem_propria), and the real
+# conferir_lista.py. One case per outcome: run, declared skip, empty list, name missing from the registry.
+run_selftest_debug_selection_controls() {
+    log "selftest: debug na selecao (roda, pula declarado, reprova lista vazia e nome fora do registro)"
+    _dsc_repo="$(mktemp -d "${TMPDIR}/glintfx-preci-debug-selecao.XXXXXX")" || fail "controle debug na selecao: mktemp falhou"
+    git init -q "$_dsc_repo" || fail "controle debug na selecao: git init falhou"
+    mkdir -p "$_dsc_repo/tools/ci" "$_dsc_repo/stubs"
+    cp "$ROOT_DIR/tools/ci/conferir_lista.py" "$_dsc_repo/tools/ci/"
+    cat > "$_dsc_repo/tools/ci/seletor.py" <<'STUB_EOF'
+import os
+import sys
+with open(sys.argv[sys.argv.index("--saida-testes") + 1], "w", encoding="utf-8") as handle:
+    handle.write(os.environ["LISTA_FIXTURE"])
+STUB_EOF
+    cat > "$_dsc_repo/stubs/ctest" <<'STUB_EOF'
+#!/usr/bin/env python3
+import json
+import sys
+nomes = ["comum_test", "aninhado_test"]
+if "-LE" in sys.argv:
+    nomes.remove("aninhado_test")
+if "--tests-from-file" in sys.argv:
+    with open(sys.argv[sys.argv.index("--tests-from-file") + 1], encoding="utf-8") as handle:
+        lista = handle.read().split()
+    nomes = [nome for nome in nomes if nome in lista]
+if "--show-only=json-v1" in sys.argv:
+    print(json.dumps({"tests": [{"name": nome} for nome in nomes]}))
+else:
+    print("RODOU " + " ".join(nomes))
+STUB_EOF
+    chmod +x "$_dsc_repo/stubs/ctest"
+    sed '$d' "$ROOT_DIR/tools/preci.sh" > "$_dsc_repo/tools/preci-corpo.sh"
+    printf 'ctest_executa() { ctest "$@"; }\ndebug_ctest_da_selecao\n' >> "$_dsc_repo/tools/preci-corpo.sh"
+    _dsc_ran=0
+    while IFS='|' read -r _dsc_lista _dsc_rc_esperado _dsc_frase; do
+        _dsc_rc=0
+        _dsc_out="$(LISTA_FIXTURE="${_dsc_lista// /$'\n'}" GLINTFX_DEBUG_MUDANCAS=x GLINTFX_ROTULOS_FORA=montagem_propria PRECI_JOBS=1 \
+            PATH="$_dsc_repo/stubs:$PATH" bash "$_dsc_repo/tools/preci-corpo.sh" 2>&1)" || _dsc_rc=$?
+        if [ "$_dsc_rc" -ne "$_dsc_rc_esperado" ] || [[ "$_dsc_out" != *"$_dsc_frase"* ]]; then
+            printf '%s\n' "$_dsc_out" >&2
+            fail "controle debug na selecao FALHOU: lista '$_dsc_lista' deu rc=$_dsc_rc, esperado $_dsc_rc_esperado com '$_dsc_frase'"
+        fi
+        _dsc_ran=$((_dsc_ran + 1))
+    done <<'CASOS_EOF'
+comum_test aninhado_test|0|RODOU comum_test
+aninhado_test|0|debug: PULADO, declarado
+|1|estagio debug recusado (selecao vazia de testes)
+comum_test sumido_test|1|estagio debug recusado (a lista selecionada nao confere com o registro)
+CASOS_EOF
+    rm -rf "$_dsc_repo"
+    [ "$_dsc_ran" -eq 4 ] || fail "controle debug na selecao FALHOU: rodaram $_dsc_ran de 4 casos"
+    echo "selftest: debug na selecao OK (4 de 4 casos)"
 }
 
 # --- selftest controls for stage_win32_link's strict/diagnostic
@@ -3911,6 +3999,7 @@ run_selftest() {
     run_selftest_assert_count_controls
     run_selftest_nolint_controls
     run_selftest_stage_floor_real_controls
+    run_selftest_debug_selection_controls
     run_selftest_enumerate_fixture_exclusion_control
     run_selftest_win32_link_controls
     run_selftest_noexcept_alloc_controls

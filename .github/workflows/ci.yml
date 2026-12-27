@@ -202,6 +202,7 @@ jobs:
       rotulos_fora: ${{ steps.decidir.outputs.rotulos_fora }}
       camada1: ${{ steps.camadas.outputs.camada1 }}
       camada2: ${{ steps.camadas.outputs.camada2 }}
+      debug: ${{ steps.debug.outputs.debug }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -349,11 +350,40 @@ jobs:
           set -o pipefail
           python3 tools/ci/ci_camadas.py decidir --mudancas "$RUNNER_TEMP/mudancas.json" --saida "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # Debug do Fedora na selecao (GL-18, emenda de 27/12/2026): sem a camada 2, a depuracao roda so' os testes ligados
+      # a mudanca. No PR com `ci-completo` (e quando a base verde nao foi medida) a lista sai da mudanca inteira do PR,
+      # desde o merge-base. Mudanca que o seletor manda rodar inteira, e toda rodada com a camada 2: a suite inteira.
+      - name: Testes do Debug nesta rodada
+        id: debug
+        env:
+          MODO: ${{ steps.decidir.outputs.modo }}
+          CAMADA1: ${{ steps.camadas.outputs.camada1 }}
+          CAMADA2: ${{ steps.camadas.outputs.camada2 }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          debug=inteiro
+          if [ "$CAMADA1" = "true" ] && [ "$CAMADA2" = "false" ]; then
+            if [ "$MODO" = "subconjunto" ]; then
+              cp "$RUNNER_TEMP/mudancas.json" "$RUNNER_TEMP/debug.json"
+            else
+              base="$(git merge-base "origin/$BASE_REF" "$HEAD_SHA")"
+              python3 tools/ci/seletor.py classificar --raiz "$GITHUB_WORKSPACE" --base "$base" --head "$HEAD_SHA" --saida "$RUNNER_TEMP/debug.json" > /dev/null
+            fi
+            modo="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["modo"])' "$RUNNER_TEMP/debug.json")"
+            if [ "$modo" = "subconjunto" ]; then debug=selecao; fi
+          fi
+          echo "debug=$debug" >> "$GITHUB_OUTPUT"
+          echo "- Debug do Fedora: **$debug**" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Publicar a decisao de modo (mudancas)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mudancas
-          path: ${{ runner.temp }}/mudancas.json
+          path: |
+            ${{ runner.temp }}/mudancas.json
+            ${{ runner.temp }}/debug.json
           retention-days: 7
 
   linux:
@@ -6034,6 +6064,13 @@ jobs:
       - name: Piso de ferramentas
         run: tools/ci/floor.sh
 
+      # A decisao de modo e a lista do Debug vem do trabalho `mudancas`, na zona de preparo como no job `clang`.
+      - name: Baixar a decisao de modo (mudancas)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mudancas
+          path: .ci-mudancas
+
       # A4 (D-A4, docs/plano-ci-split-per-os.md 4.5): rerun_guard. Com run_attempt 1 nao faz
       # nada; com >= 3 reprova; com 2 so' deixa seguir se, na tentativa 1, este job falhou num
       # passo de PREPARO (ate o marco abaixo). Falha de teste nao se reexecuta. Logo antes do
@@ -6053,17 +6090,9 @@ jobs:
         run: echo "preparo concluido"
 
 
-      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
-      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
-
       # CI-PIN-PKG-B: portao de manifesto Fedora (versoes instaladas = lock da onda), depois do marco prep (G3).
       - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
         run: python3 tests/tools/check_wave_manifest.py --slug fedora
-      - name: Modo desta perna (E3, D6)
-        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
-        run: |
-          echo "- modo desta perna: completo menos os rotulos fora, declarado (D6: o ctest roda dentro do preci.sh, sem lista; a E2 da a lista ao --debug-only)" >> "$GITHUB_STEP_SUMMARY"
-
       # GODS_LAWS.md GL-40 / TODO.md GATE-DEBUG / DECISOES_AUTONOMAS.md
       # D4: -DCMAKE_BUILD_TYPE=Release (todo OUTRO job desta matriz)
       # define NDEBUG, o que apaga todo assert() de produto - nenhum
@@ -6073,8 +6102,8 @@ jobs:
       # os assert() de produto na arvore (reprova em zero, GL-40),
       # configura -DCMAKE_BUILD_TYPE=Debug (que NAO define NDEBUG - a
       # propria convencao padrao do CMake, nao invencao deste projeto)
-      # e roda a suite ctest inteira contra esse build - a suite
-      # inteira, nao so o rotulo `unit` (ao contrario do job
+      # e roda o ctest contra esse build: a suite inteira com a camada 2, os testes ligados
+      # a mudanca sem ela (GL-18, 27/12/2026) - nunca so o rotulo `unit` (ao contrario do job
       # `sanitizer`): um build Debug simples nao tem a restricao de
       # interposicao de runtime que obriga o downgrade do ASan, entao
       # os gates de consumo (LABELS consume) rodam aqui como em
@@ -6082,9 +6111,17 @@ jobs:
       - name: preci.sh --debug-only
         id: build
         env:
-          GLINTFX_ROTULOS_FORA: ${{ needs.mudancas.outputs.rotulos_fora }}
+          # montagem_propria: esses testes montam a propria arvore em Release, igual em toda perna (nenhum assert()); a
+          # perna compartilhada do job `linux` os roda.
+          GLINTFX_ROTULOS_FORA: ${{ format('{0}|montagem_propria', needs.mudancas.outputs.rotulos_fora || 'nenhum') }}
+          DEBUG_TESTES: ${{ needs.mudancas.outputs.debug }}
         run: |
           set -eux
+          case "$DEBUG_TESTES" in
+            inteiro) ;;
+            selecao) export GLINTFX_DEBUG_MUDANCAS="$GITHUB_WORKSPACE/.ci-mudancas/debug.json" ;;
+            *) echo "FALHOU: saida debug do trabalho mudancas invalida: '$DEBUG_TESTES'" >&2; exit 1 ;;
+          esac
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           # PRECI-LINT-JOBS: o executor declara o proprio grau; sem isto o preci usaria
           # nproc - 3, a regra da maquina do lider (L-11 global): 1 num executor de 4 nucleos.
@@ -6127,7 +6164,8 @@ jobs:
     needs: mudancas
     # Rotulos que o ctest desta perna nao executa (-LE). O registro e o inventario de paridade nao mudam.
     env:
-      FORA: ${{ format('^({0})$', needs.mudancas.outputs.rotulos_fora || 'nenhum') }}
+      # montagem_propria: monta a propria arvore em Release; o job `windows` a roda.
+      FORA: ${{ format('^({0}|montagem_propria)$', needs.mudancas.outputs.rotulos_fora || 'nenhum') }}
     steps:
       # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
       # 19/09/2026): este job roda a suite ctest INTEIRA sem filtro de

@@ -43,8 +43,8 @@ import tempfile
 import uuid
 from pathlib import Path
 
-FRASE_CLO = ("pode conter material GPL-2.0 (uapi) e um módulo ligado a "
-             "GPL-3.0 (`gdbm`); o fonte correspondente está neste artifact")
+FRASE_CLO = ('pode conter material GPL-2.0 (uapi) e um módulo ligado a GPL-3.0 (`gdbm`); o fonte correspondente está neste artifact, '
+             "exceto o do mesa, cuja receita exata não é publicada pelo CachyOS e não é exigida pela licença do mesa (ver a nota do mesa)")
 REPOS_ARCH = {"core", "extra", "multilib"}
 # Excecao nomeada (ordem do lider, 27/12, e parecer do CLO): o pacote do mesa e publicado byte a byte sem a
 # receita exata do build (nao publicada pelo CachyOS). A prova do binario continua pelo sha do .BUILDINFO e
@@ -447,6 +447,10 @@ def _autoteste():
              lambda a: a["fontes"]["mesa"]["arquivos"].pop("gamescope.patch"))
     controle("negativo: sha de fonte diverge do .SRCINFO", "python Python-3.14.10.tar.xz sha errado diverge do .SRCINFO s3",
              lambda a: a["fontes"]["python"]["arquivos"].update({"Python-3.14.10.tar.xz": "errado"}))
+    FRASE_ANTIGA = ("pode conter material GPL-2.0 (uapi) e um módulo ligado a "
+                    "GPL-3.0 (`gdbm`); o fonte correspondente está neste artifact")
+    controle("negativo: ressalva do CLO antiga, que diz que todo fonte esta no artifact", "falta a ressalva do CLO",
+             lambda a: a.update({"sources_md": "texto\n> " + FRASE_ANTIGA + "\n"}))
     controle("positivo: mesa sem receita exata, por excecao nomeada, passa", None,
              lambda a: a["fontes"].update({"mesa": {"sem_receita": True, "pbsha": "p1"}}))
     controle("negativo: python sem receita exata, sem excecao nomeada", "fonte: python sem receita exata",

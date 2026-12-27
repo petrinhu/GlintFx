@@ -412,7 +412,7 @@ done
     echo
     echo "## Ressalvas de licenca (parecer do CLO, secao 7.4)"
     echo
-    echo "> pode conter material GPL-2.0 (uapi) e um módulo ligado a GPL-3.0 (\`gdbm\`); o fonte correspondente está neste artifact"
+    echo "> pode conter material GPL-2.0 (uapi) e um módulo ligado a GPL-3.0 (\`gdbm\`); o fonte correspondente está neste artifact, exceto o do mesa, cuja receita exata não é publicada pelo CachyOS e não é exigida pela licença do mesa (ver a nota do mesa)"
     echo
     echo "- mesa: a etiqueta MIT AND BSD-3-Clause AND SGI-B-2.0 nao cobre tudo. Os textos GPL-1.0-or-later e GPL-2.0-only e os cabecalhos uapi marcados com GPL vem do fonte do Mesa, nao do binario. O que o pacote traz esta em licencas/mesa/binario/ e na lista licencas/mesa/conteudo-binario.txt; o gate reprova se o campo license do pacote trouxer GPL."
     echo "- python: PSF-2.0 nao exige distribuir o fonte. O pacote depende de gdbm, GPL-3.0-or-later; o modulo _gdbm pode estar ligado a essa biblioteca. O fonte correspondente esta em fonte/python/."

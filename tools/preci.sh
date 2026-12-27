@@ -1982,8 +1982,9 @@ stage_debug() {
     ctest_executa --test-dir "$DEBUG_BUILD_DIR" ${GLINTFX_ROTULOS_FORA:+-LE "^($GLINTFX_ROTULOS_FORA)$"} --output-on-failure
 }
 
-# The selected tests only. An empty selection fails; the declared skip is only for a selection whose tests all carry a
-# label left out of this leg (conferir_lista.py, verdict `pular`).
+# The selected tests only. When the selector answers with an empty list (the change only has tests of another system), the
+# whole suite runs. The declared skip is only for a selection whose tests all carry a label left out of this leg
+# (conferir_lista.py, verdict `pular`).
 debug_ctest_da_selecao() {
     _ds_dir="$(mktemp -d "${TMPDIR}/preci-debug-selecao.XXXXXX")" || fail "debug: mktemp -d falhou sob TMPDIR"
     _ds_fora=(-LE "^(${GLINTFX_ROTULOS_FORA:-nenhum})$")
@@ -1991,7 +1992,12 @@ debug_ctest_da_selecao() {
     python3 "$ROOT_DIR/tools/ci/seletor.py" resolver --mudancas "$GLINTFX_DEBUG_MUDANCAS" --build "$DEBUG_BUILD_DIR" \
         --saida-testes "$_ds_dir/lista.txt" --saida-lint "$_ds_dir/lint.txt" --ctest-json "$_ds_dir/inventario.json" \
         --raiz "$ROOT_DIR" || fail "estagio debug recusado (o seletor nao deu a lista de testes)"
-    [ -s "$_ds_dir/lista.txt" ] || fail "estagio debug recusado (selecao vazia de testes)"
+    [ -f "$_ds_dir/lista.txt" ] || fail "estagio debug recusado (o seletor nao gravou a lista de testes)"
+    if [ ! -s "$_ds_dir/lista.txt" ]; then
+        echo "debug: nenhum teste desta perna na selecao: roda a suite inteira"
+        ctest_executa --test-dir "$DEBUG_BUILD_DIR" "${_ds_fora[@]}" --no-tests=error --output-on-failure
+        return
+    fi
     ctest --test-dir "$DEBUG_BUILD_DIR" --show-only=json-v1 "${_ds_fora[@]}" > "$_ds_dir/universo.json"
     ctest --test-dir "$DEBUG_BUILD_DIR" --show-only=json-v1 --tests-from-file "$_ds_dir/lista.txt" "${_ds_fora[@]}" > "$_ds_dir/selecao.json"
     python3 "$ROOT_DIR/tools/ci/conferir_lista.py" --lista "$_ds_dir/lista.txt" --inventario "$_ds_dir/inventario.json" \
@@ -2955,9 +2961,10 @@ run_selftest_stage_floor_real_controls() {
 
 # Debug on the selection (debug_ctest_da_selecao): the real function in a throwaway tree, with a fake selector that writes
 # the list, a fake ctest whose registry is `comum_test` and `aninhado_test` (label montagem_propria), and the real
-# conferir_lista.py. One case per outcome: run, declared skip, empty list, name missing from the registry.
+# conferir_lista.py. One case per outcome: run, declared skip, empty list (whole suite), selector error, no list file, name
+# missing from the registry.
 run_selftest_debug_selection_controls() {
-    log "selftest: debug na selecao (roda, pula declarado, reprova lista vazia e nome fora do registro)"
+    log "selftest: debug na selecao (roda, pula declarado, lista vazia roda tudo; reprova erro do seletor, falta da lista e nome fora do registro)"
     _dsc_repo="$(mktemp -d "${TMPDIR}/glintfx-preci-debug-selecao.XXXXXX")" || fail "controle debug na selecao: mktemp falhou"
     git init -q "$_dsc_repo" || fail "controle debug na selecao: git init falhou"
     mkdir -p "$_dsc_repo/tools/ci" "$_dsc_repo/stubs"
@@ -2965,6 +2972,8 @@ run_selftest_debug_selection_controls() {
     cat > "$_dsc_repo/tools/ci/seletor.py" <<'STUB_EOF'
 import os
 import sys
+if os.environ["LISTA_FIXTURE"] in ("ERRO", "SEM_ARQUIVO"):
+    sys.exit(os.environ["LISTA_FIXTURE"] == "ERRO")
 with open(sys.argv[sys.argv.index("--saida-testes") + 1], "w", encoding="utf-8") as handle:
     handle.write(os.environ["LISTA_FIXTURE"])
 STUB_EOF
@@ -2982,7 +2991,7 @@ if "--tests-from-file" in sys.argv:
 if "--show-only=json-v1" in sys.argv:
     print(json.dumps({"tests": [{"name": nome} for nome in nomes]}))
 else:
-    print("RODOU " + " ".join(nomes))
+    print(("RODOU " if "--tests-from-file" in sys.argv else "RODOU TUDO ") + " ".join(nomes))
 STUB_EOF
     chmod +x "$_dsc_repo/stubs/ctest"
     sed '$d' "$ROOT_DIR/tools/preci.sh" > "$_dsc_repo/tools/preci-corpo.sh"
@@ -3000,12 +3009,14 @@ STUB_EOF
     done <<'CASOS_EOF'
 comum_test aninhado_test|0|RODOU comum_test
 aninhado_test|0|debug: PULADO, declarado
-|1|estagio debug recusado (selecao vazia de testes)
+|0|RODOU TUDO comum_test
+ERRO|1|estagio debug recusado (o seletor nao deu a lista de testes)
+SEM_ARQUIVO|1|estagio debug recusado (o seletor nao gravou a lista de testes)
 comum_test sumido_test|1|estagio debug recusado (a lista selecionada nao confere com o registro)
 CASOS_EOF
     rm -rf "$_dsc_repo"
-    [ "$_dsc_ran" -eq 4 ] || fail "controle debug na selecao FALHOU: rodaram $_dsc_ran de 4 casos"
-    echo "selftest: debug na selecao OK (4 de 4 casos)"
+    [ "$_dsc_ran" -eq 6 ] || fail "controle debug na selecao FALHOU: rodaram $_dsc_ran de 6 casos"
+    echo "selftest: debug na selecao OK (6 de 6 casos)"
 }
 
 # --- selftest controls for stage_win32_link's strict/diagnostic

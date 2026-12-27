@@ -2498,10 +2498,13 @@ def _release_reads(lab):
         expect(lab, command, block=False, calls=0)
 
 
-@control("publicar rascunho de release (--draft=false) confere")
+@control("publicar rascunho de release (--draft=false, =0, =f, =FALSE) confere")
 def _release_publish_draft(lab):
     lab.spec(runs=running(lab.fw_head))
-    expect(lab, "gh release edit v9.0.0.1 --draft=false", has="rodando")
+    # gh reads a bool flag with Go's strconv.ParseBool (spf13/pflag bool.go): 0, f, F, false, False and
+    # FALSE all mean false, so each one publishes the draft.
+    for value in ("false", "0", "f", "FALSE"):
+        expect(lab, "gh release edit v9.0.0.1 --draft=" + value, has="rodando")
 
 
 # --- merges ----------------------------------------------------------------

@@ -21,7 +21,8 @@ What it blocks unless the green check exists (the reason goes to stderr, exit 2)
   commit must be pass or skipping, with at least one check and no run of that commit still going;
 - a commit or a push in the bus clone, or a push to the wiki, that would publish a glintfx message to another
   project (or a wiki page) whose text announces a release (ready, closed, available, released, published,
-  merged, or a four-part version), while the head of main of the framework has no completed successful CI;
+  merged, or a four-part version), while the head of main of the framework has no green check (a completed
+  successful CI and a finished review, see review_reason);
   the same for a bus file written through the GitHub MCP server.
 Always blocked: a direct push to main of the framework (also --all, --mirror and branch wildcards), a direct
 write to main through the MCP server, and a hand-written GitHub API call that creates a release, a ref or a
@@ -41,8 +42,9 @@ gh pr view, gh release list, any --help) never reaches gh and is never blocked.
 What it cannot see, by construction: a script or program that runs git or gh inside it (bash script.sh,
 python, make); the user's shell aliases and functions; the leader's own terminal (! commands), the sessions
 of other projects and the GitHub web interface; an announcement written without the listed words; an
-announcement of something that is not yet in the head of main; and a review that has not finished, because
-the lock reads only the CI. A path or a value known only when the command runs blocks the release it feeds.
+announcement of something that is not yet in the head of main; and a verdict written as a file that is
+false: the lock checks that the file exists in the released commit and is well formed and covers the code, not
+that a person or an agent really reviewed it. A path or a value known only when the command runs blocks the release it feeds.
 """
 
 import fnmatch
@@ -1086,6 +1088,7 @@ class Reader(object):
 # --- the green check -------------------------------------------------------
 
 GREEN = {}
+CI_GREEN = {}
 HEAD_OF_MAIN = {}
 STATUS_PT = {"in_progress": "rodando", "queued": "na fila", "waiting": "esperando", "requested": "pedida",
              "pending": "pendente"}
@@ -1124,10 +1127,10 @@ def runs_text(runs):
     return shown + (" e mais %d" % (len(runs) - 6) if len(runs) > 6 else "")
 
 
-def main_green(sha):
+def ci_green(sha):
     """(True, "") when every run of the commit on main, triggered by a push, is completed with success, with at
     least one run of the main CI workflow; else (False, the reason in pt-br)."""
-    if sha not in GREEN:
+    if sha not in CI_GREEN:
         runs = [run for run in list_runs({"head_sha": sha, "branch": "main", "event": "push"})
                 if str(((run.get("head_repository") or {}).get("full_name")) or "").lower() == FRAMEWORK
                 and str(run.get("head_sha") or "") == sha]
@@ -1138,8 +1141,69 @@ def main_green(sha):
         else:
             bad = [run for run in runs if run.get("status") != "completed" or run.get("conclusion") != "success"]
             verdict = (True, "") if not bad else (False, "CI do main ainda sem verde: " + runs_text(bad))
-        GREEN[sha] = verdict
-    return GREEN[sha]
+        CI_GREEN[sha] = verdict
+    return CI_GREEN[sha]
+
+
+def framework_top():
+    """The clone that holds the framework's commits, which the review check reads: TRAVA_VERDE_FW_DIR (set only by
+    the selftest) or the repository this hook lives in."""
+    return os.environ.get("TRAVA_VERDE_FW_DIR") or ROOT
+
+
+def main_green(sha, top):
+    """(True, "") when the commit sha is green for a release: its CI on main is green (ci_green) and its review is
+    finished (review_reason, read in the clone top); else (False, the reason in pt-br)."""
+    key = (top, sha)
+    if key not in GREEN:
+        ok, why = ci_green(sha)
+        if ok:
+            gap = review_reason(top, sha)
+            ok, why = (False, "revisão não terminada: " + gap) if gap else (True, "")
+        GREEN[key] = (ok, why)
+    return GREEN[key]
+
+
+REVIEW_DIR = "docs/reviews"
+VERDICT_FILE_RE = re.compile(r"docs/reviews/veredito-[^/]+\.md")
+VERDICT_LINE_RE = re.compile(r"^Veredito:[ \t]*(\S*)[ \t]*$", re.MULTILINE)
+REVISED_LINE_RE = re.compile(r"^Commit revisado:[ \t]*([0-9a-f]{40})[ \t]*$", re.MULTILINE)
+
+
+def review_reason(top, sha):
+    """Empty string when the commit sha carries a finished review; else the reason in pt-br. The review is finished when the
+    commit has at least one docs/reviews/veredito-*.md, and each such file has the line `Veredito: APROVADO` and one
+    line `Commit revisado: <40 hex>` where that commit is a strict ancestor of sha and the change from it to sha
+    touches only docs/reviews (so no code landed after the reviewed commit). Local git only, never gh."""
+    if top is None:
+        return "não achei o clone do framework para conferir a revisão"
+    rc, listing = git(["ls-tree", "-r", "--name-only", sha, "--", REVIEW_DIR], top)
+    if rc != 0:
+        return "o commit %s não está no clone local (rode git fetch e tente de novo)" % sha[:10]
+    names = [line for line in listing.splitlines() if VERDICT_FILE_RE.fullmatch(line)]
+    if not names:
+        return "falta o veredito da revisão (docs/reviews/veredito-*.md no commit; contou zero, GL-40)"
+    for name in names:
+        rc, text = git(["show", "%s:%s" % (sha, name)], top)
+        if rc != 0:
+            return "não consegui ler %s no commit" % clean(name, 80)
+        values = VERDICT_LINE_RE.findall(text)
+        if values != ["APROVADO"]:
+            return "%s: o veredito não é APROVADO (%s)" % (clean(name, 80), clean(", ".join(values), 40) or "sem linha")
+        revised = REVISED_LINE_RE.findall(text)
+        if len(revised) != 1:
+            return "%s: falta uma linha Commit revisado com um commit de 40 caracteres" % clean(name, 80)
+        rev = revised[0]
+        rc, _ = git(["merge-base", "--is-ancestor", rev, sha], top)
+        if rc != 0:
+            return "o commit revisado %s não é ancestral deste commit" % rev[:10]
+        rc, changed = git(["diff", "--no-renames", "--no-ext-diff", "--name-only", rev, sha], top)
+        if rc != 0:
+            return "não consegui comparar o commit revisado %s com este commit" % rev[:10]
+        outside = [path for path in changed.splitlines() if not path.startswith(REVIEW_DIR + "/")]
+        if outside:
+            return "mudou depois da revisão, fora de docs/reviews: %s" % clean(outside[0], 80)
+    return ""
 
 
 def main_head():
@@ -1191,7 +1255,7 @@ def target_reasons(top, label, rev):
     if sha is None:
         return ["%s: não achei o commit %s, e sem ele não há como conferir o check verde"
                 % (label, clean(rev if rev is not None else "que só se sabe na hora", 60))]
-    ok, why = main_green(sha)
+    ok, why = main_green(sha, framework_top())
     return [] if ok else ["%s no commit %s: %s" % (label, sha[:10], why)]
 
 
@@ -1308,7 +1372,7 @@ def claim_reasons(kind, claims):
     if not claims:
         return []
     sha = main_head()
-    ok, why = main_green(sha)
+    ok, why = main_green(sha, framework_top())
     if ok:
         return []
     where = "aviso no bus" if kind == "bus" else "página da wiki"
@@ -1789,6 +1853,9 @@ def pr_reasons(selector, cwd, match):
     still = [run for run in list_runs({"head_sha": head}) if run.get("status") != "completed"]
     if still:
         reasons.append("%s: execução do commit de cabeça %s ainda sem fim: %s" % (label, head[:10], runs_text(still)))
+    gap = review_reason(framework_top(), head)
+    if gap:
+        reasons.append("%s: revisão não terminada no commit de cabeça %s: %s" % (label, head[:10], gap))
     return reasons
 
 
@@ -1837,7 +1904,7 @@ def judge_release(dirs, args, mode):
         sha = remote_commit(target)
         if sha is None:
             return ["%s: não achei o commit %s no GitHub" % (label, clean(target, 60))]
-    ok, why = main_green(sha)
+    ok, why = main_green(sha, framework_top())
     return [] if ok else ["%s no commit %s: %s" % (label, sha[:10], why)]
 
 
@@ -2136,6 +2203,7 @@ sys.exit(1)
 
 RUN_IDS = itertools.count(1)
 HEAD_SHA = "a" * 40
+REVIEW_PATH = "docs/reviews/veredito-trava-teste.md"
 NEW_MSG = "inbox/gusworld/20261226-2200-glintfx-teste.md"
 PING_MSG = "inbox/glintfx/20261201-0000-gusworld-ping.md"
 IMAGE_WORKFLOW = ".github/workflows/ci-imagem-arch.yml"
@@ -2195,6 +2263,10 @@ class Lab(object):
         for key in GITHUB_URL:
             self.git(["init", "-q", "--bare", self.origin(key)], cwd=LAB_DIR)
         self.fw = self.seed("fw", {"README.md": "framework\n"})
+        self.env["TRAVA_VERDE_FW_DIR"] = self.fw
+        self.fw_code = self.head(self.fw)
+        self.commit(self.fw, {REVIEW_PATH: verdict(self.fw_code)}, "docs(review): veredito da base")
+        self.git(["push", "-q", "origin", "main"], cwd=self.fw)
         self.fw_head = self.head(self.fw)
         self.bus = self.seed("bus", {
             "inbox/gusworld/archive/20260101-0000-glintfx-velha.md":
@@ -2321,10 +2393,25 @@ def bus_commit(lab, path=NEW_MSG):
                                                           q("msg: glintfx->gusworld: teste"))
 
 
-def pr_spec(lab, checks, runs=None, **values):
-    pr = {"number": 5, "headRefOid": HEAD_SHA, "state": "OPEN"}
+def verdict(reviewed, value="APROVADO"):
+    """A verdict file of the review lock: one Veredito line and one Commit revisado line."""
+    return "# Revisão\n\nVeredito: %s\nCommit revisado: %s\n" % (value, reviewed)
+
+
+def review_clone(lab, without_verdict=False):
+    """A clone of the framework with commits of its own; the lock reads it through TRAVA_VERDE_FW_DIR. With
+    without_verdict, the clone starts from the commit before the base verdict, so no verdict is in its history."""
+    repo = lab.clone("fw")
+    if without_verdict:
+        lab.git(["checkout", "-q", "--detach", lab.fw_code], cwd=repo)
+    return repo, dict(lab.env, TRAVA_VERDE_FW_DIR=repo)
+
+
+def pr_spec(lab, checks, runs=None, head=None, **values):
+    head = head or lab.fw_head
+    pr = {"number": 5, "headRefOid": head, "state": "OPEN"}
     lab.spec(prs={"5": pr, "_current": pr}, checks={"5": checks},
-             runs=runs if runs is not None else [run_rec(HEAD_SHA, event="pull_request", branch="w9c-x")],
+             runs=runs if runs is not None else [run_rec(head, event="pull_request", branch="w9c-x")],
              **values)
 
 
@@ -2547,14 +2634,14 @@ def _merge_zero(lab):
 @control("merge com execucao do commit de cabeca ainda rodando bloqueia")
 def _merge_running(lab):
     pr_spec(lab, [{"name": "Fedora", "bucket": "pass"}],
-            runs=[run_rec(HEAD_SHA, event="pull_request", branch="w9c-x", status="in_progress")])
+            runs=[run_rec(lab.fw_head, event="pull_request", branch="w9c-x", status="in_progress")])
     expect(lab, "gh pr merge 5 --merge", has="rodando")
 
 
 @control("merge com todo check aprovado ou pulado passa")
 def _merge_green(lab):
     pr_spec(lab, [{"name": "Fedora", "bucket": "pass"}, {"name": "Debug", "bucket": "skipping"}])
-    expect(lab, "CLAUDE_PUBLISH_OK=1 gh pr merge 5 --repo petrinhu/GlintFx --merge --match-head-commit " + HEAD_SHA,
+    expect(lab, "CLAUDE_PUBLISH_OK=1 gh pr merge 5 --repo petrinhu/GlintFx --merge --match-head-commit " + lab.fw_head,
            block=False, calls=3)
 
 
@@ -2591,6 +2678,73 @@ def _merge_mcp(lab):
 
 
 # --- the bus and the wiki --------------------------------------------------
+
+# --- review: the green check also needs a finished verdict in the released commit (GL-50, 27/12) -----
+
+@control("commit com CI verde e sem veredito bloqueia etiqueta e merge")
+def _review_missing(lab):
+    repo, env = review_clone(lab, without_verdict=True)
+    sha = lab.commit(repo, {"x.txt": "sem revisao\n"}, "feat: sem revisao")
+    lab.spec(runs=green(sha), branches={"main": sha}, commits={"main": sha})
+    expect(lab, "git tag v9.1.0.1 " + sha, cwd=repo, env=env, has="veredito")
+    pr_spec(lab, [{"name": "Fedora", "bucket": "pass"}], head=sha, runs=green(sha))
+    expect(lab, "gh pr merge 5 --merge", cwd=repo, env=env, has="veredito")
+
+
+@control("veredito que nao diz APROVADO bloqueia, mesmo com o CI verde")
+def _review_changes(lab):
+    repo, env = review_clone(lab)
+    base = lab.head(repo)
+    sha = lab.commit(repo, {REVIEW_PATH: verdict(base, "REPROVADO")}, "docs(review): reprovado")
+    lab.spec(runs=green(sha), branches={"main": sha}, commits={"main": sha})
+    expect(lab, "git tag v9.1.0.2 " + sha, cwd=repo, env=env, has="REPROVADO")
+
+
+@control("mudanca de codigo depois da revisao bloqueia; o commit do veredito passa")
+def _review_after_change(lab):
+    repo, env = review_clone(lab)
+    reviewed = lab.commit(repo, {"x.txt": "revisado\n"}, "feat: revisado")
+    approved = lab.commit(repo, {REVIEW_PATH: verdict(reviewed)}, "docs(review): aprovado")
+    later = lab.commit(repo, {"y.txt": "depois\n"}, "feat: depois da revisao")
+    lab.spec(runs=green(approved) + green(later), branches={"main": later}, commits={"main": later})
+    expect(lab, "git tag -a v9.1.0.3 -m ok " + approved, cwd=repo, env=env, block=False, calls=1)
+    expect(lab, "git tag v9.1.0.4 " + later, cwd=repo, env=env, has="mudou depois da revisão")
+
+
+@control("veredito que cita commit que nao e ancestral bloqueia")
+def _review_unknown(lab):
+    repo, env = review_clone(lab)
+    sha = lab.commit(repo, {REVIEW_PATH: verdict("9" * 40)}, "docs(review): fantasma")
+    lab.spec(runs=green(sha), branches={"main": sha}, commits={"main": sha})
+    expect(lab, "git tag v9.1.0.5 " + sha, cwd=repo, env=env, has="revisado")
+
+
+@control("veredito fora de docs/reviews nao conta")
+def _review_outside(lab):
+    repo, env = review_clone(lab, without_verdict=True)
+    base = lab.head(repo)
+    sha = lab.commit(repo, {"docs/veredito-fora.md": verdict(base)}, "docs: fora")
+    lab.spec(runs=green(sha), branches={"main": sha}, commits={"main": sha})
+    expect(lab, "git tag v9.1.0.6 " + sha, cwd=repo, env=env, has="veredito")
+
+
+@control("commit de cabeca fora do clone local bloqueia o merge")
+def _review_not_local(lab):
+    pr_spec(lab, [{"name": "Fedora", "bucket": "pass"}], head="c" * 40, runs=green("c" * 40))
+    expect(lab, "gh pr merge 5 --merge", has="clone local")
+
+
+@control("aviso no bus com o main sem veredito bloqueia, mesmo com CI verde")
+def _review_bus(lab):
+    repo, env = review_clone(lab, without_verdict=True)
+    sha = lab.commit(repo, {"x.txt": "sem revisao\n"}, "feat: bus")
+    lab.spec(runs=green(sha), branches={"main": sha}, commits={"main": sha})
+    draft = bus_draft(lab, "Pronto.")
+    try:
+        expect(lab, bus_commit(lab), env=env, has="veredito")
+    finally:
+        os.remove(draft)
+
 
 @control("aviso novo no bus com o main sem verde bloqueia o commit; com verde passa")
 def _bus_commit(lab):

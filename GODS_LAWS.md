@@ -1578,3 +1578,19 @@ e, em seguida, o texto da ordem da gerência, verbatim como veio:
 **Regra:** esta lei vale no que conflitar com a `GL-34` e a `GL-44`, por ordem do líder. As leis `GL-34` e `GL-44` continuam escritas como estão; esta lei não as apaga.
 
 **Liga a:** `GL-44` (dúvidas e decisões no lugar do líder) e `GL-34` (ciclo de fatia e onda).
+
+## GL-51
+
+**Data:** 26/12/2026, por volta das 22:58 (hora lida do `date`), ordem do líder dada nesta sessão. **Verbatim dele:**
+
+> *"crie trava para nao abrir agentes que nao sejam bigtech neste projeto"*
+
+Contexto: o main despachou agentes de uso geral (`general-purpose`), e o líder perguntou por que não eram agentes do bigtech.
+
+**Regra:** neste projeto, só se abre agente do plugin bigtech. Um `Agent` ou `Task` só passa se `subagent_type` começar por `bigtech:` e tiver nome depois do prefixo. Sem `subagent_type`, com `fork` ou com outro valor, a chamada é negada pela trava `tools/hooks/trava_agente_bigtech.py` (`PreToolUse`, matcher `Agent|Task`). A entrada ilegível também é negada (fail closed). As outras ferramentas não passam pela trava.
+
+**O que a trava não pega:** agentes abertos por scripts de Workflow, por skills que rodam no próprio processo e por outra sessão do Claude Code. Só as chamadas `Agent` e `Task` da sessão que registra o hook em `.claude/settings.local.json` são vistas.
+
+**Origem:** ordem do líder, dada nesta sessão; o texto acima não acrescenta condição que ele não tenha dito.
+
+**Liga a:** `GL-34` (quem executa a fatia é agente especialista) e `GL-12` (agente especialista para produto).

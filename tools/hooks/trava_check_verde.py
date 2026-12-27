@@ -59,8 +59,8 @@ import time
 import unicodedata
 import urllib.parse
 
-FRAMEWORK_API = "petrinhu/GlintFx"
-FRAMEWORK = FRAMEWORK_API.lower()
+FRAMEWORK_SLUG = "petrinhu/GlintFx"
+FRAMEWORK = FRAMEWORK_SLUG.lower()
 WIKI = FRAMEWORK + ".wiki"
 BUS_REPO_NAME = "gusworld_ia_autocomm"
 OWN_SLUG = "glintfx"
@@ -1099,7 +1099,7 @@ def list_runs(params):
     runs, page = [], 1
     while True:
         query = urllib.parse.urlencode(dict(params, per_page=RUNS_PER_PAGE, page=page))
-        payload = gh_json(["api", "repos/%s/actions/runs?%s" % (FRAMEWORK_API, query)])
+        payload = gh_json(["api", "repos/%s/actions/runs?%s" % (FRAMEWORK_SLUG, query)])
         try:
             batch = list(payload["workflow_runs"])
             total = int(payload["total_count"])
@@ -1144,7 +1144,7 @@ def main_green(sha):
 
 def main_head():
     if "sha" not in HEAD_OF_MAIN:
-        payload = gh_json(["api", "repos/%s/branches/main" % FRAMEWORK_API])
+        payload = gh_json(["api", "repos/%s/branches/main" % FRAMEWORK_SLUG])
         try:
             sha = str(payload["commit"]["sha"])
         except (KeyError, TypeError):
@@ -1158,7 +1158,7 @@ def main_head():
 def remote_tag_commit(tag):
     """The commit of a tag that already exists on GitHub; None when it does not exist there."""
     try:
-        payload = gh_json(["api", "repos/%s/git/ref/tags/%s" % (FRAMEWORK_API, urllib.parse.quote(tag, safe="/"))])
+        payload = gh_json(["api", "repos/%s/git/ref/tags/%s" % (FRAMEWORK_SLUG, urllib.parse.quote(tag, safe="/"))])
     except NotFound:
         return None
     obj = payload.get("object") if isinstance(payload, dict) else None
@@ -1170,14 +1170,14 @@ def remote_tag_commit(tag):
             return sha
         if kind != "tag":
             break
-        payload = gh_json(["api", "repos/%s/git/tags/%s" % (FRAMEWORK_API, sha)])
+        payload = gh_json(["api", "repos/%s/git/tags/%s" % (FRAMEWORK_SLUG, sha)])
         obj = payload.get("object") if isinstance(payload, dict) else None
     raise CheckFailed("etiqueta do GitHub com formato inesperado")
 
 
 def remote_commit(ref):
     try:
-        payload = gh_json(["api", "repos/%s/commits/%s" % (FRAMEWORK_API, urllib.parse.quote(ref, safe="/"))])
+        payload = gh_json(["api", "repos/%s/commits/%s" % (FRAMEWORK_SLUG, urllib.parse.quote(ref, safe="/"))])
     except NotFound:
         return None
     sha = str(payload.get("sha") or "") if isinstance(payload, dict) else ""
@@ -1760,7 +1760,7 @@ def gh_repo_kind(repo, dirs):
 
 
 def pr_reasons(selector, cwd, match):
-    args = ["pr", "view"] + ([selector, "-R", FRAMEWORK_API] if selector else []) + ["--json", "number,headRefOid,state"]
+    args = ["pr", "view"] + ([selector, "-R", FRAMEWORK_SLUG] if selector else []) + ["--json", "number,headRefOid,state"]
     view = gh_json(args, cwd=cwd)
     try:
         number, head = int(view["number"]), str(view["headRefOid"])
@@ -1770,7 +1770,7 @@ def pr_reasons(selector, cwd, match):
     if match is not None and (not isinstance(match, str) or not head.lower().startswith(match.lower())):
         return ["%s: o commit de cabeça é %s, não o de --match-head-commit (%s)" % (label, head[:10], clean(match, 40))]
     try:
-        checks = gh_json(["pr", "checks", str(number), "-R", FRAMEWORK_API, "--json", "name,bucket,state,workflow"],
+        checks = gh_json(["pr", "checks", str(number), "-R", FRAMEWORK_SLUG, "--json", "name,bucket,state,workflow"],
                          ok_codes=(0, 1, 8))
     except CheckFailed as exc:
         if "no checks reported" not in str(exc):
@@ -2151,7 +2151,7 @@ def message(sender, dest, subject, body="Texto."):
 
 
 def run_rec(sha, name="CI", path=CI_WORKFLOW, status="completed", conclusion="success", branch="main",
-            event="push", repo=FRAMEWORK_API):
+            event="push", repo=FRAMEWORK_SLUG):
     return {"id": next(RUN_IDS), "name": name, "path": path, "head_sha": sha, "head_branch": branch,
             "event": event, "status": status, "conclusion": conclusion if status == "completed" else None,
             "head_repository": {"full_name": repo}}

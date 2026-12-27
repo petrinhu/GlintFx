@@ -1,9 +1,11 @@
 # Veredito da revisão: trava GL-51 (agente bigtech) / Verdict: GL-51 agent lock review
 
-**Veredito: APROVADO (com ressalvas não bloqueantes)**
+Veredito: APROVADO
+
+Com ressalvas não bloqueantes.
 **Verdict: APPROVED (with non-blocking caveats)**
 
-**Commit revisado:** b7e88ad53968011e13418fb71745d37b6c24f93e
+Commit revisado: b7e88ad53968011e13418fb71745d37b6c24f93e
 **Commit reviewed:** b7e88ad53968011e13418fb71745d37b6c24f93e
 **Ramo / Branch:** w9c-trava-bigtech-2612 (PR 411)
 **Revisor / Reviewer:** agente de revisão GL-12, rodada 1 / GL-12 review agent, round 1

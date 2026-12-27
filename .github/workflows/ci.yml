@@ -7477,11 +7477,8 @@ jobs:
     timeout-minutes: 10  # classe `curta` - ver o bloco de classes logo abaixo de `jobs:`
     if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
     steps:
-      # fetch-depth 0: `gitleaks detect` (sem flags) varre o git log
-      # inteiro por padrao (verificado ao vivo nesta versao, 8.30.0 - ver
-      # .gitleaksignore); o checkout raso default (profundidade 1) so
-      # exporia o ultimo commit ao scanner, dando falsa sensacao de
-      # cobertura completa.
+      # fetch-depth 0: a faixa do PR e o historico do main precisam dos commits; o checkout raso default
+      # (profundidade 1) so exporia o ultimo commit ao scanner. O passo do scan reprova em clone raso.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -7523,8 +7520,25 @@ jobs:
       # falsos positivos conhecidos (a chave de exemplo de CONTRACT.md
       # 7.1, documentacao do que NAO fazer) por fingerprint de commit -
       # nenhum termo generico e ignorado.
+      # Alcance (decisao do lider, 27/12/2026): no PR, so' os commits dele (base..cabeca); fora do PR, o historico
+      # do commit enviado, que contem a faixa do envio. Nunca os outros ramos: o achado num ramo reprovava os PRs dos
+      # outros. O log mostra regra, arquivo e commit, com o valor oculto (--redact). Zero commits reprova (GL-40).
       - name: gitleaks detect
-        run: gitleaks detect --no-banner --source .
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
+            echo "FALHOU: clone raso, o historico nao esta inteiro" >&2; exit 1
+          fi
+          faixa=HEAD
+          if [ "$EVENT_NAME" = pull_request ]; then faixa="$BASE_SHA..$HEAD_SHA"; fi
+          commits="$(git rev-list --count "$faixa")"
+          echo "faixa: $faixa ($commits commits)"
+          if [ "$commits" -eq 0 ]; then echo "FALHOU: zero commits na faixa $faixa (GL-40)" >&2; exit 1; fi
+          gitleaks detect --no-banner --redact --verbose --source . --log-opts="$faixa"
 
   leis:
     name: Gate das leis

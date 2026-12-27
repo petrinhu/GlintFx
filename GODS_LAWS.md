@@ -1622,4 +1622,8 @@ Quando o `gh` não responde, ou a trava não consegue ler o comando que libera a
 
 **O que a trava não pega, e a lei continua valendo nesses casos:** script ou programa que chama o git ou o `gh` por dentro; comando do líder no próprio terminal (`!`), sessões de outros projetos e a interface web do GitHub; anúncio escrito sem as palavras da lista; anúncio de algo que ainda não está no commit de cabeça do `main`; um veredito escrito de má-fé ou sem revisão real (a trava confere a forma e a cobertura, não a qualidade da revisão); e a revisão feita fora do repositório, sem arquivo de veredito no commit. A revisão não terminada, como o caso das 21:20, agora bloqueia nos casos 1 a 3. A trava também não distingue a negação: "ainda não está pronto" casa com a lista, e a mensagem espera o `main` verde como qualquer outra.
 
+**Interpretação de `skipping` (a ratificar pelo líder; o comportamento da trava não muda):** um check pulado por filtro de caminho (`skipping`) não conta como exigido. O merge da trava aceita `skipping` como verde, e este texto só registra essa leitura.
+
+**Ordem das 00:00 de 27/12/2026 (fora desta lei):** "status concluído em todas as fatias antes de juntar em `main`" é a lei global L-78, com trava própria; esta lei não a cobre.
+
 **Liga a:** `GL-11` (envio, merge e marca), `GL-16` (bus), `GL-26` (etiqueta), `GL-27` (fato e interpretação) e `GL-40` (contou zero, reprova).

@@ -2071,8 +2071,10 @@ def main(argv):
         if not isinstance(event, dict):
             raise ValueError("not an object")
     except ValueError:
-        warn("a trava GL-50 recebeu uma entrada que não é JSON e não conferiu nada")
-        return 0
+        # Falha fechada: sem o evento não se sabe se o comando libera algo do framework.
+        sys.stderr.write("TRAVA GL-50: entrada que não é JSON; não deu para conferir o comando, e ele fica "
+                         "bloqueado.\n")
+        return 2
     try:
         return pre(event)
     except Exception as exc:  # a defect must neither open the lock on a release nor stop ordinary work
@@ -2942,10 +2944,12 @@ def _ordinary(lab):
         expect(lab, command, block=False, calls=0)
 
 
-@control("entrada do hook que nao e JSON avisa e libera")
+@control("entrada do hook que nao e JSON bloqueia (falha fechada), sem chamar o gh")
 def _bad_input(lab):
-    rc, out, _ = lab.run(raw_input=b"<<nao e json>>")
-    assert rc == 0 and "systemMessage" in out, "rc %d, stdout %r" % (rc, out)
+    lab.spec(gh_fail=True)
+    rc, _, err = lab.run(raw_input=b"<<nao e json>>")
+    assert rc == 2 and "conferir" in err, "rc %d: %r" % (rc, err[:300])
+    assert lab.calls() == 0, "o gh foi chamado com entrada invalida"
 
 
 # --- isolation of the selftest itself -------------------------------------

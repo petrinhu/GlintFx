@@ -205,6 +205,8 @@ def decidir(lock, binarios, fontes, licencas, manifesto, sources_md, versoes):
                       and {m.get("licenca") for m in manifesto if m["pkgbase"] == pb} == {licenca})
         if licencas.get(pb, 0) < 1 and not dispensado:
             erros.append(f"licenca: {pb} sem nenhum texto de licenca (GL-40)")
+        if licencas.get(pb, 0) and ressalva and ressalva in sources_md:
+            erros.append(f"licenca: {pb} traz texto de licenca, mas SOURCES.md diz que nao ha (GL-40)")
 
     # Manifesto: uma linha por binario, origem cachyos.
     if len(manifesto) != len(binarios):
@@ -346,7 +348,9 @@ def coletar(pub):
         if not d.is_dir():
             continue
         lic = tmp / "licencas" / pb
-        licencas[pb] = sum(1 for p in lic.rglob("*") if p.is_file()) if lic.is_dir() else 0
+        # Texto de licenca tem conteudo; conteudo-binario.txt e' a lista de arquivos do mesa, nao licenca.
+        licencas[pb] = sum(1 for p in lic.rglob("*") if p.is_file() and p.stat().st_size
+                           and p.name != "conteudo-binario.txt") if lic.is_dir() else 0
         if (d / "SEM_RECEITA").is_file():
             fontes[pb] = {"sem_receita": True, "pbsha": (d / "SEM_RECEITA").read_text(encoding="utf-8").strip()}
             continue
@@ -509,6 +513,9 @@ def _autoteste():
     controle("negativo: cachyos-hooks sem texto de licenca, com outra licenca no manifesto",
              "licenca: cachyos-hooks sem nenhum texto de licenca",
              lambda a: _sem_texto_de_licenca(a, licenca="GPL-2.0-only"))
+    controle("negativo: cachyos-hooks com texto de licenca, e a ressalva ainda diz que nao ha",
+             "licenca: cachyos-hooks traz texto de licenca",
+             lambda a: (_sem_texto_de_licenca(a), a["licencas"].update({"cachyos-hooks": 1})))
     controle("negativo: outro pacote sem texto de licenca, com a mesma licenca e a ressalva",
              "licenca: xz sem nenhum texto de licenca", lambda a: _sem_texto_de_licenca(a, base="xz"))
     controle("negativo: lock sem a linha de um binario cachyos", f"origem: {python} nao e' pacote cachyos no lock",
@@ -618,14 +625,16 @@ def _tem_ferramentas():
 
 
 def _publicacao_minima(raiz, vinculos=(), diretorios=(), base="zzpkg",
-                       fontes=(("src.tar.xz", "src.tar.xz"),), sem_receita=False):
+                       fontes=(("src.tar.xz", "src.tar.xz"),), sem_receita=False,
+                       licenca=("LICENSE", "GPL de teste\n")):
     """Publicacao real e minima em raiz/pub: um pacote zstd (zzpkg) com fonte, licenca,
     assinatura, manifesto, SOURCES.md com a ressalva do CLO e cachyos-onda.tar.
     vinculos: (nome, alvo, e_diretorio) dentro de binarios/. Vinculo para arquivo ganha
     linha no lock, assinatura e manifesto, como um binario real; vinculo para diretorio
     nao entra no lock nem no manifesto. diretorios: pastas reais dentro de binarios/.
     base: o pkgbase. fontes: (entrada do .SRCINFO, arquivo gravado em tarballs/; None grava nada e
-    poe SKIP na soma). sem_receita: so' SEM_RECEITA em fonte/, como a excecao do mesa."""
+    poe SKIP na soma). sem_receita: so' SEM_RECEITA em fonte/, como a excecao do mesa.
+    licenca: (nome, conteudo) do unico arquivo em licencas/<base>/."""
     raiz = Path(raiz)
     stage, pub = raiz / "stage", raiz / "pub"
     for d in (stage / "binarios", stage / "fonte" / base / "tarballs",
@@ -647,7 +656,7 @@ def _publicacao_minima(raiz, vinculos=(), diretorios=(), base="zzpkg",
             srcinfo += f"\tsource = {entrada}\n\tsha256sums = {soma}\n"
         (pasta / ".SRCINFO").write_text(srcinfo + "\npkgname = zzpkg\n", encoding="utf-8")
         (pasta / "COMMIT").write_text("0a748aa\n", encoding="utf-8")
-    (stage / "licencas" / base / "LICENSE").write_text("GPL de teste\n", encoding="utf-8")
+    (stage / "licencas" / base / licenca[0]).write_text(licenca[1], encoding="utf-8")
 
     interno = io.BytesIO()
     with tarfile.open(fileobj=interno, mode="w") as t:
@@ -1115,6 +1124,12 @@ def _controles_de_vinculo_locais_base():
                         ("git+https://x/yy#tag=1", "yy#tag=1.tar")))),
             ("RECEITA-MESA-SEM-RECEITA", lambda: _controle_receita(
                 raiz, "RECEITA-MESA-SEM-RECEITA", 0, "pkgbases=1", base="mesa", sem_receita=True)),
+            ("LICENCA-MESA-SO-A-LISTA", lambda: _controle_receita(
+                raiz, "LICENCA-MESA-SO-A-LISTA", 1, "licenca: mesa sem nenhum texto de licenca",
+                base="mesa", sem_receita=True, licenca=("conteudo-binario.txt", "usr/lib/x.so\n"))),
+            ("LICENCA-ZERO-BYTE", lambda: _controle_receita(
+                raiz, "LICENCA-ZERO-BYTE", 1, "licenca: zzpkg sem nenhum texto de licenca",
+                licenca=("LICENSE", ""))),
         )
         injetados = ("SYMLINK-RECUSA-PARCIAL", "SYMLINK-RECUSA-A-PARTIR-DA-2A")
         ambiente_recusa = motivo == "recusa"

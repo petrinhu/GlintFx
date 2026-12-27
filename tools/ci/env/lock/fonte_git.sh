@@ -37,10 +37,11 @@ fonte_git_arquivo() {
     esac
     # `?signed` pode vir depois do fragmento (xz: #tag=v5.8.5?signed); sem o corte, o ref vira lixo.
     _fg_ref="${_fg_ref%%\?*}"
-    [ -n "$_fg_ref" ] || { echo "fonte_git: ref vazio em $1" >&2; return 1; }
+    # Ref que comeca com traco viraria opcao do git archive.
+    case "$_fg_ref" in ""|-*) echo "fonte_git: ref vazio ou com traco no inicio em $1" >&2; return 1 ;; esac
     rm -rf "$_fg_trab/clone"
     mkdir -p "$_fg_trab"
-    git clone -q "$_fg_repo" "$_fg_trab/clone" || return 1
+    git clone -q -- "$_fg_repo" "$_fg_trab/clone" || return 1
     # Como o makepkg (pacman, scripts/libmakepkg/source/git.sh.in): desliga export-subst e export-ignore
     # no clone, para o archive sair igual ao que a soma do .SRCINFO registra. Sem isso, o xz (que marca
     # arquivos com export-ignore) sai com outra soma.
@@ -148,6 +149,12 @@ _fonte_git_selftest() {
         echo "selftest fonte git sem fragmento: FALHOU (aceitou)"; _fs_falhas=$((_fs_falhas + 1))
     else
         echo "selftest fonte git sem fragmento: ok (reprovou)"
+    fi
+
+    if fonte_git_arquivo "git+file://$_fs_repo#tag=--list" "$_fs_base/d.tar" "$_fs_base/t4" 2>/dev/null; then
+        echo "selftest fonte git ref que comeca com traco: FALHOU (aceitou)"; _fs_falhas=$((_fs_falhas + 1))
+    else
+        echo "selftest fonte git ref que comeca com traco: ok (reprovou)"
     fi
 
     # Receita em pasta de outro nome (o caso do zstd): zstd/zstd e zstd/zstd-pgo declaram pkgname=zstd.

@@ -266,7 +266,7 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
     fonte_dir="$trab/fonte-$pkgbase"
     rm -rf "$fonte_dir"
     mkdir -p "$fonte_dir"
-    git -C "$pkgb" archive "$achado" "$dir" | tar -x -C "$fonte_dir" \
+    git -C "$pkgb" archive "$achado" -- "$dir" | tar -x -C "$fonte_dir" \
         || fail "git archive falhou para $dir@$achado (GL-40)"
     rec="$fonte_dir/$dir"
     [ -s "$rec/PKGBUILD" ] || fail "receita extraida sem PKGBUILD: $dir (GL-40)"
@@ -334,7 +334,7 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
                         || fail "fonte $nome_arq nao baixou de $url (GL-40)"
                     ;;
                 *)
-                    curl -fsSL --retry 5 --retry-delay 5 -o "$alvo" "$url" \
+                    curl -fsSL --retry 5 --retry-delay 5 -o "$alvo" -- "$url" \
                         || fail "fonte $nome_arq nao baixou de $url (GL-40)"
                     ;;
             esac
@@ -372,7 +372,7 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
         apontado="$(readlink "$vinculo")"
         case "$apontado" in /*) ;; *) continue ;; esac
         rm -f "$vinculo"
-        bsdtar -xOf "$caminho" "${apontado#/}" >"$vinculo" && [ -s "$vinculo" ] \
+        bsdtar -xOf "$caminho" -- "${apontado#/}" >"$vinculo" && [ -s "$vinculo" ] \
             || fail "$pkgbase: licenca $apontado nao esta no pacote (GL-40)"
     done
 

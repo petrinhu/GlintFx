@@ -2,7 +2,9 @@
 
 **Veredito: APROVADO**
 
-**Commit revisado: 37a9d020e8b1459a00b779ea386f52bd0efe9e3b**
+**Commit revisado: d36d4eb8cda098186d4acedd910b539220dd75f7** (merge de `origin/main` a6dd9a9c, sem conflito)
+
+Delta desde o commit revisado anterior (37a9d020): só o merge de `origin/main`, sem conflito; o conteúdo do ramo não mudou.
 
 Branch: `w9c-conserto-locks-2712` · Base de comparação: `origin/main` (be935b881) · Diff: um commit, quatro arquivos, 192 inserções e 22 remoções.
 

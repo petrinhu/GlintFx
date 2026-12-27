@@ -67,6 +67,7 @@ Framework 2D completo e reutilizável em C++23, sob AGPL-3.0 ou posterior (`AGPL
 | GL-47 | um job do CI falha por ambiente (rede, servidor de pacotes, runner) e não por código | `gh run rerun --failed <id>` só com a linha do log que prova; falha de teste não se repete |
 | GL-48 | alguma coisa do GlintFx é escrita em assembly e faz parte da v1 (escolha do líder: cadeado do save e hash com chave) | Assembly é exceção à GL-03 só nos computadores suportados hoje, com versão em C++ ao lado |
 | GL-49 | tiver uma dúvida durante o trabalho: técnica, de lore, design, arquitetura, gasto ou permissão | Classificar antes de agir; técnica se resolve sem o líder, com pesquisa e 10 recomendações com fonte; o resto vai ao líder. Vale no que conflitar com GL-34 e GL-44 |
+| GL-50 | dizer a um consumidor que algo está pronto, fechado ou disponível, criar ou enviar etiqueta, publicar release, mesclar no `main`, ou escrever em documento ou wiki que algo está disponível | nada do framework se libera para uso sem check verde (leitura: o CI do commit exato concluído com sucesso); a trava `tools/hooks/trava_check_verde.py` barra etiqueta, release, merge e aviso no bus sem verde (26/12) |
 
 ## Estado atual do repositório
 

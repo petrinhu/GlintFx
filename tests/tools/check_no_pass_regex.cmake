@@ -20,7 +20,9 @@
 # one expect_exit_and_line site that must keep failing: app_final_by_name_refused_test, app_const_by_name_refused_test,
 # app_const_adopt_refused_test, app_const_final_by_name_refused_test and app_const_table_bind_refused_test. The count
 # is exact, so every slice that adds a site moves it here.
-set(CHECK_NO_PASS_REGEX_SITES 29)
+# 30 = 29 + trava_check_verde_selftest (GL-50, 26/12/2026): the selftest of the green check lock, whose exact
+# "selftest: N controles OK" line makes a dropped control fail.
+set(CHECK_NO_PASS_REGEX_SITES 30)
 
 # Puts in `out_pass` and `out_sites` the non-comment uses of PASS_REGULAR_EXPRESSION and the sites of `text`.
 function(check_no_pass_regex_count text out_pass out_sites)

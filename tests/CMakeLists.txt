@@ -8853,6 +8853,16 @@ add_test(
 )
 set_tests_properties(cachyos_nao_republica_selftest PROPERTIES LABELS selftest)
 
+# CI-IMAGEM-ARCH: the Arch source resolver. The selftest replaces git, makepkg and gpg with
+# Python doubles, so it runs on every system; its real gpg trust control is
+# --selftest-gpg, run by ci-imagem-arch.yml inside the image.
+add_test(
+    NAME resolve_fontes_arch_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/arch/resolve_fontes.py" --selftest
+)
+set_tests_properties(resolve_fontes_arch_selftest PROPERTIES LABELS selftest)
+
 add_test(
     NAME cachyos_nao_republica_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"

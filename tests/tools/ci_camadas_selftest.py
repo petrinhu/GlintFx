@@ -54,6 +54,9 @@ S_FATIA = {"modo": "subconjunto", "camada1": "true", "camada2": "false", "so_tex
 S_TUDO = dict(S_FATIA, modo="completo", camada2="true")
 S_TEXTO = dict(S_FATIA, so_texto="true")
 S_DOC = dict(S_TEXTO, so_documento="true")
+S_REUSO1 = dict(S_TUDO, camada1="false", reuso_camada1="400")
+S_REUSO = dict(S_REUSO1, camada2="false", reuso_camada2="401")
+CAMADA2_JOBS = cc.SEMPRE | cc.CAMADA2 | cc.QUALQUER_CAMADA
 S_SEM_LEITOR = {"modo": "texto-sem-leitor", "camada1": "false", "camada2": "false", "so_texto": "false", "so_documento": "false"}
 PR, PUSH = ("pull_request", "branch", "", ""), ("push", "branch", "", "")
 COMPLETO = ("workflow_dispatch", "branch", "completo", "nenhum")
@@ -72,6 +75,13 @@ def _casos_conferir():
         ("etiqueta verde", _needs(cc.SO_ETIQUETA), ("push", "tag", "", ""), None),
         ("disparo completo verde", _needs(TUDO | cc.DISPARO_COMPLETO, **S_TUDO), COMPLETO, None),
         ("disparo parcial verde", _needs(cc.SEMPRE | {"wayland-container"}, **S_SEM_LEITOR), PARCIAL, None),
+        ("main com a camada 1 reaproveitada", _needs(CAMADA2_JOBS, **S_REUSO1), PUSH, None),
+        ("main com as duas reaproveitadas", _needs(cc.SEMPRE, **S_REUSO), PUSH, None),
+        ("main reaproveitado com texto de status", _needs(cc.SEMPRE | cc.SO_DOCUMENTO, **dict(S_REUSO, texto_reuso="true")), PUSH, None),
+        ("reaproveitado sem o trabalho texto", _needs(cc.SEMPRE, **dict(S_REUSO, texto_reuso="true")), PUSH, "texto e' pedido"),
+        ("reuso da camada 1 sem a camada 2 rodar", _needs(cc.SEMPRE, **dict(S_REUSO, reuso_camada2="")), PUSH, "camada2 nem rodou"),
+        ("reuso da camada 1 com o parity pulado", _needs(CAMADA2_JOBS - {"parity"}, **S_REUSO1), PUSH, "parity e' pedido"),
+        ("disparo completo nao reaproveita", _needs(cc.SEMPRE | cc.DISPARO_COMPLETO, **S_REUSO), COMPLETO, "tem de rodar as duas camadas"),
         ("etiqueta sem o version-tag", _needs(()), ("push", "tag", "", ""), "version-tag e' pedido"),
         ("disparo completo sem o lock", _needs(TUDO | {"cachyos-repo-gerar"}, **S_TUDO), COMPLETO, "fedora-lock e' pedido"),
         ("disparo parcial sem o trabalho pedido", _needs(cc.SEMPRE, **S_SEM_LEITOR), PARCIAL, "wayland-container e' pedido"),
@@ -178,10 +188,12 @@ def selftest_main():
         obtido = cc.camadas(evento, disparo, rotulos, modo)
         if obtido != esperado:
             falhas.append(f"camadas, {nome}: {obtido}, esperado {esperado}")
-    for modo, camada2, esperado in (("completo", True, "completo"), ("completo", False, "completo-fatia"),
-                                    ("subconjunto", False, "subconjunto"), ("parcial", False, "parcial")):
-        if cc.modo_gravado(modo, camada2) != esperado:
-            falhas.append(f"modo_gravado({modo}, {camada2}): {cc.modo_gravado(modo, camada2)}, esperado {esperado}")
+    gravados = [("completo", True, False, "completo"), ("completo", False, False, "completo-fatia"),
+                ("completo", True, True, "completo-reuso"), ("completo", False, True, "completo-reuso"),
+                ("subconjunto", False, False, "subconjunto"), ("parcial", False, False, "parcial")]
+    for *entrada, esperado in gravados:
+        if cc.modo_gravado(*entrada) != esperado:
+            falhas.append(f"modo_gravado{tuple(entrada)}: {cc.modo_gravado(*entrada)}, esperado {esperado}")
     try:
         cc.camadas("push", "", [], "")
         falhas.append("camadas com modo vazio nao levantou ValueError")
@@ -198,7 +210,7 @@ def selftest_main():
             falhas.append(f"ci.yml, {nome}: {problemas}, esperado {trecho or 'nenhum problema'}")
     saidas = _codigos_de_saida()
     falhas += [f"codigo de saida, {nome}: {obtido}, esperado {esperado}" for nome, obtido, esperado in saidas if obtido != esperado]
-    total = len(CASOS_CAMADAS) + 5 + len(conferencias) + len(_casos_ci_yml()) + len(saidas)
+    total = len(CASOS_CAMADAS) + len(gravados) + 1 + len(conferencias) + len(_casos_ci_yml()) + len(saidas)
     for falha in falhas:
         print(f"{SCRIPT_NAME}: FALHOU: {falha}", file=sys.stderr)
     if falhas:

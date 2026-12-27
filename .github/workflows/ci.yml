@@ -203,6 +203,10 @@ jobs:
       camada1: ${{ steps.camadas.outputs.camada1 }}
       camada2: ${{ steps.camadas.outputs.camada2 }}
       debug: ${{ steps.debug.outputs.debug }}
+      chave: ${{ steps.reuso.outputs.chave }}
+      reuso_camada1: ${{ steps.reuso.outputs.reuso_camada1 }}
+      reuso_camada2: ${{ steps.reuso.outputs.reuso_camada2 }}
+      texto_reuso: ${{ steps.reuso.outputs.texto_reuso }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -337,6 +341,21 @@ jobs:
           echo "- rotulos fora (ctest -LE): **${rotulos_fora:-nenhum}**" >> "$GITHUB_STEP_SUMMARY"
           echo "- modo: **$modo**, base \`$base\`" >> "$GITHUB_STEP_SUMMARY"
 
+      # Reuso da rodada verde (GL-18 e GL-11, emendas de 27/12/2026), so' no envio ao main: a camada que ja passou inteira
+      # para a mesma arvore, salvo o texto de status, sai pulada, e o log diz de qual rodada ela veio. Os autotestes rodam
+      # antes de toda decisao: vermelho neles reprova este trabalho, e o `final` reprova a rodada.
+      - name: Autotestes das camadas e do reuso
+        run: |
+          python3 tests/tools/ci_camadas_selftest.py --selftest
+          python3 tests/tools/ci_reuso_selftest.py --selftest
+      - name: Reuso da rodada verde
+        id: reuso
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          python3 tools/ci/ci_reuso.py decidir --saida "$GITHUB_OUTPUT" --texto "$RUNNER_TEMP/texto.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
       # Camadas de sistema (GL-04, emenda de 27/12/2026): a regra e a tabela moram em tools/ci/ci_camadas.py. Grava em
       # mudancas.json o modo que o ci_verde_completo.py le: so' a rodada de todas as camadas fica `completo`.
       - name: Camadas deste envio
@@ -346,6 +365,8 @@ jobs:
           DISPARO_MODO: ${{ inputs.modo }}
           LABELS_JSON: ${{ toJSON(github.event.pull_request.labels.*.name) }}
           MODO: ${{ steps.decidir.outputs.modo }}
+          REUSO_CAMADA1: ${{ steps.reuso.outputs.reuso_camada1 }}
+          REUSO_CAMADA2: ${{ steps.reuso.outputs.reuso_camada2 }}
         run: |
           set -o pipefail
           python3 tools/ci/ci_camadas.py decidir --mudancas "$RUNNER_TEMP/mudancas.json" --saida "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -384,6 +405,7 @@ jobs:
           path: |
             ${{ runner.temp }}/mudancas.json
             ${{ runner.temp }}/debug.json
+            ${{ runner.temp }}/texto.json
           retention-days: 7
 
   linux:
@@ -2124,6 +2146,17 @@ jobs:
       # cachyos/windows) vive no proprio nome do artefato
       # (`parity-inv-<slug>-<modo|container|lint>`), entao um pattern
       # so' recolhe tudo, e o passo seguinte separa por sistema.
+      # Camada 1 reaproveitada (tools/ci/ci_reuso.py): as listas do Fedora e do CachyOS vem da rodada de origem, da mesma
+      # arvore. Baixadas antes: a perna que rodou aqui escreve por cima.
+      - name: Baixar inventarios da rodada reaproveitada
+        if: ${{ success() && needs.mudancas.outputs.reuso_camada1 != '' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: parity-inv-*
+          path: inventarios/todos
+          run-id: ${{ needs.mudancas.outputs.reuso_camada1 }}
+          github-token: ${{ github.token }}
+
       - name: Baixar inventarios (todos os sistemas)
         if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -2268,6 +2301,15 @@ jobs:
       # escreve os dois arquivos legados (para o `--compare` que
       # continua igual).
       # So' com a camada 2: o Windows que so' compila nao mede nada, e a comparacao pede os dois lados.
+      - name: Baixar MEASURED da rodada reaproveitada
+        if: ${{ success() && needs.mudancas.outputs.reuso_camada1 != '' && needs.mudancas.outputs.camada2 == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: measured-*
+          path: medidas/todos
+          run-id: ${{ needs.mudancas.outputs.reuso_camada1 }}
+          github-token: ${{ github.token }}
+
       - name: Baixar MEASURED (todos os sistemas)
         if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' && needs.mudancas.outputs.camada2 == 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -4887,7 +4929,18 @@ jobs:
       # LINT-WIN-UNIVERSO (12/12/2026): a lista que o job `lint` (Fedora) publica com
       # os arquivos que so o clang-tidy Windows analisa. Sem o artefato, o passo
       # seguinte reprova (nunca presume lista vazia).
+      # Camada 1 reaproveitada (tools/ci/ci_reuso.py): a lista vem da rodada de origem.
+      - name: Baixar a lista entregue pelo lint Linux (rodada reaproveitada)
+        if: ${{ success() && needs.mudancas.outputs.reuso_camada1 != '' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lint-fora-do-banco-linux
+          path: ${{ runner.temp }}/lint-linux
+          run-id: ${{ needs.mudancas.outputs.reuso_camada1 }}
+          github-token: ${{ github.token }}
+
       - name: Baixar a lista entregue pelo lint Linux
+        if: ${{ success() && needs.mudancas.outputs.reuso_camada1 == '' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: lint-fora-do-banco-linux
@@ -7414,7 +7467,7 @@ jobs:
     name: Texto (pedido so de documento, Fedora estatico, sem compilar)
     runs-on: ubuntu-24.04
     timeout-minutes: 10  # classe `curta` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag') && (needs.mudancas.outputs.so_documento == 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag') && (needs.mudancas.outputs.so_documento == 'true' || needs.mudancas.outputs.texto_reuso == 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -7519,13 +7572,16 @@ jobs:
 
       # Selecao (GL-40, mais dura que a do `linux`): o resolver tem de sair com rc 0, nunca pedir build, e a
       # lista do trabalho leve nao pode ficar vazia nem ser reprovada pelo conferir_lista.
+      # No main reaproveitado (tools/ci/ci_reuso.py), a mudanca e' so' o texto de status: texto.json no lugar de mudancas.json.
       - name: Selecao do trabalho leve (texto)
         id: selecao
         if: ${{ !cancelled() && steps.configurar.outcome == 'success' }}
+        env:
+          MUDANCAS: ${{ needs.mudancas.outputs.texto_reuso == 'true' && 'texto.json' || 'mudancas.json' }}
         run: |
           set -eu
           raiz="$GITHUB_WORKSPACE"
-          mud="$raiz/.ci-mudancas/mudancas.json"
+          mud="$raiz/.ci-mudancas/$MUDANCAS"
           sel="$RUNNER_TEMP/ci-selecao"
           mkdir -p "$sel"
           test -f "$mud" || { echo "FALHOU: mudancas.json ausente em $mud" >&2; exit 1; }
@@ -8139,3 +8195,33 @@ jobs:
           DISPARO_MODO: ${{ inputs.modo }}
           DISPARO_JOB: ${{ inputs.job }}
         run: python3 tools/ci/ci_camadas.py conferir --resumo "$GITHUB_STEP_SUMMARY"
+
+      # Marcas do reuso, so' depois da aprovacao acima. Valem 5 dias, menos que os inventarios (7), que o main baixa da
+      # rodada de origem. continue-on-error: falha no upload custa so' o reuso, e o main roda a camada inteira.
+      - name: Preparar as marcas das camadas verdes
+        id: marcar
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 tools/ci/ci_reuso.py marcar --saida "$GITHUB_OUTPUT" --pasta "$RUNNER_TEMP/marcas"
+
+      - name: Subir a marca da camada 1
+        if: ${{ success() && steps.marcar.outputs.marca_camada1 == 'true' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verde-1-${{ needs.mudancas.outputs.chave }}
+          path: ${{ runner.temp }}/marcas/camada1.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 5
+
+      - name: Subir a marca da camada 2
+        if: ${{ success() && steps.marcar.outputs.marca_camada2 == 'true' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verde-2-${{ needs.mudancas.outputs.chave }}
+          path: ${{ runner.temp }}/marcas/camada2.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 5

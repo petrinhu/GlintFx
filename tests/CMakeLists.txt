@@ -10116,6 +10116,15 @@ add_test(
 )
 set_tests_properties(ci_camadas_ci_yml_test PROPERTIES LABELS consume)
 
+# Reuso da rodada verde no main (GODS_LAWS.md GL-18 e GL-11, emendas de 27/12/2026): autoteste de tools/ci/ci_reuso.py,
+# com API falsa e git real num repositorio descartavel. Sem guarda de sistema: exige git no PATH.
+add_test(
+    NAME ci_reuso_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/ci_reuso_selftest.py" --selftest
+)
+set_tests_properties(ci_reuso_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
+
 # EFIC-CI-SELETIVO (E3, Ordem B, decisao D2 do CTO): autoteste de tools/ci/conferir_lista.py. Os JSON
 # de inventario, universo e selecao saem do ctest real de um projeto descartavel em TMPDIR. Sem guarda
 # de sistema: exige cmake e ctest no PATH, e reprova sem eles (sem pulo para isso).

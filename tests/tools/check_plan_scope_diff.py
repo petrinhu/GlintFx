@@ -38,13 +38,15 @@
 # decide se a onda fecha - impresso sempre, com a lista, nunca
 # escondido atrás de um veredito único.
 #
-# ESCOPO DESTA FATIA (ordem explícita do time-lead, 06/09/2026): este
-# script é o PASSO DO FECHAMENTO desta onda (w6a-janela), não um
-# portão genérico para todo plano futuro - a generalização (aplicar a
-# TODO plano, não só a uma linha citada à mão) é uma proposta do CTO
-# que o líder ainda não decidiu, e expandir por conta própria aqui
-# seria repetir exatamente o erro que abriu esta fatia (escopo que
-# cresce sem ninguém notar).
+# LIMITE DECLARADO (PLAN-SCOPE-COLUMNS, decisão do líder de 26/12/2026
+# 23:49, "Fechar com limite (Recomendado)"): o --compare roda no
+# FECHAMENTO DE FATIA, uma linha de plano por vez, e NÃO é portão do
+# ctest. O ctest (plan_scope_diff_test, em tests/CMakeLists.txt) roda
+# só o --audit, que confere o FORMATO (esquema v1 e lista de legado),
+# nunca os caminhos nem os nomes de teste de uma linha. Motivo do
+# limite: em 24/12/2026, 91 de 145 linhas reprovavam no --compare; um
+# portão que confere todas as linhas num processo só é outra linha da
+# tabela (PLAN-SCOPE-COMPARE-ALL), não esta.
 
 import argparse
 import os
@@ -364,7 +366,8 @@ def parse_absences(absences_text):
 # declaring its own scope, including what it does NOT sweep. Kept as one
 # constant so the --compare and --audit headers never drift apart.
 COMPARE_SCOPE_LINE = (
-    f"{SCRIPT_NAME}: ESCOPO - confere, nesta linha, os caminhos da coluna 'Nasce / muda' "
+    f"{SCRIPT_NAME}: ESCOPO - passo do fechamento de fatia, nunca do ctest (que roda so --audit). "
+    "Confere, nesta linha, os caminhos da coluna 'Nasce / muda' "
     "e os nomes de teste das colunas Prova* e 'Par no portão' contra a arvore e o inventario "
     "do ctest. NAO varre: a prosa das celulas, as outras linhas e tabelas do plano, caminhos "
     "fora de crase ou com extensao fora de FILE_EXTENSIONS, nomes de teste sem crase ou sem "
@@ -2252,6 +2255,31 @@ def selftest_audit_symlink_file_control(tmp_path):
     return True
 
 
+def selftest_scope_limit_is_declared():
+    """Limit of PLAN-SCOPE-COLUMNS (leader's decision, 26/12/2026 23:49,
+    "Fechar com limite (Recomendado)"): --compare runs when a slice closes;
+    the ctest registration runs only --audit (format). The limit must be
+    declared where the tool is documented: the --compare scope line, the
+    module header, and the ctest registration itself."""
+    header = Path(__file__).read_text(encoding="utf-8").split("import argparse", 1)[0]
+    if "LIMITE DECLARADO (PLAN-SCOPE-COLUMNS" not in header:
+        print("selftest: LIMITE FALHOU - o cabeçalho do script não declara o limite (--compare só no fechamento de fatia)", file=sys.stderr)
+        return False
+    if not ("fechamento de fatia" in COMPARE_SCOPE_LINE and "ctest" in COMPARE_SCOPE_LINE):
+        print(f"selftest: LIMITE FALHOU - a linha de escopo do --compare não diz que é o passo de fechamento: {COMPARE_SCOPE_LINE!r}", file=sys.stderr)
+        return False
+    cmake = (Path(__file__).resolve().parents[1] / "CMakeLists.txt").read_text(encoding="utf-8")
+    if "NAME plan_scope_diff_test" not in cmake:
+        print("selftest: LIMITE FALHOU - plan_scope_diff_test não está registrado no ctest", file=sys.stderr)
+        return False
+    registration = cmake.split("NAME plan_scope_diff_test", 1)[1].split(")", 1)[0]
+    if "--audit" not in registration or "--compare" in registration:
+        print(f"selftest: LIMITE FALHOU - o ctest tem de rodar só --audit (formato), não --compare: {registration!r}", file=sys.stderr)
+        return False
+    print("selftest: LIMITE DECLARADO OK (--compare no fechamento de fatia; ctest só --audit)")
+    return True
+
+
 def selftest_main():
     global _SELFTEST_RAN
     _selftest_entry_guard_control()
@@ -2299,6 +2327,7 @@ def selftest_main():
         selftest_test_name_extraction_ignores_bare_prose_words(),
         selftest_test_name_nonexistent_in_inventory_reproves(),
         selftest_test_name_real_citation_against_real_tree_passes(),
+        selftest_scope_limit_is_declared(),
     ]
     for fn in (
         selftest_audit_plan_without_v1_and_without_legacy_reproves,

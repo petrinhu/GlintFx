@@ -92,3 +92,23 @@ No save vão os bytes das funções `to_bytes`, nunca a cópia da memória da st
 - O log não imprime os valores sorteados dos testes que passam; a igualdade entre sistemas vem das comparações com literais.
 - O CI do `ebcc54d4` (só a imagem do Arch sobre o commit lido no log) ainda rodava.
 - Qualidade estatística dos geradores, fora do alcance da especificação.
+
+## 7. Rodada 2 (última, GL-12): só o B1
+
+Critério desta rodada: somente a pergunta se o B1 está resolvido. Nada mais foi reaberto.
+
+- **Veredito da rodada 2: B1 RESOLVIDO.** Sem novo bloqueante.
+- **Evidência:** o aviso ao GusWorld `inbox/gusworld/20261226-2140-glintfx-correcao-revisao-do-sorteio.md` (commit `d13c9fd` no `main` do `gusworld_ia_autocomm`, empurrado) traz as assinaturas e os layouts da seção 5 deste relatório, mais a ressalva de que o formato em bytes vai pelas funções `to_bytes` e de que o incremento do PCG32 é gravado ímpar.
+- **Conferido contra os cabeçalhos de `origin/main`:** `pcg32.hpp`, `splitmix64.hpp`, `impl/xoshiro_state.hpp`, `xoshiro256ss.hpp`, `state_bytes.hpp`, com os campos, os tipos, os argumentos e o `noexcept` batendo com o texto.
+- **CI do commit `0ba40e70`:** execução `52005738640`, `success`, cujo `headSha` é o do commit.
+- **Não decidido aqui:** o encerramento da linha `RNG-API-REVIEW` do `TODO.md` e o aviso de resultado ao GusWorld continuam com o dono da mensagem, não com esta revisão.
+
+### 7 (English). Round 2 (last, GL-12): B1 only
+
+Criterion for this round: only whether B1 is resolved. Nothing else was reopened.
+
+- **Round 2 verdict: B1 RESOLVED.** No new blocker.
+- **Evidence:** the notice to GusWorld `inbox/gusworld/20261226-2140-glintfx-correcao-revisao-do-sorteio.md` (commit `d13c9fd` on the `main` of `gusworld_ia_autocomm`, pushed) carries the signatures and layouts from section 5 of this report, plus the note that the byte format goes through the `to_bytes` functions and that the PCG32 increment is saved odd.
+- **Checked against the `origin/main` headers:** `pcg32.hpp`, `splitmix64.hpp`, `impl/xoshiro_state.hpp`, `xoshiro256ss.hpp`, `state_bytes.hpp`, with fields, types, arguments and `noexcept` matching the text.
+- **CI of commit `0ba40e70`:** run `52005738640`, `success`, whose `headSha` is that commit.
+- **Not decided here:** closing the `RNG-API-REVIEW` line in `TODO.md` and the result notice to GusWorld stay with the owner of that message, not with this review.

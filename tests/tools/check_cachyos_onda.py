@@ -50,6 +50,10 @@ REPOS_ARCH = {"core", "extra", "multilib"}
 # receita exata do build (nao publicada pelo CachyOS). A prova do binario continua pelo sha do .BUILDINFO e
 # a licenca pelos textos do pacote. Qualquer outro pkgbase sem receita exata reprova.
 SEM_RECEITA_EXATA = {"mesa"}
+# D-WP1-0634 (lider, 27/12): cachyos-hooks sai sem texto de licenca, que nem o upstream nem o pacote trazem.
+# So' vale com esta licenca no manifesto e esta ressalva no SOURCES.md (escrita pelo gerador).
+SEM_TEXTO_DE_LICENCA = {"cachyos-hooks": (
+    "GPL-3.0-or-later", "- cachyos-hooks: GPL-3.0-or-later, SEM arquivo de licenca no upstream")}
 ARQUIVOS_PUBLICACAO = ("cachyos-onda.tar", "cachyos.lock", "manifesto.txt",
                        "SOURCES.md", "cachyos-versoes.txt")
 
@@ -124,7 +128,7 @@ def decidir(lock, binarios, fontes, licencas, manifesto, sources_md, versoes):
     fontes: dict pkgbase -> dict(pbsha, arquivos: dict nome->sha real,
             esperados: lista de (nome, sha do .SRCINFO), commit).
     licencas: dict pkgbase -> quantidade de arquivos de licenca.
-    manifesto: lista de dict(nome,pkgbase,versao,origem,sha).
+    manifesto: lista de dict(nome,pkgbase,versao,origem,sha,licenca).
     Devolve (erros, contagens)."""
     erros = []
     cy_lock = {l["arq"]: l for l in lock if l["repo"] == "cachyos"}
@@ -196,7 +200,10 @@ def decidir(lock, binarios, fontes, licencas, manifesto, sources_md, versoes):
                 erros.append(f"fonte: {pb} {nome} sha {real} diverge do .SRCINFO {esperado} (GL-40)")
         if f.get("esperados") and all(f.get("arquivos", {}).get(n) == s for n, s in f["esperados"]):
             n_fontes_ok += 1
-        if licencas.get(pb, 0) < 1:
+        licenca, ressalva = SEM_TEXTO_DE_LICENCA.get(pb, (None, None))
+        dispensado = (licenca is not None and ressalva in sources_md
+                      and {m.get("licenca") for m in manifesto if m["pkgbase"] == pb} == {licenca})
+        if licencas.get(pb, 0) < 1 and not dispensado:
             erros.append(f"licenca: {pb} sem nenhum texto de licenca (GL-40)")
 
     # Manifesto: uma linha por binario, origem cachyos.
@@ -374,7 +381,8 @@ def coletar(pub):
         if len(c) < 6:
             raise SystemExit(f"manifesto malformado: {linha!r}")
         manifesto.append({"nome": c[0], "pkgbase": c[1], "versao": c[2],
-                          "origem": c[3], "sha": c[4], "pbsha": c[5]})
+                          "origem": c[3], "sha": c[4], "pbsha": c[5],
+                          "licenca": c[6].strip() if len(c) > 6 else ""})
     sources_md = (pub / "SOURCES.md").read_text(encoding="utf-8")
     versoes = [v for v in (pub / "cachyos-versoes.txt").read_text(encoding="utf-8").splitlines() if v.strip()]
     return lock, binarios, fontes, licencas, manifesto, sources_md, versoes
@@ -422,6 +430,18 @@ def _fixture():
     sources_md = "texto\n> " + FRASE_CLO + "\n"
     versoes = ["mesa 3:26.3.1-5", "python 3.14.10-3"]
     return lock, binarios, fontes, licencas, manifesto, sources_md, versoes
+
+
+def _sem_texto_de_licenca(args, base="cachyos-hooks", licenca="GPL-3.0-or-later", ressalva=True):
+    """Acrescenta a fixture um pacote completo, menos o texto de licenca."""
+    arq = base + "-1-1-any.pkg.tar.zst"
+    args["lock"].append({"repo": "cachyos", "nome": base, "versao": "1-1", "arq": arq, "sha": "c4", "pbsha": "p4"})
+    args["binarios"][arq] = {"nome": base, "versao": "1-1", "pkgbase": base, "sha": "c4", "pbsha": "p4", "sig": True}
+    args["fontes"][base] = {"commit": "1", "pbsha": "p4", "esperados": [("f", "s4")], "arquivos": {"f": "s4"}}
+    args["manifesto"].append({"nome": base, "pkgbase": base, "versao": "1-1", "origem": "cachyos",
+                              "sha": "c4", "pbsha": "p4", "licenca": licenca})
+    if ressalva:
+        args["sources_md"] += SEM_TEXTO_DE_LICENCA["cachyos-hooks"][1] + "\n"
 
 
 def _decidir_fixture(mod):
@@ -482,6 +502,15 @@ def _autoteste():
              lambda a: a.update({"sources_md": "sem ressalva"}))
     controle("negativo: licenca ausente", "licenca: python sem nenhum texto de licenca",
              lambda a: a["licencas"].update({"python": 0}))
+    controle("positivo: cachyos-hooks sem texto de licenca, com a ressalva, passa", None, _sem_texto_de_licenca)
+    controle("negativo: cachyos-hooks sem texto de licenca e sem a ressalva",
+             "licenca: cachyos-hooks sem nenhum texto de licenca",
+             lambda a: _sem_texto_de_licenca(a, ressalva=False))
+    controle("negativo: cachyos-hooks sem texto de licenca, com outra licenca no manifesto",
+             "licenca: cachyos-hooks sem nenhum texto de licenca",
+             lambda a: _sem_texto_de_licenca(a, licenca="GPL-2.0-only"))
+    controle("negativo: outro pacote sem texto de licenca, com a mesma licenca e a ressalva",
+             "licenca: xz sem nenhum texto de licenca", lambda a: _sem_texto_de_licenca(a, base="xz"))
     controle("negativo: lock sem a linha de um binario cachyos", f"origem: {python} nao e' pacote cachyos no lock",
              lambda a: a["lock"].pop(3))
     controle("negativo: origem declarada diferente de cachyos no manifesto", "manifesto: mesa com origem extra",

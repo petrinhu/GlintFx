@@ -5,7 +5,7 @@
 **Decisão do líder:** 26/12/2026, 23:49, *"Refazer no servidor (Recomendado)"*
 **Código sob teste:** `refuse_if_closed()` em `src/platform/loop/loop_facade.cpp` (checagens de `display`, `window`, `context`, nesta ordem; P10 de `docs/gl-loop-portability-matrix.md`)
 **Teste:** `tests/parity/loop_parity_test.cpp`, bloco P10 (quatro checagens `check()`: `recusa_open_contexto_fechado`, `recusa_open_janela_fechada`, `recusa_open_display_fechado`, `recusa_open_display_antes_de_janela`)
-**Motivo da refação:** a prova vermelha de 24/12/2026 (nota do commit `c7e9be8d`, logs em `.trabalho/tmp/loopopen-2412/`) rodou na máquina local e os logs se perderam. Esta refação roda só no CI do servidor (GL-09, GL-45): nenhuma compilação nem execução local.
+**Motivo da refação:** a prova vermelha de 24/12/2026 (nota do commit `c7e9be8d`) rodou na máquina local e os logs locais, não versionados, se perderam. Esta refação roda só no CI do servidor (GL-09, GL-45): nenhuma compilação nem execução local.
 
 ## Origem dos mutantes
 
@@ -16,7 +16,7 @@ O commit `7ce074e7` só atualizou o texto de status da célula P10 e do comentá
 - Um branch descartável por mutante, criado a partir de `origin/main` (`be935b88`), um mutante por build. Nenhum PR aberto para `main`.
 - Disparo por `workflow_dispatch` do `ci.yml` em cada branch, sem PR.
 - O controle é o próprio `main` (`be935b88`), disparado também por `workflow_dispatch`.
-- Veredito lido do log de falha de cada run (`gh run view <id> --log-failed`), salvo em `.trabalho/w9/prova-laco-2612/.trabalho/logs/`.
+- Veredito lido do log de falha de cada run (`gh run view <id> --log-failed`), para as runs listadas abaixo. Os logs salvos são locais e não versionados; a fonte verificável é a própria run no servidor.
 
 ## Primeira rodada: sem valor como prova
 
@@ -39,7 +39,7 @@ Nas duas runs, as demais células passaram com `OK` (`recusa_open_contexto_fecha
 
 ## Terceira rodada: ordem trocada (mutante 3)
 
-Branch `mut/loop-open-3` (`8563547d`), run 52047902238, job `Container Wayland isolado, asan`: a célula `recusa_open_display_antes_de_janela` falhou (`invalid_argument/window`, esperado `invalid_argument/display`); `recusa_open_contexto_fechado`, `recusa_open_janela_fechada` e `recusa_open_display_fechado` passaram com `OK`. Resultado: `loop_parity_test: FAIL - 1 de 27 assercoes reprovaram`. Este é o único mutante que foi a um build sem nenhuma correção.
+Branch `mut/loop-open-3` (`8563547d`), run 52047902238, job `Container Wayland isolado, asan`: a célula `recusa_open_display_antes_de_janela` falhou (`invalid_argument/window`, esperado `invalid_argument/display`); `recusa_open_contexto_fechado`, `recusa_open_janela_fechada` e `recusa_open_display_fechado` passaram com `OK`. Resultado: `loop_parity_test: FAIL - 1 de 27 assercoes reprovaram`.
 
 ## Controle
 

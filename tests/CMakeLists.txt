@@ -8739,6 +8739,20 @@ add_test(
 )
 set_tests_properties(trava_busca_na_web_selftest PROPERTIES LABELS selftest)
 
+# GL-50 (ordem do lider, 26/12/2026): trava do check verde antes de etiqueta, release, merge e
+# aviso no bus. Os controles rodam o proprio hook como subprocesso, contra repositorios git
+# descartaveis (origem local alcancada por insteadOf, sem rede) e um gh falso escolhido por
+# variavel de ambiente, nunca pelo PATH. A contagem e exata: controle perdido reprova. Python puro.
+add_test(
+    NAME trava_check_verde_selftest
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
+        "-DEXPECT_LINE=selftest: 50 controles OK"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tools/hooks/trava_check_verde.py" --selftest
+)
+set_tests_properties(trava_check_verde_selftest PROPERTIES LABELS selftest)
+
 add_test(
     NAME auditoria_manifesto_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"

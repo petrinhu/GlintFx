@@ -60,7 +60,7 @@ from ci_systems import extract_job_block  # noqa: E402
 from check_ci_system_uniformity import extract_matrix_entries  # noqa: E402
 
 SCRIPT_NAME = "check_ci_systems_source.py"
-SELFTEST_EXPECTED_CONTROLS = 32
+SELFTEST_EXPECTED_CONTROLS = 33
 _MODOS_ESPERADOS = frozenset({"compartilhado", "estatico"})
 
 
@@ -235,6 +235,20 @@ def _hardcoded_slug_assignment_errors(parity_job_block, systems):
     return errors
 
 
+# GL-04, 27/12/2026: args-per-system pede a camada. Sem ela o comando so' falha quando o passo roda, e o passo da medida
+# so' roda com a camada 2: quem viu a falta foi a primeira rodada completa no servidor.
+_ARGS_PER_SYSTEM_RE = re.compile(r"--tool args-per-system([^)]*)")
+
+
+def _args_per_system_errors(ci_yml_text):
+    lines = [line.strip() for block in extract_run_blocks(ci_yml_text) for line in block.splitlines()]
+    calls = [call.split() for line in lines if not line.startswith("#") for call in _ARGS_PER_SYSTEM_RE.findall(line)]
+    if not calls:
+        return ["nenhuma chamada de 'args-per-system' no ci.yml: varredura vazia (GL-40)"]
+    return [f"chamada de 'args-per-system' sem a camada (1, 2 ou $CAMADA) no ci.yml: {' '.join(call)!r}"
+            for call in calls if len(call) != 2 or call[1].strip('"') not in ("1", "2", "$CAMADA")]
+
+
 # --- veredito completo ----------------------------------------------
 
 
@@ -245,6 +259,7 @@ def run_check(ci_yml_text, systems, flags=None):
     if parity_block is None:
         fail("job 'parity' nao encontrado no ci.yml")
     errors.extend(_hardcoded_slug_assignment_errors(parity_block, systems))
+    errors.extend(_args_per_system_errors(ci_yml_text))
     return errors
 
 
@@ -322,7 +337,7 @@ jobs:
     steps:
       - name: monta argumentos
         run: |
-          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)
+          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)
 """
 
 
@@ -361,6 +376,24 @@ def selftest_layer_flags():
         return True
     print("selftest: MARCAS-DE-CAMADA FALHOU (job linux-camada2 ausente deveria reprovar)", file=sys.stderr)
     return False
+
+
+def selftest_args_per_system_needs_layer():
+    call = "          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)\n"
+    second = call.replace("persystem 2", "measured_persystem")
+    cases = [
+        ("certo", call + call.replace("persystem 2", 'persystem "$CAMADA"'), None),
+        ("segunda chamada sem a camada", call + second, "sem a camada (1, 2 ou $CAMADA) no ci.yml: '/tmp/measured_persystem'"),
+        ("camada desconhecida", call.replace(" 2)", " 3)"), "'/tmp/persystem 3'"),
+        ("so' em comentario", call.replace("args=", "# args="), "varredura vazia"),
+    ]
+    for name, lines, expected in cases:
+        errors = run_check(_FAKE_CI_YML_GOOD.replace(call, lines), _FAKE_SYSTEMS)
+        if errors if expected is None else len(errors) != 1 or expected not in errors[0]:
+            print(f"selftest: ARGS-SEM-CAMADA FALHOU ({name}): {errors}", file=sys.stderr)
+            return False
+    print("selftest: ARGS-SEM-CAMADA OK (com a camada passa; sem ela, com camada desconhecida ou sem chamada reprova)")
+    return True
 
 
 # M1: 'arch' trocado por 'manjaro' - MESMA contagem, nome errado. Um
@@ -461,7 +494,7 @@ def selftest_s2_wrong_slug_in_windows_leg_reproves():
 # M3/R2: lista 'slug=' escrita a mao volta ao passo do parity.
 def selftest_hardcoded_slug_in_parity_reproves():
     ci_yml_hardcoded = _FAKE_CI_YML_GOOD.replace(
-        "      - name: monta argumentos\n        run: |\n          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)\n",
+        "      - name: monta argumentos\n        run: |\n          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)\n",
         "      - name: chama o portao\n        run: |\n          python3 tests/tools/check_test_parity.py --per-system e.txt t.md fedora=/tmp/persystem/fedora.txt ubuntu=/tmp/persystem/ubuntu.txt arch=/tmp/persystem/arch.txt windows=/tmp/persystem/windows.txt\n",
     )
     errors = run_check(ci_yml_hardcoded, _FAKE_SYSTEMS)
@@ -480,7 +513,7 @@ def selftest_hardcoded_slug_in_parity_reproves():
 # cinco nomes sem NENHUM "=" na mesma linha, escapava do M3 antigo.
 def selftest_s3_for_loop_without_equals_reproves():
     ci_s3 = _FAKE_CI_YML_GOOD.replace(
-        "      - name: monta argumentos\n        run: |\n          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)\n",
+        "      - name: monta argumentos\n        run: |\n          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)\n",
         "      - name: monta argumentos\n        run: |\n          args=\"\"\n          for slug in windows fedora ubuntu arch cachyos; do\n            args=\"$args ${slug}=/tmp/persystem/${slug}.txt\"\n          done\n",
     )
     errors = run_check(ci_s3, _FAKE_SYSTEMS)
@@ -498,7 +531,7 @@ def selftest_s3_for_loop_without_equals_reproves():
 # conter "ci_systems.py", deixando o "fedora" apos o ";" escapar.
 def selftest_s3d_mixed_line_reproves():
     ci_s3d = _FAKE_CI_YML_GOOD.replace(
-        "      - name: monta argumentos\n        run: |\n          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)\n",
+        "      - name: monta argumentos\n        run: |\n          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)\n",
         "      - name: chama o portao\n        run: |\n          slug=$(python3 tests/tools/ci_systems.py --tool slug-of-artifact \"$resto\"); [ \"$slug\" = fedora ] && continue\n",
     )
     errors = run_check(ci_s3d, _FAKE_SYSTEMS)
@@ -517,8 +550,8 @@ def selftest_s3d_mixed_line_reproves():
 # morto no caso bom e furo no caso ruim.
 def selftest_single_segment_slug_argument_reproves():
     ci_f2b = _FAKE_CI_YML_GOOD.replace(
-        "          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)\n",
-        "          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)\n"
+        "          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)\n",
+        "          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)\n"
         "          [ \"$(python3 tests/tools/ci_systems.py --tool family-of fedora)\" = linux ] || exit 1\n",
     )
     if ci_f2b == _FAKE_CI_YML_GOOD:
@@ -538,7 +571,7 @@ def selftest_single_segment_slug_argument_reproves():
 # linha nao dispara nenhum slug).
 def selftest_ci_systems_tool_call_does_not_reprove():
     errors = _hardcoded_slug_assignment_errors(
-        "steps:\n  - name: x\n    run: |\n      args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)\n",
+        "steps:\n  - name: x\n    run: |\n      args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)\n",
         _FAKE_SYSTEMS,
     )
     if errors:
@@ -952,6 +985,7 @@ def selftest_main():
     controls = [
         _run_control(selftest_positive_control),
         _run_control(selftest_layer_flags),
+        _run_control(selftest_args_per_system_needs_layer),
         _run_control(selftest_wrong_name_same_count_reproves),
         _run_control(selftest_extra_matrix_slug_reproves),
         _run_control(selftest_missing_matrix_slug_reproves),

@@ -2373,7 +2373,7 @@ jobs:
         if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' && needs.mudancas.outputs.camada2 == 'true' }}
         run: |
           set -eu
-          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/measured_persystem)
+          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/measured_persystem 2)
           python3 tests/tools/check_measured_parity.py --per-system \
             $args \
             --exceptions tests/parity_exceptions.txt --aliases tests/parity_aliases.txt \

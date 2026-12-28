@@ -1,8 +1,8 @@
 # Auditoria de API: `gltfx_read_stdin_bytes` (STDIN-BYTES)
 
-- **Superfície:** `include/glintfx/platform/io/stdin_bytes.hpp`, experimental, no commit `dd5f6aa53462ff3c4f36cfd5c296296eae73a473`.
+- **Superfície:** `include/glintfx/platform/io/stdin_bytes.hpp`, experimental, no commit `eefedddb950caf319232bfea9ed7ffcca5116c4b`.
 - **Régua:** `docs/api-conventions.md`. **Data:** 28/12/2026. Leitura do código, sem execução.
-- **Resultado:** a forma da API atende às regras. Fica aberta a diferença de comportamento entre sistemas na entrada em modo sem espera (B2 de `veredito-stdin.md`).
+- **Resultado:** a forma da API atende às regras. A diferença entre sistemas na entrada em modo sem espera, apontada na rodada 1 sobre `dd5f6aa5`, foi fechada: os dois aguardam (D-WP1-0641). A prova no Windows é do CI, ainda não vista.
 
 ## O que entra na superfície
 
@@ -33,4 +33,4 @@
 - `read_stdin_pieces` está em `detail`, mas é exportado e chamado por código compilado no lado do consumidor: a assinatura dele é contrato binário de fato.
 - `max_bytes == 0` significa "o padrão"; não há como pedir teto zero.
 - A leitura ignora o que `std::cin` ou `stdio` já guardaram; o cabeçalho diz.
-- A contrapartida no Windows da frase "A non-blocking standard input is waited on for on Linux" tem de ficar escrita no cabeçalho, seja o conserto, seja a aceitação do líder (B2).
+- O cabeçalho promete agora a espera em modo sem espera em todo sistema. A promessa é provada por `nonblocking_pipe_with_a_slow_writer_is_read_to_the_end`, nas duas versões de `stdin_read_to_end_test`; o cabeçalho não cita o teste.

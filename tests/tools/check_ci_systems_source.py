@@ -250,18 +250,23 @@ def _args_per_system_errors(ci_yml_text):
             for call in calls if len(call) != 2 or call[1].strip('"') not in ("1", "2", "$CAMADA")]
 
 
-# Two ways the parity job passed with something missing (27/12/2026): an error hidden by `| tee`, and the origin run's
-# Windows list standing in for the one this run has to bring.
-_REUSED_LISTS_RE = re.compile(r"pattern: (parity-inv-\S+)\n\s+path: \S+\n\s+run-id:")
+# Ways the parity job passed with something missing (27/12/2026): an error hidden by `| tee`, and the origin run's
+# layer 2 files standing in for the ones this run has to bring. So each origin download is followed, before the next
+# download, by the step that drops them.
+_REUSED_RE = re.compile(r"pattern: ((?:parity-inv|measured)-)(\S+)\n\s+path: (\S+)\n\s+run-id:"
+                        r"((?:(?!uses: actions/download-artifact)[\s\S])*)")
 
 
 def _silent_pass_errors(parity_job_block):
     errors = [f"job 'parity': `| tee` sem pipefail esconde o erro do comando: {block.strip().splitlines()[0]!r}"
               for block in extract_run_blocks(parity_job_block)
               if "| tee" in block and not re.search(r"^\s*set -\w*o pipefail", block, re.MULTILINE)]
-    return errors + [f"job 'parity': o padrao {pattern!r} traz a lista do Windows da rodada reaproveitada"
-                     for pattern in _REUSED_LISTS_RE.findall(parity_job_block)
-                     if fnmatch.fnmatchcase("parity-inv-windows-so-compila", pattern)]
+    for prefix, rest, path, after in _REUSED_RE.findall(parity_job_block):
+        if fnmatch.fnmatchcase("parity-inv-windows-so-compila", prefix + rest):
+            errors.append(f"job 'parity': o padrao {prefix + rest!r} traz a lista do Windows da rodada reaproveitada")
+        if not re.search(rf"^(?!\s*#).*--tool so-camada1 {re.escape(path)} {re.escape(prefix)}\s*$", after, re.MULTILINE):
+            errors.append(f"job 'parity': {path} fica com a camada 2 da rodada reaproveitada (falta --tool so-camada1 {path} {prefix})")
+    return errors
 
 
 # --- veredito completo ----------------------------------------------
@@ -396,15 +401,22 @@ def selftest_layer_flags():
 
 def selftest_silent_pass():
     tee = "  - name: a\n    run: |\n      {}\n      x \\\n        | tee /tmp/y\n"
-    reused = "  - with:\n      pattern: {}\n      path: p\n      run-id: 1\n"
-    cases = [(tee.format("set -euo pipefail") + tee.format("set -o pipefail") + reused.format("parity-inv-[!w]*"), 0),
-             (tee.format("set -eu"), 1), (tee.format("# set -o pipefail"), 1), (reused.format("parity-inv-*"), 1)]
+    reused = "  - uses: actions/download-artifact@x\n    with:\n      pattern: {}\n      path: p\n      run-id: 1\n"
+    drop = "  - run: python3 tests/tools/ci_systems.py --tool so-camada1 p {}\n"
+    this_run = "  - uses: actions/download-artifact@x\n    with:\n      pattern: measured-*\n      path: p\n"
+    good = reused.format("parity-inv-[!w]*") + drop.format("parity-inv-")
+    measured = reused.format("measured-*")
+    cases = [(tee.format("set -euo pipefail") + tee.format("set -o pipefail") + good, 0),
+             (tee.format("set -eu"), 1), (tee.format("# set -o pipefail"), 1),
+             (reused.format("parity-inv-*") + drop.format("parity-inv-"), 1),
+             (measured + drop.format("measured-") + this_run, 0), (measured + this_run, 1),
+             (measured + this_run + drop.format("measured-"), 1), (measured + drop.format("parity-inv-") + this_run, 1)]
     for text, expected in cases:
         errors = _silent_pass_errors(text)
         if len(errors) != expected:
             print(f"selftest: PASSA-CALADO FALHOU (esperava {expected} erro(s)): {errors}", file=sys.stderr)
             return False
-    print("selftest: PASSA-CALADO OK (tee sem pipefail e lista do Windows da rodada reaproveitada reprovam)")
+    print("selftest: PASSA-CALADO OK (tee sem pipefail, lista do Windows e sistema da camada 2 da rodada reaproveitada reprovam)")
     return True
 
 

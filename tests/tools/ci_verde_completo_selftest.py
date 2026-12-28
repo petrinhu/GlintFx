@@ -12,9 +12,8 @@
 #
 # Regra que os controles travam: num run do modo `completo`, todo trabalho sai `success`, exceto o
 # trabalho de etiqueta (nome de exibicao exato `NOME_REAL_TRABALHO_SO_EM_TAG`, igual ao `name:` do
-# `ci.yml`), que pode sair `skipped`; e os dois de disparo manual (nomes literais copiados do `ci.yml`), que so'
-# podem sair `skipped` fora de `workflow_dispatch` (D-WP1-0024, D1/D2). Um trabalho pulado com qualquer outro nome
-# reprova; evento ausente ou vazio e' guarda (rc 2); zero trabalhos reprova (GL-40 do projeto).
+# `ci.yml`), e os dois geradores, que so' rodam no disparo parcial que os pede (nomes literais copiados do
+# `ci.yml`): esses podem sair `skipped`. Um trabalho pulado com qualquer outro nome reprova; evento ausente ou vazio e' guarda (rc 2); zero trabalhos reprova (GL-40 do projeto).
 #
 # O nome literal NAO vem do instrumento: a fixture o escreve aqui, copiado do `name:` do job no
 # `ci.yml` e de um run real (S6, rodada 46001049918). Se o instrumento e' trocado por um nome
@@ -205,13 +204,12 @@ NOME_REAL_TRABALHO_SO_EM_DISPARO_CACHYOS = "Gera o repositorio CachyOS da onda (
 
 
 def _casos_evento():
-    """(nome, trabalhos, modo, evento, rc_esperado, trecho). Disparo manual: pulado so' fora de workflow_dispatch."""
+    """(nome, trabalhos, modo, evento, rc_esperado, trecho). Os dois geradores so' rodam no disparo parcial: pulados, nao reprovam."""
     base = _verde_completo()[:-1]  # sem o trabalho de etiqueta
     lock = _job(NOME_REAL_TRABALHO_SO_EM_DISPARO, "skipped")
     cachyos = _job(NOME_REAL_TRABALHO_SO_EM_DISPARO_CACHYOS, "skipped")
     return [
-        ("disparo_lock_pulado_em_dispatch_reprova", base + [lock], "completo", "workflow_dispatch", 1, "workflow_dispatch"),
-        ("disparo_cachyos_pulado_em_dispatch_reprova", base + [cachyos], "completo", "workflow_dispatch", 1, "workflow_dispatch"),
+        ("disparo_ambos_pulados_em_dispatch_verde", base + [lock, cachyos], "completo", "workflow_dispatch", 0, "modo: completo"),
         ("disparo_ambos_success_em_dispatch_verde", base + [
             _job(NOME_REAL_TRABALHO_SO_EM_DISPARO, "success"),
             _job(NOME_REAL_TRABALHO_SO_EM_DISPARO_CACHYOS, "success"),
@@ -289,7 +287,7 @@ def selftest_main():
     for nome, ok in pinos:
         if not ok:
             falhas.append(f"{nome}: a constante do instrumento nao e' o nome copiado do ci.yml")
-    # CI-PIN-PKG-B/C: o job de disparo manual pode sair skipped fora de disparo; falhar reprova sempre.
+    # Gerador: pode sair skipped; falhar reprova sempre.
     base = _verde_completo()[:-1]
     rc_falhou, _ = alvo.veredito(base + [_job(alvo.TRABALHO_SO_EM_DISPARO, "failure")], "completo", "push")
     if rc_falhou != 1:

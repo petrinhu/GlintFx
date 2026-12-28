@@ -37,17 +37,46 @@ MARCA = "dnf -y install"
 SEPARADORES = ("&&", ";", "||")
 
 
+NOME_PACOTE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]*$")
+OPERADOR_SHELL = re.compile(r"[<>|&;]")
+
+
 def _tokens(trecho):
-    """Pacotes de um trecho de linha de instalacao. Para no separador de
-    comando (&&, ;, ||): o que vem depois dele nao e' lista de instalacao."""
+    """Pacotes de um trecho de linha de instalacao. Para no primeiro operador
+    de shell (separador de comando, redirecao, pipe): o que vem depois nao e'
+    lista de instalacao (`> log 2>&1`, `|| rc=$?`, `then`, `fi`...). Cada
+    token restante e' nome de pacote, opcao (`-x`/`--x`) ou pacote local
+    (`*.rpm` com caminho); qualquer outra coisa reprova com o token nomeado."""
     saida = []
     for token in trecho.split():
-        if token in SEPARADORES:
-            break
         if token == "\\":
             continue
-        saida.append(token.rstrip("\\"))
-    return [t for t in saida if t]
+        bruto = token.rstrip("\\")
+        if not bruto:
+            continue
+        if OPERADOR_SHELL.search(bruto):
+            break
+        saida.append(bruto)
+    return saida
+
+
+def _filtrar(tokens):
+    """Nomes de pacote de uma lista de tokens. Opcoes e RPMs locais saem
+    declarados (contados em `DESCARTADOS`); o resto que nao e' nome reprova."""
+    nomes = []
+    for t in tokens:
+        if t.startswith("-"):
+            DESCARTADOS["opcao"] += 1
+        elif "/" in t and t.endswith(".rpm"):
+            DESCARTADOS["rpm local"] += 1
+        elif NOME_PACOTE.match(t):
+            nomes.append(t)
+        else:
+            raise ValueError(f"token que nao e' pacote, opcao nem rpm local: {t!r} (GL-40)")
+    return nomes
+
+
+DESCARTADOS = {"opcao": 0, "rpm local": 0}
 
 
 def _extrair_script(texto):
@@ -86,23 +115,49 @@ def _extrair_yaml(texto):
             continue
         indent = len(bruta) - len(bruta.lstrip())
         pacotes = _tokens(bruta.split(MARCA, 1)[1])
-        j = i + 1
-        while j < len(linhas):
-            seguinte = linhas[j]
-            if not seguinte.strip() or seguinte.lstrip().startswith("#"):
-                break
-            if len(seguinte) - len(seguinte.lstrip()) != indent:
-                break
-            pacotes += _tokens(seguinte)
-            j += 1
+        if _bloco_dobrado(linhas, i, indent):
+            # `run: >-`: linhas de mesma indentacao sao continuacao do comando.
+            j = i + 1
+            while j < len(linhas):
+                seguinte = linhas[j]
+                if not seguinte.strip() or seguinte.lstrip().startswith("#"):
+                    break
+                if len(seguinte) - len(seguinte.lstrip()) != indent:
+                    break
+                pacotes += _tokens(seguinte)
+                j += 1
+        else:
+            # `run: |`: cada linha e' um comando; a instalacao continua so' com barra invertida.
+            fim = bruta.rstrip().endswith("\\")
+            j = i + 1
+            while fim and j < len(linhas):
+                seguinte = linhas[j]
+                pacotes += _tokens(seguinte)
+                fim = seguinte.rstrip().endswith("\\")
+                j += 1
         pontos.append(pacotes)
     return pontos
 
 
+RUN_CABECALHO = re.compile(r"^(\s*)(?:- )?run:\s*(\S*)\s*$")
+
+
+def _bloco_dobrado(linhas, i, indent):
+    """True se o `run:` que contem a linha i e' bloco dobrado (`>`, `>-`).
+    Procura o `run:` mais proximo acima, de indentacao menor que a da linha."""
+    for k in range(i - 1, -1, -1):
+        cab = RUN_CABECALHO.match(linhas[k])
+        if cab and len(cab.group(1)) < indent:
+            return cab.group(2).startswith(">")
+    return False
+
+
 def extrair(texto, formato):
     if formato == "yaml":
-        return _extrair_yaml(texto)
-    return _extrair_script(texto)
+        pontos = _extrair_yaml(texto)
+    else:
+        pontos = _extrair_script(texto)
+    return [_filtrar(p) for p in pontos]
 
 
 def uniao(fontes):
@@ -143,6 +198,16 @@ def _autoteste():
          "    steps:\n      - name: x\n        run: >-\n          dnf -y install gcc-c++ cmake\n"
          "          wayland-devel python3\n\n      - uses: a/b\n",
          "yaml", ["cmake", "gcc-c++", "python3", "wayland-devel"]),
+        ("bloco run | com laco de retry (CI-DNF-RETRY, a0a059fd)",
+         "    steps:\n      - name: x\n        run: |\n          t=1\n          while :; do\n"
+         "            dnf -y install gcc-c++ cmake \\\n            clang > \"$RUNNER_TEMP/log\" 2>&1 || rc=$?\n"
+         "            cat \"$RUNNER_TEMP/log\"\n            if [ \"$rc\" -eq 0 ]; then break; fi\n"
+         "          done\n\n      - uses: a/b\n",
+         "yaml", ["clang", "cmake", "gcc-c++"]),
+        ("rpm local e opcao do Containerfile (kwin do Koji, 2491aa97)",
+         "RUN printf x > f \\\n    && dnf -y install --setopt=localpkg_gpgcheck=1 /var/tmp/kwin-koji/*.rpm \\\n"
+         "        kwin \\\n        mesa-libEGL \\\n    && dnf clean all\n",
+         "script", ["kwin", "mesa-libEGL"]),
     ]
     falhas = 0
     for nome, texto, formato, esperado in casos_ok:
@@ -153,6 +218,7 @@ def _autoteste():
     for nome, fontes in [
         ("fonte sem ponto", [("vazia", "nada aqui\n", "script")]),
         ("ponto sem pacote", [("sem", "RUN dnf -y install \\\n    && dnf clean all\n", "script")]),
+        ("token que nao e' pacote nem opcao", [("tok", "RUN dnf -y install gcc-c++ \"$PACOTE\"\n", "script")]),
     ]:
         try:
             uniao(fontes)
@@ -177,6 +243,8 @@ def main(argv):
     for nome, quantos in contagem.items():
         print(f"uniao_fedora: {nome}: {quantos} ponto(s) de instalacao", file=sys.stderr)
     print(f"uniao_fedora: {len(pacotes)} pacote(s) na uniao", file=sys.stderr)
+    print(f"uniao_fedora: descartados (declarados): opcoes {DESCARTADOS['opcao']}, "
+          f"rpm local {DESCARTADOS['rpm local']}", file=sys.stderr)
     for pacote in pacotes:
         print(pacote)
     return 0

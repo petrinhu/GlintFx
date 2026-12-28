@@ -28,13 +28,13 @@ CAMADA1 = {"linux", "wayland-container", "lint", "ps-syntax", "sanitizer", "gl-c
 CAMADA2 = {
     "linux-camada2", "windows", "wayland-container-arch", "windows-lint", "windows-sanitizer",
     "windows-sanitizer-poligono", "windows-debug", "windows-debug-poligono", "windows-debug-varredura",
+    "windows-montagem",
 }
 QUALQUER_CAMADA = {"parity", "debug"}
 SO_NA_CAMADA1 = {"windows-compila"}  # o job `windows` da camada 2 ja' compila tudo
 SO_TEXTO = {"linux", "parity"}
 SO_DOCUMENTO = {"texto"}
 SO_ETIQUETA = {"version-tag"}
-DISPARO_COMPLETO = {"fedora-lock", "cachyos-repo-gerar"}
 DISPARO_PARCIAL = {
     "fedora-lock": "fedora-lock",
     "cachyos-repo-gerar": "cachyos-repo-gerar",
@@ -45,8 +45,9 @@ DISPARO_PARCIAL = {
     "mutante-wayland-plain": "wayland-container",
     "mutante-wayland-asan": "wayland-container",
 }
+SO_NO_PARCIAL = set(DISPARO_PARCIAL.values()) - CAMADA1  # geradores e mutantes: so' quando pedidos pelo nome
 CONHECIDOS = (SEMPRE | CAMADA1 | CAMADA2 | QUALQUER_CAMADA | SO_NA_CAMADA1 | SO_DOCUMENTO | SO_ETIQUETA
-              | DISPARO_COMPLETO | set(DISPARO_PARCIAL.values()))
+              | SO_NO_PARCIAL)
 
 
 def e_parcial(evento, disparo_modo):
@@ -104,8 +105,6 @@ def esperados(saidas, evento, ref_type, disparo_modo, disparo_job, rotulos):
         espera |= SO_DOCUMENTO
     if ligada["camada2"]:
         espera |= CAMADA2 | QUALQUER_CAMADA
-    if evento == "workflow_dispatch":
-        espera |= DISPARO_COMPLETO
     return espera
 
 

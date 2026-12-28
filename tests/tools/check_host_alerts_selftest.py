@@ -7,7 +7,7 @@
 # (tests/tools/fixtures/host_alerts/), escritos a mao a partir dos registros
 # REAIS de 13/10/2026 (o AVC c400,c612 e de outro projeto; os core dumps de
 # `sh -c 'kill -SEGV $$'` sao os do exec_fixture.sh --selftest de antes). A
-# prova nao gera alerta nenhum na mesa do lider (GL-09, L-50). Uma TABELA
+# prova nao gera alerta nenhum na mesa do lider (GL-09, L-50 global). Uma TABELA
 # FECHADA de celulas, cada veredito escrito da regra do cabecalho do portao,
 # nunca lido da saida dele. Imprime celulas e falhas, sempre (GL-40).
 #

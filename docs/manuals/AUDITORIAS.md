@@ -354,13 +354,12 @@ correção fora do escopo desta fatia — e `check_exports.sh`) continuam entre 
 **`check_spdx.sh` e `check_vendor_purity.sh`, citados numa versão anterior deste parágrafo como as
 duas exceções sem `add_test`, foram apagados** (`AUDCAP9-FRESHNESS-GAP`, achado em 19/09/2026 pelo
 inventário de exercício da `W3`): portados para `check_spdx.py`/`check_vendor_purity.py`
-(`SPDX-GATE-PY`, `GATE-TREE-PARITY` — ver os comentários do job `leis` em
-`.github/workflows/ci.yml`), registrados como `ctest` (`spdx_test`/`spdx_selftest`,
+(`SPDX-GATE-PY`, `GATE-TREE-PARITY`), registrados como `ctest` (`spdx_test`/`spdx_selftest`,
 `vendor_purity_test`/`vendor_purity_selftest`) SEM guarda de sistema, nas cinco plataformas — não
 rodam mais como passo direto de job nenhum (confira com `grep -n 'check_spdx\|check_vendor_purity'
 tests/CMakeLists.txt`, que agora RETORNA as linhas de `add_test`, o oposto do que este parágrafo
-dizia antes). O job `leis`, que hospedava aquele passo direto, ficou reduzido a
-`actions/checkout@v7`: a lógica que vivia ali (`check_no_x11`, `check_spdx`, `check_vendor_purity`,
+dizia antes). O trabalho do CI que hospedava aquele passo direto foi removido em
+28/12/2026, porque já não conferia lei nenhuma: a lógica que vivia ali (`check_no_x11`, `check_spdx`, `check_vendor_purity`,
 `check_dup_laws`, `check_public_name_collision`) virou `ctest` Python, sem guarda de sistema.
 **Exceção real hoje, medida ao escrever este parágrafo:** `check_plan_scope_diff.py` — sem
 `add_test`, invocado à mão contra plano versionado (`TODO.md`, item `PLAN-SCOPE-COLUMNS`, ainda

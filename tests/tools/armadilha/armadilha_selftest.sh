@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
-# armadilha_selftest.sh - prova que o envoltorio de VM (D-A27, CI-SPLIT-PER-OS, GL-09/L-50) MORDE:
+# armadilha_selftest.sh - prova que o envoltorio de VM (D-A27, CI-SPLIT-PER-OS, GL-09/L-50 global) MORDE:
 #  - virsh, virt-install, qemu-system-* , ssh e scp (bin/) registram e saem 97;
 #  - run_com_armadilha.sh roda o comando DENTRO de um bwrap (--unshare-all, /var/tmp, /run e
 #    /home privados, repositorio so' leitura), PROVA o isolamento antes do comando, reprova se o
@@ -65,7 +65,7 @@ g1_qemu_img_nao_e_armadilha() {
 
 g1_gates_estaticos_do_envoltorio() {
   grep -q '^bwrap "${args\[@\]}"' "$WRAP" || falha 'run_com_armadilha.sh nao executa bwrap - o comando rodaria sem isolamento'
-  grep -q -- '--new-session' "$WRAP" || falha 'run_com_armadilha.sh nao usa --new-session (TIOCSTI: injecao de tecla na sessao do lider, L-50)'
+  grep -q -- '--new-session' "$WRAP" || falha 'run_com_armadilha.sh nao usa --new-session (TIOCSTI: injecao de tecla na sessao do lider, L-50 global)'
   grep -q -- '--bind "$vt" /var/tmp' "$WRAP" || falha 'run_com_armadilha.sh nao liga um /var/tmp privado (--bind "$vt" /var/tmp)'
 }
 
@@ -167,7 +167,7 @@ g1_sem_bwrap_sai_77() {
   local saida rc
   saida="$(env PATH=/nonexistente /usr/bin/bash "$WRAP" /usr/bin/true 2>&1)"; rc=$?
   [ "$rc" -eq 77 ] || falha "sem bwrap o envoltorio deveria sair 77, obteve $rc: $saida"
-  printf '%s' "$saida" | grep -q "AUSENTE: bwrap (isolamento obrigatorio do laboratorio da VM, GL-09/L-50)" || falha "sem bwrap a mensagem nao e a esperada: $saida"
+  printf '%s' "$saida" | grep -q "AUSENTE: bwrap (isolamento obrigatorio do laboratorio da VM, GL-09/L-50 global)" || falha "sem bwrap a mensagem nao e a esperada: $saida"
 }
 
 g1_auto_prova_recusa_raiz_gravavel() {

@@ -132,7 +132,7 @@ def run(root):
 
 
 # --- GATE-SYMLINK-ENUMERATION: controles de vinculo simbolico ----------
-# Mesma forma dos controles de check_law_prefix.py (bb8ed692): alvo
+# Controles: alvo
 # relativo ao diretorio do vinculo, tipo declarado (target_is_directory),
 # e pulo DECLARADO com contagem quando o SO nao deixa criar vinculo.
 

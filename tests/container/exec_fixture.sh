@@ -47,9 +47,14 @@
 # ci.yml ja usam.
 #
 # CONTRATO:
-#   exec_fixture.sh [--runner "<prefixo>"] [--env NOME=VALOR ...] \
+#   exec_fixture.sh [--stream] [--runner "<prefixo>"] [--env NOME=VALOR ...] \
 #       <container> <fixture> [args...]
 #   exec_fixture.sh --selftest
+#
+# `--stream`: the output reaches stdout AS THE FIXTURE WRITES IT (tee to the capture file keeps the copy for the
+# bytes check and the MEASURED tee). Without it the whole output comes only after the fixture exits, so a driver
+# that waits for a line in the middle of a live run (APP-EXAMPLES L4b, the Escape tap) never sees the line.
+# The verdict line still comes last, as before.
 #
 # `--runner "<prefixo>"` substitui o `docker exec -e ... <container>`
 # default por um comando arbitrario (as palavras de <prefixo> mais o
@@ -80,7 +85,7 @@ set -eu
 
 fail_usage() {
     cat >&2 <<'EOF'
-uso: exec_fixture.sh [--runner "<prefixo>"] [--env NOME=VALOR ...] <container> <fixture> [args...]
+uso: exec_fixture.sh [--stream] [--runner "<prefixo>"] [--env NOME=VALOR ...] <container> <fixture> [args...]
      exec_fixture.sh --selftest
 EOF
     exit 2
@@ -91,9 +96,14 @@ EOF
 real_main() {
     runner=""
     env_count=0
+    exec_fixture_stream=0
 
     while [ "$#" -gt 0 ]; do
         case "$1" in
+            --stream)
+                exec_fixture_stream=1
+                shift
+                ;;
             --runner)
                 [ "$#" -ge 2 ] || fail_usage
                 runner="$2"
@@ -198,8 +208,15 @@ run_and_report() {
     # (PNC-FASES-SNAPSHOT). Codigo de saida sempre de ARQUIVO
     # (GODS_LAWS.md L-45), nunca so' da variavel de shell.
     set +e
-    "$@" >"$capture_file" 2>&1
-    rc=$?
+    if [ "$exec_fixture_stream" = 1 ]; then
+        # --stream: as the fixture writes, to stdout and to the capture file; the rc is read from a file, because
+        # the pipeline's own rc is tee's.
+        { "$@" 2>&1; printf '%s' "$?" >"$rc_file"; } | tee "$capture_file"
+        rc="$(cat "$rc_file")"
+    else
+        "$@" >"$capture_file" 2>&1
+        rc=$?
+    fi
     set -e
     printf '%s' "$rc" >"$rc_file"
     rc="$(cat "$rc_file")"
@@ -245,7 +262,12 @@ run_and_report() {
     # (ver selftest_main), senao os controles sinteticos escrevem e
     # sujam a raiz do repositorio de quem rodar `--selftest` local -
     # medido: reaparecia depois de apagado, sem entrar no .gitignore.
-    cat "$capture_file" | tee -a "${GLINTFX_MEASURED_LOG:-container_measured_raw.log}" || true
+    if [ "$exec_fixture_stream" = 1 ]; then
+        # --stream: the content already went to stdout as it was written; here only the log append.
+        cat "$capture_file" >>"${GLINTFX_MEASURED_LOG:-container_measured_raw.log}" || true
+    else
+        cat "$capture_file" | tee -a "${GLINTFX_MEASURED_LOG:-container_measured_raw.log}" || true
+    fi
 
     exit_code="$rc"
     if [ "$bytes" -eq 0 ]; then

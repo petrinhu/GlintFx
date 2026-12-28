@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_noexcept_alloc.py - TODO.md item NOEXCEPT-ALLOC-B8 fatia F6
 # (GODS_LAWS.md GL-22 do projeto: "nenhuma excecao cruza a API publica";
@@ -41,12 +42,20 @@
 # (`__throw_bad_alloc()` sem corpo visivel) - "chamada sem corpo" e
 # tratada como "desconhecida", nunca reportada, entao `push_back()`
 # dentro de `noexcept` produz ZERO avisos (medido, `clang-tidy 22.1.8`
-# contra este `.clang-tidy`). Na STL da Microsoft o mesmo lancador e
-# INLINE (`xmemory:107 _Throw_bad_array_new_length()`), e e por isso que
-# o job `Windows - Lint` real ja pegou um caso desta familia
-# (`WIN-NOEXCEPT-ESCAPE`, TODO.md) - mas aquele job so varre
-# `src/platform/win32/`, entao B7/B8 (codigo Wayland) nunca passariam
-# por ele. Familia A e invisivel ao check POR DESENHO: `vector()` e
+# contra este `.clang-tidy`). O `bugprone-exception-escape` (ligado pelo
+# `bugprone-*` deste `.clang-tidy`) so enxerga lancamento visivel no corpo
+# analisado. Na STL da Microsoft o lancador seria INLINE
+# (`xmemory:107 _Throw_bad_array_new_length()`), e por isso ficaria visivel;
+# um `bad_alloc` vindo de dentro de `operator new`, cujo corpo nao entra na
+# unidade analisada, nao ficaria. NADA DISSO FOI MEDIDO AQUI: nao ha
+# clang-tidy nem STL da Microsoft nesta maquina. O caso `WIN-NOEXCEPT-ESCAPE`
+# (TODO.md, consertado em 07/09/2026) e' classificado como desta familia POR
+# INFERENCIA. O run 34492002532 do job `Windows - Lint` prova so que o job
+# ficou verde com `bugprone-*` ligado; NAO prova que o caso foi pego por ele.
+# Naquela data esse job so varria
+# `src/platform/win32/`; hoje varre `src/*.cpp` (ci.yml, job
+# `Windows - Lint (clang-tidy sobre src/)`). Nao foi medido aqui se
+# B7/B8 (codigo Wayland) passam por ele. Familia A e invisivel ao check POR DESENHO: `vector()` e
 # `noexcept` por assinatura, entao "nada escapa" da NOSSA funcao aos
 # olhos do analisador - o processo morre dentro do construtor chamado,
 # nao na nossa fronteira. `-Wterminate`/cppcheck's own
@@ -67,6 +76,11 @@
 # propagacao transitiva (o fecho e por nome, nao por assinatura); corpo
 # de lambda anonima cuja alocacao mora fora do texto analisado por esta
 # chamada.
+#
+# O SCRIPT TAMBEM NAO DETECTA LANCAMENTO NENHUM: nao procura `throw` nem
+# lancamento de `bad_alloc`; so acha sitios de alocacao dentro de funcoes
+# `noexcept`. Por isso nao substitui `bugprone-exception-escape`, e o
+# clang-tidy tambem nao substitui este script.
 #
 # COPIA DE CONTENTOR POR ATRIBUICAO (`destino = origem;`) E INVISIVEL
 # INTEIRA, NAS DUAS FAMILIAS - NAO SO NA FAMILIA A (achado do time-lead,
@@ -224,9 +238,11 @@
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 # GATE-ENV-SWEEP (mesmo remedio de check_test_parity.py/
@@ -857,9 +873,11 @@ def analyze_source(text, rel_path, err_copy_is_noexcept=False):
     MEDIR o header real (GODS_LAWS.md L-43: nunca assumido)."""
     s = strip_comments_and_literals(text)
     funcs = find_functions(s, rel_path)
+    class_spans = class_bodies(s)
     for f in funcs:
         f["tries"] = try_ranges(s, f["start"], f["end"])
         f["calls"] = called_names(s, f["init_start"], f["end"])
+        f["owner"] = owner_of_function(f, class_spans)
     hits = container_hits(s, 0, len(s)) + method_hits(s, 0, len(s)) + err_copy_hits(s, 0, len(s))
     for f in funcs:
         hits += return_hits(s, f)
@@ -873,6 +891,7 @@ def analyze_source(text, rel_path, err_copy_is_noexcept=False):
         h["func"] = inner["name"] if inner else "<fora de funcao>"
         h["func_line"] = inner["line"] if inner else 0
         h["func_noexcept"] = inner["noexcept"] if inner else False
+        h["owner"] = inner["owner"] if inner else None
         prot = False
         if inner:
             for (o, c, types) in inner["tries"]:
@@ -1048,14 +1067,75 @@ def class_method_is_noexcept(type_text, method, all_files_text):
     return classes > 0 and declared > 0
 
 
-def receiver_is_project_noexcept(recv, method, all_files_text, index=None, class_cache=None):
+# RECEPTOR RESOLVIDO PELO MEMBRO DA CLASSE DONA (conserto do falso positivo de renderer_2d_impl::create,
+# 15/12/2026). Antes o receptor era resolvido SO' pelo nome em toda a arvore: um membro `pieces` de outra
+# classe (app_pieces, app_impl.hpp) fazia o nome ter um tipo sem `reserve`, e a regra, fechada por
+# padrao, acusava o `pieces.reserve` do create, que e' piece_list::reserve, noexcept. Agora a funcao
+# acha a classe dona (a do cabecalho `Classe::funcao`, ou a que a contem no corpo) e resolve o membro
+# SO' na declaracao dessa classe. Sem classe dona ou sem o membro la', cai na regra por nome, igual antes.
+CLASS_HEAD_RE = re.compile(r"\b(?:class|struct)\s+([A-Za-z_]\w*)\b[^;{()]*\{")
+
+
+def class_bodies(s):
+    """(nome, indice da '{', indice da '}') de cada class/struct com corpo em s."""
+    out = []
+    for m in CLASS_HEAD_RE.finditer(s):
+        o = m.end() - 1
+        c = match_forward(s, o, "{", "}")
+        if c > o:
+            out.append((m.group(1), o, c))
+    return out
+
+
+def owner_of_function(f, class_spans):
+    """Classe dona de uma funcao: `Classe::funcao(` no cabecalho (definicao fora do corpo da classe);
+    senao, a classe mais interna que contem a funcao (definicao dentro do corpo)."""
+    # O nome da funcao ja vem qualificado quando e' definida fora da classe ("first::fill").
+    parts = f["name"].split("::")
+    if len(parts) >= 2:
+        return parts[-2]
+    best = None
+    for name, o, c in class_spans:
+        if o < f["start"] <= c and (best is None or o > best[1]):
+            best = (name, o)
+    return best[0] if best else None
+
+
+def build_class_index(all_files_text):
+    """{nome curto da classe: [(texto do corpo, ...)]} de todas as class/struct da arvore, numa passada."""
+    index = {}
+    for text in all_files_text.values():
+        for name, o, c in class_bodies(text):
+            index.setdefault(name, []).append(text[o + 1:c])
+    return index
+
+
+MEMBER_DECL_RE = r"([A-Za-z_][\w:]*(?:<[^;{{}}()]*>)?)\s*(?:[*&]\s*)?\b{member}\b\s*(?:=[^;{{}}]*|\{{[^;{{}}]*\}})?;"
+
+
+def class_member_types(owner, member, class_index):
+    """Tipos declarados do membro `member` DENTRO da classe `owner` (vazio se a classe ou o membro nao
+    aparecem). Texto, nao tipo: a mesma aproximacao do resto do portao."""
+    types = set()
+    for body in class_index.get(owner, []):
+        for m in re.finditer(MEMBER_DECL_RE.format(member=re.escape(member)), body):
+            types.add(m.group(1))
+    return types
+
+
+def receiver_is_project_noexcept(recv, method, all_files_text, index=None, class_cache=None,
+                                 owner=None, class_index=None):
     """D-B4-3 (errata sec. 20): o receptor e' resolvido pelo TIPO DECLARADO. Absolvido so' quando
     o nome e' declarado APENAS com tipos do projeto (nada de `std::`, nada de contentor da STL) e
     o metodo de mesmo nome e' noexcept em CADA um deles. Nome declarado tambem com tipo da STL,
     sem declaracao achada, ou com um metodo sem noexcept: continua acusado."""
     if not recv:
         return False
-    declared = index[recv] if index is not None and recv in index else declared_types_of(recv, all_files_text)
+    scoped = class_member_types(owner, recv, class_index) if owner and class_index is not None else set()
+    if scoped:
+        declared = scoped
+    else:
+        declared = index[recv] if index is not None and recv in index else declared_types_of(recv, all_files_text)
     types = {ty for ty in declared if not SCALAR_TYPE.match(ty)}
     if not types:
         return False
@@ -1093,6 +1173,7 @@ def analyze_tree(files, err_copy_is_noexcept=False):
                  if h["family"] == "B" and h["type"] == "metodo" and h.get("recv")}
     receiver_index = build_declaration_index(receivers, all_files_text)
     class_cache = {}
+    class_index = build_class_index(all_files_text)
     for rel, (funcs, hits) in per_file:
         for h in hits:
             if h["family"] == "B-ambiguo-substr":
@@ -1104,7 +1185,8 @@ def analyze_tree(files, err_copy_is_noexcept=False):
                     h["family"] = "B"
             elif (h["family"] == "B" and h["type"] == "metodo"
                   and receiver_is_project_noexcept(h.get("recv"), h["kind"], all_files_text,
-                                                   receiver_index, class_cache)):
+                                                   receiver_index, class_cache, h.get("owner"),
+                                                   class_index)):
                 h["family"] = "-"
         all_funcs.extend(funcs)
         all_hits.extend(hits)
@@ -1335,8 +1417,51 @@ BLIND_SPOTS_TEXT = (
     "  (portao de TIPO, guardiao irmao deste script). ERR-COPY-FIX (F4, f0dbea6)\n"
     "  tornou a copia noexcept de verdade; a base congelada\n"
     "  (tests/noexcept_alloc_err_copy_baseline.txt) foi ESVAZIADA nesta fatia -\n"
-    "  qualquer sitio de familia C que reaparecer reprova na hora, sem tolerancia"
+    "  qualquer sítio de família C que reaparecer reprova na hora, sem tolerância\n"
+    "substr() sobre nome declarado como std::string_view E como std::string em\n"
+    "  algum ponto da árvore (B-ambiguo) não é decidido pelo texto: o portão conta\n"
+    "  e lista cada caso, e só aprova o número declarado em\n"
+    "  FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED, por (arquivo, função, receptor)"
 )
+
+
+# NOEXCEPT-AMBIGUO-DECLARADO (leader decision, 2026-12-22, via AskUserQuestion: "Declarar e contar"):
+# a substr() call on a receiver whose name is declared both as std::string_view AND as std::string
+# (resolve_string_view_substr() reads the name, not the type) may or may not allocate. Before this
+# slice the case dropped out of the report without a count. Now every case inside noexcept without
+# an effective try is counted and listed on every run, and the count per (file, function, receiver)
+# is EXACT: one extra case fails the gate (the leader reviews changes to this table before accepting
+# them), and one fewer also fails (a stale table must not leave slack for another case to return
+# silently). Counting is per key, never a set: match_an_ident has TWO substr calls on the same
+# receiver, and a third one must fail. Measured on 2026-12-24 with the failure line writing its detail through printable_escape (no substr on the detail): 4 cases in 3 keys.
+FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED = (
+    (("src/gfss/anb_parse.cpp", "ascii_case_insensitive_starts_with", "text"), 1),
+    (("src/gfss/anb_parse.cpp", "match_an_ident", "name"), 2),
+    (("src/gfui/attribute_match.cpp", "includes_holds", "value"), 1),
+)
+
+
+def ambiguous_substr_sites(hits):
+    """The B-ambiguo cases that count: inside a noexcept function, without an effective try, and inside
+    a named function. The try and named-function conditions match allocs_B in analyze_tree(); the noexcept
+    condition is added here. Returns the list sorted by file and line."""
+    sites = [h for h in hits
+             if h["family"] == "B-ambiguo" and h["func_noexcept"] and not h["protected"]
+             and h["func"] != "<fora de funcao>"]
+    return sorted(sites, key=lambda h: (h["file"], h["line"]))
+
+
+def compare_ambiguous_substr(sites, declared):
+    """(above, below): the keys whose case count exceeds the declared count, and the keys that fell
+    below it (including declared keys that disappeared). Each item is (key, seen, declared)."""
+    seen = {}
+    for h in sites:
+        key = (h["file"], h["func"], h.get("recv") or "")
+        seen[key] = seen.get(key, 0) + 1
+    expected = dict(declared)
+    above = sorted((k, n, expected.get(k, 0)) for k, n in seen.items() if n > expected.get(k, 0))
+    below = sorted((k, seen.get(k, 0), n) for k, n in expected.items() if seen.get(k, 0) < n)
+    return above, below
 
 
 # ============================================================
@@ -1346,7 +1471,7 @@ BLIND_SPOTS_TEXT = (
 def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
              enumerate_fn=enumerate_tracked_files, read_fn=None,
              err_copy_baseline_text=None, enforce_err_copy_universe_floor=False,
-             err_copy_is_noexcept=False):
+             err_copy_is_noexcept=False, ambiguous_substr_declared=()):
     """O portao inteiro, como uma funcao pura o bastante para
     --selftest poder chamar com fixtures em vez de tocar o disco real
     quando faz sentido. Devolve (report_lines, ok, findings) -
@@ -1368,6 +1493,17 @@ def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
 
     # ---- DEGRAU 1: arquivos_encontrados == 0 reprova ----
     rel_paths = enumerate_fn(root)
+    # GATE-SYMLINK-ENUMERATION (slice 3, refinement): only a symbolic link to a
+    # DIRECTORY leaves the scan; it is only counted and declared, never opened
+    # (reading a directory raised IsADirectoryError and failed the whole repo).
+    # A link to a FILE is read through the link, as before; a broken link
+    # (is_dir() False) keeps the old behavior.
+    vinculos = {rel for rel in rel_paths if (root / rel).is_symlink() and (root / rel).is_dir()}
+    if vinculos:
+        rel_paths = [rel for rel in rel_paths if rel not in vinculos]
+        lines.append(
+            f"{len(vinculos)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)"
+        )
     arquivos_encontrados = len(rel_paths)
 
     files = []
@@ -1629,6 +1765,22 @@ def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
     familia_B_achados = sum(1 for x in b_findings if not x["covered"])
     familia_B_excecoes = sum(1 for x in b_findings if x["covered"])
 
+    # ---- FAMILY B, ambiguous substr: declared and counted (NOEXCEPT-AMBIGUO-DECLARADO) ----
+    # The default ambiguous_substr_declared is empty: a synthetic tree with one ambiguous case fails.
+    ambiguous_sites = ambiguous_substr_sites(tree["hits"])
+    ambiguous_above, ambiguous_below = compare_ambiguous_substr(ambiguous_sites, ambiguous_substr_declared)
+    for (a_file, a_func, a_recv), seen, declared in ambiguous_above:
+        reasons.append(
+            f"família B ambígua: {a_file} função {a_func}() tem {seen} substr() sobre '{a_recv}' "
+            f"(declarado como std::string_view e como std::string), declarado {declared} - caso novo, "
+            "o líder decide (FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED, decisão de 22/12/2026)"
+        )
+    for (a_file, a_func, a_recv), seen, declared in ambiguous_below:
+        reasons.append(
+            f"família B ambígua: {a_file} função {a_func}() tem {seen} substr() sobre '{a_recv}', "
+            f"declarado {declared} - o caso sumiu; baixe o número em FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED"
+        )
+
     # ---- FAMILIA A: catraca ----
     baseline_sites, baseline_errors = parse_family_a_baseline(baseline_text)
     reasons.extend(f"tests/noexcept_alloc_family_a_baseline.txt: {e}" for e in baseline_errors)
@@ -1722,6 +1874,13 @@ def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
     lines.append(f"gltfx_err_copia_e_noexcept={err_copy_is_noexcept}")
     lines.append(f"familia_B_achados={familia_B_achados}  familia_B_excecoes_declaradas={familia_B_excecoes}")
     lines.append(
+        f"familia_B_ambiguos_substr={len(ambiguous_sites)}  "
+        f"familia_B_ambiguos_declarados={sum(n for _k, n in ambiguous_substr_declared)}  "
+        f"familia_B_ambiguos_acima={len(ambiguous_above)}  familia_B_ambiguos_abaixo={len(ambiguous_below)}"
+    )
+    for h in ambiguous_sites:
+        lines.append(f"  ambíguo: {h['file']}:{h['line']} {h['func']}() substr sobre '{h.get('recv') or ''}'")
+    lines.append(
         f"familia_A_sitios={len(current_sites)}  familia_A_linha_de_base={len(baseline_sites)}  "
         f"familia_A_novos={len(familia_A_novos)}  familia_A_orfaos={len(familia_A_orfaos)}"
     )
@@ -1756,6 +1915,9 @@ def run_gate(root, exceptions_text, baseline_text, todo_text, calibration_dir,
         "err_copy_current_sites": sorted(err_copy_current_sites),
         "err_copy_novos": err_copy_novos,
         "err_copy_orfaos": err_copy_orfaos,
+        "ambiguous_sites": [(h["file"], h["line"], h["func"], h.get("recv") or "") for h in ambiguous_sites],
+        "ambiguous_above": ambiguous_above,
+        "ambiguous_below": ambiguous_below,
     }
     return lines, ok, findings
 
@@ -1852,6 +2014,7 @@ def real_main(args):
         err_copy_baseline_text=err_copy_baseline_text,
         enforce_err_copy_universe_floor=True,
         err_copy_is_noexcept=err_copy_is_noexcept,
+        ambiguous_substr_declared=FAMILY_B_AMBIGUOUS_SUBSTR_DECLARED,
     )
     for line in lines:
         print(f"{SCRIPT_NAME}: {line}" if not line.startswith(" ") else line)
@@ -1885,6 +2048,8 @@ DIRTY_FIXTURES = [
     "bad_project_reserve_not_noexcept.cpp",
     "bad_reserve_auto_homonym.cpp",
     "bad_reserve_overload_not_noexcept.cpp",
+    "bad_scoped_member_reserve_vector.cpp",
+    "bad_scoped_member_reserve_not_noexcept.cpp",
 ]
 CLEAN_FIXTURES = [
     "good_fixed_buffer.cpp",
@@ -1897,6 +2062,7 @@ CLEAN_FIXTURES = [
     "good_err_copy_moved.cpp",
     "good_err_copy_in_try.cpp",
     "good_project_reserve_noexcept.cpp",
+    "good_scoped_member_reserve.cpp",
 ]
 
 
@@ -1981,6 +2147,86 @@ def selftest_batch_loss_reproves():
         print(f"selftest: LOTE-PARCIAL FALHOU (nao registrou o arquivo pulado): {reasons}", file=sys.stderr)
         return False
     print("selftest: LOTE-PARCIAL OK (arquivo que falha a leitura e registrado, nunca some em silencio)")
+    return True
+
+
+def _symlink_or_skip(target, link, is_dir):
+    """GATE-SYMLINK-ENUMERATION: create link -> target with a relative target
+    resolved from the link's own directory (native separators), and with
+    target_is_directory for a directory target (on Windows the flag decides
+    the kind of link). Returns False when the platform refuses symlinks
+    (no privilege): the control is then declared as skipped, never silent."""
+    assert os.path.exists(target), "alvo do vinculo nao existe: %s" % target
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
+def selftest_symlink_dir_control():
+    """GATE-SYMLINK-ENUMERATION (slice 3): a tracked symlink to a directory
+    under src/ is not a file. Before the fix, the read opened the directory
+    (IsADirectoryError) and the gate reproved the whole repo with 'arquivo
+    pulado'. It must now be skipped, declared with a count, and no 'pulado'
+    finding may appear."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "src" / "app").mkdir(parents=True)
+        (root / "include").mkdir()
+        (root / "src" / "app" / "real.cpp").write_text("void f() noexcept {}\n", encoding="utf-8")
+        if not _symlink_or_skip(str(root / "include"), str(root / "src" / "app" / "linkdir.cpp"), True):
+            return None
+
+        def enumerate_with_link(_root):
+            return ["src/app/linkdir.cpp", "src/app/real.cpp"]
+
+        lines, _ok, findings = run_gate(
+            root, "# nenhuma excecao\n", "# nenhum sitio na linha de base\n",
+            None, _fixture_path("."), enumerate_fn=enumerate_with_link,
+        )
+    reasons = findings["reasons"]
+    if any("pulado" in r for r in reasons):
+        print(f"selftest: SYMLINK-DIR-NOEXCEPT FALHOU (vinculo para diretorio foi lido como arquivo e pulado): {reasons}", file=sys.stderr)
+        return False
+    if not any("1 vinculo(s) simbolico(s)" in ln for ln in lines):
+        print(f"selftest: SYMLINK-DIR-NOEXCEPT FALHOU (vinculo fora da varredura nao foi declarado com contagem): {lines}", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-DIR-NOEXCEPT OK (vinculo para diretorio em src/ e pulado e declarado, nunca lido como arquivo)")
+    return True
+
+
+def selftest_symlink_file_control():
+    """GATE-SYMLINK-ENUMERATION (refinement): a tracked symlink to a FILE is
+    still a file. It is read through the link, as on origin/main, so a real
+    noexcept-that-allocates in the target must still be accused under the
+    link's own path (familia B). Dropping every link made it green."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "src").mkdir()
+        (root / "tests").mkdir()
+        (root / "tests" / "probe_target.cpp").write_text(
+            "void f() noexcept { std::vector<int> v; v.push_back(1); }\n", encoding="utf-8")
+        if not _symlink_or_skip(str(root / "tests" / "probe_target.cpp"), str(root / "src" / "probe.cpp"), False):
+            return None
+
+        def enumerate_link(_root):
+            return ["src/probe.cpp"]
+
+        lines, _ok, findings = run_gate(
+            root, "# nenhuma excecao\n", "# nenhum sitio na linha de base\n",
+            None, _fixture_path("."), enumerate_fn=enumerate_link,
+        )
+    reasons = findings["reasons"]
+    if any("vinculo(s) simbolico(s)" in ln for ln in lines):
+        print(f"selftest: SYMLINK-ARQUIVO-NOEXCEPT FALHOU (vinculo para arquivo foi tratado como fora da varredura): {lines}", file=sys.stderr)
+        return False
+    if not any("familia B" in r and "src/probe.cpp" in r for r in reasons):
+        print(f"selftest: SYMLINK-ARQUIVO-NOEXCEPT FALHOU (noexcept que aloca no alvo do vinculo para arquivo nao foi pego): {reasons}", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-ARQUIVO-NOEXCEPT OK (vinculo para arquivo e lido pelo caminho do vinculo; alocacao no alvo e pega)")
     return True
 
 
@@ -2354,7 +2600,7 @@ def selftest_err_copy_universe_floor_reproves_when_enabled():
 
 def selftest_err_copy_universe_floor_off_by_default():
     """O outro sentido do piso: DESLIGADO (o default de todo chamador
-    que nao e' real_main() - inclusive os outros 12 controles deste
+    que nao e' real_main() - inclusive os demais controles deste
     --selftest, cujas fixtures nunca contem '::err('), universo zero
     NAO reprova."""
     files = {"src/probe.cpp": "void f() noexcept {}\n"}
@@ -2492,12 +2738,142 @@ def selftest_err_copy_type_calibration_wired_into_real_gate():
     return True
 
 
+_TAIL_SUBSTR_PROBE_SRC = (
+    "std::size_t tail_size(const std::string &text) noexcept { return text.substr(1).size(); }\n"
+)
+
+
+def selftest_substr_on_std_string_in_noexcept_reproves():
+    """Controle em memoria do ramo B do substr sobre std::string
+    (NOEXCEPT-SUBSTR-B-SEM-CONTROLE). Antes dele, nenhuma fixtura usava
+    substr sobre std::string: o mutante que troca a familia "B" por "-"
+    no ramo de substr de analyze_tree() passava nos controles de
+    fixtura, suja e limpa, sem que nenhum deles reprovasse. Aqui o
+    achado e' exigido: substr de std::string dentro de noexcept deve
+    acusar."""
+    tree = analyze_tree([("probe.cpp", _TAIL_SUBSTR_PROBE_SRC)])
+    found = _tree_has_any_finding(tree)
+    if not found:
+        print(
+            "selftest: SUBSTR-STRING-NOEXCEPT FALHOU (substr sobre std::string dentro de "
+            "noexcept deveria acusar, e nao acusou)",
+            file=sys.stderr,
+        )
+        return False
+    print(f"selftest: SUBSTR-STRING-NOEXCEPT OK (substr sobre std::string em noexcept acusado, linha(s) {sorted(found)})")
+    return True
+
+
+# The name `amb` is declared both as std::string_view AND as std::string: the substr stays B-ambiguo.
+_AMBIGUOUS_SUBSTR_DECLS = (
+    "void take_view(std::string_view amb) noexcept;\n"
+    "void take_owned(std::string amb);\n"
+)
+_AMBIGUOUS_SUBSTR_ONE = "bool head_is_a(std::string_view amb) noexcept { return amb.substr(0, 1).size() == 1; }\n"
+_AMBIGUOUS_SUBSTR_TWO = (
+    "bool head_is_a(std::string_view amb) noexcept {\n"
+    "    return amb.substr(0, 1).size() == 1 && amb.substr(1).size() > 0;\n"
+    "}\n"
+)
+# The empty noexcept function next to it exists only so the funcoes_noexcept=0 floor does not fail for another reason.
+_AMBIGUOUS_SUBSTR_NOT_NOEXCEPT = (
+    "bool head_is_a(std::string_view amb) { return amb.substr(0, 1).size() == 1; }\n"
+    "int nothing_here() noexcept { return 0; }\n"
+)
+_AMBIGUOUS_KEY = ("src/probe.cpp", "head_is_a", "amb")
+_OTHER_KEY = ("src/probe.cpp", "other_function", "amb")
+# Same ambiguous name, but the substr sits inside an effective try: it must NOT be counted.
+_AMBIGUOUS_SUBSTR_PROTECTED = (
+    "bool head_is_a(std::string_view amb) noexcept {\n"
+    "    try { return amb.substr(0, 1).size() == 1; } catch (...) { return false; }\n"
+    "}\n"
+)
+# Same ambiguous name at namespace scope, outside any function: it must NOT be counted.
+_AMBIGUOUS_SUBSTR_OUTSIDE_FUNCTION = (
+    "static const auto head_outside = amb.substr(0, 1);\n"
+    "int nothing_here() noexcept { return 0; }\n"  # keeps the noexcept-function floor from failing for another reason
+)
+
+
+def selftest_ambiguous_substr_declared_and_counted():
+    """Wrapper: an exception inside the control is reported as a named failure, never a bare traceback."""
+    try:
+        return _ambiguous_substr_control_body()
+    except Exception as exc:
+        print(f"selftest: SUBSTR-AMBIGUO-DECLARADO FALHOU (exceção {type(exc).__name__}: {exc})", file=sys.stderr)
+        return False
+
+
+def _ambiguous_substr_control_body():
+    """Control for NOEXCEPT-AMBIGUO-DECLARADO, in memory, through the whole run_gate(). Eight cases:
+    with no declaration, one ambiguous case fails; declared 1, the same case passes and shows up
+    counted and listed in the report; declared 2 with 1 seen fails (a stale table gives no slack);
+    two substr calls in the same function with 1 declared fail (counted per key, never as a set);
+    two keys with the same total but one going up and the other going down fail (per key, never total);
+    outside noexcept the case is not counted; inside an effective try the case is not counted;
+    outside any function the case is not counted."""
+    def gate(body, declared):
+        src = _AMBIGUOUS_SUBSTR_DECLS + body
+        return run_gate(
+            Path("/nonexistent"), "# nenhuma exceção\n", "# nenhum sítio na linha de base\n", None,
+            _fixture_path("."), enumerate_fn=lambda _root: ["src/probe.cpp"], read_fn=lambda _path: src,
+            ambiguous_substr_declared=declared,
+        )
+
+    problems = []
+    lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_ONE, ())
+    if ok or not findings["ambiguous_above"]:
+        problems.append(f"sem declaração: esperava REPROVADO com caso acima do declarado, ok={ok}")
+    if not any("caso novo" in reason for reason in findings["reasons"]):
+        problems.append("sem declaração: o motivo não diz 'caso novo' (o líder decide)")
+    lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_ONE, ((_AMBIGUOUS_KEY, 1),))
+    if not ok:
+        problems.append(f"declarado 1, visto 1: esperava APROVADO, motivos={findings['reasons']}")
+    if not any("familia_B_ambiguos_substr=1 " in ln for ln in lines):
+        problems.append("declarado 1, visto 1: a contagem não apareceu no relatório")
+    if not any("ambíguo: src/probe.cpp:3 head_is_a()" in ln for ln in lines):
+        problems.append("declarado 1, visto 1: o caso não foi listado no relatório")
+    _lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_ONE, ((_AMBIGUOUS_KEY, 2),))
+    if ok or not findings["ambiguous_below"]:
+        problems.append(f"declarado 2, visto 1: esperava REPROVADO com caso abaixo do declarado, ok={ok}")
+    if not any("familia_B_ambiguos_declarados=2  familia_B_ambiguos_acima=0  familia_B_ambiguos_abaixo=1" in ln
+               for ln in _lines):
+        problems.append("declarado 2, visto 1: o resumo não imprimiu declarados=2, acima=0 e abaixo=1 nessa ordem")
+    _lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_TWO, ((_AMBIGUOUS_KEY, 1),))
+    if ok or not findings["ambiguous_above"]:
+        problems.append(f"dois substr na mesma função, declarado 1: esperava REPROVADO, ok={ok}")
+    # Two keys, same total (2 seen, 2 declared), one above and one below: per-key compare must fail.
+    _lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_TWO, ((_AMBIGUOUS_KEY, 1), (_OTHER_KEY, 1)))
+    if ok or findings["ambiguous_above"] != [(_AMBIGUOUS_KEY, 2, 1)] or findings["ambiguous_below"] != [(_OTHER_KEY, 0, 1)]:
+        problems.append(f"sobe E desce por chave: esperava REPROVADO com A acima (2 de 1) e B abaixo (0 de 1), "
+                        f"ok={ok}, acima={findings['ambiguous_above']}, abaixo={findings['ambiguous_below']}")
+    _lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_NOT_NOEXCEPT, ())
+    if not ok or findings["ambiguous_sites"]:
+        problems.append(f"fora de noexcept: esperava APROVADO sem caso contado, casos={findings['ambiguous_sites']}")
+    _lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_PROTECTED, ())
+    if not ok or findings["ambiguous_sites"]:
+        problems.append(f"dentro de try eficaz: esperava APROVADO sem caso contado, casos={findings['ambiguous_sites']}")
+    _lines, ok, findings = gate(_AMBIGUOUS_SUBSTR_OUTSIDE_FUNCTION, ())
+    if not ok or findings["ambiguous_sites"]:
+        problems.append(f"fora de função: esperava APROVADO sem caso contado, casos={findings['ambiguous_sites']}")
+    if problems:
+        for problem in problems:
+            print(f"selftest: SUBSTR-AMBIGUO-DECLARADO FALHOU ({problem})", file=sys.stderr)
+        return False
+    print("selftest: SUBSTR-AMBIGUO-DECLARADO OK (caso novo reprova, declarado aprova e aparece contado, "
+          "tabela acima do visto reprova, conta por chave, sobe E desce por chave reprova, "
+          "fora de noexcept, dentro de try eficaz e fora de função não contam)")
+    return True
+
+
 def selftest_main():
     controls = [
         selftest_dirty_fixtures_are_accused(),
         selftest_clean_fixtures_are_absolved(),
         selftest_empty_scan_reproves(),
         selftest_batch_loss_reproves(),
+        selftest_symlink_dir_control(),
+        selftest_symlink_file_control(),
         selftest_calibration_wired_into_real_gate(),
         selftest_family_a_ratchet_new_site_reproves(),
         selftest_family_a_ratchet_orphan_reproves(),
@@ -2514,11 +2890,26 @@ def selftest_main():
         selftest_err_copy_ctor_noexcept_parser(),
         selftest_err_copy_type_flag_flips_verdict(),
         selftest_err_copy_type_calibration_wired_into_real_gate(),
+        selftest_substr_on_std_string_in_noexcept_reproves(),
+        selftest_ambiguous_substr_declared_and_counted(),
     ]
-    if not all(controls):
+    # Literal pin: the selftest must run exactly this many controls. A control removed from the list (or
+    # added without moving this number) is a named failure, never a silent pass. Limit: it counts; it does not
+    # name which control left the list.
+    expected_controls = 24
+    if len(controls) != expected_controls:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU (selftest_main tem {len(controls)} controles na lista, "
+              f"esperado {expected_controls}: um controle saiu ou entrou sem atualizar esta contagem)",
+              file=sys.stderr)
+        sys.exit(1)
+    pulados = sum(1 for c in controls if c is None)
+    if pulados == 2 and os.name == "posix":
+        print(f"{SCRIPT_NAME} --selftest: TODOS os controles de vinculo PULADOS num Linux (reprova)", file=sys.stderr)
+        sys.exit(1)
+    if not all(c for c in controls if c is not None):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    print(f"{SCRIPT_NAME} --selftest: os {len(controls) - pulados} controles OK, {pulados} vinculo(s) pulado(s) declarado(s)")
 
 
 def main():

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 // code_point.hpp - GFSS-TOKEN, private helper (GODS_LAWS.md GL-17):

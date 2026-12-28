@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # Transfere um arquivo para o convidado via qemu-guest-agent, em blocos, e
 # fecha o handle. Uso: transferir.sh <origem-hospedeiro> <destino-guest-windows>
 set -eu

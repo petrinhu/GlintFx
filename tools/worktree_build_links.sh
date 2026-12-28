@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # worktree_build_links.sh - GODS_LAWS.md L-55, condition 1: a working copy
 # under worktrees/ holds only the source; every build directory lives in

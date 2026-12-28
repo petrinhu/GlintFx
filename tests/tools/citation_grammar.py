@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # citation_grammar.py - DOCS-COUNT-VOCAB sub-fatia D1 (docs/plano-w7c.md
 # sec. 3.D, decisao D14). Modulo unico da forma "citacao de medicao
 # datada": um numero de contagem escrito em prosa e' isento do portao
-# de vocabulario (check_docs_count_vocab.py, D2) quando a MESMA frase
+# de vocabulario (D2, removido em 27/12/2026) quando a MESMA frase
 # carrega uma citacao permanente que aponta para o evento que mediu
 # aquele numero - nunca o numero em si (que apodrece), mas um
 # identificador que "devolve o mesmo evento amanha" (docs/gl-loop-
@@ -251,6 +252,218 @@ def has_cited_test_reference(spaced_text, tight_text, known_test_names):
         return None
     pattern = _names_pattern(frozenset(known_test_names))
     return _cited_name_in(spaced_text, pattern) or _cited_name_in(tight_text, pattern)
+
+
+# TODOS os nomes da LISTA de cada "Proved by:" (CLAIM-CITATIONS-FIRST-NAME-
+# ONLY e CLAIM-CITATION-NAME-GATE, TODO.md). Antes, has_cited_test_reference()
+# devolvia so' o primeiro nome real do escopo e nunca lia os demais: um
+# "Proved by: nome_real_test and nome_inventado_test" passava inteiro, e um
+# nome inventado numa frase-gatilho vizinha era salvo por um nome real de
+# outra frase.
+#
+# LISTA = os nomes logo depois da frase "Proved by" (com ou sem ":"), separados
+# por virgula, por "and" ou por "or" (", and " tambem), ate a primeira coisa
+# que nao e' nome: "(", ".", ou uma palavra comum ("compared"). So' o gatilho
+# "Proved by" (e variantes) abre lista. "see" nao abre: aponta para prosa e
+# para codigo ("see `static_assert`", "see the unit enum's own comment") e nao
+# para uma lista de testes. Cada nome da lista tem de estar no inventario; o
+# que nao estiver e' devolvido, e o chamador reprova o bloco.
+#
+# Dois casos tratados de proposito: (1) identificador partido pelo reflow na
+# juncao com espaco ("window_desc_ validation_test") conta como um nome so'
+# quando a juncao forma um nome do inventario; (2) caminho de arquivo colado a
+# "/" ou "." nunca e' nome (a extensao nao e' candidata; "math2d_test.cpp"
+# continua citando math2d_test pelo casamento de nome conhecido).
+#
+# Uma palavra comum ENTRE virgulas ("A_test, fillpoly, B_fake") nao para a
+# lista: e' pulada quando um nome candidato vem depois dela na mesma lista, e
+# o nome seguinte e' conferido (antes, a lista parava na palavra e o B_fake
+# passava sem conferencia). A lista so' termina onde a prosa recomeca: ponto,
+# "(", ou palavra comum que nao e' seguida de virgula e de nome.
+#
+# PERDA DECLARADA (GL-40): um nome depois de "(" nao e' lido; e uma palavra
+# comum seguida de "and" (sem virgula) ainda para a lista ("A_test and prose
+# B_fake" nao le o B_fake). A forma que o repositorio escreve (nomes separados
+# por virgula/and, depois prosa entre parenteses) e' a que o portao confere.
+
+_NAME_TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_LIST_SEPARATOR_RE = re.compile(r"\s*,\s*(?:and\s+|or\s+)?|\s+(?:and|or)\s+")
+
+
+def _is_name_candidate(text, match):
+    """True quando o identificador de `text` esta na posicao de nome de
+    teste: com "_" no meio (todo nome deste projeto, salvo tres curtos)
+    ou entre crases (regra 3). Caminho de arquivo nunca e' candidato."""
+    if text[match.start() - 1 : match.start()] in ("/", "."):
+        return False
+    after = text[match.end() : match.end() + 2]
+    if after[:1] == "/" or (after[:1] == "." and after[1:2].isalpha()):
+        return False
+    if _is_enveloped(text, match):
+        return True
+    return "_" in match.group(0)
+
+
+# Palavras comuns seguidas de virgula, dentro da lista (ver _name_list_items).
+_PLAIN_WORD_RUN_RE = re.compile(r"(?:[A-Za-z]+\s*,\s*)+")
+
+
+def _candidate_follows(text, pos):
+    """True quando o item que comeca em `pos` (com crase de abertura opcional)
+    e' um nome candidato a nome de teste."""
+    opener = text[pos : pos + 1] == "`"
+    match = _NAME_TOKEN_RE.match(text, pos + 1 if opener else pos)
+    return match is not None and _is_name_candidate(text, match)
+
+
+def _name_list_items(text, start, known):
+    """Nomes (na ordem do texto) da lista que comeca em `start`, logo apos
+    uma frase "Proved by". Para na primeira coisa que nao e' nome candidato
+    e no primeiro separador que nao e' virgula/and/or, salvo palavra comum
+    entre virgulas com nome candidato depois dela (pulada, ver o comentario
+    acima de _NAME_TOKEN_RE)."""
+    names = []
+    pos = start
+    while pos < len(text) and text[pos].isspace():
+        pos += 1
+    while True:
+        run = _PLAIN_WORD_RUN_RE.match(text, pos)
+        if run is not None and _candidate_follows(text, run.end()):
+            pos = run.end()
+        opener = text[pos : pos + 1] == "`"
+        if opener:
+            pos += 1
+        match = _NAME_TOKEN_RE.match(text, pos)
+        if match is None or not _is_name_candidate(text, match):
+            break
+        name = match.group(0)
+        end = match.end()
+        if name.endswith("_") and text[end : end + 1] == " ":
+            nxt = _NAME_TOKEN_RE.match(text, end + 1)
+            if nxt is not None and name + nxt.group(0) in known:
+                name = name + nxt.group(0)
+                end = nxt.end()
+        names.append(name)
+        pos = end
+        if opener:
+            if text[pos : pos + 1] != "`":
+                break
+            pos += 1
+        separator = _LIST_SEPARATOR_RE.match(text, pos)
+        if separator is None:
+            break
+        pos = separator.end()
+    return names
+
+
+def proved_name_lists(spaced_text, known_test_names):
+    """Uma lista (de nomes, na ordem do texto) por frase "Proved by" de
+    `spaced_text` que traz ao menos um nome; nomes conhecidos ou nao. Este e'
+    o universo que o portao confere e que conta no piso (GL-40): quantas
+    listas, quantos nomes."""
+    known = frozenset(known_test_names)
+    lists = []
+    for trigger in _PROVED_BY_RE.finditer(spaced_text):
+        names = _name_list_items(spaced_text, trigger.end(), known)
+        if names:
+            lists.append(names)
+    return lists
+
+
+def unknown_cited_names(spaced_text, known_test_names):
+    """Lista, na ordem do texto e sem repeticao, dos nomes de TODAS as listas
+    de "Proved by" de `spaced_text` que NAO estao em `known_test_names`. Lista
+    vazia quando todos existem ou quando nao ha lista. O chamador reprova o
+    bloco quando a lista nao e' vazia: uma citacao com um nome inventado nunca
+    passa, mesmo que outro nome dela exista."""
+    known = frozenset(known_test_names)
+    unknown = []
+    for names in proved_name_lists(spaced_text, known):
+        for name in names:
+            if name not in known and name not in unknown:
+                unknown.append(name)
+    return unknown
+
+
+# CONTROLES da funcao de lista (um script, um selftest: o portao confere estes
+# casos antes de confiar na lista da arvore real).
+
+def _selftest_unknown_second_name_of_list_returned():
+    known = {"window_parity_test"}
+    spaced = "Measured identical on both systems. Proved by: window_parity_test and nome_inventado_test (both systems)."
+    got = unknown_cited_names(spaced, known)
+    if got != ["nome_inventado_test"]:
+        print(f"selftest: LISTA-SEGUNDO-NOME FALHOU (esperado ['nome_inventado_test']): {got!r}", file=sys.stderr)
+        return False
+    print("selftest: LISTA-SEGUNDO-NOME OK (nome inventado depois do primeiro real e' devolvido)")
+    return True
+
+
+def _selftest_list_of_real_names_has_no_unknown():
+    known = {"window_parity_test", "rslt_test"}
+    spaced = "Measured identical on both systems. Proved by: window_parity_test, rslt_test and window_parity_test (both systems)."
+    got = unknown_cited_names(spaced, known)
+    lists = proved_name_lists(spaced, known)
+    if got != [] or lists != [["window_parity_test", "rslt_test", "window_parity_test"]]:
+        print(f"selftest: LISTA-REAL-LIMPA FALHOU (unknown={got!r}, lists={lists!r})", file=sys.stderr)
+        return False
+    print("selftest: LISTA-REAL-LIMPA OK (lista so' de nomes reais: nada devolvido, uma lista de tres nomes lida)")
+    return True
+
+
+def _selftest_name_after_see_is_not_a_list():
+    known = {"window_parity_test"}
+    spaced = "Measured identical on both systems. See nome_inventado_test for the same refusal."
+    if unknown_cited_names(spaced, known) != [] or proved_name_lists(spaced, known) != []:
+        print("selftest: LISTA-SEE FALHOU (nome depois de 'see' virou lista de 'Proved by')", file=sys.stderr)
+        return False
+    print("selftest: LISTA-SEE OK ('see' nao abre lista de nomes de 'Proved by')")
+    return True
+
+
+def _selftest_word_in_middle_of_list_does_not_hide_later_name():
+    known = {"fill_polygon_a_test", "fill_polygon_b_test", "fill_polygon_c_test", "fill_polygon_d_test"}
+    spaced = "Measured identical on both systems. Proved by: `fill_polygon_a_test`, `fill_polygon_b_test`, fillpoly, `fill_polygon_c_fake_test`, `fill_polygon_d_test`."
+    got = unknown_cited_names(spaced, known)
+    if got != ["fill_polygon_c_fake_test"]:
+        print(f"selftest: LISTA-PALAVRA-NO-MEIO FALHOU (esperado ['fill_polygon_c_fake_test'], nome depois de 'fillpoly' nao conferido): {got!r}", file=sys.stderr)
+        return False
+    print("selftest: LISTA-PALAVRA-NO-MEIO OK (palavra comum entre virgulas nao esconde o nome inventado depois dela)")
+    return True
+
+
+def _selftest_list_with_word_in_middle_of_real_names_is_clean():
+    known = {"fill_polygon_a_test", "fill_polygon_b_test", "fill_polygon_c_test", "fill_polygon_d_test"}
+    spaced = "Measured identical on both systems. Proved by: `fill_polygon_a_test`, `fill_polygon_b_test`, fillpoly, `fill_polygon_c_test`, `fill_polygon_d_test`."
+    got = unknown_cited_names(spaced, known)
+    lists = proved_name_lists(spaced, known)
+    if got != [] or lists != [["fill_polygon_a_test", "fill_polygon_b_test", "fill_polygon_c_test", "fill_polygon_d_test"]]:
+        print(f"selftest: LISTA-PALAVRA-NO-MEIO-REAL FALHOU (unknown={got!r}, lists={lists!r})", file=sys.stderr)
+        return False
+    print("selftest: LISTA-PALAVRA-NO-MEIO-REAL OK (lista com palavra comum no meio e so' nomes reais: nada devolvido, quatro nomes lidos)")
+    return True
+
+
+def _selftest_list_ends_at_period_prose_is_not_read():
+    known = {"a_test", "b_test"}
+    spaced = "Measured identical on both systems. Proved by: `a_test`, `b_test`. Words, `fake_test` appears in prose."
+    got = unknown_cited_names(spaced, known)
+    lists = proved_name_lists(spaced, known)
+    if got != [] or lists != [["a_test", "b_test"]]:
+        print(f"selftest: LISTA-FIM-PONTO-PROSA FALHOU (a prosa depois do ponto foi lida como lista; unknown={got!r}, lists={lists!r})", file=sys.stderr)
+        return False
+    print("selftest: LISTA-FIM-PONTO-PROSA OK (ponto final encerra a lista; palavras soltas depois dele nao sao lidas)")
+    return True
+
+
+def _selftest_wrapped_pair_is_one_name_not_unknown():
+    known = {"window_desc_validation_test"}
+    spaced = "Measured identical on both systems. Proved by: window_desc_ validation_test (both systems)."
+    if unknown_cited_names(spaced, known) != []:
+        print("selftest: LISTA-PARTIDA FALHOU (par partido pelo reflow reprovado como nome inventado)", file=sys.stderr)
+        return False
+    print("selftest: LISTA-PARTIDA OK (identificador partido pelo reflow forma um nome so')")
+    return True
 
 
 # --- controles do --selftest -------------------------------------------
@@ -631,7 +844,30 @@ def _selftest_sentence_end_without_space_in_tight_join():
     return True
 
 
+def _selftest_repeated_unknown_name_returned_once():
+    known = {"alpha_parity_test"}
+    spaced = "Measured identical on both systems. Proved by: alpha_parity_test and beta_fake_test and beta_fake_test (both systems)."
+    got = unknown_cited_names(spaced, known)
+    if got != ["beta_fake_test"]:
+        print(f"selftest: NOME-REPETIDO FALHOU (inexistente repetido na mesma lista: esperado ['beta_fake_test'], uma vez, reprova pelo nome): {got!r}", file=sys.stderr)
+        return False
+    print("selftest: NOME-REPETIDO OK (inexistente repetido na mesma lista e' devolvido uma vez e reprova pelo nome)")
+    return True
+
+
+def _selftest_repeated_unknown_name_at_first_and_last_position():
+    known = {"alpha_parity_test"}
+    spaced = "Measured identical on both systems. Proved by: beta_fake_test, alpha_parity_test and beta_fake_test."
+    got = unknown_cited_names(spaced, known)
+    if got != ["beta_fake_test"]:
+        print(f"selftest: NOME-REPETIDO-PRIMEIRO-ULTIMO FALHOU (inexistente nas posicoes primeira e ultima: esperado ['beta_fake_test']): {got!r}", file=sys.stderr)
+        return False
+    print("selftest: NOME-REPETIDO-PRIMEIRO-ULTIMO OK (inexistente nas posicoes primeira e ultima e' devolvido uma vez)")
+    return True
+
+
 def selftest_main():
+    _selftest_entry_guard_control()
     controls = [
         _selftest_run_citation_accepted(),
         _selftest_sha_citation_accepted(),
@@ -658,6 +894,15 @@ def selftest_main():
         _selftest_every_closer_after_the_terminator_ends_the_sentence(),
         _selftest_every_opener_starts_a_new_sentence(),
         _selftest_sentence_end_without_space_in_tight_join(),
+        _selftest_unknown_second_name_of_list_returned(),
+        _selftest_list_of_real_names_has_no_unknown(),
+        _selftest_name_after_see_is_not_a_list(),
+        _selftest_wrapped_pair_is_one_name_not_unknown(),
+        _selftest_word_in_middle_of_list_does_not_hide_later_name(),
+        _selftest_list_with_word_in_middle_of_real_names_is_clean(),
+        _selftest_list_ends_at_period_prose_is_not_read(),
+        _selftest_repeated_unknown_name_returned_once(),
+        _selftest_repeated_unknown_name_at_first_and_last_position(),
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
@@ -673,5 +918,120 @@ def main():
         fail("usage: citation_grammar.py --selftest")
 
 
+# Set to True by the entry-guard control below once every case it runs has passed;
+# read by _check_selftest_ran() on the exit paths of the __main__ block.
+_SELFTEST_RAN = False
+
+
+def _check_selftest_ran(argv, code=None):
+    """A --selftest that never reached selftest_main() (a dispatch removed, for
+    example) must not exit 0: it fails with rc 1 and says why. A failed exit from
+    main() (code not None and not 0) keeps its own rc and is not checked here."""
+    if code not in (None, 0):
+        return
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("citation_grammar.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _direct_guard_calls(statements):
+    """Counts the statements that are a direct call _check_selftest_ran(sys.argv).
+    A call under any if, try or with is not counted: only the bare statement is."""
+    import ast
+
+    return sum(
+        1
+        for node in statements
+        if isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Call)
+        and isinstance(node.value.func, ast.Name)
+        and node.value.func.id == "_check_selftest_ran"
+        and [ast.unparse(arg) for arg in node.value.args] in (["sys.argv"], ["sys.argv", "exit_request.code"])
+    )
+
+
+def _selftest_entry_guard_control():
+    """In-process control of the guard: parses this file's own source with ast and
+    proves that the __main__ block calls _check_selftest_ran(sys.argv) after its
+    try/except SystemExit and in the SystemExit handler, which ends in a bare
+    raise. Then runs the guard's cases with the sentinel set to False and True,
+    restored in finally. Exits 1 naming the control on failure."""
+    import ast
+    import contextlib
+    import io
+
+    with open(__file__, encoding="utf-8") as handle:
+        tree = ast.parse(handle.read(), __file__)
+    main_block = next(
+        (
+            node.body
+            for node in tree.body
+            if isinstance(node, ast.If)
+            and isinstance(node.test, ast.Compare)
+            and ast.unparse(node.test) == "__name__ == '__main__'"
+        ),
+        None,
+    )
+    try_node = next((node for node in main_block or [] if isinstance(node, ast.Try)), None)
+    handler = next(
+        (
+            item
+            for item in (try_node.handlers if try_node else [])
+            if isinstance(item.type, ast.Name) and item.type.id == "SystemExit"
+        ),
+        None,
+    )
+    problem = None
+    if main_block is None or try_node is None or handler is None:
+        problem = "o bloco __main__ não tem o try/except SystemExit"
+    elif not any(isinstance(stmt, ast.Raise) and stmt.exc is None for stmt in handler.body):
+        problem = "o except SystemExit não termina em raise"
+    elif _direct_guard_calls(handler.body) != 1:
+        problem = "o except SystemExit não chama a guarda"
+    elif _direct_guard_calls(main_block[main_block.index(try_node) + 1:]) != 1:
+        problem = "o ramo normal do __main__ não chama a guarda"
+    if problem:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({problem})", file=sys.stderr)
+        sys.exit(1)
+
+    cases = (
+        ("não rodou", ["citation_grammar.py", "--selftest"], False, 1,
+         "citation_grammar.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+        ("rodou", ["citation_grammar.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["citation_grammar.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    # Only the selftest entry may set it, and only after this control: here it must still be off.
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos, bloco __main__ confere)")
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as exit_request:
+        # Every exit of main() passes through the guard; a failed exit keeps its own rc.
+        _check_selftest_ran(sys.argv, exit_request.code)
+        raise
+    _check_selftest_ran(sys.argv)

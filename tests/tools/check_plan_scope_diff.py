@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_plan_scope_diff.py - PLAN-SCOPE-DIFF (achado do CTO, 06/09/2026,
 # registrado em TODO.md sob "PLAN-SCOPE-DIFF"): a peneira de fechamento
@@ -46,6 +47,7 @@
 # cresce sem ninguém notar).
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -246,11 +248,27 @@ def path_exists_in_worktree(root, path):
     return (Path(root) / path).is_file()
 
 
-def basename_exists_in_worktree(root, name):
+def directory_link_relpaths(root):
+    """GATE-SYMLINK-ENUMERATION: tracked symbolic links that point to a DIRECTORY. They are not files,
+    so the full-path check (is_file) already refuses them; the bare-name search must refuse them too."""
     result = subprocess.run(
         ["git", "-C", str(root), "ls-files"], capture_output=True, text=True, check=True
     )
-    return any(Path(line).name == name for line in result.stdout.splitlines())
+    return [
+        line
+        for line in result.stdout.splitlines()
+        if (Path(root) / line).is_symlink() and (Path(root) / line).is_dir()
+    ]
+
+
+def basename_exists_in_worktree(root, name):
+    dir_links = set(directory_link_relpaths(root))
+    result = subprocess.run(
+        ["git", "-C", str(root), "ls-files"], capture_output=True, text=True, check=True
+    )
+    return any(
+        Path(line).name == name and line not in dir_links for line in result.stdout.splitlines()
+    )
 
 
 def path_exists_in_ref(root, ref, path):
@@ -342,6 +360,32 @@ def parse_absences(absences_text):
     return absences
 
 
+# CTO decision (PLAN-SCOPE-COLUMNS, 06/09/2026): the output opens by
+# declaring its own scope, including what it does NOT sweep. Kept as one
+# constant so the --compare and --audit headers never drift apart.
+COMPARE_SCOPE_LINE = (
+    f"{SCRIPT_NAME}: ESCOPO - confere, nesta linha, os caminhos da coluna 'Nasce / muda' "
+    "e os nomes de teste das colunas Prova* e 'Par no portão' contra a arvore e o inventario "
+    "do ctest. NAO varre: a prosa das celulas, as outras linhas e tabelas do plano, caminhos "
+    "fora de crase ou com extensao fora de FILE_EXTENSIONS, nomes de teste sem crase ou sem "
+    "sufixo _test/_smoke/_selftest, nomes de teste escritos por extenso (GLINTFX_TEST), e o "
+    "conteudo dos arquivos conferidos."
+)
+AUDIT_SCOPE_LINE = (
+    f"{SCRIPT_NAME} --audit: ESCOPO - confere a classificacao de cada plano (esquema v1 ou "
+    "legado) e a lista de legado. NAO varre caminhos, nomes de teste, existencia de arquivo "
+    "nem o conteudo das celulas."
+)
+
+
+def validate_absence_revivals(existing, absences):
+    """Death rule, metade reaberta (PLAN-SCOPE-COLUMNS, 24/09/2026): a
+    declared absence whose path (or test name) now EXISTS is void, even
+    when its item is still open - the line excusing it has to go. Returns
+    [(path, reason, item)] for every such entry."""
+    return [(path, absences[path][0], absences[path][1]) for path in existing if path in absences]
+
+
 def validate_absence_deaths(missing, absences, todo_status, todo_text=""):
     """Returns (declared, undeclared, dead) - `dead` is the death-rule
     violation this function exists to catch: a declared absence whose
@@ -404,6 +448,7 @@ def real_main(args):
         "--todo", default="TODO.md", help="TODO.md do projeto (F3: caminho fixo por padrao, nunca opcional)"
     )
     parsed = parser.parse_args(args)
+    print(COMPARE_SCOPE_LINE)
 
     # F3 (PLAN-SCOPE-COLUMNS, docs/plano-w7c.md sec. 3.F): "ausencia nunca
     # opcional" - antes desta sub-fatia, omitir --absences/--todo fazia o
@@ -489,6 +534,12 @@ def real_main(args):
 
     existing, missing = check_existence(parsed.root, parsed.ref, candidates)
     ref_label = parsed.ref if parsed.ref is not None else "árvore de trabalho"
+    # GATE-SYMLINK-ENUMERATION: a directory link leaves the bare-name search above; it is counted and
+    # declared here, never silently dropped (same rule as check_claim_citations.py / check_vendor_purity.py).
+    if parsed.ref is None and any("/" not in candidate for candidate in candidates):
+        dir_link_count = len(directory_link_relpaths(parsed.root))
+        if dir_link_count:
+            print(f"{SCRIPT_NAME}: {dir_link_count} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
 
     declared, undeclared, dead = validate_absence_deaths(missing, absences, todo_status, todo_text)
 
@@ -564,6 +615,16 @@ def real_main(args):
         errors.append(f"{name}: nome de teste ausente do inventario, sem linha em tests/parity_absences.txt")
     for name, _reason, item, why in test_dead:
         errors.append(f"{name}: ausencia de teste declarada mas MORTA - {why}")
+    for path, _reason, item in validate_absence_revivals(existing, absences):
+        errors.append(
+            f"{path}: ausencia declarada mas MORTA - o caminho agora EXISTE na arvore; "
+            f"apague a linha de tests/parity_absences.txt (item {item})"
+        )
+    for name, _reason, item in validate_absence_revivals(test_existing, absences):
+        errors.append(
+            f"{name}: ausencia de teste declarada mas MORTA - o nome agora EXISTE no inventario; "
+            f"apague a linha de tests/parity_absences.txt (item {item})"
+        )
 
     if errors:
         fail(
@@ -875,9 +936,10 @@ def validate_legacy_entries(root, entries):
 def real_audit_main(args):
     parser = argparse.ArgumentParser(prog=f"{SCRIPT_NAME} --audit", add_help=False)
     parser.add_argument("--root", default=".")
-    parser.add_argument("--plans-glob", default="docs/plano-*.md")
+    parser.add_argument("--plans-glob", default="docs/plans/plano-*.md")
     parser.add_argument("--legacy", default="tests/plan_scope_legacy.txt")
     parsed = parser.parse_args(args)
+    print(AUDIT_SCOPE_LINE)
 
     root = Path(parsed.root)
     legacy_path = root / parsed.legacy
@@ -890,7 +952,11 @@ def real_audit_main(args):
 
     errors = validate_legacy_entries(root, entries)
 
+    # GATE-SYMLINK-ENUMERATION: um vinculo simbolico para DIRETORIO com nome de plano nao e plano: sai
+    # da varredura, contado e declarado abaixo, nunca lido (read_text dele morria em IsADirectoryError).
     plan_paths = sorted(root.glob(parsed.plans_glob))
+    dir_link_count = sum(1 for p in plan_paths if p.is_symlink() and p.is_dir())
+    plan_paths = [p for p in plan_paths if not (p.is_symlink() and p.is_dir())]
     v1_count = 0
     legacy_count = 0
     for plan_path in plan_paths:
@@ -910,6 +976,8 @@ def real_audit_main(args):
         f"{SCRIPT_NAME} --audit: {len(plan_paths)} plano(s) varrido(s), {v1_count} com tabela v1, "
         f"{legacy_count} de legado, {len(entries)} linha(s) em {parsed.legacy}"
     )
+    if dir_link_count:
+        print(f"{SCRIPT_NAME} --audit: {dir_link_count} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     if len(plan_paths) == 0:
         fail(f'0 planos varridos por "{parsed.plans_glob}" - varredura vazia (GODS_LAWS.md GL-40)')
 
@@ -1306,7 +1374,7 @@ def selftest_test_name_real_citation_against_real_tree_passes():
         try:
             real_main(
                 [
-                    "docs/plano-w6a-janela.md",
+                    "docs/plans/plano-w6a-janela.md",
                     "--marker",
                     "W-D' headers públicos",
                     "--root",
@@ -1713,8 +1781,8 @@ def _write_legacy(tmp_path, name, lines):
 
 
 def _write_docs_plan(tmp_path, name, body):
-    docs_dir = tmp_path / "docs"
-    docs_dir.mkdir(exist_ok=True)
+    docs_dir = tmp_path / "docs" / "plans"
+    docs_dir.mkdir(parents=True, exist_ok=True)
     path = docs_dir / name
     path.write_text(body, encoding="utf-8")
     return path
@@ -1821,7 +1889,7 @@ def selftest_audit_legacy_plan_that_gained_v1_table_dies(tmp_path):
     _write_legacy(
         tmp_path,
         "legacy_dead.txt",
-        ["docs/plano-graduado.md|sem-tabela-de-fatia|escrito antes de a tabela real nascer no documento"],
+        ["docs/plans/plano-graduado.md|sem-tabela-de-fatia|escrito antes de a tabela real nascer no documento"],
     )
     code, _out, err = _run_audit_with(tmp_path, "legacy_dead.txt")
     if code == 1 and "LEGADO MORTO" in err:
@@ -1833,7 +1901,7 @@ def selftest_audit_legacy_plan_that_gained_v1_table_dies(tmp_path):
 
 def selftest_audit_reason_empty_reproves(tmp_path):
     _write_docs_plan(tmp_path, "plano-motivo-vazio.md", _NO_FATIA_TABLE)
-    _write_legacy(tmp_path, "legacy_empty_reason.txt", ["docs/plano-motivo-vazio.md|sem-tabela-de-fatia|"])
+    _write_legacy(tmp_path, "legacy_empty_reason.txt", ["docs/plans/plano-motivo-vazio.md|sem-tabela-de-fatia|"])
     code, _out, err = _run_audit_with(tmp_path, "legacy_empty_reason.txt")
     if code == 1 and "motivo vazio" in err:
         print("selftest: motivo vazio reprova - ok")
@@ -1845,7 +1913,7 @@ def selftest_audit_reason_empty_reproves(tmp_path):
 def selftest_audit_reason_four_words_reproves(tmp_path):
     _write_docs_plan(tmp_path, "plano-motivo-curto.md", _NO_FATIA_TABLE)
     _write_legacy(
-        tmp_path, "legacy_short.txt", ["docs/plano-motivo-curto.md|sem-tabela-de-fatia|so quatro palavras aqui"]
+        tmp_path, "legacy_short.txt", ["docs/plans/plano-motivo-curto.md|sem-tabela-de-fatia|so quatro palavras aqui"]
     )
     code, _out, err = _run_audit_with(tmp_path, "legacy_short.txt")
     if code == 1 and "motivo trivial" in err:
@@ -1857,7 +1925,7 @@ def selftest_audit_reason_four_words_reproves(tmp_path):
 
 def selftest_audit_reason_marker_legado_reproves(tmp_path):
     _write_docs_plan(tmp_path, "plano-motivo-marcador.md", _NO_FATIA_TABLE)
-    _write_legacy(tmp_path, "legacy_marker.txt", ["docs/plano-motivo-marcador.md|sem-tabela-de-fatia|legado"])
+    _write_legacy(tmp_path, "legacy_marker.txt", ["docs/plans/plano-motivo-marcador.md|sem-tabela-de-fatia|legado"])
     code, _out, err = _run_audit_with(tmp_path, "legacy_marker.txt")
     if code == 1 and "motivo trivial" in err:
         print("selftest: motivo 'legado' (marcador da lista fechada) reprova - ok")
@@ -1876,8 +1944,8 @@ def selftest_audit_duplicate_reasons_reprove_case_and_accent_insensitive(tmp_pat
         tmp_path,
         "legacy_dup.txt",
         [
-            "docs/plano-dup-a.md|sem-tabela-de-fatia|documento cobre discussao futura ainda nao fatiada",
-            "docs/plano-dup-b.md|sem-tabela-de-fatia|DOCUMENTO COBRE DISCUSSÃO FUTURA AINDA NÃO FATIADA",
+            "docs/plans/plano-dup-a.md|sem-tabela-de-fatia|documento cobre discussao futura ainda nao fatiada",
+            "docs/plans/plano-dup-b.md|sem-tabela-de-fatia|DOCUMENTO COBRE DISCUSSÃO FUTURA AINDA NÃO FATIADA",
         ],
     )
     code, _out, err = _run_audit_with(tmp_path, "legacy_dup.txt")
@@ -1897,7 +1965,7 @@ def selftest_audit_category_mismatch_is_false_reason(tmp_path):
     _write_legacy(
         tmp_path,
         "legacy_false.txt",
-        ["docs/plano-categoria-falsa.md|sem-tabela-de-fatia|categoria escrita errada de proposito aqui"],
+        ["docs/plans/plano-categoria-falsa.md|sem-tabela-de-fatia|categoria escrita errada de proposito aqui"],
     )
     code, _out, err = _run_audit_with(tmp_path, "legacy_false.txt")
     if code == 1 and "motivo falso" in err and "tabela-fora-do-esquema" in err:
@@ -1916,7 +1984,7 @@ def selftest_audit_positive_control_passes(tmp_path):
         tmp_path,
         "legacy_ok.txt",
         [
-            "docs/plano-legado-de-verdade.md|sem-tabela-de-fatia|"
+            "docs/plans/plano-legado-de-verdade.md|sem-tabela-de-fatia|"
             "descreve mutacoes por caso sem nenhuma tabela de fatia"
         ],
     )
@@ -1929,7 +1997,265 @@ def selftest_audit_positive_control_passes(tmp_path):
     return False
 
 
+def _write_v1_todo(tmp_path, name, item):
+    todo_path = tmp_path / name
+    todo_path.write_text(
+        "| WSJF | ID | Onda | Grupo | Descricao | Prioridade | Pre-requisito | Dificuldade | Status | Estado |\n"
+        "|---|---|---|---|---|---|---|---|---|---|\n"
+        f"| 1.0 | {item} | W1 | X | y | Alta | - | Media | ⏳ Pendente | - |\n",
+        encoding="utf-8",
+    )
+    return todo_path
+
+
+def selftest_absence_for_existing_path_dies(tmp_path):
+    """Death rule, metade reaberta (TODO.md PLAN-SCOPE-COLUMNS, 24/09/2026):
+    uma ausencia declarada cujo caminho JA EXISTE na arvore e' letra morta,
+    mesmo com o item ainda ABERTO - a linha que a desculpava tem de sair.
+    Antes desta regra a entrada nunca era lida, e o portao passava com
+    '0 morta(s)'."""
+    marker = "MARCADOR-ABSENCE-REVIVED"
+    existing_path = "now/exists.hpp"
+    (tmp_path / "now").mkdir()
+    (tmp_path / existing_path).write_text("// presente\n", encoding="utf-8")
+    plan_path = _write_plan(tmp_path, marker, existing_path)
+    absences_path = tmp_path / "absences_revived.txt"
+    absences_path.write_text(f"{existing_path}|ausencia antiga, ja construida|ITEM-ABERTO\n", encoding="utf-8")
+    todo_path = _write_v1_todo(tmp_path, "TODO_revived.md", "ITEM-ABERTO")
+    try:
+        real_main(
+            [
+                str(plan_path),
+                "--marker",
+                marker,
+                "--root",
+                str(tmp_path),
+                "--absences",
+                str(absences_path),
+                "--todo",
+                str(todo_path),
+            ]
+        )
+    except SystemExit as exc:
+        if exc.code == 1:
+            print("selftest: ausencia declarada de caminho que JA EXISTE reprova (ausencia morta) - ok")
+            return True
+        print(f"selftest: codigo inesperado {exc.code} para ausencia de caminho existente", file=sys.stderr)
+        return False
+    print("selftest: ausencia declarada de caminho que JA EXISTE NAO reprovou - esperado exit 1 "
+          "(ausencia morta)", file=sys.stderr)
+    return False
+
+
+def selftest_compare_output_opens_by_declaring_scope(tmp_path):
+    """CTO decision (PLAN-SCOPE-COLUMNS): a saida abre declarando o proprio
+    escopo, incluindo o que NAO varre. Primeira linha impressa, antes de
+    qualquer contagem, e contem a clausula de exclusao."""
+    import contextlib
+    import io
+
+    marker = "MARCADOR-SCOPE-DECLARED"
+    good_path = "scope/ok.hpp"
+    (tmp_path / "scope").mkdir()
+    (tmp_path / good_path).write_text("// ok\n", encoding="utf-8")
+    plan_path = _write_plan(tmp_path, marker, good_path)
+    absences_path = tmp_path / "absences_scope.txt"
+    absences_path.write_text("", encoding="utf-8")
+    todo_path = _write_v1_todo(tmp_path, "TODO_scope.md", "ITEM-QUALQUER")
+    captured = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(captured):
+            real_main(
+                [
+                    str(plan_path),
+                    "--marker",
+                    marker,
+                    "--root",
+                    str(tmp_path),
+                    "--absences",
+                    str(absences_path),
+                    "--todo",
+                    str(todo_path),
+                ]
+            )
+    except SystemExit as exc:
+        print(f"selftest: linha limpa reprovou (codigo {exc.code}) - escopo nao testado", file=sys.stderr)
+        return False
+    lines = captured.getvalue().splitlines()
+    first = lines[0] if lines else ""
+    if not (first.startswith(f"{SCRIPT_NAME}: ESCOPO") and "NAO varre" in first):
+        print(f"selftest: primeira linha da saida nao declara o escopo: {first!r}", file=sys.stderr)
+        return False
+    print("selftest: a saida abre declarando o proprio escopo, com o que NAO varre - ok")
+    return True
+
+
+# GATE-SYMLINK-ENUMERATION (GL-40): a symbolic link to a DIRECTORY is not a file. Looked up by bare
+# name it used to be found (git ls-files lists links), while the full path (is_file) refused it. The
+# two controls run the real --compare on a temporary git repository: the directory link must be
+# missing and declared in the output; the file link must stay found. Without privilege to create a
+# link the control returns None (skipped, declared); skipping both on POSIX fails selftest_main.
+def _symlink_or_skip(target, link, is_dir):
+    relative = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(relative, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print(f"selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: {exc})")
+        return False
+    return True
+
+
+def _symlink_plan_repo(tmp_path, name, link, target, is_dir):
+    root = tmp_path / name
+    (root / "sub").mkdir(parents=True)
+    (root / "sub" / "a.txt").write_text("x\n", encoding="utf-8")
+    if not _symlink_or_skip(str(root / target), str(root / link), is_dir):
+        return None
+    subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
+    subprocess.run(["git", "-C", str(root), "add", "--", "."], check=True)
+    return root
+
+
+def _compare_symlink_case(tmp_path, repo, name, deliverable, marker):
+    import contextlib
+    import io
+
+    case = tmp_path / name
+    case.mkdir()
+    plan_path = _write_plan(case, marker, deliverable)
+    absences_path = case / "absences.txt"
+    absences_path.write_text("", encoding="utf-8")
+    todo_path = _write_v1_todo(case, "TODO.md", "ITEM-QUALQUER")
+    captured = io.StringIO()
+    code = 0
+    try:
+        with contextlib.redirect_stdout(captured):
+            real_main(
+                [
+                    str(plan_path),
+                    "--marker",
+                    marker,
+                    "--root",
+                    str(repo),
+                    "--absences",
+                    str(absences_path),
+                    "--todo",
+                    str(todo_path),
+                ]
+            )
+    except SystemExit as exc:
+        code = exc.code
+    return code, captured.getvalue()
+
+
+def selftest_symlink_dir_control(tmp_path):
+    repo = _symlink_plan_repo(tmp_path, "symlink-dir", "zz-dlink.hpp", "sub", True)
+    if repo is None:
+        print("selftest: SYMLINK-DIR PULADO (sem privilegio para vinculo simbolico, declarado)")
+        return None
+    code, out = _compare_symlink_case(tmp_path, repo, "case-dir", "zz-dlink.hpp", "MARCADOR-SYMLINK-DIR")
+    ok = (
+        "[FALTA] zz-dlink.hpp" in out
+        and "[OK ] zz-dlink.hpp" not in out
+        and "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" in out
+    )
+    if not ok:
+        print(f"selftest: SYMLINK-DIR FALHOU (vinculo para diretorio deve ser falta declarada, nunca existe): rc={code}\n{out}", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-DIR OK (vinculo para diretorio nao conta como arquivo; contado e declarado; aprovado)")
+    return True
+
+
+def selftest_symlink_file_control(tmp_path):
+    repo = _symlink_plan_repo(tmp_path, "symlink-file", "zz-flink.hpp", "sub/a.txt", False)
+    if repo is None:
+        print("selftest: SYMLINK-ARQUIVO PULADO (sem privilegio para vinculo simbolico, declarado)")
+        return None
+    code, out = _compare_symlink_case(tmp_path, repo, "case-file", "zz-flink.hpp", "MARCADOR-SYMLINK-FILE")
+    ok = "[OK ] zz-flink.hpp" in out and "vinculo(s) simbolico(s)" not in out
+    if not ok:
+        print(f"selftest: SYMLINK-ARQUIVO FALHOU (vinculo para arquivo deve continuar encontrado): rc={code}\n{out}", file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-ARQUIVO OK (vinculo para arquivo continua encontrado; nao e declarado como diretorio)")
+    return True
+
+
+# GATE-SYMLINK-ENUMERATION (GL-40): o --audit varre docs/plans/plano-*.md. Um vinculo para DIRETORIO
+# com nome de plano nao e plano: antes, read_text dele morria em IsADirectoryError. Os dois controles
+# rodam o --audit real sobre uma raiz temporaria (sem git): o vinculo para diretorio tem de ser contado
+# e declarado, sem Traceback; o vinculo para arquivo continua lido como plano.
+def _audit_symlink_case(tmp_path, name, link_name, target_rel, is_dir):
+    root = tmp_path / name
+    plans = root / "docs" / "plans"
+    plans.mkdir(parents=True)
+    (root / "tests").mkdir()
+    (root / "tests" / "plan_scope_legacy.txt").write_text("", encoding="utf-8")
+    (plans / "plano-real.md").write_text(_V1_TABLE, encoding="utf-8")
+    target = root / target_rel
+    if is_dir:
+        target.mkdir()
+    if not _symlink_or_skip(str(target), str(plans / link_name), is_dir):
+        return None
+    return root
+
+
+def _run_audit_capturing(root):
+    import contextlib
+    import io
+
+    out, err = io.StringIO(), io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            real_audit_main(["--root", str(root)])
+    except SystemExit as exc:
+        return exc.code, out.getvalue(), err.getvalue(), None
+    except Exception as exc:  # um Traceback reprova o controle; nunca conta como ok
+        return None, out.getvalue(), err.getvalue(), exc
+    return 0, out.getvalue(), err.getvalue(), None
+
+
+def selftest_audit_symlink_dir_control(tmp_path):
+    root = _audit_symlink_case(tmp_path, "audit-symlink-dir", "plano-zz-dlink.md", "dirtarget", True)
+    if root is None:
+        print("selftest: AUDIT-SYMLINK-DIR PULADO (sem privilegio para vinculo simbolico, declarado)")
+        return None
+    code, out, err, exc = _run_audit_capturing(root)
+    ok = (
+        exc is None
+        and code == 0
+        and "1 plano(s) varrido(s), 1 com tabela v1" in out
+        and "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" in out
+    )
+    if not ok:
+        print(f"selftest: AUDIT-SYMLINK-DIR FALHOU (vinculo para diretorio no glob do --audit deve ser contado e declarado, sem Traceback): rc={code} excecao={exc!r}\n{out}{err}", file=sys.stderr)
+        return False
+    print("selftest: AUDIT-SYMLINK-DIR OK (vinculo para diretorio fora do glob do --audit, contado e declarado, sem Traceback; aprovado)")
+    return True
+
+
+def selftest_audit_symlink_file_control(tmp_path):
+    root = _audit_symlink_case(tmp_path, "audit-symlink-file", "plano-zz-flink.md", "docs/plans/plano-real.md", False)
+    if root is None:
+        print("selftest: AUDIT-SYMLINK-ARQUIVO PULADO (sem privilegio para vinculo simbolico, declarado)")
+        return None
+    code, out, err, exc = _run_audit_capturing(root)
+    ok = (
+        exc is None
+        and code == 0
+        and "2 plano(s) varrido(s), 2 com tabela v1" in out
+        and "vinculo(s) simbolico(s)" not in out
+    )
+    if not ok:
+        print(f"selftest: AUDIT-SYMLINK-ARQUIVO FALHOU (vinculo para arquivo no glob do --audit deve continuar lido como plano): rc={code} excecao={exc!r}\n{out}{err}", file=sys.stderr)
+        return False
+    print("selftest: AUDIT-SYMLINK-ARQUIVO OK (vinculo para arquivo continua lido como plano; nao e declarado como diretorio; aprovado)")
+    return True
+
+
 def selftest_main():
+    global _SELFTEST_RAN
+    _selftest_entry_guard_control()
+    _SELFTEST_RAN = True
     import tempfile
     from pathlib import Path as _Path
 
@@ -1954,7 +2280,19 @@ def selftest_main():
             selftest_missing_todo_file_reproves(tmp_path),
             selftest_test_name_column_zero_candidates_reproves(tmp_path),
             selftest_test_name_declared_absence_skips_floor(tmp_path),
+            selftest_absence_for_existing_path_dies(tmp_path),
+            selftest_compare_output_opens_by_declaring_scope(tmp_path),
         ]
+        symlink_controls = [
+            selftest_symlink_dir_control(tmp_path),
+            selftest_symlink_file_control(tmp_path),
+            selftest_audit_symlink_dir_control(tmp_path),
+            selftest_audit_symlink_file_control(tmp_path),
+        ]
+        controls += [c for c in symlink_controls if c is not None]
+        if all(c is None for c in symlink_controls) and os.name == "posix":
+            print(f"{SCRIPT_NAME} --selftest: vinculos PULADOS num POSIX (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
+            sys.exit(1)
     controls += [
         selftest_missing_column_named_when_entrega_used(),
         selftest_prova_prefix_not_substring(),
@@ -1996,5 +2334,109 @@ def main():
         )
 
 
+# Set to True by the selftest entry right after the entry-guard control below
+# passes; read by _check_selftest_ran() once main() is done.
+_SELFTEST_RAN = False
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest (a
+    dispatch removed, for example) must not exit 0."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_plan_scope_diff.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _selftest_guard_is_wired():
+    """Reads this file's own source with ast (no child process). The __main__
+    block must run the guard after main() and inside its except SystemExit
+    handler, and that handler must end in a bare raise. Returns the broken
+    branch as text, or None when wired."""
+    import ast
+
+    def is_guard_call(stmt):
+        return (isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call)
+                and isinstance(stmt.value.func, ast.Name)
+                and stmt.value.func.id == "_check_selftest_ran")
+
+    with open(__file__, encoding="utf-8") as source:
+        tree = ast.parse(source.read(), __file__)
+    for node in tree.body:
+        is_main_block = (isinstance(node, ast.If) and isinstance(node.test, ast.Compare)
+                         and isinstance(node.test.left, ast.Name)
+                         and node.test.left.id == "__name__")
+        if not is_main_block:
+            continue
+        tries = [i for i, stmt in enumerate(node.body) if isinstance(stmt, ast.Try)]
+        if len(tries) != 1:
+            return "o bloco __main__ não tem um único try"
+        try_index = tries[0]
+        handlers = [h for h in node.body[try_index].handlers
+                    if isinstance(h.type, ast.Name) and h.type.id == "SystemExit"]
+        if not handlers:
+            return "o try do __main__ não tem except SystemExit"
+        handler = handlers[0]
+        expected = ast.parse("if exit_request.code in (None, 0):\n    _check_selftest_ran(sys.argv)").body[0]
+        if len(handler.body) != 2 or ast.dump(handler.body[0]) != ast.dump(expected):
+            return "o except SystemExit não chama a guarda como statement direto no if da saída limpa"
+        last = handler.body[1]
+        if not (isinstance(last, ast.Raise) and last.exc is None):
+            return "o except SystemExit não termina em raise nu"
+        if not any(is_guard_call(stmt) for stmt in node.body[try_index + 1:]):
+            return "a guarda não roda depois do try do __main__"
+        return None
+    return "bloco __main__ ausente"
+
+
+def _selftest_entry_guard_control():
+    """In-process control of the guard above: the sentinel is set to False,
+    then True, and restored in finally; then the __main__ wiring is read from
+    this file's source. Exits 1 naming the case on failure."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["check_plan_scope_diff.py", "--selftest"], False, 1,
+         "check_plan_scope_diff.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+        ("rodou", ["check_plan_scope_diff.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_plan_scope_diff.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    # Only the selftest entry may set it, and only after this control: here it must still be off.
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        wiring = _selftest_guard_is_wired()
+        if wiring:
+            failure = f"__main__: {wiring}"
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as exit_request:
+        # A failure exit already in flight (code 1) keeps its own rc; only a clean one is checked.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

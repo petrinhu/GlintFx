@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <glintfx/platform/input/input.hpp>
 
 #include "platform/input/input_impl.hpp"
@@ -49,10 +50,6 @@ gltfx_input::mouse_button_releases_this_step(gltfx_mouse_button button) const no
 std::uint32_t
 gltfx_input::mouse_button_canceled_releases_this_step(gltfx_mouse_button button) const noexcept {
     return m_impl->step->button_canceled_releases(button);
-}
-
-gltfx_rslt<std::uint32_t> gltfx_input::mouse_button_count() const noexcept {
-    return m_impl->button_count();
 }
 
 bool gltfx_input::mouse_is_inside_window() const noexcept {

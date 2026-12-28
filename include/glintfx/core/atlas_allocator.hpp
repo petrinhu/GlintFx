@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstdint>
@@ -6,7 +7,7 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/export.hpp>
 
-// core/atlas_allocator.hpp - R2D-TEXTURE. Decides WHERE a rectangle goes inside a fixed area of
+// core/atlas_allocator.hpp. Decides WHERE a rectangle goes inside a fixed area of
 // pixels (an atlas), and takes the space BACK when the rectangle is released. It knows no texture,
 // no graphics card and no operating system: it only hands out positions, so a texture atlas, a
 // glyph cache or a sprite sheet can be built on top of it, and it works without a graphics card.

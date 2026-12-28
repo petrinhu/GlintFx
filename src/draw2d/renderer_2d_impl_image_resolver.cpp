@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "draw2d/renderer_2d_impl.hpp"
 
 // renderer_2d_impl_image_resolver.cpp - R2D-IMAGE-RESOLVER, fatia R2b: the image resolver of the

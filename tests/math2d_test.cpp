@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 //
 // math2d_test.cpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
 // GL-19/GL-20/GL-26/GL-40): the closed proof of the six pieces this slice

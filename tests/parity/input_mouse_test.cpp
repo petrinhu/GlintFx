@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/parity/input_mouse_test.cpp - the mouse promises both systems keep: a move by a number of
 // pixels moves the reported pointer by that many pixels (the window is at scale 1, checked first),
 // and a drag that leaves the window keeps the pointer INSIDE the window until the button is

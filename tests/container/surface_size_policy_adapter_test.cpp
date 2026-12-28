@@ -223,7 +223,7 @@ int main() {
         adapter.close();
         return EXIT_FAILURE;
     }
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast) reason: the universal
+    // the universal
     // dlsym-style function-to-object-pointer cast every GL loader relies on.
     const auto clear = reinterpret_cast<gl_clear_fn>(clear_addr);
 

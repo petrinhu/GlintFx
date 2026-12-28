@@ -9,10 +9,11 @@ against it, or a project that vendors glintfx by source via CMake's
 internal project documentation; if you are looking for how glintfx
 itself is developed, start at `GODS_LAWS.md` and `CONTRACT.md` instead.
 
-glintfx is distributed under AGPL-3.0-or-later, to a consumer base
-that is public and unknown to the maintainers. Everything below is
-written, and tested, against that assumption: no specific packaging
-pipeline is treated as "the" pipeline.
+glintfx is distributed under AGPL-3.0-or-later, with an additional
+permission for Valve's Steamworks SDK (see "License files" below), to a
+consumer base that is public and unknown to the maintainers. Everything
+below is written, and tested, against that assumption: no specific
+packaging pipeline is treated as "the" pipeline.
 
 This is reference material: what gets installed, what layouts are
 supported, and how to link against it - not a walkthrough of writing
@@ -28,13 +29,43 @@ any one distro's package.
 - A pkg-config module, `<libdir>/pkgconfig/glintfx.pc`, **on every
   platform, Windows included** - see "Packaging on Windows" below for
   what is and is not guaranteed there specifically.
+- The two license files, `LICENSE` and `STEAMWORKS-EXCEPTION.md`, under
+  `<docdir>`. See "License files" below.
 
-`<libdir>` and `<includedir>` are `CMAKE_INSTALL_LIBDIR` and
-`CMAKE_INSTALL_INCLUDEDIR` (from CMake's `GNUInstallDirs` module),
-resolved at configure time.
+`<libdir>`, `<includedir>` and `<docdir>` are `CMAKE_INSTALL_LIBDIR`,
+`CMAKE_INSTALL_INCLUDEDIR` and `CMAKE_INSTALL_DOCDIR` (from CMake's
+`GNUInstallDirs` module), resolved at configure time. `<docdir>` is
+`share/doc/glintfx` unless you set it.
 
-**None of the above applies to embedding** (next section) - installing
-is opt-in there, and off by default.
+**None of the above applies to embedding** (see "Embedding via
+`add_subdirectory`/`FetchContent`" below): installing is opt-in there,
+and off by default.
+
+## License files
+
+glintfx is distributed under AGPL-3.0-or-later, with an additional
+permission for Valve's Steamworks SDK. Two files carry these terms, and
+they travel together: `LICENSE`, the text of the AGPL, unchanged, and
+`STEAMWORKS-EXCEPTION.md`, the additional permission. The "License"
+section of `README.md` sums them up in plain language. Nothing in this
+document is legal advice.
+
+- `cmake --install` puts both files in `<docdir>`. A package that moves
+  license files to a place of its own, such as the `%license` line of an
+  RPM `.spec` file, should carry both files, never `LICENSE` alone, so
+  that the people who receive the package can see the permission.
+- When glintfx is embedded, nothing is installed by default. A program
+  that embeds glintfx and is distributed needs `LICENSE` with it (the
+  AGPL asks for a copy of its text), and should keep
+  `STEAMWORKS-EXCEPTION.md` next to it.
+- The license identifier in each source file stays
+  `SPDX-License-Identifier: AGPL-3.0-or-later`. The additional
+  permission is in `STEAMWORKS-EXCEPTION.md`. How a package's own license
+  field names an additional permission depends on the rules of each
+  distribution.
+- The source tree also holds one file under Apache-2.0,
+  `third_party/khronos/gl.xml` (see "Third-party files" in `README.md`).
+  The build reads it, and it is not installed.
 
 ## CMake version requirement
 
@@ -187,7 +218,7 @@ story:
   what the fix above corrects; see "Where this is tested" below for
   how it is proven closed.)
 
-**More gates protect Windows consumption on every push**,
+**More gates protect Windows consumption on every code change that reaches `main`**,
 independent of pkg-config, mirroring what
 `tests/tools/check_pkgconfig.sh`/`check_pkgconfig_validate.py` prove
 for the pkg-config path on Unix (see "Where this is tested" below):
@@ -223,7 +254,9 @@ glintfx does **not** install its headers or CMake package into the
 consumer's own install prefix as a side effect of this (`GLINTFX_INSTALL`
 is off by default when embedded - see "What gets installed" above; a
 consumer that *does* want glintfx installed alongside its own artifacts
-can still set `-DGLINTFX_INSTALL=ON` explicitly).
+can still set `-DGLINTFX_INSTALL=ON` explicitly). Either way, a program
+that embeds glintfx and is distributed takes care of the license files
+itself: see "License files" above.
 
 `GLINTFX_BUILD_EXAMPLES` (the consumer programs under `examples/`) is on by default only when glintfx is the top-level project, off when embedded, and nothing from `examples/` is ever installed, whatever its value.
 
@@ -544,7 +577,7 @@ problem, exactly as it does everywhere else.
 
 ## Supported `CMAKE_INSTALL_LIBDIR` / `CMAKE_INSTALL_INCLUDEDIR` layouts
 
-All of the following are tested, on every push, against a real
+All of the following are tested in CI against a real
 install-then-resolve-via-pkg-config round trip (see "Where this is
 tested" below for exactly which platforms):
 
@@ -703,9 +736,8 @@ automated regression test, not just prose:
   crossings (both absolute, both relative) must configure exactly as
   they did before this check existed.
 
-All three run on every push to `main` and on every pull request,
-across the project's Linux CI jobs - Fedora, Ubuntu, Arch, and
-CachyOS. They rely on a real, hand-written shell round trip against
+All three run on every code change that reaches `main`, across the
+project's Linux CI jobs - Fedora, Ubuntu, Arch, and CachyOS. They rely on a real, hand-written shell round trip against
 `pkg-config`/`pkgconf`, so they stay Linux-only by construction (`sh`,
 not PowerShell); this is a property of how these three scripts are
 written, not a claim that pkg-config itself is unsupported anywhere
@@ -724,7 +756,7 @@ Windows gates (`check-consume.ps1`, `check-embed.ps1`) already
 exercise. `tools/ci/diagnose-win-pkgconfig.ps1` (also covered in
 "Packaging on Windows" above) is the third piece: a permanent,
 judgment-free diagnostic that runs a closed matrix against a live
-fixture on every push, so the next real question about pkg-config on
+fixture in every full Windows run, so the next real question about pkg-config on
 Windows is a log read, not a guess.
 
 If you hit a packaging layout this document does not cover, these

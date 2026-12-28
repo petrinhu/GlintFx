@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # draw2d_include_gate.py - the orchestration and the report of the draw2d direction gate (CONTRACT.md 5.3). check_tree
 # joins the disk, the build log and the judges; print_report and verdict turn the result into the lines the ctest reads

@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# tools/ci/env/lock/fedora-koji.txt - pacotes travados que os espelhos do Fedora ja nao oferecem.
+# Lido por aplicar_fedora_lock.sh, depois de aplicar a trava fedora.versionlock.toml. Cada linha
+# tem sete campos separados por espaco: nome fonte versao release arquitetura chave sha256.
+# "fonte" e' o nome do pacote de origem no Koji (vim-filesystem sai do pacote fonte vim).
+# A URL e' a copia ASSINADA do Koji: https://kojipkgs.fedoraproject.org/packages/<nome>/<versao>/
+# <release>/data/signed/<chave>/<arquitetura>/<nome>-<versao>-<release>.<arquitetura>.rpm
+# O script baixa, confere o sha256 fixo, confere a assinatura com a chave do Fedora 45 e so' depois
+# instala. Mesmo padrao do KWin do #85 (tests/container/Containerfile).
+#
+# Versao travada: 2:9.2.1302-3.fc45 (o epoch 2 esta' na trava). Os espelhos retiraram esta versao em
+# 13/12/2026 (diagnostico do CTO em scratchpad/diag-fedora-vim-filesystem.md).
+vim-filesystem vim 9.2.1302 3.fc45 noarch f577861e 53cdf8e274897b3faf5f01476ebe4c3dbe3fe5fab9467ef3d8f38b54b59eae52

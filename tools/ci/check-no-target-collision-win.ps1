@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check-no-target-collision-win.ps1 - Windows twin of tests/tools/
 # check_no_target_collision.sh (FIX-CONSUMO-2, achado QA-3), registered
 # as no_target_collision_win_test (tests/CMakeLists.txt, if(WIN32)) and

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <glintfx/core/angle.hpp>
 #include <glintfx/core/vec2.hpp>
 
-// core/light_2d.hpp - R2D-SPRITE-SHADE (docs/auditoria-api-sprite-shade.md,
-// H0; decision D-W8-16 of the W8 plan). The two kinds of light that cast a
-// shadow on the ground plane.
+// core/light_2d.hpp. The two kinds of light
+// that cast a shadow on the ground plane.
 //
 // TWO TYPES, NOT ONE WITH A KIND FIELD: a field that one kind ignores
 // would describe the other kind wrongly (GODS_LAWS.md GL-28), and two

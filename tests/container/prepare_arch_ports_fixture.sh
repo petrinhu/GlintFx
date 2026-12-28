@@ -208,6 +208,19 @@ copy_real_sources() {
     total_copied=$((total_copied + 1))
     echo "prepare_arch_ports_fixture.sh: tests/ (window_input_facade_test) - 1 encontrado(s) / 1 copiado(s)"
 
+    # APP-RUN 3 (app_adopt_delete_test): the same case as window_input_facade_test, a test at tests/ itself. The
+    # Containerfile COPYs it to _arch_ports_src/tests/ and compiles it against the installed library. Staged explicitly,
+    # counted at both ends (GODS_LAWS.md L-36/GL-40).
+    adopt_src="$repo_root/tests/app_adopt_delete_test.cpp"
+    [ -f "$adopt_src" ] || fail "tests/app_adopt_delete_test.cpp nao existe no repositorio"
+    cp "$adopt_src" "$target/tests/app_adopt_delete_test.cpp" ||
+        fail "app_adopt_delete_test.cpp nao pode ser estagiado"
+    [ -f "$target/tests/app_adopt_delete_test.cpp" ] ||
+        fail "app_adopt_delete_test.cpp nao apareceu no estagio"
+    total_found=$((total_found + 1))
+    total_copied=$((total_copied + 1))
+    echo "prepare_arch_ports_fixture.sh: tests/ (app_adopt_delete_test) - 1 encontrado(s) / 1 copiado(s)"
+
     echo "prepare_arch_ports_fixture.sh: total - $total_found encontrado(s) / $total_copied copiado(s)"
 }
 
@@ -217,7 +230,8 @@ copy_real_sources() {
 # records four times). Stages EVERY file (not only .hpp/.cpp: CMakeLists.txt, *.cmake, *.in, gl.xml ...) of
 # exactly the roots the CMake configure reads - the root CMakeLists.txt, cmake/, src/, include/, the codegen
 # tools/gl_registry_codegen/ and third_party/. A file the configure needs that is NOT here makes the configure
-# in the image FAIL LOUD; it is never a silent option turned off (errata sec. 25, care 2). Counts both ends
+# in the image FAIL LOUD; it is never a silent option turned off (errata sec. 25, care 2). The two license
+# files of the source root are staged as well (the install rule reads them). Counts both ends
 # (GODS_LAWS.md L-36/GL-40), like copy_source_tree().
 stage_lib_tree() {
     repo_root="$1"
@@ -227,6 +241,16 @@ stage_lib_tree() {
     cp "$repo_root/CMakeLists.txt" "$lib_target/CMakeLists.txt" ||
         fail "CMakeLists.txt da raiz nao pode ser estagiado"
     lib_found=1
+    # The install rule (cmake/GlintfxInstall.cmake, glintfx_install_license_files) reads the two license
+    # files from the source root, so the configure of this tree fails loud without them: stage them too,
+    # counted like every other root file (GODS_LAWS.md L-36/GL-40).
+    for root_file in LICENSE STEAMWORKS-EXCEPTION.md; do
+        [ -f "$repo_root/$root_file" ] || fail "$root_file nao existe na raiz do repositorio"
+        cp "$repo_root/$root_file" "$lib_target/$root_file" ||
+            fail "$root_file nao pode ser estagiado para a arvore do CMake"
+        [ -f "$lib_target/$root_file" ] || fail "$root_file nao apareceu no estagio da arvore do CMake"
+        lib_found=$((lib_found + 1))
+    done
     for rel_root in cmake src include tools/gl_registry_codegen third_party; do
         [ -d "$repo_root/$rel_root" ] || fail "raiz do CMake nao encontrada: $rel_root"
         mkdir -p "$lib_target/$rel_root"

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # composed_photo_facts.py - QA-COMPOSED-PATH G2 (plano-fechamento-w8-r2.md sec. 5.4, D-W8-254/267):
 # the facts of one composed photo, read from what tests/container/composed_photo.sh copied out of
@@ -179,6 +180,12 @@ def selftest_capture():
     check("formato 19 (um passo alem do 18) reprova",
           capture_meta(cap.format(w=640, h=480, k=1, s=2560, f=19), vga)[0] is None)
     check("formato 5 (alfa reto) reprova", capture_meta(cap.format(w=640, h=480, k=1, s=2560, f=5), vga)[0] is None)
+    # PHOTO-FACTS-FORMATO-0 (A-rev2 da G3-ES, D-W8-1178): 0 is Qt Format_Invalid, not an image. The closed table
+    # refuses it, and the refusal names the format; no control held that line until now.
+    check("formato 0 (Format_Invalid, sem imagem) reprova",
+          capture_meta(cap.format(w=640, h=480, k=1, s=2560, f=0), vga)[0] is None)
+    check("formato 0 reprova nomeando o formato 0",
+          "formato QImage 0 recusado" in capture_meta(cap.format(w=640, h=480, k=1, s=2560, f=0), vga)[1])
     check("resposta sem format reprova", capture_meta('"width" u 640 "height" u 480 "scale" d 1', vga)[0] is None)
     check("stride menor que 4 bytes por pixel reprova",
           capture_meta(cap.format(w=640, h=480, k=1, s=2556, f=6), vga)[0] is None)

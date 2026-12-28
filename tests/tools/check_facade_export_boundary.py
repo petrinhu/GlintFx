@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_facade_export_boundary.py - GODS_LAWS.md L-36/GL-40 gate.
 #
@@ -43,12 +44,21 @@
 #   check_facade_export_boundary.py <repo-root>
 #   check_facade_export_boundary.py --selftest
 
+import contextlib
+import errno
+import io
+import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
+# O filho do RECUSA-TOTAL-VEREDITO roda com python -I, que tira o diretorio do script do sys.path:
+# so' nesse caso o diretorio e' reposto, por caminho explicito (nunca por variavel de ambiente).
+if sys.flags.isolated and "--recusa-total-filho" in sys.argv[1:2]:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cmake_lexer
 
 SCRIPT_NAME = "check_facade_export_boundary.py"
@@ -66,6 +76,31 @@ def fail(message):
 _CLASS_OPEN_RE = re.compile(r"\b(?:class|struct)\s+(\w+)\b[^;{]*\{")
 
 
+def _walk_tree(directory):
+    """(arquivos sob directory, vinculos para diretorio sob directory), ordenados. os.walk nao segue
+    vinculo para diretorio (followlinks=False): o vinculo e' contado, nunca aberto, qualquer que seja
+    o nome dele, em qualquer versao do Python (GATE-SYMLINK-ENUMERATION)."""
+    files, dir_links = [], []
+    for dirpath, dirnames, filenames in os.walk(directory):
+        for name in dirnames:
+            full = os.path.join(dirpath, name)
+            if os.path.islink(full):
+                dir_links.append(Path(full))
+        for name in filenames:
+            files.append(Path(dirpath) / name)
+    return sorted(files), sorted(dir_links)
+
+
+def _directory_links(directory):
+    """Vinculos simbolicos para DIRETORIO sob directory, qualquer que seja o nome."""
+    return _walk_tree(directory)[1]
+
+
+def _regular_paths(directory, suffix):
+    """Os arquivos sob directory cujo nome termina em suffix (sem vinculo para diretorio, por construcao)."""
+    return [p for p in _walk_tree(directory)[0] if p.name.endswith(suffix)]
+
+
 def collect_api_symbol_names(include_dir):
     """Every GLINTFX_API-decorated declaration, as a (class_name, method_
     name) pair for a class member (class_name tracked via a simple brace-
@@ -79,7 +114,7 @@ def collect_api_symbol_names(include_dir):
     window_state.cpp/seat_adapter.cpp all define an unrelated `open`/
     `close` of their own) - qualifying by class is what tells them apart."""
     pairs = set()
-    for header in sorted(Path(include_dir).rglob("*.hpp")):
+    for header in _regular_paths(include_dir, ".hpp"):
         text = header.read_text(encoding="utf-8", errors="replace")
         depth = 0
         current_class = None
@@ -153,7 +188,7 @@ def find_boundary_cpp_files(src_dir, api_pairs):
     gltfx_rgba_from_srgb8() - a bare-name match without it flagged that
     file as if it DEFINED the function."""
     boundary = set()
-    for cpp in sorted(Path(src_dir).rglob("*.cpp")):
+    for cpp in _regular_paths(src_dir, ".cpp"):
         text = cpp.read_text(encoding="utf-8", errors="replace")
         for class_name, method_name in api_pairs:
             if class_name is None:
@@ -166,7 +201,9 @@ def find_boundary_cpp_files(src_dir, api_pairs):
                     found = True
                     break
             if found:
-                boundary.add(cpp.resolve())
+                # Sem .resolve(): cpp ja' esta sob src_dir (resolvido em check_facade_export_boundary); resolver um
+                # vinculo para fora de src/ faria block_lists_source() estourar ValueError em relative_to().
+                boundary.add(cpp)
                 break
     return boundary
 
@@ -220,9 +257,28 @@ def split_into_target_blocks(text):
     return blocks
 
 
-def block_lists_source(block_text, cpp_path, src_dir):
+def block_lists_source(block_text, cpp_path, src_dir, root=None):
+    # Casa o caminho do vinculo (sob src/), o nome dele e, quando root (resolvido) e' dado, o caminho REAL
+    # resolvido relativo a raiz. Vinculo para fora do repo nao tem caminho relativo: casa so' pelo nome,
+    # e nunca estoura ValueError (PORTAO-LINK-CAMINHO-RELATIVO, reproduzido em repro_vinculo).
     rel = str(cpp_path.relative_to(Path(src_dir).parent))
-    return rel in block_text or cpp_path.name in block_text
+    if _names_whole_component(block_text, rel) or _names_whole_component(block_text, cpp_path.name):
+        return True
+    if root is None:
+        return False
+    try:
+        real_rel = cpp_path.resolve().relative_to(root).as_posix()
+    except (ValueError, OSError):
+        return False
+    return _names_whole_component(block_text, real_rel)
+
+
+def _names_whole_component(block_text, term):
+    # ADENDO 2 (SUBSTRING-NAME): the term counts only as a whole path component, so 'utf8.cpp' does
+    # not match inside 'utf16_to_utf8.cpp'. Before the term: start, space, quote, '/', ';' or '('.
+    # After it: end, space, quote, ')' or ';'.
+    pattern = r"(?<![^\s\"'/;(])" + re.escape(term) + r"(?![^\s\"');])"
+    return re.search(pattern, block_text) is not None
 
 
 def block_is_exempt(block_text):
@@ -241,6 +297,7 @@ def check_facade_export_boundary(repo_root):
     # precisa saber disso.
     include_dir = (Path(repo_root) / "include" / "glintfx").resolve()
     src_dir = (Path(repo_root) / "src").resolve()
+    root_resolved = Path(repo_root).resolve()
     cmake_file = Path(repo_root) / "tests" / "CMakeLists.txt"
 
     if not include_dir.is_dir():
@@ -255,6 +312,10 @@ def check_facade_export_boundary(repo_root):
         print(f"{SCRIPT_NAME}: nao foi possivel ler {cmake_file} ({exc})", file=sys.stderr)
         return False
 
+    dir_links = len(_directory_links(include_dir)) + len(_directory_links(src_dir))
+    if dir_links:
+        print(f"{SCRIPT_NAME}: {dir_links} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
+
     api_names = collect_api_symbol_names(include_dir)
     boundary_files = find_boundary_cpp_files(src_dir, api_names)
     # Blocos sao fatiados e casados (block_is_exempt/block_lists_source)
@@ -264,12 +325,21 @@ def check_facade_export_boundary(repo_root):
     # isenta o proprio alvo que ela descreve (ver strip_cmake_comments()).
     blocks = split_into_target_blocks(strip_cmake_comments(cmake_text))
 
+    # GL-40: varredura vazia reprova, com a contagem dita. Zero alvo ou zero arquivo de fronteira nunca e' verde.
+    if not blocks or not boundary_files:
+        print(
+            f"{SCRIPT_NAME}: FALHOU, varredura vazia ({len(blocks)} alvo(s) e {len(boundary_files)} arquivo(s) de "
+            f"fronteira em {src_dir} e {cmake_file}): nada foi olhado",
+            file=sys.stderr,
+        )
+        return False
+
     violations = []
     for target_name, block_text in blocks:
         if block_is_exempt(block_text):
             continue
         for cpp_path in boundary_files:
-            if block_lists_source(block_text, cpp_path, src_dir):
+            if block_lists_source(block_text, cpp_path, src_dir, root_resolved):
                 violations.append((target_name, cpp_path.name))
 
     if violations:
@@ -369,6 +439,125 @@ def selftest_violation_detected(tmp_dir):
         return False
     print("selftest: controle VIOLATION-DETECTED OK (bad_test reprovado)")
     return True
+
+
+# PORTAO-LINK-CAMINHO-RELATIVO (L-17 gemeo, GL-40): a varredura vazia reprova. Sem arquivo de fronteira,
+# o portao dizia "0 violacao(oes)" e saia 0: nada foi olhado e o verde afirmava o contrario.
+def selftest_empty_boundary_reproves(tmp_dir):
+    repo = Path(tmp_dir) / "repo_empty_boundary"
+    (repo / "include" / "glintfx").mkdir(parents=True, exist_ok=True)
+    (repo / "src" / "platform").mkdir(parents=True, exist_ok=True)
+    (repo / "tests").mkdir(parents=True, exist_ok=True)
+    (repo / "include" / "glintfx" / "thing.hpp").write_text(
+        "class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n",
+        encoding="utf-8",
+    )
+    (repo / "src" / "platform" / "pure.cpp").write_text("int helper() { return 1; }\n", encoding="utf-8")
+    (repo / "tests" / "CMakeLists.txt").write_text(
+        'add_executable(ok_test "ok_test.cpp"\n    "${PROJECT_SOURCE_DIR}/src/platform/pure.cpp"\n)\n',
+        encoding="utf-8",
+    )
+    ok = check_facade_export_boundary(repo) is False
+    print(
+        "selftest: controle EMPTY-BOUNDARY-REPROVES "
+        f"{'OK' if ok else 'FALHOU'} (zero arquivo de fronteira reprova, nunca 0 violacao)"
+    )
+    return ok
+
+
+# PORTAO-LINK-CAMINHO-RELATIVO (L-17 gemeo): um .cpp de fronteira que e' vinculo para fora de src/ estourava
+# ValueError em relative_to() (cpp.resolve() saia de src_dir), sem contagem e com saida 1.
+def selftest_symlinked_boundary_source_no_crash(tmp_dir):
+    outside = Path(tmp_dir) / "outside_definition.cpp"
+    outside.write_text("gltfx_thing gltfx_thing::open() noexcept { return {}; }\n", encoding="utf-8")
+    repo = Path(tmp_dir) / "repo_symlink_boundary"
+    (repo / "include" / "glintfx").mkdir(parents=True, exist_ok=True)
+    (repo / "src" / "platform").mkdir(parents=True, exist_ok=True)
+    (repo / "tests").mkdir(parents=True, exist_ok=True)
+    (repo / "include" / "glintfx" / "thing.hpp").write_text(
+        "class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n",
+        encoding="utf-8",
+    )
+    (repo / "src" / "platform" / "thing_facade.cpp").symlink_to(outside)
+    (repo / "src" / "platform" / "pure.cpp").write_text("int helper() { return 1; }\n", encoding="utf-8")
+    (repo / "tests" / "CMakeLists.txt").write_text(
+        'add_executable(ok_test "ok_test.cpp"\n    "${PROJECT_SOURCE_DIR}/src/platform/pure.cpp"\n)\n',
+        encoding="utf-8",
+    )
+    try:
+        ok = check_facade_export_boundary(repo) is True
+    except Exception as error:  # a varredura nao pode estourar: estouro vira FALHOU nomeado
+        print(f"selftest: controle SYMLINK-BOUNDARY-NO-CRASH FALHOU (estourou {type(error).__name__}: {error})",
+              file=sys.stderr)
+        return False
+    print(f"selftest: controle SYMLINK-BOUNDARY-NO-CRASH {'OK' if ok else 'FALHOU'} "
+          "(.cpp de fronteira em vinculo para fora de src/ e' lido sem estourar)")
+    return ok
+
+
+# Vinculo em src/ para arquivo do repo FORA de src/: o alvo que compila o caminho REAL (fora de src/) tem de
+# reprovar, tanto quanto o alvo que compila o nome do vinculo. Antes, a varredura so' casava o nome do vinculo.
+def selftest_link_to_outside_target_reproves(tmp_dir):
+    repo = Path(tmp_dir) / "repo_link_to_outside_target"
+    for sub in ("include/glintfx", "src/platform", "tests", "elsewhere"):
+        (repo / sub).mkdir(parents=True, exist_ok=True)
+    (repo / "include" / "glintfx" / "thing.hpp").write_text(
+        "class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n",
+        encoding="utf-8",
+    )
+    (repo / "elsewhere" / "real_def.cpp").write_text(
+        "gltfx_thing gltfx_thing::open() noexcept { return {}; }\n", encoding="utf-8"
+    )
+    (repo / "src" / "platform" / "thing_facade.cpp").symlink_to(repo / "elsewhere" / "real_def.cpp")
+    (repo / "tests" / "CMakeLists.txt").write_text(
+        'add_executable(bad_real "x.cpp"\n    "${PROJECT_SOURCE_DIR}/elsewhere/real_def.cpp"\n)\n',
+        encoding="utf-8",
+    )
+    try:
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            ok = check_facade_export_boundary(repo) is False
+    except Exception as error:
+        print(f"selftest: controle LINK-TO-OUTSIDE-TARGET-REPROVES FALHOU (estourou {type(error).__name__}: {error})",
+              file=sys.stderr)
+        return False
+    print(f"selftest: controle LINK-TO-OUTSIDE-TARGET-REPROVES {'OK' if ok else 'FALHOU'} "
+          "(alvo que compila o caminho real de um vinculo de src/ reprova)")
+    return ok
+
+
+# GUARDA DE PARIDADE (nao e' conserto): a mesma resposta com caminho relativo ao cwd e absoluto.
+# Ja' passava com o resolve() da correcao anterior; fica para travar a paridade, sem rotulo de conserto.
+# O cwd volta ao original no finally; so' o caminho relativo muda, nunca o veredito.
+def selftest_relative_root_same_verdict(tmp_dir):
+    repo = Path(tmp_dir) / "repo_relative_root"
+    (repo / "include" / "glintfx").mkdir(parents=True, exist_ok=True)
+    (repo / "src" / "platform").mkdir(parents=True, exist_ok=True)
+    (repo / "tests").mkdir(parents=True, exist_ok=True)
+    (repo / "include" / "glintfx" / "thing.hpp").write_text(
+        "class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n",
+        encoding="utf-8",
+    )
+    (repo / "src" / "platform" / "thing_facade.cpp").write_text(
+        "gltfx_thing gltfx_thing::open() noexcept { return {}; }\n", encoding="utf-8"
+    )
+    (repo / "tests" / "CMakeLists.txt").write_text(
+        'add_executable(bad_test "thing_test.cpp"\n'
+        '    "${PROJECT_SOURCE_DIR}/src/platform/thing_facade.cpp"\n'
+        ")\n"
+        "target_link_libraries(bad_test PRIVATE glintfx_test_harness)\n",
+        encoding="utf-8",
+    )
+    cwd_before = os.getcwd()
+    try:
+        os.chdir(tmp_dir)
+        absolute_verdict = check_facade_export_boundary(str(repo))
+        relative_verdict = check_facade_export_boundary("repo_relative_root")
+    finally:
+        os.chdir(cwd_before)
+    ok = absolute_verdict is False and relative_verdict is False
+    print(f"selftest: controle RELATIVE-ROOT-SAME-VERDICT (guarda de paridade) {'OK' if ok else 'FALHOU'} "
+          f"(absoluto={absolute_verdict}, relativo={relative_verdict}, ambos devem ser False)")
+    return ok
 
 
 # CLAIM-CITATIONS sub-fatia E1c: o caso da INBOX WIN-CROSS-GATE-CMAKE-
@@ -474,6 +663,42 @@ def selftest_exempt_by_static_define_passes(tmp_dir):
     return True
 
 
+def _selftest_substring_repo(tmp_dir, name, block_source):
+    repo = Path(tmp_dir) / name
+    (repo / "include" / "glintfx").mkdir(parents=True, exist_ok=True)
+    (repo / "src" / "core" / "text").mkdir(parents=True, exist_ok=True)
+    (repo / "tests").mkdir(parents=True, exist_ok=True)
+    (repo / "include" / "glintfx" / "thing.hpp").write_text(
+        "class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n",
+        encoding="utf-8",
+    )
+    (repo / "src" / "core" / "text" / "utf8.cpp").write_text(
+        "gltfx_thing gltfx_thing::open() noexcept { return {}; }\n", encoding="utf-8"
+    )
+    (repo / "tests" / "CMakeLists.txt").write_text(
+        f'add_executable(sub_test "sub_test.cpp"\n    "{block_source}"\n)\n',
+        encoding="utf-8",
+    )
+    return repo
+
+
+def selftest_substring_name(tmp_dir):
+    """SUBSTRING-NAME (ADENDO 2): 'utf8.cpp' inside 'utf16_to_utf8.cpp' is not the boundary file."""
+    other = _selftest_substring_repo(tmp_dir, "repo_substring_other", "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp")
+    own = _selftest_substring_repo(tmp_dir, "repo_substring_own", "${PROJECT_SOURCE_DIR}/src/core/text/utf8.cpp")
+    failed = []
+    if not check_facade_export_boundary(other):
+        failed.append("(a) utf16_to_utf8.cpp reprovou sem ser fronteira")
+    if check_facade_export_boundary(own):
+        failed.append("(b) src/core/text/utf8.cpp nao reprovou sem isencao")
+    if failed:
+        for line in failed:
+            print(f"selftest: controle SUBSTRING-NAME FALHOU: {line}", file=sys.stderr)
+        return False
+    print("selftest: controle SUBSTRING-NAME OK (casa o componente inteiro do caminho)")
+    return True
+
+
 def selftest_real_tree_passes(repo_root):
     ok = check_facade_export_boundary(repo_root)
     if not ok:
@@ -525,23 +750,332 @@ def selftest_real_tree_sabotaged_reproves(repo_root, tmp_dir):
     return True
 
 
+# SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle que nao pode rodar aqui devolve SELFTEST_SKIPPED,
+# nunca True; o relatorio o nomeia PULADO e nao o conta como OK.
+SELFTEST_SKIPPED = object()
+# Recusa do SO a criar vinculo: so' estes erros contam como pulo declarado. Qualquer outro OSError
+# (ENOSPC, ...) e' falha de verdade e reprova nomeado.
+_ERRNO_RECUSA = {errno.EPERM, errno.EACCES}
+for _nome_errno in ("ENOSYS", "ENOTSUP", "EOPNOTSUPP"):
+    if hasattr(errno, _nome_errno):
+        _ERRNO_RECUSA.add(getattr(errno, _nome_errno))
+TIMEOUT_FILHO_RECUSA_TOTAL = 120  # segundos; o filho e' um processo python -I que so' compoe e decide
+_FILHO_RECUSA_TOTAL = "--recusa-total-filho"
+
+
+def _e_recusa_do_so(exc):
+    """True so para recusa do SO a vinculo: NotImplementedError, ou OSError com errno de permissao/suporte."""
+    if isinstance(exc, NotImplementedError):
+        return True
+    return isinstance(exc, OSError) and exc.errno in _ERRNO_RECUSA
+
+
+def _is_posix():
+    return os.name == "posix"
+
+
+def _make_link(root, link_rel, target_rel, target_is_directory):
+    link = os.path.join(root, link_rel)
+    target = os.path.relpath(os.path.join(root, target_rel), os.path.dirname(link))
+    os.symlink(target, link, target_is_directory=target_is_directory)
+
+
+def _symlink_facade_tree(base, include_dirlink, src_dirlink, file_link, real_header=True):
+    """Arvore de fronteira com vinculos: o que cada controle liga e' 1 vinculo por ponto de enumeracao."""
+    for sub in ("include/glintfx", "src", "tests", "zzdir", "elsewhere"):
+        os.makedirs(os.path.join(base, sub))
+    decl = "class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n"
+    if real_header:
+        with open(os.path.join(base, "include", "glintfx", "thing.hpp"), "w", encoding="utf-8") as h:
+            h.write(decl)
+    with open(os.path.join(base, "elsewhere", "api.hpp"), "w", encoding="utf-8") as h:
+        h.write(decl)
+    with open(os.path.join(base, "src", "thing_facade.cpp"), "w", encoding="utf-8") as h:
+        h.write("gltfx_thing gltfx_thing::open() noexcept { return {}; }\n")
+    with open(os.path.join(base, "tests", "CMakeLists.txt"), "w", encoding="utf-8") as h:
+        # GL-40: a varredura nao pode ser vazia; um alvo que lista so' fonte que nao e' de fronteira.
+        h.write('add_executable(ok_test "ok_test.cpp")\n')
+    if include_dirlink:
+        _make_link(base, "include/glintfx/zz-dlink.hpp", "zzdir", target_is_directory=True)
+    if src_dirlink:
+        _make_link(base, "src/zz-dlink.cpp", "zzdir", target_is_directory=True)
+    if file_link:
+        _make_link(base, "include/glintfx/zz-flink.hpp", "elsewhere/api.hpp", target_is_directory=False)
+    return base
+
+
+def _skip_note(label, exc):
+    if not _e_recusa_do_so(exc):
+        print(f"selftest: controle {label} FALHOU (erro nao-recusa, nao e pulo: {exc!r})", file=sys.stderr)
+        return False
+    print(f"selftest: controle {label} PULADO (o SO recusou vinculo simbolico: {exc!r}; declarado, nao conta como OK)")
+    return SELFTEST_SKIPPED
+
+
+def _selftest_dirlink_control(label, include_dirlink, src_dirlink):
+    # GATE-SYMLINK-ENUMERATION: um vinculo para DIRETORIO em cada ponto de enumeracao
+    # (include/**/*.hpp, src/**/*.cpp) nao quebra o portao, e a contagem e declarada.
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            root = _symlink_facade_tree(os.path.join(tmp, "r"), include_dirlink, src_dirlink, file_link=False)
+        except (OSError, NotImplementedError) as exc:
+            return _skip_note(label, exc)
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+                ok = check_facade_export_boundary(root)
+        except OSError as exc:
+            print(f"selftest: controle {label} FALHOU (vinculo para diretorio quebrou a varredura: {exc!r})", file=sys.stderr)
+            return False
+    declarado = "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" in buf.getvalue()
+    if not (ok and declarado):
+        print(f"selftest: controle {label} FALHOU (ok={ok}, declarado={declarado}): {buf.getvalue()!r}", file=sys.stderr)
+        return False
+    print(f"selftest: controle {label} OK (vinculo para diretorio fora da varredura, contado e declarado)")
+    return True
+
+
+def selftest_symlink_dir_include_point(tmp_dir):
+    return _selftest_dirlink_control("SYMLINK-DIR-INCLUDE", include_dirlink=True, src_dirlink=False)
+
+
+def selftest_symlink_dir_src_point(tmp_dir):
+    return _selftest_dirlink_control("SYMLINK-DIR-SRC", include_dirlink=False, src_dirlink=True)
+
+
+def selftest_symlink_file_still_read(tmp_dir):
+    # SYMLINK-ARQUIVO: o unico GLINTFX_API da arvore esta num vinculo para ARQUIVO dentro de
+    # include/glintfx; se o vinculo for pulado, a fronteira some. Tem de continuar lido.
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            root = _symlink_facade_tree(os.path.join(tmp, "r"), False, False, file_link=True, real_header=False)
+        except (OSError, NotImplementedError) as exc:
+            return _skip_note("SYMLINK-ARQUIVO", exc)
+        try:
+            pairs = collect_api_symbol_names(Path(root) / "include" / "glintfx")
+        except OSError as exc:
+            print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo quebrou: {exc!r})", file=sys.stderr)
+            return False
+    if ("gltfx_thing", "open") not in pairs:
+        print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo deve continuar lido, achou {pairs})", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-ARQUIVO OK (vinculo para arquivo continua lido)")
+    return True
+
+
+def selftest_symlink_dir_name_free(tmp_dir):
+    # GATE-SYMLINK-ENUMERATION: vinculo para DIRETORIO cujo nome nao casa *.hpp nem *.cpp (zzsub) e'
+    # contado e declarado, e o que esta dentro dele nunca e' lido como cabecalho.
+    with tempfile.TemporaryDirectory() as tmp:
+        base = os.path.join(tmp, "r")
+        try:
+            for sub in ("include/glintfx", "src", "tests", "hidden"):
+                os.makedirs(os.path.join(base, sub))
+            with open(os.path.join(base, "include", "glintfx", "thing.hpp"), "w", encoding="utf-8") as h:
+                h.write("class gltfx_thing {\n public:\n  GLINTFX_API static gltfx_thing open() noexcept;\n};\n")
+            with open(os.path.join(base, "src", "thing_facade.cpp"), "w", encoding="utf-8") as h:
+                h.write("gltfx_thing gltfx_thing::open() noexcept { return {}; }\n")
+            with open(os.path.join(base, "tests", "CMakeLists.txt"), "w", encoding="utf-8") as h:
+                h.write('add_executable(ok_test "ok_test.cpp")\n')
+            with open(os.path.join(base, "hidden", "hid.hpp"), "w", encoding="utf-8") as h:
+                h.write("class gltfx_hidden {\n public:\n  GLINTFX_API static gltfx_hidden lurk() noexcept;\n};\n")
+            _make_link(base, "include/glintfx/zzsub", "hidden", target_is_directory=True)
+        except (OSError, NotImplementedError) as exc:
+            return _skip_note("SYMLINK-DIR-NOME-LIVRE", exc)
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+                ok = check_facade_export_boundary(base)
+            pairs = collect_api_symbol_names(Path(base) / "include" / "glintfx")
+        except OSError as exc:
+            print(f"selftest: controle SYMLINK-DIR-NOME-LIVRE FALHOU (vinculo para diretorio quebrou a varredura: {exc!r})", file=sys.stderr)
+            return False
+    declarado = "1 vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)" in buf.getvalue()
+    lido = ("gltfx_hidden", "lurk") in pairs
+    if not (ok and declarado and not lido):
+        print(f"selftest: controle SYMLINK-DIR-NOME-LIVRE FALHOU (ok={ok}, declarado={declarado}, lido_pelo_vinculo={lido}): {buf.getvalue()!r}", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR-NOME-LIVRE OK (vinculo para diretorio com nome livre: contado, declarado, nunca lido)")
+    return True
+
+
+def selftest_refusal_declares_skip(tmp_dir):
+    # SYMLINK-RECUSADO: com o SO recusando QUALQUER vinculo, cada controle de vinculo tem de devolver o
+    # sentinela SELFTEST_SKIPPED por identidade (nunca bool), e a contagem de OK nao o inclui
+    # (SELFTEST-PULO-ENGOLE-VERDE, GL-40). True no lugar do sentinela reprova aqui.
+    saved = os.symlink
+
+    def recusa(*_args, **_kwargs):
+        raise OSError(errno.EPERM, "vinculo recusado pelo SO (controle simulado)")
+
+    os.symlink = recusa
+    try:
+        sym = [
+            selftest_symlink_dir_include_point(tmp_dir),
+            selftest_symlink_dir_src_point(tmp_dir),
+            selftest_symlink_file_still_read(tmp_dir),
+            selftest_symlink_dir_name_free(tmp_dir),
+        ]
+    finally:
+        os.symlink = saved
+    ok = len(sym) == 4 and all(v is SELFTEST_SKIPPED and not isinstance(v, bool) for v in sym)
+    print(f"selftest: controle SYMLINK-RECUSADO {'OK' if ok else 'FALHOU'} (o SO que recusa vinculo pula declarado: sentinela, nunca True, fora da contagem de OK)" + ("" if ok else f" - {sym!r}"))
+    return ok
+
+
+def _compose(base, sym):
+    """Compoe os controles: base mais os de vinculo que nao pularam. Devolve (controles, pulados, posix_todos_pulados).
+    Pulo declarado fica FORA da contagem de OK; so reprova num posix se TODOS os de vinculo pularem."""
+    skipped = sum(1 for v in sym if v is SELFTEST_SKIPPED)
+    controls = list(base)
+    controls.extend(v for v in sym if v is not SELFTEST_SKIPPED)
+    posix_all = skipped == len(sym) and _is_posix()
+    return controls, skipped, posix_all
+
+
+def _compose_controls():
+    """CONTA-OK, REGRA-TODOS-PULADOS e RECUSA-PARCIAL-RC0 sobre valores injetados (sem SO): nenhum depende
+    do privilegio de vinculo desta maquina, e cada mutante da composicao morre nomeando o controle."""
+    global _is_posix
+    saved = _is_posix
+    _is_posix = lambda: True
+    try:
+        conta, pulados, _ = _compose([True, True], [True, SELFTEST_SKIPPED, True, True])
+        _, _, posix_todos = _compose([True], [SELFTEST_SKIPPED] * 4)
+        _, _, posix_parcial = _compose([True], [SELFTEST_SKIPPED, SELFTEST_SKIPPED, True, SELFTEST_SKIPPED])
+        parcial, n_pulados, posix_rc0 = _compose([True] * 9, [SELFTEST_SKIPPED, SELFTEST_SKIPPED, True, SELFTEST_SKIPPED])
+        _is_posix = lambda: False
+        _, _, posix_nao = _compose([], [SELFTEST_SKIPPED, SELFTEST_SKIPPED])
+        veredito_nao_posix = _fecha_vinculo([], posix_nao)
+    finally:
+        _is_posix = saved
+    ok_nao_posix = posix_nao is False and veredito_nao_posix == []
+    print(f"selftest: RECUSA-TOTAL-NAO-POSIX-RC0 recusa total fora do posix nao reprova (sem FALHOU) {'OK' if ok_nao_posix else 'FALHOU'}" + ("" if ok_nao_posix else f" - {posix_nao!r}, {veredito_nao_posix!r}"))
+    ok_conta = len(conta) == 5 and pulados == 1 and all(v is True for v in conta)
+    ok_regra = posix_todos is True and posix_parcial is False
+    ok_rc0 = len(parcial) == 10 and n_pulados == 3 and posix_rc0 is False and all(v is True for v in parcial)
+    print(f"selftest: CONTA-OK o pulo declarado sai da contagem de OK (2 base + 3 de vinculo, 1 pulado) {'OK' if ok_conta else 'FALHOU'}" + ("" if ok_conta else f" - {conta!r}, {pulados}"))
+    print(f"selftest: REGRA-TODOS-PULADOS so todos pulados num posix reprovam (parcial passa) {'OK' if ok_regra else 'FALHOU'}" + ("" if ok_regra else f" - {posix_todos!r}, {posix_parcial!r}"))
+    print(f"selftest: RECUSA-PARCIAL-RC0 so vinculo para diretorio recusado: 3 pulados, 10 controles, rc 0 {'OK' if ok_rc0 else 'FALHOU'}" + ("" if ok_rc0 else f" - {parcial!r}, {n_pulados}, {posix_rc0!r}"))
+    return [ok_conta, ok_regra, ok_rc0, ok_nao_posix]
+
+
+def selftest_erro_nao_recusa_reprova(tmp_dir):
+    # ERRO-NAO-RECUSA-REPROVA: ENOSPC ao criar vinculo nao e pulo; o controle devolve False (reprova), nunca o sentinela.
+    saved = os.symlink
+
+    def cheio(*_args, **_kwargs):
+        raise OSError(errno.ENOSPC, "disco cheio (controle simulado)")
+
+    os.symlink = cheio
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            valor = selftest_symlink_file_still_read(tmp_dir)
+    finally:
+        os.symlink = saved
+    ok = valor is False
+    print(f"selftest: controle ERRO-NAO-RECUSA-REPROVA {'OK' if ok else 'FALHOU'} (ENOSPC num vinculo nao e pulo: reprova nomeado)" + ("" if ok else f" - {valor!r}"))
+    return ok
+
+
+def _fecha_vinculo(controls, posix_all):
+    """VINCULO-RECUSADO-NUM-POSIX: todos os controles de vinculo pulados num posix reprovam. E' o veredito
+    usado pelo selftest E pelo filho do RECUSA-TOTAL-VEREDITO, para que o veredito seja o mesmo codigo."""
+    if posix_all:
+        print(f"{SCRIPT_NAME} --selftest: VINCULO-RECUSADO-NUM-POSIX FALHOU (todos os controles de vinculo pulados num posix)", file=sys.stderr)
+        controls.append(False)
+    return controls
+
+
+def _filho_recusa_total():
+    """Filho do RECUSA-TOTAL-VEREDITO (python -I): o SO recusa todo vinculo; compoe os controles de vinculo
+    e fecha o veredito. Sai com rc 1 se reprovar. Sem -I, falha nomeado (nao herda ambiente do pai)."""
+    if not sys.flags.isolated:
+        print("RECUSA-TOTAL-VEREDITO filho sem -I: nao isolado, herdou o ambiente do pai", file=sys.stderr)
+        sys.exit(3)
+    saved = os.symlink
+
+    def recusa(*_args, **_kwargs):
+        raise OSError(errno.EPERM, "vinculo recusado pelo SO (filho simulado)")
+
+    os.symlink = recusa
+    try:
+        sym = [
+            selftest_symlink_dir_include_point(None),
+            selftest_symlink_dir_src_point(None),
+            selftest_symlink_file_still_read(None),
+            selftest_symlink_dir_name_free(None),
+        ]
+    finally:
+        os.symlink = saved
+    controls, _skipped, posix_all = _compose([], sym)
+    _fecha_vinculo(controls, posix_all)
+    sys.exit(0 if all(controls) else 1)
+
+
+def _recusa_total_veredito():
+    """RECUSA-TOTAL-VEREDITO: num posix, o SO recusando todo vinculo tem de dar rc 1 com a linha
+    VINCULO-RECUSADO-NUM-POSIX. Provado por subprocesso isolado (python -I), com timeout nomeado.
+    Fora do posix, PULADO declarado. Devolve True/False, ou SELFTEST_SKIPPED."""
+    if not _is_posix():
+        print("selftest: RECUSA-TOTAL-VEREDITO PULADO (o SO nao e posix; declarado, nao conta como OK)")
+        return SELFTEST_SKIPPED
+    if _FILHO_RECUSA_TOTAL in sys.argv:
+        print("selftest: RECUSA-TOTAL-VEREDITO FALHOU (guarda de recursao: o filho herdou este controle)", file=sys.stderr)
+        return False
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-I", os.path.abspath(__file__), _FILHO_RECUSA_TOTAL],
+            capture_output=True, text=True, timeout=TIMEOUT_FILHO_RECUSA_TOTAL,
+        )
+    except subprocess.TimeoutExpired:
+        print(f"selftest: RECUSA-TOTAL-VEREDITO FALHOU (filho estourou o timeout nomeado de {TIMEOUT_FILHO_RECUSA_TOTAL}s)", file=sys.stderr)
+        return False
+    saida = proc.stdout + proc.stderr
+    ok = proc.returncode == 1 and "VINCULO-RECUSADO-NUM-POSIX" in saida and "Traceback" not in saida
+    print(f"selftest: RECUSA-TOTAL-VEREDITO recusa total num posix: filho rc 1 com a linha VINCULO-RECUSADO-NUM-POSIX {'OK' if ok else 'FALHOU'}" + ("" if ok else f" - rc={proc.returncode} {saida[-300:]!r}"))
+    return ok
+
+
 def selftest_main():
+    _selftest_entry_guard_control()
     repo_root = Path(__file__).resolve().parents[2]
     with tempfile.TemporaryDirectory(prefix="glintfx-facade-export-boundary-selftest-") as tmp_dir:
-        controls = [
+        sym = [
+            selftest_symlink_dir_include_point(tmp_dir),
+            selftest_symlink_dir_src_point(tmp_dir),
+            selftest_symlink_file_still_read(tmp_dir),
+            selftest_symlink_dir_name_free(tmp_dir),
+        ]
+        base = [
             selftest_positive_boundary_detected(tmp_dir),
             selftest_non_boundary_not_flagged(tmp_dir),
             selftest_violation_detected(tmp_dir),
+            selftest_empty_boundary_reproves(tmp_dir),
+            selftest_symlinked_boundary_source_no_crash(tmp_dir),
+            selftest_link_to_outside_target_reproves(tmp_dir),
+            selftest_relative_root_same_verdict(tmp_dir),
             selftest_bracket_commented_target_never_a_phantom(tmp_dir),
             selftest_exempt_by_link_passes(tmp_dir),
             selftest_exempt_by_static_define_passes(tmp_dir),
+            selftest_substring_name(tmp_dir),
             selftest_real_tree_passes(repo_root),
             selftest_real_tree_sabotaged_reproves(repo_root, tmp_dir),
+            selftest_refusal_declares_skip(tmp_dir),
+            selftest_erro_nao_recusa_reprova(tmp_dir),
         ]
+        base.extend(_compose_controls())
+        # Pulo declarado de vinculo nunca reprova; so' reprova se todos os controles de vinculo pularem num posix.
+        controls, skipped, posix_all = _compose(base, sym)
+        _fecha_vinculo(controls, posix_all)
+        veredito = _recusa_total_veredito()
+        if veredito is not SELFTEST_SKIPPED:
+            controls.append(veredito)
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    nota = f", {skipped} PULADO(s) declarado(s): o SO recusou vinculo simbolico" if skipped else ""
+    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK{nota}")
 
 
 def real_main(args):
@@ -556,11 +1090,109 @@ def real_main(args):
 
 def main():
     args = sys.argv[1:]
+    if args and args[0] == _FILHO_RECUSA_TOTAL:
+        _filho_recusa_total()
     if args and args[0] == "--selftest":
         selftest_main()
     else:
         real_main(args)
 
 
+# Set to True only by _selftest_entry_guard_control() when its controls pass, the first statement of
+# selftest_main(). _check_selftest_ran() reads it once main() is done: a --selftest that never reached selftest_main() exits 1.
+_SELFTEST_RAN = False
+
+# The __main__ block as it must stand in this file; the control compares its ast.dump with the real one.
+_MAIN_BLOCK_SOURCE = '''\
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached selftest_main() (a dispatch
+    removed, or arguments refused) must not exit with the status of the refusal."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print(f"{SCRIPT_NAME}: FALHOU: --selftest não rodou o selftest "
+              "(o main não o despachou ou recusou os argumentos)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _wiring_mismatch():
+    """Reads this file with ast. Returns None when the wiring is the expected one, else the reason:
+    (1) exactly one top-level `if __name__ == "__main__"` block, equal to _MAIN_BLOCK_SOURCE, so the
+    guard is a direct statement on the normal exit and on the SystemExit handler; (2) selftest_main()
+    calls the control as its first statement."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as own:
+        tree = ast.parse(own.read())
+    expected = ast.parse(_MAIN_BLOCK_SOURCE).body[0]
+    same_test = [node for node in tree.body
+                 if isinstance(node, ast.If) and ast.dump(node.test) == ast.dump(expected.test)]
+    if len(same_test) != 1:
+        return f"o __main__ tem {len(same_test)} blocos, esperado 1"
+    if ast.dump(same_test[0]) != ast.dump(expected):
+        return "o bloco __main__ não é o esperado: a guarda falta ou não é chamada em todos os ramos"
+    entries = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "selftest_main"]
+    if len(entries) != 1 or not entries[0].body:
+        return "selftest_main() ausente ou vazio"
+    control_call = ast.dump(ast.parse("_selftest_entry_guard_control()").body[0])
+    if ast.dump(entries[0].body[0]) != control_call:
+        return "selftest_main() não chama o controle como primeira instrução"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """GUARDA DA ENTRADA, in process (no child process): the guard fires on the argv cases
+    below, and the wiring of this file is the expected one. Exits 1 naming the control."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", [SCRIPT_NAME, "--selftest"], False, 1,
+         f"{SCRIPT_NAME}: FALHOU: --selftest não rodou o selftest "
+         "(o main não o despachou ou recusou os argumentos)\n"),
+        ("rodou", [SCRIPT_NAME, "--selftest"], True, None, ""),
+        ("sem --selftest", [SCRIPT_NAME], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        failure = _wiring_mismatch()
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

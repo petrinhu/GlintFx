@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 //
 // angle.cpp - the degrees/radians pair of glintfx::gltfx_angle. The
 // leader's decision that an angle carries its unit, and why radians is

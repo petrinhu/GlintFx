@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check-consume.ps1 - Windows equivalent of tests/tools/check_consume.sh
 # (FIX-CONSUMO, achados A2/A3/A4). Proves the INSTALLED package, closing
 # the dllimport path that only an external Windows consumer exercises:

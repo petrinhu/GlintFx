@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_layers.py - CI gate for GODS_LAWS.md GL-19 ("a CI gate reproves
 # the violation" instead of trusting the discipline of whoever writes
@@ -915,17 +916,19 @@ def _angle_body_is_contaminated(body, macros):
     return any(ident.group(0) in macros for ident in re.finditer(r"[A-Za-z_]\w*", inner))
 
 
-def _first_refused_candidate(candidates, root, including_dir):
+def _first_refused_candidate(candidates, root, including_dir, judge=None):
     """True se algum candidato reprova pela politica de nome (D-1) -
-    basta UM pra reprovar o nome inteiro (semantica de uniao)."""
+    basta UM pra reprovar o nome inteiro (semantica de uniao). `judge`
+    e' o ponto de troca de politica (None = a politica de camada pura)."""
+    classify = judge if judge is not None else classify_header_argument
     for body in candidates:
         literal, is_quoted = _strip_literal_delimiters(body)
-        if not classify_header_argument(literal, is_quoted, root, including_dir):
+        if not classify(literal, is_quoted, root, including_dir):
             return True
     return False
 
 
-def _evaluate_include_argument(argument_text, macros, root, including_dir):
+def _evaluate_include_argument(argument_text, macros, root, including_dir, judge=None):
     """Retorna "pass", "computed" ou "policy" para o ARGUMENTO (o texto
     apos `include`/`include_next`) de uma diretiva de inclusao ja
     reconhecida - COMPUTED-INCLUDE (L-3) + a semantica de uniao de L-4
@@ -945,7 +948,7 @@ def _evaluate_include_argument(argument_text, macros, root, including_dir):
         if any(_angle_body_is_contaminated(body, macros) for body in candidates):
             return "computed"
 
-    if _first_refused_candidate(candidates, root, including_dir):
+    if _first_refused_candidate(candidates, root, including_dir, judge):
         return "policy"
     return "pass"
 
@@ -1257,7 +1260,7 @@ def _read_source_text(path):
 # tabela de macros do arquivo, a raiz do projeto, a pasta de quem
 # inclui), pra nenhuma funcao de julgamento de linha passar de 4
 # parametros (GL-17) so' porque carrega esse contexto adiante.
-_ScanContext = collections.namedtuple("_ScanContext", "macros root including_dir")
+_ScanContext = collections.namedtuple("_ScanContext", "macros root including_dir judge token_rules")
 
 
 def _scan_one_logical_line(lineno, segment, ctx):
@@ -1278,13 +1281,15 @@ def _scan_one_logical_line(lineno, segment, ctx):
     name = directive_match.group(1)
     if name is None:
         return None
+    if not ctx.token_rules and name not in _INCLUSION_DIRECTIVE_NAMES:
+        return None
     if name == "pragma":
         if _pragma_is_allowed(segment):
             return None
         return ("directive", lineno, "pragma nao permitido em camada pura")
     if name in _INCLUSION_DIRECTIVE_NAMES:
         argument_text = segment[directive_match.end() :].strip()
-        verdict = _evaluate_include_argument(argument_text, ctx.macros, ctx.root, ctx.including_dir)
+        verdict = _evaluate_include_argument(argument_text, ctx.macros, ctx.root, ctx.including_dir, ctx.judge)
         if verdict != "pass":
             return (verdict, lineno, None)
         return None
@@ -1293,7 +1298,7 @@ def _scan_one_logical_line(lineno, segment, ctx):
     return ("directive", lineno, None)
 
 
-def scan_file_directives(text, root, including_dir):
+def scan_file_directives(text, root, including_dir, judge=None, token_rules=True):
     """Retorna a lista de (kind, linha, detail) de um arquivo ja
     decodificado, kind em {"policy", "computed", "directive", "token",
     "lexical"}. Primeiro a fase 1 (_normalize_newlines(), CONT-4C: toda
@@ -1308,21 +1313,29 @@ def scan_file_directives(text, root, including_dir):
     """
     phase = _translate_phases_2_and_3(_normalize_newlines(text))
     logical = list(_split_logical_lines(phase.clean_text, phase.clean_lines))
-    ctx = _ScanContext(macros=_collect_macro_multimap(logical), root=root, including_dir=including_dir)
-    violations = [("lexical", lineno, reason) for reason, lineno in phase.violations]
-    violations.extend(
-        ("token", lineno, reason)
-        for reason, lineno in _forbidden_token_violations(phase.clean_text, phase.clean_lines, phase.excluded)
+    ctx = _ScanContext(
+        macros=_collect_macro_multimap(logical),
+        root=root,
+        including_dir=including_dir,
+        judge=judge,
+        token_rules=token_rules,
     )
+    violations = [("lexical", lineno, reason) for reason, lineno in phase.violations] if token_rules else []
+    if token_rules:
+        violations.extend(
+            ("token", lineno, reason)
+            for reason, lineno in _forbidden_token_violations(phase.clean_text, phase.clean_lines, phase.excluded)
+        )
     for lineno, segment in logical:
-        violations.extend(("token", ln, reason) for reason, ln in _paste_chain_violations(segment, lineno))
+        if token_rules:
+            violations.extend(("token", ln, reason) for reason, ln in _paste_chain_violations(segment, lineno))
         verdict = _scan_one_logical_line(lineno, segment, ctx)
         if verdict is not None:
             violations.append(verdict)
     return violations
 
 
-def violations_in_file(path, root):
+def violations_in_file(path, root, judge=None, token_rules=True):
     """Cada item de `violations` e' (kind, path, lineno, detail). kind
     em {"policy", "computed", "directive", "token", "lexical",
     "encoding"}. `detail` carrega texto para "encoding" (a mensagem
@@ -1334,7 +1347,7 @@ def violations_in_file(path, root):
     if encoding_violation is not None:
         return [("encoding", path, 1, encoding_violation)]
     including_dir = os.path.dirname(path)
-    directive_violations = scan_file_directives(text, root, including_dir)
+    directive_violations = scan_file_directives(text, root, including_dir, judge, token_rules)
     return [(kind, path, lineno, detail) for kind, lineno, detail in directive_violations]
 
 
@@ -2418,6 +2431,54 @@ def selftest_per_layer_floor(scratch, capture):
     return ok
 
 
+# Fonte INDEPENDENTE da tabela _PURE_LAYER_DIR_SPECS (GL-27): as pastas
+# exigidas por este controle sao literais aqui, nao lidas da tabela. Assim
+# tirar uma pasta da tabela do portao NAO tira o controle junto; o controle
+# reprova sozinho, citando a pasta.
+_PLANT_REQUIRED_LAYER_DIRS = (
+    ("src/gfss", ("src", "gfss")),
+    ("src/gfui", ("src", "gfui")),
+    ("include/glintfx/gfss", ("include", "glintfx", "gfss")),
+    ("include/glintfx/gfui", ("include", "glintfx", "gfui")),
+)
+
+
+def selftest_required_layer_dirs_plant(scratch, capture):
+    """Planta <fstream> dentro de cada pasta exigida e exige rc 1 citando o arquivo.
+
+    Cada pasta exigida precisa constar em _PURE_LAYER_DIR_SPECS com o mesmo
+    caminho; se nao consta, o controle reprova com o nome da pasta.
+    """
+    ok = True
+    table = dict(_PURE_LAYER_DIR_SPECS)
+    for label, parts in _PLANT_REQUIRED_LAYER_DIRS:
+        safe_label = label.replace("/", "_")
+        if table.get(label) != parts:
+            print(
+                f"selftest: controle de CAMADA ({label}) FALHOU "
+                f"(pasta exigida ausente de _PURE_LAYER_DIR_SPECS)",
+                file=sys.stderr,
+            )
+            ok = False
+        root = os.path.join(scratch, f"planted_layer_{safe_label}")
+        make_clean_fixture(root)
+        target = os.path.join(root, *parts, "planted_fstream.hpp")
+        _write_bytes(target, b"#include <fstream>\n")
+        outcome = capture(lambda: check_layers(root))
+        if outcome.result or target not in outcome.text:
+            print(
+                f"selftest: controle de CAMADA ({label}) FALHOU "
+                f"(nao reprovou ou nao citou {target})",
+                file=sys.stderr,
+            )
+            print(outcome.text, file=sys.stderr)
+            ok = False
+            continue
+        if label in table and table[label] == parts:
+            print(f"selftest: controle de CAMADA ({label}) OK (<fstream> plantado e citado)")
+    return ok
+
+
 # --- ANCHOR-ON-DIRECTIVE / PHASE-2-3 / RAW-STRING / CRLF / BOM --------
 # (heranca de L-1..L-3, migradas pro executor comum sem mudar caso)
 
@@ -3425,6 +3486,7 @@ _SELFTEST_GROUPS = (
     (selftest_empty_scan_control,),
     (selftest_per_layer_negative_control,),
     (selftest_per_layer_floor,),
+    (selftest_required_layer_dirs_plant,),
     (run_case_table, "anchor", _ANCHOR_DIRECTIVE_CASES),
     (run_case_table, "phase23", _PHASE23_DIRECTIVE_CASES),
     (run_case_table, "rawstring", _RAW_STRING_CASES),
@@ -3468,6 +3530,7 @@ def _run_selftest_group(scratch, capture, group):
 
 
 def selftest_main():
+    _selftest_entry_guard_control()
     scratch = make_scratch_workdir()
     capture = _make_capture()
     try:
@@ -3495,5 +3558,108 @@ def main():
         real_main(args)
 
 
+# Set to True only by _selftest_entry_guard_control(), after its controls pass; it is the
+# first statement of the selftest entry. _check_selftest_ran() reads it once main() is done:
+# a --selftest that never reached the selftest entry exits 1, naming the missing dispatch.
+_SELFTEST_RAN = False
+
+# The __main__ block as it must stand in this file; the control compares its ast.dump with the real one.
+_MAIN_BLOCK_SOURCE = '''\
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest entry (a dispatch
+    removed, or arguments refused) must not exit with the status of the refusal."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print(f"{SCRIPT_NAME}: FALHOU: --selftest não rodou o selftest "
+              "(o main não o despachou ou recusou os argumentos)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _wiring_mismatch():
+    """Reads this file with ast. Returns None when the wiring is the expected one, else the reason:
+    (1) exactly one top-level `if __name__ == "__main__"` block, equal to _MAIN_BLOCK_SOURCE, so the
+    guard is a direct statement on every exit path; (2) the selftest entry calls the control
+    as its first statement."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as own:
+        tree = ast.parse(own.read())
+    expected = ast.parse(_MAIN_BLOCK_SOURCE).body[0]
+    same_test = [node for node in tree.body
+                 if isinstance(node, ast.If) and ast.dump(node.test) == ast.dump(expected.test)]
+    if len(same_test) != 1:
+        return f"o __main__ tem {len(same_test)} blocos, esperado 1"
+    if ast.dump(same_test[0]) != ast.dump(expected):
+        return "o bloco __main__ não é o esperado: a guarda falta ou não é chamada em todos os ramos"
+    entries = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "selftest_main"]
+    if len(entries) != 1 or not entries[0].body:
+        return "a entrada do selftest está ausente ou vazia"
+    body = entries[0].body
+    if isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) and isinstance(body[0].value.value, str):
+        body = body[1:]
+    control_call = ast.dump(ast.parse("_selftest_entry_guard_control()").body[0])
+    if not body or ast.dump(body[0]) != control_call:
+        return "a entrada do selftest não chama o controle como primeira instrução"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """GUARDA DA ENTRADA, in process (no child process): the guard fires on the argv cases
+    below, and the wiring of this file is the expected one. Exits 1 naming the control."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", [SCRIPT_NAME, "--selftest"], False, 1,
+         f"{SCRIPT_NAME}: FALHOU: --selftest não rodou o selftest "
+         "(o main não o despachou ou recusou os argumentos)\n"),
+        ("rodou", [SCRIPT_NAME, "--selftest"], True, None, ""),
+        ("sem --selftest", [SCRIPT_NAME], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    expected_labels = ("não rodou", "rodou", "sem --selftest", "--selftest só no lugar do nome do script")
+    if failure is None and tuple(case[0] for case in cases) != expected_labels:
+        failure = f"lista de casos alterada: {[case[0] for case in cases]!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        failure = _wiring_mismatch()
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # install-mesa-opengl32.ps1 - X-GL-0 test apparatus (docs/plano-w6a-janela.md
 # sec. 3, decision-tree branch (ii); GODS_LAWS.md GL-04/GL-07/L-36/GL-40/L-51).

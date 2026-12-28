@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # .editorconfig - tells an editor how to save the files of this repository
 # (https://editorconfig.org). For C++, .clang-format decides; the values below only repeat its

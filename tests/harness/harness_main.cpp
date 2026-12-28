@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <charconv>
 #include <exception>
 #include <print>
@@ -218,6 +219,14 @@ int main(int argc, char **argv) {
 
     if (argc - first == 1) {
         return run_named_case(argv[first]);
+    }
+
+    // HARNESS-ZERO-CASOS (GL-40): an executable whose registry is empty ran nothing, so it must
+    // not pass. A vanished case (a wrong #if, a dropped GLINTFX_TEST) used to end here with 0.
+    if (glintfx::test::all_cases().empty()) {
+        std::println(stderr,
+                     "harness: 0 cases registered; an empty test executable must not pass (GL-40)");
+        return 1;
     }
 
     const int failures = run_all_cases();

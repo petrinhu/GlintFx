@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # IMG-FUZZ, commit 1 (D-WP1-0227..0231): the libFuzzer targets of the PNG reader and of the inflate.
 # Included from tests/CMakeLists.txt only under GLINTFX_FUZZ. Built by the `fuzz` job of CI and never

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check_no_pass_regex.cmake - guard against PASS_REGULAR_EXPRESSION coming back (D-W8-114, D-W8-147 to D-W8-149,
 # D-W8-163 to D-W8-165, L-36).
 #
@@ -15,7 +16,13 @@
 # '[' and ']' is replaced: CMake does not split a list inside unbalanced square brackets, so a comment with an
 # open '[' would swallow the lines after it (D-W8-148).
 
-set(CHECK_NO_PASS_REGEX_SITES 24)
+# 29 = 24 + five compile refusals of APP-RUN 3 (fatia 7a, and the const-table refusal of the #119 review), each
+# one expect_exit_and_line site that must keep failing: app_final_by_name_refused_test, app_const_by_name_refused_test,
+# app_const_adopt_refused_test, app_const_final_by_name_refused_test and app_const_table_bind_refused_test. The count
+# is exact, so every slice that adds a site moves it here.
+# 30 = 29 + trava_check_verde_selftest (GL-50, 26/12/2026): the selftest of the green check lock, whose exact
+# "selftest: N controles OK" line makes a dropped control fail.
+set(CHECK_NO_PASS_REGEX_SITES 30)
 
 # Puts in `out_pass` and `out_sites` the non-comment uses of PASS_REGULAR_EXPRESSION and the sites of `text`.
 function(check_no_pass_regex_count text out_pass out_sites)
@@ -98,6 +105,14 @@ function(check_no_pass_regex_run_selftest)
   set(comment_pass "# PASS_REGULAR_EXPRESSION only in a comment\n")
   set(open_bracket "# nota [\n")
   set(close_bracket "# fecha ]\n")
+  # The bracket plants only prove the bracket replace when they carry the bracket themselves: a plant without it
+  # would pass with the replace gone, so the selftest refuses the plant before any case runs.
+  if(NOT close_bracket MATCHES "\\]")
+    message(FATAL_ERROR "check_no_pass_regex --selftest: FALHOU - a planta close_bracket nao contem ]")
+  endif()
+  if(NOT open_bracket MATCHES "\\[")
+    message(FATAL_ERROR "check_no_pass_regex --selftest: FALHOU - a planta open_bracket nao contem [")
+  endif()
   set(exact ${CHECK_NO_PASS_REGEX_SITES})
   math(EXPR below "${exact} - 1")
   math(EXPR above "${exact} + 1")

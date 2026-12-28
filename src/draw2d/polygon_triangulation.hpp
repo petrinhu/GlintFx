@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 // draw2d/polygon_triangulation.hpp - R2D-FILL-POLYGON, P7 (Emenda 19). The whole pipeline of one
 // polygon call, from its edges to the triangles the card receives: the sweep of P4, the outline

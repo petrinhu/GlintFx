@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 //
 // png_fuzz_seed_writer.cpp - IMG-FUZZ, commit 1 (D-WP1-0228): writes the committed kits as binary
 // seeds for the two fuzz targets. Usage: png_fuzz_seed_writer <png-dir> <inflate-dir>. The job

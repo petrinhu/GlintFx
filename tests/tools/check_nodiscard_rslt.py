@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_nodiscard_rslt.py - CE-4 of CORE-ERROR (TODO.md): proves the
 # [[nodiscard]] on glintfx::gltfx_rslt<T> is not decoration. The class
@@ -106,7 +107,9 @@
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
+import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -258,8 +261,8 @@ def assert_discard_fixture_fails_naming_nodiscard(
         needle_found = "c4834" in combined.lower()
         expected_desc = "C4834 (learn.microsoft.com/cpp/error-messages/compiler-warnings/c4834)"
     else:
-        needle_found = any(needle in combined.lower() for needle in ("nodiscard", "discard", "unused"))
-        expected_desc = "nodiscard/discard/unused"
+        needle_found = nodiscard_refusal_proven(combined)
+        expected_desc = "a [[nodiscard]] diagnostic (an ignored return value) and no other error"
 
     if not needle_found:
         fail(
@@ -303,35 +306,22 @@ int main() {
     )
 
 
-# GCC and Clang only: what the compiler says AT a location inside the
-# fixture file. A line is kept when it names the fixture's file name
-# followed by a colon (the "file:line:column:" prefix GCC and Clang put
-# in front of every message about that file), and only the text after
-# the file name is kept. Three kinds of text are left out on purpose,
-# because each of them can contain the words this gate looks for without
-# the compiler having said them about a dropped result:
-#   - file system paths: main() creates the scratch directory with the
-#     prefix "glintfx-nodiscard-", and a checkout can sit in a directory
-#     named after this very rule, so a plain compile error ("not
-#     declared", "No such file") would show the word inside a path;
-#   - the source lines a compiler echoes back under a message: a quoted
-#     line of err.hpp carries the text [[nodiscard]] whatever the
-#     message was about, and os_error_code() even carries "error" in its
-#     name;
-#   - the notes the compiler places inside err.hpp itself ("declared
-#     here", "candidate"), for the same reason.
-# Keying on the file name, and not on the words "error" or "warning",
-# keeps this working when GCC prints its messages in another language,
-# and it does not depend on how the compiler spells the directory in
-# front of the file name.
-def diagnostic_text_inside_fixture(output, fixture_name):
-    marker = f"{fixture_name}:"
-    texts = []
-    for line in output.splitlines():
-        position = line.find(marker)
-        if position != -1:
-            texts.append(line[position + len(marker) :].lower())
-    return texts
+# NODISCARD-FIXTURA3-TAUTOLOGICA: the query-dropped fixture's verdict. Same
+# rule as nodiscard_refusal_proven(), with one difference that matters here:
+# each diagnostic line is cut down to the text from its "error:" or "warning:"
+# keyword onward BEFORE the word test. The scratch directory is named
+# "glintfx-nodiscard-...", so on GCC and Clang the file path in front of
+# every message already contains "nodiscard"; without the cut, a fixture that
+# failed on another attribute (say [[gnu::warn_unused_result]]) would pass.
+def diagnostic_message(line):
+    return line[DIAGNOSTIC_LINE.search(line).start() :]
+
+
+def query_dropped_refusal_proven(output):
+    diagnostics = [diagnostic_message(line) for line in output.splitlines() if DIAGNOSTIC_LINE.search(line)]
+    if not diagnostics:
+        return False
+    return all(is_nodiscard_diagnostic(message) for message in diagnostics)
 
 
 def assert_query_dropped_fixture_fails_naming_nodiscard(
@@ -347,26 +337,24 @@ def assert_query_dropped_fixture_fails_naming_nodiscard(
             f"gltfx_err::code()/rejected_value() is not enforced: {combined}"
         )
 
-    # The same needles, compiler by compiler, that
-    # assert_discard_fixture_fails_naming_nodiscard() uses for the
-    # envelope half (NODISCARD-R2-PRACTICE asks for the same
-    # recognition). On MSVC the text searched is the same as well, the
-    # whole output, because the needle there is a warning number that no
-    # path and no line of source here contains. On GCC and Clang the text
-    # searched is narrower, see diagnostic_text_inside_fixture().
+    # The same verdict fixture 1 uses (NODISCARD-FIXTURA1-TAUTOLOGICA, see
+    # nodiscard_refusal_proven): on GCC and Clang every diagnostic line in
+    # the output must be the [[nodiscard]] refusal, and there must be at
+    # least one. A bare word is not searched any more: "unused" appears in
+    # -Wunused-* warnings and in unrelated messages, so a fixture that failed
+    # for another reason could pass as a refusal. On MSVC the needle is the
+    # warning number C4834, which no path and no line of source here contains.
     if is_msvc(compiler_id):
-        texts = [combined.lower()]
-        needles = ("c4834",)
+        needle_found = "c4834" in combined.lower()
         expected_desc = "C4834 (learn.microsoft.com/cpp/error-messages/compiler-warnings/c4834)"
     else:
-        texts = diagnostic_text_inside_fixture(combined, src.name)
-        needles = ("nodiscard", "discard", "unused")
-        expected_desc = "nodiscard/discard/unused"
+        needle_found = query_dropped_refusal_proven(combined)
+        expected_desc = "a [[nodiscard]] diagnostic (an ignored return value) and no other error"
 
-    if not any(needle in text for text in texts for needle in needles):
+    if not needle_found:
         fail(
-            f"query-dropped fixture failed to compile, but no message about {src.name} cites "
-            f"{expected_desc} - output: {combined}"
+            f"query-dropped fixture failed to compile, but its output is not {expected_desc} "
+            f"(fixture {src.name}) - output: {combined}"
         )
 
     print(
@@ -457,7 +445,209 @@ def assert_every_fixture_written(scratch_path):
     )
 
 
+# NODISCARD-FIXTURA1-TAUTOLOGICA: the verdict on the envelope fixture's compiler
+# output. A pure function of the text, so the selftest below can feed it the real
+# GCC and Clang output captured on the machine that wrote this gate, without a
+# compiler run (GODS_LAWS.md GL-45).
+#
+# Anchored on the diagnostic line, never on the file name: a line counts only
+# when it is a GCC or Clang "error:" or "warning:" line, and it proves the
+# [[nodiscard]] refusal only when its own message names the attribute AND the
+# construction the attribute exists to catch (an ignored return value). Every
+# diagnostic line in the output must be that one: a second error (a syntax
+# error, an unused variable, an undeclared name) refuses the fixture, because
+# the fixture exists to prove one thing and nothing else. Zero diagnostic lines
+# refuse too (GODS_LAWS.md GL-40): an empty sweep is not a proof.
+DIAGNOSTIC_LINE = re.compile(r"(?:^|: )(?:fatal )?(?:error|warning): ")
+IGNORED_RETURN_VALUE = re.compile(r"ignoring return(?:ed)? value")
+
+
+def is_nodiscard_diagnostic(line):
+    lowered = line.lower()
+    return "nodiscard" in lowered and IGNORED_RETURN_VALUE.search(lowered) is not None
+
+
+def nodiscard_refusal_proven(output):
+    diagnostics = [line for line in output.splitlines() if DIAGNOSTIC_LINE.search(line)]
+    if not diagnostics:
+        return False
+    return all(is_nodiscard_diagnostic(line) for line in diagnostics)
+
+
+GCC_DISCARD_OUTPUT = r"""discard.cpp: In function 'int main()':
+discard.cpp:27:23: error: ignoring returned value of type 'glintfx::gltfx_rslt<int>', declared with attribute 'nodiscard' [-Werror=unused-result]
+   27 |     parse_positive_int("42");
+      |     ~~~~~~~~~~~~~~~~~~^~~~~~
+discard.cpp:5:26: note: in call to 'glintfx::gltfx_rslt<int> parse_positive_int(std::string_view)', declared here
+    5 | glintfx::gltfx_rslt<int> parse_positive_int(std::string_view text) noexcept {
+      |                          ^~~~~~~~~~~~~~~~~~
+In file included from discard.cpp:1:
+include/glintcore/err.hpp:342:43: note: 'glintfx::gltfx_rslt<int>' declared here
+  342 | template <typename T> class [[nodiscard]] gltfx_rslt {
+      |                                           ^~~~~~~~~~
+discard.cpp:28:23: error: ignoring returned value of type 'glintfx::gltfx_rslt<void>', declared with attribute 'nodiscard' [-Werror=unused-result]
+   28 |     validate_non_empty("not empty");
+      |     ~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~
+discard.cpp:19:27: note: in call to 'glintfx::gltfx_rslt<void> validate_non_empty(std::string_view)', declared here
+   19 | glintfx::gltfx_rslt<void> validate_non_empty(std::string_view text) noexcept {
+      |                           ^~~~~~~~~~~~~~~~~~
+include/glintcore/err.hpp:437:33: note: 'glintfx::gltfx_rslt<void>' declared here
+  437 | template <> class [[nodiscard]] gltfx_rslt<void> {
+      |                                 ^~~~~~~~~~~~~~~~
+cc1plus: all warnings being treated as errors
+"""
+
+CLANG_DISCARD_OUTPUT = r"""discard.cpp:27:5: error: ignoring return value of type 'gltfx_rslt<int>' declared with 'nodiscard' attribute [-Werror,-Wunused-value]
+   27 |     parse_positive_int("42");
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~
+discard.cpp:28:5: error: ignoring return value of type 'gltfx_rslt<void>' declared with 'nodiscard' attribute [-Werror,-Wunused-value]
+   28 |     validate_non_empty("not empty");
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2 errors generated.
+"""
+
+GCC_SYNTAX_OUTPUT = r"""syntax.cpp: In function 'int main()':
+syntax.cpp:27:15: error: expected primary-expression before ';' token
+   27 |     int bad = ;
+      |               ^
+syntax.cpp:28:23: error: ignoring returned value of type 'glintfx::gltfx_rslt<void>', declared with attribute 'nodiscard' [-Werror=unused-result]
+   28 |     validate_non_empty("not empty");
+      |     ~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~
+syntax.cpp:19:27: note: in call to 'glintfx::gltfx_rslt<void> validate_non_empty(std::string_view)', declared here
+   19 | glintfx::gltfx_rslt<void> validate_non_empty(std::string_view text) noexcept {
+      |                           ^~~~~~~~~~~~~~~~~~
+In file included from syntax.cpp:1:
+include/glintcore/err.hpp:437:33: note: 'glintfx::gltfx_rslt<void>' declared here
+  437 | template <> class [[nodiscard]] gltfx_rslt<void> {
+      |                                 ^~~~~~~~~~~~~~~~
+syntax.cpp:27:9: error: unused variable 'bad' [-Werror=unused-variable]
+   27 |     int bad = ;
+      |         ^~~
+cc1plus: all warnings being treated as errors
+"""
+
+CLANG_SYNTAX_OUTPUT = r"""syntax.cpp:27:15: error: expected expression
+   27 |     int bad = ;
+      |               ^
+syntax.cpp:28:5: error: ignoring return value of type 'gltfx_rslt<void>' declared with 'nodiscard' attribute [-Werror,-Wunused-value]
+   28 |     validate_non_empty("not empty");
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2 errors generated.
+"""
+
+GCC_UNUSED_OUTPUT = r"""unused.cpp: In function 'int main()':
+unused.cpp:28:23: error: ignoring returned value of type 'glintfx::gltfx_rslt<void>', declared with attribute 'nodiscard' [-Werror=unused-result]
+   28 |     validate_non_empty("not empty");
+      |     ~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~
+unused.cpp:19:27: note: in call to 'glintfx::gltfx_rslt<void> validate_non_empty(std::string_view)', declared here
+   19 | glintfx::gltfx_rslt<void> validate_non_empty(std::string_view text) noexcept {
+      |                           ^~~~~~~~~~~~~~~~~~
+In file included from unused.cpp:1:
+include/glintcore/err.hpp:437:33: note: 'glintfx::gltfx_rslt<void>' declared here
+  437 | template <> class [[nodiscard]] gltfx_rslt<void> {
+      |                                 ^~~~~~~~~~~~~~~~
+unused.cpp:27:9: error: unused variable 'unused_x' [-Werror=unused-variable]
+   27 |     int unused_x = 0;
+      |         ^~~~~~~~
+cc1plus: all warnings being treated as errors
+"""
+
+CLANG_UNDEF_OUTPUT = r"""undef.cpp:27:5: error: use of undeclared identifier 'no_such_symbol_xyz'
+   27 |     no_such_symbol_xyz();
+      |     ^~~~~~~~~~~~~~~~~~
+undef.cpp:28:5: error: ignoring return value of type 'gltfx_rslt<void>' declared with 'nodiscard' attribute [-Werror,-Wunused-value]
+   28 |     validate_non_empty("not empty");
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2 errors generated.
+"""
+
+
+NODISCARD_ATTRIBUTE_MISUSE = r"""discard.cpp:4:1: warning: 'nodiscard' attribute directive ignored [-Wattributes]
+"""
+
+SELFTEST_CASES = (
+    ("gcc: only the nodiscard diagnostics", GCC_DISCARD_OUTPUT, True),
+    ("clang: only the nodiscard diagnostics", CLANG_DISCARD_OUTPUT, True),
+    ("gcc: syntax error plus the nodiscard diagnostics", GCC_SYNTAX_OUTPUT, False),
+    ("clang: syntax error plus the nodiscard diagnostics", CLANG_SYNTAX_OUTPUT, False),
+    ("gcc: unused variable plus the nodiscard diagnostics", GCC_UNUSED_OUTPUT, False),
+    ("clang: undeclared identifier plus the nodiscard diagnostics", CLANG_UNDEF_OUTPUT, False),
+    ("gcc: unused-variable warning on the query-dropped fixture, no nodiscard", "query_dropped.cpp:5:9: error: unused variable 'unused_x' [-Werror=unused-variable]\n", False),
+    ("one error naming the fixture file, no nodiscard", "discard.cpp:3:10: error: 'x' was not declared in this scope\n", False),
+    ("nodiscard named by an attribute misuse, not an ignored value", NODISCARD_ATTRIBUTE_MISUSE, False),
+    ("empty output (zero diagnostics swept)", "", False),
+)
+
+
+# Fixture 3's own cases: a full scratch path, which carries the word
+# "nodiscard" in front of every GCC and Clang message, followed by a message
+# that names another attribute (refused) or the real attribute (accepted).
+QUERY_DROPPED_SELFTEST_CASES = (
+    ("query-dropped: scratch path carries the word, attribute is not nodiscard",
+     "/x/glintfx-nodiscard-abc/query_dropped.cpp:6:5: error: ignoring return value of 'int f()', declared with attribute 'warn_unused_result' [-Werror=unused-result]\n",
+     False),
+    ("query-dropped: real nodiscard refusal under a scratch path",
+     "/x/glintfx-nodiscard-abc/query_dropped.cpp:6:5: error: ignoring returned value of type 'glintfx::gltfx_err_code', declared with attribute 'nodiscard' [-Werror=unused-result]\n",
+     True),
+)
+
+
+def run_selftest():
+    _selftest_entry_guard_control()
+    query_failures = [
+        label for label, output, expected in QUERY_DROPPED_SELFTEST_CASES
+        if query_dropped_refusal_proven(output) != expected
+    ]
+    if query_failures:
+        fail("query-dropped selftest verdict differs from the expected one for: " + "; ".join(query_failures))
+    if not SELFTEST_CASES:
+        fail("selftest swept zero compiler outputs")
+    failures = [
+        label for label, output, expected in SELFTEST_CASES if nodiscard_refusal_proven(output) != expected
+    ]
+    if failures:
+        fail("selftest verdict differs from the expected one for: " + "; ".join(failures))
+    accepted = sum(1 for _, _, expected in SELFTEST_CASES if expected)
+    print(
+        f"check_nodiscard_rslt.py: selftest swept {len(SELFTEST_CASES)} compiler outputs "
+        f"({accepted} accepted, {len(SELFTEST_CASES) - accepted} refused), all verdicts as expected"
+    )
+
+
+# PUBLIC-UTF8-CHECK (W9, AC6): each public UTF-8 query carries [[nodiscard]]. Dropping its result
+# must be refused by the compiler, with the same diagnostic the gltfx_rslt<T> fixtures use.
+UTF8_DISCARD_FIXTURES = (
+    ("utf8_discard_is_valid.cpp", 'glintfx::gltfx_utf8_is_valid(std::string_view{"x"});'),
+    ("utf8_discard_validate.cpp", 'glintfx::gltfx_utf8_validate(std::string_view{"x"});'),
+)
+
+
+def utf8_discard_source(call):
+    return (
+        "#include <string_view>\n"
+        "#include <glintfx/core/text/utf8.hpp>\n"
+        "int main() {\n"
+        f"    {call}\n"
+        "    return 0;\n"
+        "}\n"
+    )
+
+
+def assert_utf8_discard_fixtures_refused(
+    scratch_path, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
+):
+    for file_name, call in UTF8_DISCARD_FIXTURES:
+        src = scratch_path / file_name
+        src.write_text(utf8_discard_source(call), encoding="utf-8")
+        assert_discard_fixture_fails_naming_nodiscard(
+            src, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
+        )
+
+
 def main():
+    if sys.argv[1:] == ["--selftest"]:
+        run_selftest()
+        return
     includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag = require_args(sys.argv)
 
     with tempfile.TemporaryDirectory(prefix="glintfx-nodiscard-") as scratch:
@@ -484,6 +674,9 @@ def main():
         assert_query_control_fixture_compiles_cleanly(
             query_control_src, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
         )
+        assert_utf8_discard_fixtures_refused(
+            scratch_path, includedir, generated_includedir, cxx, compiler_id, cxx_standard_flag
+        )
 
     print(
         "ok: gltfx_rslt<T>'s [[nodiscard]] is a real compiler diagnostic, proven against both "
@@ -495,5 +688,104 @@ def main():
     )
 
 
+# Set to True only by _selftest_entry_guard_control(), once its cases and the __main__ wiring
+# pass, as the first statement of the selftest entry. _check_selftest_ran() reads it after main().
+_SELFTEST_RAN = False
+
+# The __main__ block as it must stand in this file; the control compares its ast.dump with the real one.
+_MAIN_BLOCK_SOURCE = '''\
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(), also on the SystemExit path: a --selftest that never reached the selftest
+    entry (a dispatch removed, for example) must not exit with the status of the refusal."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_nodiscard_rslt.py: FALHOU: --selftest não rodou o selftest (o main não o despachou, "
+              "ou o controle GUARDA DA ENTRADA não foi chamado no início do selftest)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _wiring_mismatch():
+    """Reads this file with ast. Returns None when the wiring is the expected one, else the reason:
+    (1) exactly one top-level `if __name__ == "__main__"` block, equal to _MAIN_BLOCK_SOURCE, so the
+    guard is a direct statement on the normal exit and on the SystemExit handler; (2) the selftest
+    entry calls the control as its first statement."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as own:
+        tree = ast.parse(own.read())
+    expected = ast.parse(_MAIN_BLOCK_SOURCE).body[0]
+    same_test = [node for node in tree.body
+                 if isinstance(node, ast.If) and ast.dump(node.test) == ast.dump(expected.test)]
+    if len(same_test) != 1:
+        return f"o __main__ tem {len(same_test)} blocos, esperado 1"
+    if ast.dump(same_test[0]) != ast.dump(expected):
+        return "o bloco __main__ não é o esperado: a guarda falta ou não é chamada como instrução direta em todos os ramos"
+    entries = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "run_selftest"]
+    if len(entries) != 1 or not entries[0].body:
+        return "a entrada do selftest está ausente ou vazia"
+    control_call = ast.dump(ast.parse("_selftest_entry_guard_control()").body[0])
+    if ast.dump(entries[0].body[0]) != control_call:
+        return "a entrada do selftest não chama o controle GUARDA DA ENTRADA como primeira instrução"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """GUARDA DA ENTRADA, in process (no child process): the guard fires on the argv cases below, and
+    the wiring of this file is the expected one. Exits 1 naming the control on any failure."""
+    import contextlib
+    import io
+
+    script = "check_nodiscard_rslt.py"
+    cases = (
+        ("não rodou", [script, "--selftest"], False, 1,
+         "check_nodiscard_rslt.py: FALHOU: --selftest não rodou o selftest (o main não o despachou, "
+         "ou o controle GUARDA DA ENTRADA não foi chamado no início do selftest)\n"),
+        ("rodou", [script, "--selftest"], True, None, ""),
+        ("sem --selftest", [script], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        failure = _wiring_mismatch()
+    if failure:
+        # os._exit, not sys.exit: the SystemExit handler after main() must not replace this status.
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.stderr.flush()
+        os._exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

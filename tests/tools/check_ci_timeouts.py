@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_ci_timeouts.py - TODO.md item CI-TIMEOUTS-GATE (GODS_LAWS.md
 # GL-04/GL-17/GL-20/GL-21/GL-23/L-36/GL-40).
@@ -101,6 +102,7 @@ CLASSES = {
     "compilacao": 120,
     "estatica_windows": 65,
     "dependente": 45,
+    "debug_windows": 45,
     # CI-IMAGEM-UBUNTU F1 (plano do CTO, secao 2; ordem do lider de 09/12/2026):
     # construir e publicar a imagem pronta do preparo Ubuntu. A instalacao pelo
     # snapshot leva ate' 79 min e o snapshot devolve 503; a classe compilacao nao
@@ -123,20 +125,33 @@ EXPECTED = {
         "comparar": "curta",
         "publicar": "imagem",
     },
+    # CI-IMAGEM-ARCH (ordem do lider de 26/12/2026): a construcao copia as fontes de
+    # cada pacote do Arch, e a classe imagem (150 min) cobre o pior caso.
+    "ci-imagem-arch.yml": {
+        "construir": "imagem",
+        "referencia": "imagem",
+        "comparar": "curta",
+        "publicar": "imagem",
+    },
     "ci.yml": {
         "mudancas": "curta",
         "linux": "compilacao",
+        "linux-camada2": "compilacao",
         "windows": "compilacao",
+        "windows-compila": "compilacao",
+        "windows-montagem": "compilacao",
         "parity": "dependente",
         "wayland-container": "compilacao",
+        "wayland-container-arch": "compilacao",
         "lint": "compilacao",
         "ps-syntax": "curta",
+        "sandbox": "curta",
         "windows-lint": "estatica_windows",
         "sanitizer": "compilacao",
         "gl-codegen-host-cross": "compilacao",
         "windows-sanitizer": "compilacao",
         "debug": "compilacao",
-        "windows-debug": "compilacao",
+        "windows-debug": "debug_windows",
         "windows-debug-varredura": "compilacao",
         "windows-sanitizer-poligono": "compilacao",
         "windows-debug-poligono": "compilacao",
@@ -144,10 +159,12 @@ EXPECTED = {
         "fuzz": "compilacao",
         "texto": "curta",
         "gitleaks": "curta",
-        "leis": "curta",
         "version-tag": "curta",
         "fedora-lock": "compilacao",
         "cachyos-repo-gerar": "compilacao",
+        "mutante-linux": "compilacao",
+        "mutante-windows": "compilacao",
+        "final": "dependente",
     },
 }
 
@@ -675,15 +692,20 @@ def selftest_arvore_real(dir_path):
     muda a contagem real, nunca depois. 21 em wpng1-windebug-split: o job
     `windows-debug-varredura` (a varredura hostil sai do `windows-debug`).
     27 em CI-IMAGEM-UBUNTU F1: quatro jobs do workflow ci-imagem-ubuntu.yml.
-    28 em CI-TEXTO-LEVE (11/12/2026): job `texto`, classe `curta`, no ci.yml."""
+    28 em CI-TEXTO-LEVE (11/12/2026): job `texto`, classe `curta`, no ci.yml.
+    29 em W9 input-distros: o job `wayland-container-arch` entrou no ci.yml
+    sem atualizar este literal, no mesmo commit que o pos (rodada 2 do PR 383).
+    33 em CI-IMAGEM-ARCH (26/12/2026): quatro jobs do workflow ci-imagem-arch.yml.
+    38 em 28/12/2026: sai o job `leis`, que ja nao conferia lei nenhuma (os portoes dele rodam pelo ctest).
+    39 em SANDBOX-SYMLINK-CONSUMER: job `sandbox`, classe `curta`, no ci.yml."""
     if not os.path.isdir(dir_path):
         print(f"selftest: ARVORE REAL - diretorio nao encontrado ({dir_path}), controle pulado")
-        return True
+        return SELFTEST_SKIPPED
     rc, saida = _run_real_main_capturing(["--check", dir_path])
     if rc != 0:
         print(f"selftest: ARVORE REAL FALHOU: rc={rc} saida={saida!r}", file=sys.stderr)
         return False
-    if "28 job(s), 28 com teto declarado" not in saida:
+    if "39 job(s), 39 com teto declarado" not in saida:
         print(f"selftest: ARVORE REAL FALHOU (contagem inesperada): {saida!r}", file=sys.stderr)
         return False
     print(f"selftest: ARVORE REAL OK: {saida.strip()}")
@@ -706,26 +728,111 @@ def selftest_bonus_arquivo_nao_classificado():
     return True
 
 
-def selftest_main(dir_path):
-    controls = [
-        selftest_positivo_dois_jobs_tetos_certos(),
-        selftest_negativo_sem_timeout_minutes(),
-        selftest_negativo_teto_fora_da_classe(),
-        selftest_negativo_job_novo(),
-        selftest_negativo_entrada_morta(),
-        selftest_negativo_reusable_com_teto(),
-        selftest_varredura_vazia_diretorio_sem_yml(),
-        selftest_varredura_vazia_jobs_sem_trabalho(),
-        selftest_varredura_vazia_sem_ancora(),
-        selftest_negativo_timeout_so_em_comentario(),
-        selftest_negativo_timeout_indentacao_de_passo(),
-        selftest_arvore_real(dir_path),
-        selftest_bonus_arquivo_nao_classificado(),
-    ]
-    if not all(controls):
-        print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
+# SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle que nao pode rodar aqui devolve
+# SELFTEST_SKIPPED, nunca True. O relatorio do --selftest nomeia o pulado como PULADO
+# e nao o conta como OK.
+SELFTEST_SKIPPED = object()
+
+
+def _selftest_pulo_arquivo_ausente_declared():
+    # SELFTEST-PULO-ENGOLE-VERDE: arvore ausente faz o controle se declarar PULADO
+    # (o sentinela), nunca devolver True.
+    with tempfile.TemporaryDirectory() as tmp:
+        captured = io.StringIO()
+        with contextlib.redirect_stdout(captured):
+            result = selftest_arvore_real(os.path.join(tmp, "nao-existe"))
+    ok = result is SELFTEST_SKIPPED and "pulado" in captured.getvalue().lower()
+    print(f"{SCRIPT_NAME} --selftest: PULO-ARVORE-AUSENTE {'OK' if ok else 'FALHOU'}: arvore ausente, o controle se declara PULADO (nao conta como OK)")
+    return ok
+
+
+def _selftest_relatorio_pulo():
+    # SELFTEST-PULO-ENGOLE-VERDE (GL-40): a regra do relatorio e' ela mesma um controle.
+    def exit_of(table):
+        captured = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+                _selftest_report_and_exit(table)
+        except SystemExit as exit_request:
+            return exit_request.code, captured.getvalue()
+        return None, captured.getvalue()
+
+    mixed_code, mixed_text = exit_of([("passa", True), ("pulado-x", SELFTEST_SKIPPED)])
+    all_code, _ = exit_of([("pulado-a", SELFTEST_SKIPPED)])
+    plain_code, plain_text = exit_of([("a", True), ("b", True)])
+    # SELFTEST-PULO-ENGOLE-VERDE: um controle False reprova (rc != 0 e != 77) e nomeia
+    # o falho como FALHOU; falha vence pulo (rc != 0 mesmo com um PULADO na lista).
+    falha_code, falha_text = exit_of([("ok", True), ("quebrado", False)])
+    misto_code, misto_text = exit_of([("falha", False), ("pulado", SELFTEST_SKIPPED)])
+    # SELFTEST-PULO-ENGOLE-VERDE: a truthy value that is not True (1) must also reprovar.
+    truthy_code, truthy_text = exit_of([("truthy", 1)])
+    ok = (
+        mixed_code is None
+        and "PULADO" in mixed_text
+        and "pulado-x" in mixed_text
+        and "os 2 controles OK" not in mixed_text
+        and all_code == 77
+        and plain_code is None
+        and "os 2 controles OK" in plain_text
+        and falha_code not in (None, 0, 77)
+        and "FALHOU" in falha_text
+        and "quebrado" in falha_text
+        and misto_code not in (None, 0, 77)
+        and "falha" in misto_text
+        and truthy_code not in (None, 0, 77)
+        and "FALHOU" in truthy_text
+        and "truthy" in truthy_text
+    )
+    print(f"{SCRIPT_NAME} --selftest: RELATORIO-PULO {'OK' if ok else 'FALHOU'}: pulado nomeado, nao contado como OK; so-pulado sai 77")
+    return ok
+
+
+def _selftest_report_and_exit(named_results):
+    # SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle pulado nao e OK. Sem pulo, a
+    # linha "os N controles OK" fica como estava; com pulo, nomeia cada PULADO e
+    # sai 0 se algum controle rodou e passou; sai 77 so se NENHUM rodou.
+    failed = [name for name, ok in named_results if ok is not SELFTEST_SKIPPED and not ok]
+    skipped = [name for name, ok in named_results if ok is SELFTEST_SKIPPED]
+    total = len(named_results)
+    ran = total - len(skipped)
+    # SELFTEST-PULO-ENGOLE-VERDE: reprovar nao depende so da lista 'failed'; qualquer
+    # valor que nao seja True nem PULADO reprova e nomeia o controle.
+    reprovados = [name for name, ok in named_results if ok is not True and ok is not SELFTEST_SKIPPED]
+    if failed or reprovados or not named_results:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU: {', '.join(reprovados) or 'lista de controles vazia'}", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    if not skipped:
+        print(f"{SCRIPT_NAME} --selftest: os {ran} controles OK")
+        return
+    print(
+        f"{SCRIPT_NAME} --selftest: {ran} de {total} controles rodaram e passaram; "
+        f"{len(skipped)} PULADO(S), nao rodaram aqui e nao sao OK: {', '.join(skipped)}"
+    )
+    if ran == 0:
+        print(f"{SCRIPT_NAME} --selftest: nenhum controle rodou (todos PULADOS)", file=sys.stderr)
+        sys.exit(77)
+
+
+def selftest_main(dir_path):
+    _selftest_entry_guard_control()
+    controls = [
+        ("positivo_dois_jobs_tetos_certos", selftest_positivo_dois_jobs_tetos_certos()),
+        ("negativo_sem_timeout_minutes", selftest_negativo_sem_timeout_minutes()),
+        ("negativo_teto_fora_da_classe", selftest_negativo_teto_fora_da_classe()),
+        ("negativo_job_novo", selftest_negativo_job_novo()),
+        ("negativo_entrada_morta", selftest_negativo_entrada_morta()),
+        ("negativo_reusable_com_teto", selftest_negativo_reusable_com_teto()),
+        ("varredura_vazia_diretorio_sem_yml", selftest_varredura_vazia_diretorio_sem_yml()),
+        ("varredura_vazia_jobs_sem_trabalho", selftest_varredura_vazia_jobs_sem_trabalho()),
+        ("varredura_vazia_sem_ancora", selftest_varredura_vazia_sem_ancora()),
+        ("negativo_timeout_so_em_comentario", selftest_negativo_timeout_so_em_comentario()),
+        ("negativo_timeout_indentacao_de_passo", selftest_negativo_timeout_indentacao_de_passo()),
+        ("arvore_real", selftest_arvore_real(dir_path)),
+        ("bonus_arquivo_nao_classificado", selftest_bonus_arquivo_nao_classificado()),
+        ("pulo_arquivo_ausente_declared", _selftest_pulo_arquivo_ausente_declared()),
+        ("relatorio_pulo", _selftest_relatorio_pulo()),
+    ]
+    _selftest_report_and_exit(controls)
 
 
 def main():
@@ -742,5 +849,90 @@ def main():
         )
 
 
+# Set to True by the entry-guard control (_selftest_entry_guard_control) as its
+# last action, once every case passes; read by _check_selftest_ran() once main()
+# is done. A --selftest that never reached the selftest (a dispatch removed, for
+# example) exits 1 instead of 0.
+_SELFTEST_RAN = False
+
+_MAIN_BLOCK_EXPECTED = '''\
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as exit_request:
+        # sys.exit(0) or sys.exit(None) inside main() must not skip the guard.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest must not exit 0."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_ci_timeouts.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _selftest_entry_guard_control():
+    """Entry-guard control (GUARDA DA ENTRADA), in process only: no child process.
+    Checks that the guard fires where it must and stays silent elsewhere, and that
+    the __main__ block of this file is exactly the expected one (read with ast).
+    On success it sets the sentinel as its last action; it restores it in finally."""
+    import ast
+    import contextlib
+    import io
+    import os
+
+    cases = (
+        ("não rodou", ["check_ci_timeouts.py", "--selftest"], False, 1,
+         "check_ci_timeouts.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+        ("rodou", ["check_ci_timeouts.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_ci_timeouts.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        with open(os.path.abspath(__file__), encoding="utf-8") as source:
+            tree = ast.parse(source.read())
+        main_test = ast.dump(ast.parse('__name__ == "__main__"', mode="eval").body)
+        mains = [node for node in tree.body if isinstance(node, ast.If) and ast.dump(node.test) == main_test]
+        expected = ast.dump(ast.parse(_MAIN_BLOCK_EXPECTED).body[0])
+        if len(mains) != 1:
+            failure = f"blocos __main__ no fonte: {len(mains)}, esperado 1"
+        elif ast.dump(mains[0]) != expected:
+            failure = "bloco __main__ do fonte difere do esperado (a guarda pode não estar chamada)"
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e bloco __main__ exato)")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit as exit_request:
+        # sys.exit(0) or sys.exit(None) inside main() must not skip the guard.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

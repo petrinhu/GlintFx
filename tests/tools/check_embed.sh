@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check_embed.sh - proves glintfx works consumed via add_subdirectory
 # (FIX-CONSUMO, achado A7). FetchContent behaves the same way for this
 # purpose: it populates a source tree and then calls add_subdirectory on
@@ -50,9 +51,17 @@ require_args() {
 }
 
 make_scratch_workdir() {
-    mktemp -d "${TMPDIR:-/tmp}/glintfx-embed-XXXXXX"
+    # GL-09 (emenda de 22/10/2026): nunca /tmp. Sem TMPDIR, a pasta vai para
+    # o .trabalho da raiz principal, o mesmo lugar que o preci.sh usa; sem git,
+    # para o .trabalho da propria fonte.
+    if [ -z "${TMPDIR:-}" ]; then
+        _common="$(git -C "$glintfx_src" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" \
+            || _common="$glintfx_src/.git"
+        TMPDIR="$(dirname "$_common")/.trabalho/tmp"
+        mkdir -p "$TMPDIR"
+    fi
+    mktemp -d "$TMPDIR/glintfx-embed-XXXXXX"
 }
-
 configure_embed() {
     embed_src="$1"
     embed_build="$2"

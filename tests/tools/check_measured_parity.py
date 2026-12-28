@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_measured_parity.py - the READER half of MEASURED-COLLECTOR
 # (docs/plano-w6a-janela.md, achado do time-lead 06/09/2026). Lives in
@@ -24,21 +25,24 @@
 # primeira pressa, entao "divergentes" virou duas secoes):
 #   - iguais: medido nos dois sistemas, mesmo valor.
 #   - divergentes nao declaradas: medido nos dois, valores diferentes,
-#     SEM linha em tests/measured_exceptions.txt com lado="ambos" -
+#     SEM linha em tests/measured_exceptions.txt com lado="todos" (ou
+#     "familias", que so' declara Linux x Windows) -
 #     window_parity_test.cpp's own logical_size() bug (o que abriu esta
 #     fatia inteira) teria caido aqui, no dia em que ainda era bug. A
 #     secao que tem de chegar a ZERO no fechamento, junto com
 #     "obrigatoria" abaixo.
 #   - divergentes declaradas: medido nos dois, valores diferentes, COM
-#     linha em tests/measured_exceptions.txt (lado="ambos") explicando
+#     linha em tests/measured_exceptions.txt (lado="todos"/"familias") explicando
 #     (a) por que o ambiente difere e (b) qual teste prova o
 #     comportamento da BIBLIOTECA no lugar - sem (b) a linha seria
 #     carimbo, nao sentinela (ver a condicao em classify_divergent()).
 #     Listada com contagem, nunca escondida, mas NUNCA bloqueia.
 #   - herdada: so' de um lado, mas o DONO (o texto antes do primeiro
 #     ponto na chave, ex. "seat_test" em "seat_test.pointer") ja
-#     aparece em tests/parity_exceptions.txt, OU a propria chave tem
-#     linha em tests/measured_exceptions.txt (lado="linux"/"windows") -
+#     aparece em tests/parity_exceptions.txt NA LINHA DA PLATAFORMA QUE
+#     FALTA (cegueira 1: linha so' de arch nao cobre ausencia no Windows),
+#     OU a propria chave tem linha em tests/measured_exceptions.txt cujo
+#     lado cobre o lado que falta ("linux", "windows" ou um slug) -
 #     a lacuna e' CONHECIDA e tem item (ou e' permanente, SEM-
 #     PENDENCIA). Nunca revalida a regra de morte daquele arquivo
 #     (check_test_parity.py's own validate_exceptions() ja faz isso,
@@ -64,13 +68,17 @@
 #
 # WHAT THIS SCRIPT DOES NOT DO, ON PURPOSE (the CTO's own item 4,
 # "a regra que fecha o ciclo"): it never fails the `parity` job because
-# a key is divergent or unilateral - only because the TOTAL sweep came
-# back empty (GODS_LAWS.md GL-40, the same floor collect_measured.py
-# itself already enforces one layer down), OR because "divergentes nao
-# declaradas" plus "obrigatoria" together are nonzero (achado do CTO,
-# segunda rodada: THIS is the real closing metric, never "divergentes
-# em zero" - a declared, permanent environment divergence never fecha,
-# and demanding it would get contorted around the first deadline). Turning an "obrigatoria" or "divergente nao declarada" row
+# a key is divergent or unilateral - only because ONE SIDE's sweep came
+# back empty (GODS_LAWS.md GL-40, piso nao vazio por lado; the same floor collect_measured.py
+# itself already enforces one layer down), or on a malformed
+# tests/measured_exceptions.txt (lado outside the closed vocabulary -
+# "ambos" included - D-A10) or on the death rule. "divergentes nao
+# declaradas" plus "obrigatoria" are the CLOSING METRIC of the wave
+# (achado do CTO, segunda rodada: never "divergentes em zero", since a
+# declared, permanent environment divergence never closes): they are
+# printed in the summary line on every run, and turning them into a CI
+# failure is a wave decision (D-A10: "relatorio"), never this script's.
+# Turning an "obrigatoria" or "divergente nao declarada" row
 # into a closed promise, a declared exception, or a tracked pending
 # item is a WAVE-CLOSING decision, never something a CI script decides
 # unattended - the same separation of "measures" from "judges" this
@@ -149,11 +157,13 @@ def parse_measured_files(paths):
 
 
 def parse_exception_owners(text):
-    """Returns {test_name: (item, is_permanent)} from tests/parity_
-    exceptions.txt's own `name|platform|reason|item` lines - reads the
-    SAME file check_test_parity.py already validates against TODO.md
-    one gate over, never re-validating the death rule here (this
-    script's own header comment: 'nunca revalida... so' herda')."""
+    """Returns {test_name: {platform: (item, is_permanent)}} from tests/
+    parity_exceptions.txt's own `name|platform|reason|item` lines - one
+    entry per PLATFORM, never one per test name: a test with a `|arch|`
+    line and a `|windows|` line keeps both (cegueira 1 - the old dict
+    overwrote the first line and let a platform-blind owner through).
+    Reads the SAME file check_test_parity.py already validates against
+    TODO.md one gate over, never re-validating the death rule here."""
     owners = {}
     for raw_line in text.splitlines():
         line = raw_line.strip()
@@ -162,8 +172,8 @@ def parse_exception_owners(text):
         parts = line.split("|")
         if len(parts) != 4:
             continue
-        test_name, _platform, _reason, item = (part.strip() for part in parts)
-        owners[test_name] = (item, item == SEM_PENDENCIA)
+        test_name, platform, _reason, item = (part.strip() for part in parts)
+        owners.setdefault(test_name, {})[platform] = (item, item == SEM_PENDENCIA)
     return owners
 
 
@@ -288,11 +298,13 @@ def parse_key_exceptions(text):
     SEM-PENDENCIA there REQUIRES the par field to read "nenhum", never
     a prose reason - reusing that file for a per-KEY exception is
     exactly what reproved check_test_parity.py on run 34023787584).
-    `lado` is "linux"/"windows" (the side this key is expected ABSENT
-    from) or "ambos" (achado do CTO, 06/09/2026: the key IS measured
-    on both sides, and the exception declares the DIVERGENCE itself as
-    an environment fact, never a library defect - seat_test.pointer's
-    own case, one compositor announcing a pointer the other does not).
+    `lado` is "linux"/"windows"/a slug/a comma list of slugs (the side
+    or sides this key is expected ABSENT from - the only lado that owns
+    an absence), or "todos"/"familias" (D-A10: the key IS measured on
+    both sides and the exception declares the DIVERGENCE itself as an
+    environment fact, never a library defect - seat_test.pointer's own
+    case, one compositor announcing a pointer the other does not). The
+    retired "ambos" is refused by _format_lado_errors().
     This file's own four columns carry a MEASURED key, never a ctest
     name, and only this script ever reads it."""
     exceptions = {}
@@ -308,10 +320,44 @@ def parse_key_exceptions(text):
     return exceptions
 
 
-def classify_unilateral(key, key_exceptions, exception_owners, alias_owners):
+FAMILY_NAMES = ("linux", "windows")
+
+
+def _family_or_slug_slugs(name):
+    """Slugs que um nome cobre: "linux"/"windows" viram a familia
+    inteira (tools/ci/systems.txt), qualquer outro nome e' um slug."""
+    if name in FAMILY_NAMES:
+        return frozenset(ci_systems.slugs_of_family(_current_ci_systems(), name))
+    return frozenset({name})
+
+
+def declared_absent_slugs(lado):
+    """Slugs que uma declaracao de AUSENCIA cobre: "linux"/"windows"
+    (familia inteira), um slug, ou lista separada por virgula. "todos" e
+    "familias" declaram DIVERGENCIA de valor, nunca ausencia - vazio."""
+    if lado in LADO_DIVERGENCE_KEYWORDS:
+        return frozenset()
+    covered = set()
+    for token in (part.strip() for part in lado.split(",")):
+        covered |= _family_or_slug_slugs(token)
+    return frozenset(covered)
+
+
+def declaration_covers_absence(lado, missing_slugs):
+    """Verdadeiro so' quando a declaracao cobre TODOS os slugs em que a
+    chave falta: em --compare o lado Linux inteiro (todas as distros),
+    em --per-system um slug. Um slug declarado nunca cobre uma familia."""
+    return bool(missing_slugs) and missing_slugs <= declared_absent_slugs(lado)
+
+
+def classify_unilateral(key, missing_slugs, key_exceptions, exception_owners, alias_owners):
     """Returns (section, detail) for a key present on exactly one
     side - `section` is "herdada" or "obrigatoria", `detail` is the
     human-readable reason this script's own header comment names.
+    `missing_slugs` is the set of slugs where the key is ABSENT (the
+    whole Linux family or the Windows family in --compare; one slug in
+    --per-system). A declaration owns the absence only when it covers
+    every one of those slugs (cegueira 1).
 
     Checks `key_exceptions` (tests/measured_exceptions.txt, a specific
     MEASURED key) BEFORE falling back to `exception_owners` (tests/
@@ -324,35 +370,38 @@ def classify_unilateral(key, key_exceptions, exception_owners, alias_owners):
     pump timing detail with no Wayland equivalent even in principle -
     is what actually needs the permanent declaration, not the test."""
     if key in key_exceptions:
-        _lado, item, is_permanent = key_exceptions[key]
-        if is_permanent:
-            return "herdada", "permanente (SEM-PENDENCIA)"
-        return "herdada", f"item {item}"
+        lado, item, is_permanent = key_exceptions[key]
+        if declaration_covers_absence(lado, missing_slugs):
+            if is_permanent:
+                return "herdada", "permanente (SEM-PENDENCIA)"
+            return "herdada", f"item {item}"
     owner = key.split(".", 1)[0]
-    if owner in exception_owners:
-        item, is_permanent = exception_owners[owner]
-        if is_permanent:
-            return "herdada", "permanente (SEM-PENDENCIA)"
-        return "herdada", f"item {item}"
+    for platform, (item, is_permanent) in sorted(exception_owners.get(owner, {}).items()):
+        if declaration_covers_absence(platform, missing_slugs):
+            if is_permanent:
+                return "herdada", "permanente (SEM-PENDENCIA)"
+            return "herdada", f"item {item}"
     if owner in alias_owners:
         return "obrigatoria", "por par existente (teste tem par, esta chave ainda nao)"
     return "obrigatoria", "por dono desconhecido"
 
 
-def classify_divergent(key, key_exceptions):
+def classify_divergent(key, key_exceptions, linux_values, windows_values):
     """Returns (is_declared, detail) for a key measured on BOTH sides
-    with DIFFERENT values - declared only when tests/measured_
-    exceptions.txt names this exact key with lado="ambos" (achado do
-    CTO, 06/09/2026: a divergence declared for any OTHER lado value
-    would be a contradiction - "linux"/"windows" mean "absent from
-    that side", not "present and different" - so only "ambos" ever
-    grants this classification)."""
-    if key in key_exceptions:
-        lado, item, is_permanent = key_exceptions[key]
-        if lado == "ambos":
-            if is_permanent:
-                return True, "permanente (SEM-PENDENCIA)"
-            return True, f"item {item}"
+    with DIFFERENT values. Declared by tests/measured_exceptions.txt:
+    lado="todos" declares any divergence; lado="familias" declares only
+    Linux x Windows, and only while each side agrees with itself (in
+    --compare the Linux side is the union of distros: two distros
+    disagreeing is NOT covered by "familias"). "ambos" no longer exists
+    (D-A10) and is refused before this point (_format_lado_errors)."""
+    if key not in key_exceptions:
+        return False, ""
+    lado, item, is_permanent = key_exceptions[key]
+    detail = "permanente (SEM-PENDENCIA)" if is_permanent else f"item {item}"
+    if lado == "todos":
+        return True, detail
+    if lado == "familias" and len(linux_values) == 1 and len(windows_values) == 1:
+        return True, detail
     return False, ""
 
 
@@ -379,13 +428,16 @@ def build_table(linux_values, windows_values, key_exceptions, exception_owners, 
             if linux_values[key] == windows_values[key]:
                 iguais.append((key, linux_repr, windows_repr))
                 continue
-            is_declared, detail = classify_divergent(key, key_exceptions)
+            is_declared, detail = classify_divergent(
+                key, key_exceptions, linux_values[key], windows_values[key]
+            )
             if is_declared:
                 divergentes_declaradas.append((key, linux_repr, windows_repr, detail))
             else:
                 divergentes_nao_declaradas.append((key, linux_repr, windows_repr))
             continue
-        section, detail = classify_unilateral(key, key_exceptions, exception_owners, alias_owners)
+        missing = _family_or_slug_slugs("windows" if on_linux else "linux")
+        section, detail = classify_unilateral(key, missing, key_exceptions, exception_owners, alias_owners)
         row = (key, linux_repr, windows_repr, detail)
         (herdada if section == "herdada" else obrigatoria).append(row)
     return iguais, divergentes_nao_declaradas, divergentes_declaradas, herdada, obrigatoria
@@ -436,6 +488,9 @@ def real_main(args):
     if parsed.measured_exceptions is not None:
         with open(parsed.measured_exceptions, "r", encoding="utf-8") as handle:
             key_exceptions = parse_key_exceptions(handle.read())
+        lado_errors = _format_lado_errors(key_exceptions)
+        if lado_errors:
+            fail(f"{len(lado_errors)} lado(s) invalido(s) em tests/measured_exceptions.txt:\n  " + "\n  ".join(lado_errors))
         if parsed.todo is not None:
             with open(parsed.todo, "r", encoding="utf-8") as handle:
                 todo_text = handle.read()
@@ -455,16 +510,20 @@ def real_main(args):
     print(f"{SCRIPT_NAME}: {linux_scancount} linha(s) SCANCOUNT do lado Linux, "
           f"{windows_scancount} linha(s) SCANCOUNT do lado Windows (colhidas, nunca comparadas)")
 
-    # GODS_LAWS.md GL-40: zero chave MEASURED dos DOIS lados e' sempre
-    # coleta quebrada (a mesma logica de piso ja aplicada, um layer
-    # abaixo, por collect_measured.py's proprio real_main()) - nunca
-    # reprova por divergencia, por "herdada" ou por "obrigatoria" (este
-    # script's own header comment, "O QUE ESTE SCRIPT NAO FAZ").
-    if not linux_values and not windows_values:
+    # GODS_LAWS.md GL-40: zero chave MEASURED em QUALQUER dos dois lados e'
+    # coleta quebrada, e so' isso reprova - nunca por divergencia, por
+    # "herdada" ou por "obrigatoria" (este script's own header comment,
+    # "O QUE ESTE SCRIPT NAO FAZ"). Piso nao vazio POR LADO: um lado com
+    # zero chave e' coleta quebrada da propria perna (run 34237420599: uma
+    # perna sem artefato fazia o comparador nunca rodar), nunca "nada para
+    # comparar".
+    if not linux_values or not windows_values:
+        lados_vazios = " e ".join(
+            nome for nome, valores in (("Linux", linux_values), ("Windows", windows_values)) if not valores
+        )
         fail(
-            "0 chave(s) MEASURED em QUALQUER dos dois lados - varredura vazia (GODS_LAWS.md "
-            "GL-40): a colheita de uma das pernas (ou das duas) esta quebrada, nunca "
-            "'nada para comparar'"
+            f"0 chave(s) MEASURED do lado {lados_vazios} - varredura vazia (GODS_LAWS.md "
+            "GL-40): a colheita dessa perna esta quebrada, nunca 'nada para comparar'"
         )
 
     iguais, divergentes_nao_declaradas, divergentes_declaradas, herdada, obrigatoria = build_table(
@@ -517,6 +576,9 @@ def textual_main(args):
     exceptions_path, todo_path = _parse_textual_main_args(args)
     with open(exceptions_path, "r", encoding="utf-8") as handle:
         key_exceptions = parse_key_exceptions(handle.read())
+    lado_errors = _format_lado_errors(key_exceptions)
+    if lado_errors:
+        fail(f"{len(lado_errors)} lado(s) invalido(s) em tests/measured_exceptions.txt:\n  " + "\n  ".join(lado_errors))
     with open(todo_path, "r", encoding="utf-8") as handle:
         todo_text = handle.read()
     todo_status = parse_todo_status(todo_text)
@@ -683,11 +745,13 @@ def _per_system_piso_errors(system_values):
     return errors
 
 
-def compute_per_system_unilateral(system_values, exception_owners, alias_owners):
+def compute_per_system_unilateral(system_values, key_exceptions, exception_owners, alias_owners):
     """Retorna (uniao_de_chaves, classificacao) - `classificacao` e'
     {slug: [(chave, secao, motivo), ...]} para toda chave que falta
     NESSE sistema mas existe em algum outro - `secao` e' "herdada" ou
-    "obrigatoria" (classify_unilateral(), reusada sem copiar)."""
+    "obrigatoria" (classify_unilateral(), reusada sem copiar). As linhas
+    por chave (tests/measured_exceptions.txt) entram aqui tambem, so'
+    para o slug que elas nomeiam (cegueira 3)."""
     uniao_chaves = set()
     for valores in system_values.values():
         uniao_chaves |= set(valores)
@@ -695,7 +759,8 @@ def compute_per_system_unilateral(system_values, exception_owners, alias_owners)
     for slug, valores in system_values.items():
         faltando = sorted(uniao_chaves - set(valores))
         classificacao[slug] = [
-            (chave, *classify_unilateral(chave, {}, exception_owners, alias_owners)) for chave in faltando
+            (chave, *classify_unilateral(chave, frozenset({slug}), key_exceptions, exception_owners, alias_owners))
+            for chave in faltando
         ]
     return uniao_chaves, classificacao
 
@@ -917,13 +982,10 @@ def _load_per_system_measured_exceptions(measured_exceptions_path, todo_path):
     return key_exceptions, todo_status, todo_text
 
 
-def _run_value_mode(uniao, system_values, classificacao_presenca, parsed):
+def _run_value_mode(uniao, system_values, classificacao_presenca, key_exceptions, todo_status, todo_text):
     """A metade de per_system_main() que so' roda quando --measured-
     exceptions foi dado - extraida so' para caber no teto de 40 linhas
     de GODS_LAWS.md GL-17, nao por responsabilidade nova."""
-    key_exceptions, todo_status, todo_text = _load_per_system_measured_exceptions(
-        parsed.measured_exceptions, parsed.todo
-    )
     lado_errors = _format_lado_errors(key_exceptions)
     if lado_errors:
         fail(f"{len(lado_errors)} lado(s) invalido(s) em tests/measured_exceptions.txt:\n  " + "\n  ".join(lado_errors))
@@ -953,7 +1015,12 @@ def per_system_main(args):
     if errors:
         fail(f"{len(errors)} problema(s) de piso (--per-system):\n  " + "\n  ".join(errors))
 
-    uniao, classificacao_presenca = compute_per_system_unilateral(system_values, exception_owners, alias_owners)
+    key_exceptions, todo_status, todo_text = _load_per_system_measured_exceptions(
+        parsed.measured_exceptions, parsed.todo
+    )
+    uniao, classificacao_presenca = compute_per_system_unilateral(
+        system_values, key_exceptions or {}, exception_owners, alias_owners
+    )
     _print_per_system_report(system_values, classificacao_presenca)
 
     if parsed.measured_exceptions is None:
@@ -962,7 +1029,7 @@ def per_system_main(args):
             "(iguais/divergentes/instaveis, D-A10) desligada, so' presenca (herdada/obrigatoria) acima"
         )
         return
-    _run_value_mode(uniao, system_values, classificacao_presenca, parsed)
+    _run_value_mode(uniao, system_values, classificacao_presenca, key_exceptions, todo_status, todo_text)
 
 
 # --- selftest -----------------------------------------------------
@@ -990,7 +1057,7 @@ def selftest_empty_both_sides_reproves(tmp_path):
 
 def selftest_five_sections_classify_correctly(tmp_path):
     """The cases this fatia's own briefing names, one row each: iguais,
-    divergente NAO declarada, divergente DECLARADA (lado="ambos"),
+    divergente NAO declarada, divergente DECLARADA (lado="todos"),
     herdada com item, herdada permanente, obrigatoria por par
     existente, obrigatoria por dono desconhecido."""
     linux_file = _write_temp(
@@ -1014,14 +1081,14 @@ def selftest_five_sections_classify_correctly(tmp_path):
     exceptions_file = _write_temp(
         tmp_path,
         "exceptions5.txt",
-        "tem_item_test|linux|razao qualquer|ITEM-ABERTO\n"
-        "tem_permanente_test|linux|razao permanente|SEM-PENDENCIA\n",
+        "tem_item_test|windows|razao qualquer|ITEM-ABERTO\n"
+        "tem_permanente_test|windows|razao permanente|SEM-PENDENCIA\n",
     )
     aliases_file = _write_temp(tmp_path, "aliases5.txt", "tem_par_test|tem_par_test_win\n")
     key_exceptions_file = _write_temp(
         tmp_path,
         "measured_exc5.txt",
-        "seat_test.pointer|ambos|presenca de dispositivo do executor, provado por outro teste|SEM-PENDENCIA\n",
+        "seat_test.pointer|todos|presenca de dispositivo do executor, provado por outro teste|SEM-PENDENCIA\n",
     )
     import contextlib
     import io
@@ -1080,7 +1147,7 @@ def selftest_five_sections_classify_correctly(tmp_path):
 
 
 def selftest_declared_divergence_with_concluded_item_reproves(tmp_path):
-    """The death rule, applied to a DECLARED DIVERGENCE (lado="ambos"):
+    """The death rule, applied to a DECLARED DIVERGENCE (lado="todos"):
     a key exception whose own item is already CONCLUDED in TODO.md
     reproves, even when it declares a divergence rather than a
     unilateral absence - validate_key_exception_deaths() does not care
@@ -1090,7 +1157,7 @@ def selftest_declared_divergence_with_concluded_item_reproves(tmp_path):
     key_exceptions_file = _write_temp(
         tmp_path,
         "measured_exc_divdead.txt",
-        "seat_test.pointer|ambos|razao qualquer|ITEM-CONCLUIDO\n",
+        "seat_test.pointer|todos|razao qualquer|ITEM-CONCLUIDO\n",
     )
     todo_file = _write_temp(
         tmp_path,
@@ -1136,7 +1203,10 @@ def selftest_scancount_never_compared(tmp_path):
         "SCANCOUNT gfui_node_state_test.node_state_count=5\n",
     )
     windows_file = _write_temp(
-        tmp_path, "windows_scan.txt", "SCANCOUNT gfui_node_state_test.node_state_count=5\n"
+        tmp_path,
+        "windows_scan.txt",
+        "MEASURED seat_test.pointer=0\n"
+        "SCANCOUNT gfui_node_state_test.node_state_count=5\n",
     )
     import contextlib
     import io
@@ -1168,7 +1238,8 @@ def selftest_key_exception_accepted(tmp_path):
     fatia's own key exceptions were written into the WRONG file) lands
     in 'herdada', never 'obrigatoria'."""
     linux_file = _write_temp(tmp_path, "linux_keyexc.txt", "MEASURED some_test.lonely_key=1\n")
-    windows_file = _write_temp(tmp_path, "windows_keyexc_empty.txt", "")
+    # Lado Windows com uma chave qualquer: um lado vazio reprova (piso por lado).
+    windows_file = _write_temp(tmp_path, "windows_keyexc_anchor.txt", "MEASURED some_test.anchor=1\n")
     key_exceptions_file = _write_temp(
         tmp_path, "measured_exc.txt", "some_test.lonely_key|windows|razao qualquer|SEM-PENDENCIA\n"
     )
@@ -1208,7 +1279,8 @@ def selftest_key_exception_with_concluded_item_reproves(tmp_path):
     item concluído reprovando'), mirroring tests/parity_exceptions.
     txt's own validate_exceptions() one file over."""
     linux_file = _write_temp(tmp_path, "linux_keyexc2.txt", "MEASURED some_test.other_key=1\n")
-    windows_file = _write_temp(tmp_path, "windows_keyexc2_empty.txt", "")
+    # Lado Windows com uma chave qualquer: um lado vazio reprova (piso por lado).
+    windows_file = _write_temp(tmp_path, "windows_keyexc2_anchor.txt", "MEASURED some_test.anchor=1\n")
     key_exceptions_file = _write_temp(
         tmp_path, "measured_exc2.txt", "some_test.other_key|windows|razao qualquer|ITEM-CONCLUIDO\n"
     )
@@ -1254,7 +1326,8 @@ def selftest_key_exception_with_nonexistent_item_reproves(tmp_path):
     LOOP-CAP30-KWIN-VIRTUAL, measured absent from TODO.md entirely
     before this fix landed. A ponteiro para o nada must reprove."""
     linux_file = _write_temp(tmp_path, "linux_ghost.txt", "MEASURED some_test.ghost_key=1\n")
-    windows_file = _write_temp(tmp_path, "windows_ghost_empty.txt", "")
+    # Lado Windows com uma chave qualquer: um lado vazio reprova (piso por lado).
+    windows_file = _write_temp(tmp_path, "windows_ghost_anchor.txt", "MEASURED some_test.anchor=1\n")
     key_exceptions_file = _write_temp(
         tmp_path, "measured_exc_ghost.txt", "some_test.ghost_key|windows|razao qualquer|ITEM-FANTASMA\n"
     )
@@ -1304,7 +1377,8 @@ def selftest_key_exception_with_prose_only_item_accepted(tmp_path):
     must not reprove, even though `parse_todo_status()` never indexes
     it."""
     linux_file = _write_temp(tmp_path, "linux_prose.txt", "MEASURED some_test.prose_key=1\n")
-    windows_file = _write_temp(tmp_path, "windows_prose_empty.txt", "")
+    # Lado Windows com uma chave qualquer: um lado vazio reprova (piso por lado).
+    windows_file = _write_temp(tmp_path, "windows_prose_anchor.txt", "MEASURED some_test.anchor=1\n")
     key_exceptions_file = _write_temp(
         tmp_path, "measured_exc_prose.txt", "some_test.prose_key|windows|razao qualquer|ITEM-SO-EM-PROSA\n"
     )
@@ -1343,23 +1417,33 @@ def selftest_key_exception_with_prose_only_item_accepted(tmp_path):
     return True
 
 
-def selftest_one_side_empty_still_succeeds(tmp_path):
-    """One side genuinely having zero MEASURED lines (a leg that never
-    ran, or a snapshot that came back empty for a REAL reason on just
-    that leg) must NOT reprove by itself - only both sides empty does
-    (this script's own header comment, "O QUE ESTE SCRIPT NAO FAZ")."""
+def selftest_one_side_empty_reproves(tmp_path):
+    """A side with zero MEASURED lines is a broken collection on that
+    leg (GODS_LAWS.md GL-40: contou zero, reprova), whichever side it
+    is. Run 34237420599 was exactly this: one leg produced nothing and
+    the comparator never ran, so a one-side-empty run must reprove."""
     linux_file = _write_temp(
         tmp_path, "linux_only.txt", "MEASURED seat_test.pointer=0\n"
     )
-    windows_file = _write_temp(tmp_path, "windows_only_empty.txt", "")
-    try:
-        real_main(["--linux", linux_file, "--windows", windows_file])
-    except SystemExit as exc:
-        print(f"selftest: um lado vazio (o outro nao) reprovou inesperadamente (codigo {exc.code})",
-              file=sys.stderr)
-        return False
-    print("selftest: um lado vazio, o outro nao, NAO reprova (so' os dois vazios reprovam) - ok")
-    return True
+    windows_empty = _write_temp(tmp_path, "windows_only_empty.txt", "")
+    windows_file = _write_temp(
+        tmp_path, "windows_only.txt", "MEASURED seat_test.pointer=0\n"
+    )
+    linux_empty = _write_temp(tmp_path, "linux_only_empty.txt", "")
+    ok = True
+    for argv in (
+        ["--linux", linux_file, "--windows", windows_empty],
+        ["--linux", linux_empty, "--windows", windows_file],
+    ):
+        try:
+            real_main(argv)
+        except SystemExit:
+            continue
+        print(f"selftest: um lado vazio, o outro nao, NAO reprovou ({argv[0]} ou {argv[2]} vazio) - FALHA", file=sys.stderr)
+        ok = False
+    if ok:
+        print("selftest: um lado vazio reprova nos dois sentidos (piso nao vazio por lado) - ok")
+    return ok
 
 
 def _todo_textual_fixture(item_id, status_text):
@@ -1941,7 +2025,258 @@ def selftest_real_ci_systems_loads_from_script_location():
     return True
 
 
+# --- PARITY-COMPARE-PLATFORM-BLIND (W9-C): controles das cegueiras 1-3 ----
+
+def _run_compare_capturing(argv):
+    import contextlib
+    import io
+
+    buffer = io.StringIO()
+    exit_code = None
+    with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(buffer):
+        try:
+            real_main(argv)
+        except SystemExit as exc:
+            exit_code = exc.code
+    return exit_code, buffer.getvalue()
+
+
+def _section_text(output, title):
+    """Texto da secao `title` ("## MEASURED - ..." ou "### ...") ate a
+    proxima secao de mesmo nivel - vazio quando a secao nao existe."""
+    if title not in output:
+        return ""
+    return output.split(title, 1)[1].split("\n#", 1)[0]
+
+
+def selftest_compare_owner_covers_only_its_own_side(tmp_path):
+    """Cegueira 1, modo --compare: a excecao de TESTE so' vale para o
+    lado que ela declara (coluna plataforma). Dono com linha so' de
+    arch nao cobre ausencia no Windows; dono com linha de windows
+    cobre, mesmo quando a mesma chave tem uma segunda linha de arch
+    (cegueira 1 sozinha: o dict por nome perdia a primeira linha)."""
+    linux = _write_temp(
+        tmp_path,
+        "cmp_owner_linux.txt",
+        "MEASURED common_test.k=5\n"
+        "MEASURED x_test.only_linux=1\n"
+        "MEASURED y_test.only_linux=2\n"
+        "MEASURED w_test.only_linux=3\n",
+    )
+    windows = _write_temp(
+        tmp_path,
+        "cmp_owner_windows.txt",
+        "MEASURED common_test.k=5\n"
+        "MEASURED q_test.only_windows=7\n"
+        "MEASURED u_test.only_windows=8\n",
+    )
+    exceptions = _write_temp(
+        tmp_path,
+        "cmp_owner_exceptions.txt",
+        "x_test|arch|razao arch|ITEM-ARCH\n"
+        "y_test|windows|razao windows|ITEM-WIN\n"
+        "w_test|windows|razao windows|ITEM-WIN\n"
+        "w_test|arch|razao arch|ITEM-ARCH\n"
+        "q_test|linux|razao linux|ITEM-LIN\n"
+        "u_test|arch|razao arch|ITEM-ARCH\n",
+    )
+    exit_code, output = _run_compare_capturing(
+        ["--linux", linux, "--windows", windows, "--exceptions", exceptions]
+    )
+    if exit_code not in (None, 0):
+        print(f"selftest: COMPARE-DONO-POR-LADO FALHOU (codigo {exit_code!r}): {output}", file=sys.stderr)
+        return False
+    obrigatoria = _section_text(output, "## MEASURED - obrigatoria")
+    herdada = _section_text(output, "## MEASURED - herdada")
+    checks = [
+        "`x_test.only_linux`" in obrigatoria,
+        "`u_test.only_windows`" in obrigatoria,
+        "`y_test.only_linux`" in herdada and "ITEM-WIN" in herdada,
+        "`w_test.only_linux`" in herdada and "ITEM-WIN" in herdada,
+        "`q_test.only_windows`" in herdada and "ITEM-LIN" in herdada,
+        "`x_test.only_linux`" not in herdada and "`u_test.only_windows`" not in herdada,
+    ]
+    if not all(checks):
+        print(f"selftest: COMPARE-DONO-POR-LADO FALHOU ({checks}): {output}", file=sys.stderr)
+        return False
+    print("selftest: COMPARE-DONO-POR-LADO OK (dono so' cobre o lado da sua linha; segunda linha nao apaga a primeira)")
+    return True
+
+
+def selftest_compare_key_line_lado_must_name_absence(tmp_path):
+    """Cegueira 1 (chave): uma linha de tests/measured_exceptions.txt
+    com lado=todos declara DIVERGENCIA de valor, nunca ausencia. Uma
+    chave so' de Linux com essa linha continua obrigatoria."""
+    linux = _write_temp(tmp_path, "cmp_lado_linux.txt", "MEASURED common_test.k=5\nMEASURED todo_only_test.k=1\n")
+    windows = _write_temp(tmp_path, "cmp_lado_windows.txt", "MEASURED common_test.k=5\n")
+    key_exceptions = _write_temp(
+        tmp_path,
+        "cmp_lado_measured.txt",
+        "todo_only_test.k|todos|razao de divergencia|SEM-PENDENCIA\n",
+    )
+    exit_code, output = _run_compare_capturing(
+        ["--linux", linux, "--windows", windows, "--measured-exceptions", key_exceptions]
+    )
+    if exit_code not in (None, 0):
+        print(f"selftest: COMPARE-LADO-NOMEIA-AUSENCIA FALHOU (codigo {exit_code!r}): {output}", file=sys.stderr)
+        return False
+    obrigatoria = _section_text(output, "## MEASURED - obrigatoria")
+    if "`todo_only_test.k`" not in obrigatoria:
+        print(f"selftest: COMPARE-LADO-NOMEIA-AUSENCIA FALHOU (lado=todos nao devia herdar ausencia): {output}", file=sys.stderr)
+        return False
+    print("selftest: COMPARE-LADO-NOMEIA-AUSENCIA OK (lado=todos nao declara ausencia; chave so' de Linux segue obrigatoria)")
+    return True
+
+
+def selftest_compare_lado_vocabulary_declares_divergence(tmp_path):
+    """Cegueira 3, modo --compare: 'ambos' reprova como formato invalido
+    (D-A10); 'todos' declara a divergencia; 'familias' declara so' se
+    o lado Linux (uniao de distros) concorda consigo mesmo."""
+    linux_one = _write_temp(tmp_path, "cmp_v_linux1.txt", "MEASURED seat.pointer=0\n")
+    linux_two = _write_temp(tmp_path, "cmp_v_linux2.txt", "MEASURED seat.pointer=2\n")
+    windows = _write_temp(tmp_path, "cmp_v_windows.txt", "MEASURED seat.pointer=1\n")
+    exc_ambos = _write_temp(tmp_path, "cmp_v_ambos.txt", "seat.pointer|ambos|razao antiga|SEM-PENDENCIA\n")
+    exc_todos = _write_temp(tmp_path, "cmp_v_todos.txt", "seat.pointer|todos|razao de ambiente|SEM-PENDENCIA\n")
+    exc_familias = _write_temp(tmp_path, "cmp_v_familias.txt", "seat.pointer|familias|razao de ambiente|SEM-PENDENCIA\n")
+
+    code_ambos, out_ambos = _run_compare_capturing(
+        ["--linux", linux_one, "--windows", windows, "--measured-exceptions", exc_ambos]
+    )
+    if code_ambos != 1 or "ambos" not in out_ambos:
+        print(f"selftest: COMPARE-LADO-AMBOS-REPROVA FALHOU (codigo {code_ambos!r}): {out_ambos}", file=sys.stderr)
+        return False
+
+    code_todos, out_todos = _run_compare_capturing(
+        ["--linux", linux_one, "--windows", windows, "--measured-exceptions", exc_todos]
+    )
+    declaradas_todos = _section_text(out_todos, "## MEASURED - divergentes declaradas")
+    if code_todos not in (None, 0) or "`seat.pointer`" not in declaradas_todos:
+        print(f"selftest: COMPARE-LADO-TODOS-DECLARA FALHOU (codigo {code_todos!r}): {out_todos}", file=sys.stderr)
+        return False
+
+    code_fam, out_fam = _run_compare_capturing(
+        ["--linux", linux_one, "--windows", windows, "--measured-exceptions", exc_familias]
+    )
+    declaradas_fam = _section_text(out_fam, "## MEASURED - divergentes declaradas")
+    if code_fam not in (None, 0) or "`seat.pointer`" not in declaradas_fam:
+        print(f"selftest: COMPARE-LADO-FAMILIAS-DECLARA FALHOU (lado Linux unanime): {out_fam}", file=sys.stderr)
+        return False
+
+    code_fam2, out_fam2 = _run_compare_capturing(
+        ["--linux", linux_one, linux_two, "--windows", windows, "--measured-exceptions", exc_familias]
+    )
+    declaradas_fam2 = _section_text(out_fam2, "## MEASURED - divergentes declaradas")
+    nao_fam2 = _section_text(out_fam2, "## MEASURED - divergentes nao declaradas")
+    if code_fam2 not in (None, 0) or "`seat.pointer`" in declaradas_fam2 or "`seat.pointer`" not in nao_fam2:
+        print(f"selftest: COMPARE-LADO-FAMILIAS-LINUX-DISCORDA FALHOU (familias nao cobre Linux x Linux): {out_fam2}", file=sys.stderr)
+        return False
+    print("selftest: COMPARE-LADO-VOCABULARIO OK (ambos reprova; todos declara; familias so' com Linux unanime)")
+    return True
+
+
+def selftest_per_system_owner_covers_only_its_own_system(tmp_path):
+    """Cegueira 1, modo --per-system: a linha da exceção de teste vale so'
+    para os sistemas que ela cobre. Linha 'arch' nao cobre cachyos;
+    linha 'linux' cobre qualquer distro Linux."""
+    cheio = _write_temp(
+        tmp_path,
+        "ps_dono_cheio.txt",
+        "MEASURED a_test.k=1\nMEASURED sys_arch_test.k=2\n"
+        "MEASURED sys_linux_test.k=3\nMEASURED arch_only_test.k=4\n",
+    )
+    arch_sem_sys_arch = _write_temp(
+        tmp_path,
+        "ps_dono_arch.txt",
+        "MEASURED a_test.k=1\nMEASURED sys_linux_test.k=3\nMEASURED arch_only_test.k=4\n",
+    )
+    cachyos_faltando = _write_temp(
+        tmp_path,
+        "ps_dono_cachyos.txt",
+        "MEASURED a_test.k=1\nMEASURED sys_arch_test.k=2\n",
+    )
+    exceptions = _write_temp(
+        tmp_path,
+        "ps_dono_exceptions.txt",
+        "sys_arch_test|arch|razao arch|ITEM-ARCH\n"
+        "sys_linux_test|linux|razao linux|ITEM-LIN\n"
+        "arch_only_test|arch|razao arch|ITEM-ARCH\n",
+    )
+    argv = [
+        f"windows={cheio}",
+        f"fedora={cheio}",
+        f"ubuntu={cheio}",
+        f"arch={arch_sem_sys_arch}",
+        f"cachyos={cachyos_faltando}",
+        "--exceptions",
+        exceptions,
+    ]
+    exit_code, output = _run_per_system_main_capturing(argv)
+    if exit_code not in (None, 0):
+        print(f"selftest: PER-SYSTEM-DONO-POR-SISTEMA FALHOU (codigo {exit_code!r}): {output}", file=sys.stderr)
+        return False
+    checks = [
+        "### arch: 1 chave(s) ausente(s) (0 obrigatoria(s), 1 herdada(s))" in output,
+        "### cachyos: 2 chave(s) ausente(s) (1 obrigatoria(s), 1 herdada(s))" in output,
+        "[OBRIGATORIA] arch_only_test.k" in output,
+        "[HERDADA] sys_linux_test.k" in output,
+    ]
+    if not all(checks):
+        print(f"selftest: PER-SYSTEM-DONO-POR-SISTEMA FALHOU ({checks}): {output!r}", file=sys.stderr)
+        return False
+    print("selftest: PER-SYSTEM-DONO-POR-SISTEMA OK (linha de arch nao cobre cachyos; linha linux cobre)")
+    return True
+
+
+def selftest_per_system_reads_key_lines_by_system(tmp_path):
+    """Cegueira 3 (presenca): uma linha por chave em
+    tests/measured_exceptions.txt, com lado de sistema, classifica a
+    ausencia no sistema que ela nomeia - o --per-system passava {} e
+    ignorava as linhas por chave."""
+    cheio = _write_temp(
+        tmp_path,
+        "ps_chave_cheio.txt",
+        "MEASURED a_test.k=1\nMEASURED chave_test.k=2\nMEASURED outra_test.j=3\n",
+    )
+    cachyos_sem = _write_temp(tmp_path, "ps_chave_cachyos.txt", "MEASURED a_test.k=1\n")
+    key_exceptions = _write_temp(
+        tmp_path,
+        "ps_chave_measured.txt",
+        "chave_test.k|arch|razao arch|SEM-PENDENCIA\n"
+        "outra_test.j|cachyos|razao cachyos|SEM-PENDENCIA\n",
+    )
+    argv = [
+        f"windows={cheio}",
+        f"fedora={cheio}",
+        f"ubuntu={cheio}",
+        f"arch={cheio}",
+        f"cachyos={cachyos_sem}",
+        "--measured-exceptions",
+        key_exceptions,
+    ]
+    exit_code, output = _run_per_system_main_capturing(argv)
+    if exit_code not in (None, 0):
+        print(f"selftest: PER-SYSTEM-LINHA-POR-CHAVE FALHOU (codigo {exit_code!r}): {output}", file=sys.stderr)
+        return False
+    if "[OBRIGATORIA] chave_test.k" not in output or "[HERDADA] outra_test.j" not in output:
+        print(f"selftest: PER-SYSTEM-LINHA-POR-CHAVE FALHOU (linha por chave ignorada no --per-system): {output!r}", file=sys.stderr)
+        return False
+    print("selftest: PER-SYSTEM-LINHA-POR-CHAVE OK (linha por chave com lado de sistema classifica so' nele)")
+    return True
+
+
+PARITY_BLIND_CONTROLS = (
+    selftest_compare_owner_covers_only_its_own_side,
+    selftest_compare_key_line_lado_must_name_absence,
+    selftest_compare_lado_vocabulary_declares_divergence,
+    selftest_per_system_owner_covers_only_its_own_system,
+    selftest_per_system_reads_key_lines_by_system,
+)
+
+
 def selftest_main():
+    global _SELFTEST_RAN
+    _selftest_entry_guard_control()
+    _SELFTEST_RAN = True
     import tempfile
 
     set_ci_systems_override(_SELFTEST_CI_SYSTEMS)
@@ -1957,7 +2292,7 @@ def selftest_main():
                 selftest_key_exception_with_nonexistent_item_reproves(tmp_path),
                 selftest_key_exception_with_prose_only_item_accepted(tmp_path),
                 selftest_declared_divergence_with_concluded_item_reproves(tmp_path),
-                selftest_one_side_empty_still_succeeds(tmp_path),
+                selftest_one_side_empty_reproves(tmp_path),
                 selftest_textual_positive_control(tmp_path),
                 selftest_textual_concluded_item_reproves(tmp_path),
                 selftest_textual_nonexistent_item_reproves(tmp_path),
@@ -1970,6 +2305,7 @@ def selftest_main():
                 selftest_per_system_empty_all_reproves(tmp_path),
                 selftest_per_system_unexpected_slug_rejected(),
                 *(control(tmp_path) for control in _per_system_value_controls()),
+                *(control(tmp_path) for control in PARITY_BLIND_CONTROLS),
                 selftest_real_ci_systems_loads_from_script_location(),
             ]
     finally:
@@ -1998,5 +2334,109 @@ def main():
         )
 
 
+# Set to True by the selftest entry right after the entry-guard control below
+# passes; read by _check_selftest_ran() once main() is done.
+_SELFTEST_RAN = False
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest (a
+    dispatch removed, for example) must not exit 0."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_measured_parity.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _selftest_guard_is_wired():
+    """Reads this file's own source with ast (no child process). The __main__
+    block must run the guard after main() and inside its except SystemExit
+    handler, and that handler must end in a bare raise. Returns the broken
+    branch as text, or None when wired."""
+    import ast
+
+    def is_guard_call(stmt):
+        return (isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call)
+                and isinstance(stmt.value.func, ast.Name)
+                and stmt.value.func.id == "_check_selftest_ran")
+
+    with open(__file__, encoding="utf-8") as source:
+        tree = ast.parse(source.read(), __file__)
+    for node in tree.body:
+        is_main_block = (isinstance(node, ast.If) and isinstance(node.test, ast.Compare)
+                         and isinstance(node.test.left, ast.Name)
+                         and node.test.left.id == "__name__")
+        if not is_main_block:
+            continue
+        tries = [i for i, stmt in enumerate(node.body) if isinstance(stmt, ast.Try)]
+        if len(tries) != 1:
+            return "o bloco __main__ não tem um único try"
+        try_index = tries[0]
+        handlers = [h for h in node.body[try_index].handlers
+                    if isinstance(h.type, ast.Name) and h.type.id == "SystemExit"]
+        if not handlers:
+            return "o try do __main__ não tem except SystemExit"
+        handler = handlers[0]
+        expected = ast.parse("if exit_request.code in (None, 0):\n    _check_selftest_ran(sys.argv)").body[0]
+        if len(handler.body) != 2 or ast.dump(handler.body[0]) != ast.dump(expected):
+            return "o except SystemExit não chama a guarda como statement direto no if da saída limpa"
+        last = handler.body[1]
+        if not (isinstance(last, ast.Raise) and last.exc is None):
+            return "o except SystemExit não termina em raise nu"
+        if not any(is_guard_call(stmt) for stmt in node.body[try_index + 1:]):
+            return "a guarda não roda depois do try do __main__"
+        return None
+    return "bloco __main__ ausente"
+
+
+def _selftest_entry_guard_control():
+    """In-process control of the guard above: the sentinel is set to False,
+    then True, and restored in finally; then the __main__ wiring is read from
+    this file's source. Exits 1 naming the case on failure."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["check_measured_parity.py", "--selftest"], False, 1,
+         "check_measured_parity.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+        ("rodou", ["check_measured_parity.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_measured_parity.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    # Only the selftest entry may set it, and only after this control: here it must still be off.
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        wiring = _selftest_guard_is_wired()
+        if wiring:
+            failure = f"__main__: {wiring}"
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as exit_request:
+        # A failure exit already in flight (code 1) keeps its own rc; only a clean one is checked.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

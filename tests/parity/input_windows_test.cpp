@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/parity/input_windows_test.cpp - windows of one display. Each window gets only its own
 // input, and the rule of the closes holds between them: a window with a loop closes only at its own
 // step (I1); a window without a loop closes once per foreign step, and once per pump_events (I1,

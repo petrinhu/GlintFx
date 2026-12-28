@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_examples_pass.py - DEMO-1 D1-fix-b (D-W8-93) and D1-fix-c (D-W8-101,
 # D-W8-102): exercises the examples pass (cmake/GlintfxExamples.cmake) on each
@@ -34,10 +35,11 @@
 # treated counts of the passing plantas, or when the calibration fails.
 #
 # About the return code (K3, declared): the rc is the only signal for a dead
-# process (rc 128 or more, GODS_LAWS.md L-49), so it is checked, but in the
+# process (rc 128 or more, GODS_LAWS.md L-49 global), so it is checked, but in the
 # plantas where the message already covers the case it adds nothing. No
 # --selftest on purpose: this script registers nothing; the plantas and the
-# calibration fixtures are its fixtures.
+# calibration fixtures are its fixtures. Its one control of the codemodel's symlink
+# enumeration (examples_pass_codemodel.selftest_codemodel_links) runs at the start of main.
 #
 # Usage:
 #   check_examples_pass.py --cmake <cmake> --generator <gen> \
@@ -379,6 +381,11 @@ def main(argv):
     args = parse_args(argv)
     if absolute_selfcheck():
         print(SCRIPT_NAME + ": FALHOU - autoteste de absolute_matches")
+        return 1
+    # GATE-SYMLINK-ENUMERATION: os controles do vinculo simbolico do modelo rodam aqui, dentro do
+    # examples_pass_test que a suite ja executa (sem configure: sao ms).
+    if not examples_pass_codemodel.selftest_codemodel_links():
+        print(SCRIPT_NAME + ": FALHOU - autoteste de vinculo simbolico do modelo (ver acima)")
         return 1
     os.makedirs(args.work, exist_ok=True)
     n, checked, failures, tally = run_all(args)

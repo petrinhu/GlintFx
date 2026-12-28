@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # glintfx.version - GNU ld / gold / lld linker version script (ABI-
 # STDLIB-LEAK, GODS_LAWS.md GL-19/GL-26/GL-40).

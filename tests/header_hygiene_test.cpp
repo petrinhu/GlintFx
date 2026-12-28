@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 //
 // header_hygiene_test.cpp - proves glintfx/core/version.hpp still
 // compiles and behaves correctly after aggressive, real-world system
@@ -122,9 +123,19 @@
 #include <utility>
 #include <vector>
 
+#include <glintfx/app/app.hpp>
+#include <glintfx/app/app_bind.hpp>
+#include <glintfx/app/command_line.hpp>
+// main.hpp defines the program's entry point unless GLINTFX_MAIN_HANDLED is set. This test's own
+// harness already defines main, so the macro is set first; the hygiene check still compiles the
+// header.
+#define GLINTFX_MAIN_HANDLED
+#include <glintfx/app/main.hpp>
+#include <glintfx/app/run_main.hpp>
 #include <glintfx/core/angle.hpp>
 #include <glintfx/core/atlas_allocator.hpp>
 #include <glintfx/core/color.hpp>
+#include <glintfx/core/easing.hpp>
 #include <glintfx/core/ellipse.hpp>
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
@@ -144,7 +155,41 @@
 #include <glintfx/core/projected_shadow.hpp>
 #include <glintfx/core/quad.hpp>
 #include <glintfx/core/rect.hpp>
+#include <glintfx/core/rng.hpp>
+#include <glintfx/core/rng/below.hpp>
+#include <glintfx/core/rng/bernoulli.hpp>
+#include <glintfx/core/rng/between.hpp>
+#include <glintfx/core/rng/bounds.hpp>
+#include <glintfx/core/rng/distributions.hpp>
+#include <glintfx/core/rng/pcg32.hpp>
+#include <glintfx/core/rng/shuffle.hpp>
+#include <glintfx/core/rng/splitmix64.hpp>
+#include <glintfx/core/rng/state_bytes.hpp>
+#include <glintfx/core/rng/unit.hpp>
+#include <glintfx/core/rng/weighted_index.hpp>
+#include <glintfx/core/rng/xoshiro256ss.hpp>
+
+#include <glintfx/core/rng/impl/below_body.hpp>
+#include <glintfx/core/rng/impl/bernoulli_body.hpp>
+#include <glintfx/core/rng/impl/between_body.hpp>
+#include <glintfx/core/rng/impl/interval.hpp>
+#include <glintfx/core/rng/impl/lemire_body.hpp>
+#include <glintfx/core/rng/impl/little_endian.hpp>
+#include <glintfx/core/rng/impl/mode.hpp>
+#include <glintfx/core/rng/impl/mul_hi64.hpp>
+#include <glintfx/core/rng/impl/pcg32_body.hpp>
+#include <glintfx/core/rng/impl/splitmix64_body.hpp>
+#include <glintfx/core/rng/impl/state_bytes_body.hpp>
+#include <glintfx/core/rng/impl/unit_body.hpp>
+#include <glintfx/core/rng/impl/unit_from_bits.hpp>
+#include <glintfx/core/rng/impl/weight_sum.hpp>
+#include <glintfx/core/rng/impl/weighted_index_body.hpp>
+#include <glintfx/core/rng/impl/word_draws_body.hpp>
+#include <glintfx/core/rng/impl/words.hpp>
+#include <glintfx/core/rng/impl/xoshiro256ss_body.hpp>
+#include <glintfx/core/rng/impl/xoshiro_state.hpp>
 #include <glintfx/core/segment.hpp>
+#include <glintfx/core/text/utf8.hpp>
 #include <glintfx/core/time.hpp>
 #include <glintfx/core/transform.hpp>
 #include <glintfx/core/vec2.hpp>
@@ -166,6 +211,7 @@
 #include <glintfx/gfss/keyword.hpp>
 #include <glintfx/gfss/property.hpp>
 #include <glintfx/gfss/token.hpp>
+#include <glintfx/gfss/token_list.hpp>
 #include <glintfx/gfss/tokenizer.hpp>
 #include <glintfx/gfss/value.hpp>
 #include <glintfx/gfui/node_view.hpp>
@@ -291,9 +337,9 @@ GLINTFX_TEST(gfss_token_header_survives_hostile_system_headers) {
 // order - gltfx_gfss_next_token() is the call-shaped, ABI-crossing
 // primitive this header declares (see that header's own comment for
 // why it is the exported entry point and gltfx_gfss_tokenize() stays
-// inline), exercised here the same CE-8 way as gfss_token_header_
-// survives_hostile_system_headers above exercises token.hpp's own
-// call-shaped name.
+// inline and returns a gltfx_gfss_token_list), exercised here the same CE-8
+// way as gfss_token_header_survives_hostile_system_headers above exercises
+// token.hpp's own call-shaped name.
 GLINTFX_TEST(gfss_tokenizer_header_survives_hostile_system_headers) {
     glintfx::style::gltfx_gfss_cursor cursor{.source = "foo"};
     glintfx::style::gltfx_gfss_token token;
@@ -301,6 +347,16 @@ GLINTFX_TEST(gfss_tokenizer_header_survives_hostile_system_headers) {
     GLINTFX_CHECK(more);
     GLINTFX_CHECK(token.kind == glintfx::style::gltfx_gfss_token_kind::ident);
     GLINTFX_CHECK(token.diagnostic.expected.empty());
+}
+
+// gfss/token_list.hpp (GFSS-TOKEN-LIST) survives the same hostile include
+// order: the owned list is move-only and its moved-from state is empty, both
+// of which are call-shaped expressions this case exercises (CE-8 way).
+GLINTFX_TEST(gfss_token_list_header_survives_hostile_system_headers) {
+    glintfx::style::gltfx_gfss_token_list list;
+    const glintfx::style::gltfx_gfss_token_list moved(std::move(list));
+    GLINTFX_CHECK(moved.empty());
+    GLINTFX_CHECK(moved.tokens().empty());
 }
 
 // gfss/value.hpp (GFSS-VALUE) survives the same hostile include order -
@@ -759,6 +815,12 @@ GLINTFX_TEST(window_handle_header_declaration_survives_hostile_system_headers) {
 // own fields are already exercised at their DECLARATION site by the
 // mere #include above under the hostile order.
 GLINTFX_TEST(gfx_option_header_survives_hostile_system_headers) {
+    // GFX-POWER-SAVER: the public names of the power_saver row are real use sites (R6).
+    GLINTFX_CHECK(glintfx::k_gltfx_power_saver_on == 2);
+    GLINTFX_CHECK(glintfx::k_gltfx_auto_choice_reason_power_saver_requested == 6);
+    GLINTFX_CHECK(glintfx::k_gltfx_power_saver_unknown == 0);
+    GLINTFX_CHECK(glintfx::k_gltfx_power_saver_off == 1);
+    GLINTFX_CHECK(static_cast<int>(glintfx::gltfx_gfx_option::power_saver) == 9);
     const std::size_t count = glintfx::gltfx_gfx_option_count();
     GLINTFX_CHECK(count > 0);
 
@@ -779,6 +841,14 @@ GLINTFX_TEST(gfx_option_header_survives_hostile_system_headers) {
     GLINTFX_CHECK(entry.value == 1);
 }
 
+namespace {
+
+// A concept, not a bare requires-expression: outside a template a missing member is a hard error.
+template <typename T>
+concept has_mouse_button_count = requires(const T &i) { i.mouse_button_count(); };
+
+} // namespace
+
 // The input headers (platform/input/input.hpp, input_event.hpp, physical_key.hpp) survive the same
 // hostile include order. The key name and the held modifiers are call-shaped, so each one is
 // exercised as a real call expression, and gltfx_input's members are named by address (declared,
@@ -793,6 +863,6 @@ GLINTFX_TEST(input_headers_survive_hostile_system_headers) {
     GLINTFX_CHECK(!none.shift && !none.control && !none.alt && !none.super);
 
     const auto is_down = &glintfx::gltfx_input::key_is_down;
-    const auto count = &glintfx::gltfx_input::mouse_button_count;
-    GLINTFX_CHECK(is_down != nullptr && count != nullptr);
+    constexpr bool has_count = has_mouse_button_count<glintfx::gltfx_input>;
+    GLINTFX_CHECK(is_down != nullptr && !has_count);
 }

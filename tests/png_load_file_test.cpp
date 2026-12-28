@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // png_load_file_test.cpp - IMG-PNG-LOAD, gltfx_png_load_file() (platform/asset/png_file.hpp): the
 // one-call form that reads a PNG file and decodes it. The oracle of each case is the column
 // "Oraculo" of the P- rows of docs/auditoria-api-png.md (Apendice A), never the output of the form
@@ -36,6 +37,7 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 #include <glintfx/image/png_decode.hpp>
+#include <glintfx/platform/asset/file.hpp>
 #include <glintfx/platform/asset/png_file.hpp>
 
 #include "harness/check.hpp"
@@ -254,6 +256,29 @@ GLINTFX_TEST(load_file_read_allocation_failure_carries_path) {
     GLINTFX_CHECK(failed.err().path() == path);
 }
 
+// The byte reader of the file, called on its own (no png_file wrapper, which attaches the path to
+// any refusal by itself): a refusal of the file's bytes, back as out_of_memory, carries the path.
+GLINTFX_TEST(load_file_bytes_allocation_failure_carries_path) {
+    if (asan_declared_not_applicable()) {
+        std::println("load_file_bytes_allocation_failure_carries_path: not applicable under "
+                     "AddressSanitizer (declared)");
+        return;
+    }
+    const fs::path dir = scratch_folder("bytes-failure");
+    const std::string path = write_file(
+        dir, "good.png", std::span<const std::byte>(glintfx::test::png_files::k_good_png));
+
+    glintfx::test::png_alloc::start_failing_scalar_size(
+        glintfx::test::png_files::k_good_png.size());
+    const auto failed = glintfx::asset::gltfx_load_file_bytes(path);
+    glintfx::test::png_alloc::stop();
+    remove_scratch(dir);
+
+    GLINTFX_CHECK(failed.has_error());
+    GLINTFX_CHECK(failed.err().code() == glintfx::gltfx_err_code::out_of_memory);
+    GLINTFX_CHECK(failed.err().path() == path);
+}
+
 // I2 of the N1 review (revisao-n1-r1.md): each hostile path or file has a case of its own. The
 // oracle of each is the public contract (file.hpp, the decoder's refusals), written before the run.
 
@@ -349,7 +374,9 @@ GLINTFX_TEST(load_file_odd_name_bytes_load_or_refuse_with_path) {
     if (result.has_value()) {
         GLINTFX_CHECK_EQ(result.value().pixels_bytes, std::size_t{4});
     } else {
-        GLINTFX_CHECK(result.err().path() == path);
+        // The path the error carries is the neutralised text (gltfx_err::with_path): the invalid
+        // bytes are written as \xHH, so the leaf is compared in that form, never raw.
+        GLINTFX_CHECK(result.err().path().ends_with("odd-\\xff\\xfe.png"));
     }
 }
 
@@ -361,13 +388,12 @@ GLINTFX_TEST(load_file_empty_path_is_not_found_with_path) {
     GLINTFX_CHECK(refused.err().path().empty());
 }
 
-// C1 of the N1 review: a path with an embedded NUL is not cut short in the error. The whole path,
-// NUL included, comes back as path(); the refusal is not_found (the name is not a file).
+// A path with an embedded NUL is refused before any open: invalid_argument, on every system (the
+// NUL decision of PR #372). The whole path is carried, neutralised: the NUL comes back as \x00.
 GLINTFX_TEST(load_file_path_with_nul_carries_the_whole_path) {
     const std::string path("a\0b.png", 7);
     const auto refused = glintfx::asset::gltfx_png_load_file(path, gltfx_png_output_format::rgba8);
     GLINTFX_CHECK(refused.has_error());
-    GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::not_found);
-    GLINTFX_CHECK(refused.err().path().size() == 7);
-    GLINTFX_CHECK(refused.err().path() == path);
+    GLINTFX_CHECK(refused.err().code() == glintfx::gltfx_err_code::invalid_argument);
+    GLINTFX_CHECK(refused.err().path() == "a\\x00b.png");
 }

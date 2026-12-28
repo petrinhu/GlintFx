@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // sweep_event_queue_test.cpp - R2D-FILL-POLYGON, P4 (D-WP1-0284, Emenda 2, E4). The heap, alone:
 // 2^16 pushes with repeated keys, then 2^16 pops. The pops must come out in non-decreasing order
 // and must be exactly the pushed events (a checksum over the multiset). The comparison count is

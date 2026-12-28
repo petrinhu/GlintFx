@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_sibling_lists.py - TODO.md item GATE-SIBLING-LIST (GODS_LAWS.md
 # L-36/GL-40).
@@ -95,6 +96,7 @@
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
+import os
 import re
 import subprocess
 import sys
@@ -292,10 +294,16 @@ def real_main(args):
     all_blocks = []
     structural_errors = []
     files_with_markers = 0
+    links = []
     for rel_path in git_ls_files(root):
         import os
 
         abs_path = os.path.join(root, rel_path)
+        # GATE-SYMLINK-ENUMERATION (fatia 2, refinamento): only a symlink to a
+        # DIRECTORY is skipped; a symlink to a file is read like any other.
+        if os.path.islink(abs_path) and os.path.isdir(abs_path):
+            links.append(rel_path)
+            continue
         text = read_text_lenient(abs_path)
         if text is None or "GLINTFX-SIBLING-LIST:" not in text:
             continue
@@ -304,6 +312,8 @@ def real_main(args):
         all_blocks.extend(blocks)
         structural_errors.extend(errors)
 
+    if links:
+        print(f"{SCRIPT_NAME}: {len(links)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
     group_count = len({b[0] for b in all_blocks})
     print(
         f"{SCRIPT_NAME}: {files_with_markers} arquivo(s) com marcador, {len(all_blocks)} "
@@ -496,6 +506,38 @@ def selftest_end_without_start_reproves():
     return True
 
 
+# Controle START-ANINHADO: um START com outro bloco ainda aberto reprova por nome, nunca descarta
+# o bloco aberto em silencio.
+def selftest_nested_start_reproves():
+    text = (
+        "# GLINTFX-SIBLING-LIST:externo:START\n"
+        "# GLINTFX-SIBLING-LIST:interno:START\n"
+        'X="a b"\n'
+        "# GLINTFX-SIBLING-LIST:interno:END\n"
+    )
+    _blocks, structural = _run({"a.sh": text})
+    if not any("START aninhado" in e for e in structural):
+        print(f"selftest: controle START-ANINHADO FALHOU: {structural}", file=sys.stderr)
+        return False
+    print(f"selftest: controle START-ANINHADO OK: {structural}")
+    return True
+
+
+# Controle END-TROCADO: um END cujo grupo nao e o do START aberto reprova por nome.
+def selftest_end_mismatch_reproves():
+    text = (
+        "# GLINTFX-SIBLING-LIST:aberto:START\n"
+        'X="a b"\n'
+        "# GLINTFX-SIBLING-LIST:outro:END\n"
+    )
+    _blocks, structural = _run({"a.sh": text})
+    if not any("nao casa com o START aberto" in e for e in structural):
+        print(f"selftest: controle END-TROCADO FALHOU: {structural}", file=sys.stderr)
+        return False
+    print(f"selftest: controle END-TROCADO OK: {structural}")
+    return True
+
+
 # Controle NUNCA-POR-SEMELHANCA - a garantia central do desenho (item
 # GATE-SIBLING-LIST, verbatim: "O desenho e OPT-IN POR MARCADOR
 # EXPLICITO, nunca por semelhanca"): duas listas NAO marcadas, de nomes
@@ -527,7 +569,81 @@ def selftest_unmarked_divergence_never_flagged():
     return True
 
 
+def _symlink_or_skip(target, link, is_dir):
+    """GATE-SYMLINK-ENUMERATION: create link -> target with a relative target
+    resolved from the link's own directory (native separators), and with
+    target_is_directory for a directory target (on Windows the flag decides
+    the kind of link). Returns False when the platform refuses symlinks
+    (no privilege): the control is then declared as skipped, never silent."""
+    assert os.path.exists(target), "alvo do vinculo nao existe: %s" % target
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
+def selftest_symlink_dir_control():
+    # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink to a directory is not a
+    # sibling-list file. Before the fix it was skipped silently, undeclared.
+    import os
+    import shutil
+    import subprocess
+    import tempfile
+    root = tempfile.mkdtemp(prefix="sibling_symlink_")
+    try:
+        os.makedirs(os.path.join(root, "src"))
+        with open(os.path.join(root, "src", "a.txt"), "w", encoding="utf-8") as handle:
+            handle.write("plain\n")
+        if not _symlink_or_skip(os.path.join(root, "src"), os.path.join(root, "zz-link.txt"), True):
+            return None
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        proc = subprocess.run([sys.executable, os.path.abspath(__file__), "--check", root], capture_output=True, text=True)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    if "1 vinculo(s) simbolico(s)" not in proc.stdout or "Traceback" in proc.stderr:
+        print(f"selftest: controle SYMLINK-DIR FALHOU (vinculo para diretorio pulado sem declarar): {proc.stdout!r}", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR OK (vinculo para diretorio pulado e declarado)")
+    return True
+
+
+# GATE-SYMLINK-ENUMERATION (refinamento): a symlink to a FILE is read like
+# any file. Its target holds an unterminated sibling-list block, so the gate
+# must still reprove it, as origin/main did.
+def selftest_symlink_file_control():
+    import os
+    import shutil
+    import subprocess
+    import tempfile
+    root = tempfile.mkdtemp(prefix="sibling_symlink_file_")
+    outside = tempfile.mkdtemp(prefix="sibling_symlink_target_")
+    try:
+        # The target lives OUTSIDE the repo, so the only tracked entry is the link.
+        with open(os.path.join(outside, "bad.txt"), "w", encoding="utf-8") as handle:
+            handle.write('# GLINTFX-SIBLING-LIST:sem_fim:START\nreadonly X="a b"\n')
+        if not _symlink_or_skip(os.path.join(outside, "bad.txt"), os.path.join(root, "zz-link.txt"), False):
+            return None
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        proc = subprocess.run([sys.executable, os.path.abspath(__file__), "--check", root], capture_output=True, text=True)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+        shutil.rmtree(outside, ignore_errors=True)
+    if proc.returncode == 0 or "zz-link.txt" not in proc.stderr or "Traceback" in proc.stderr:
+        print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo com bloco quebrado deveria reprovar, rc={proc.returncode}): {proc.stderr!r}", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-ARQUIVO OK (vinculo para arquivo continua lido; bloco quebrado reprovado)")
+    return True
+
+
+
 def selftest_main():
+    _selftest_entry_guard_control()
+    sym = [selftest_symlink_dir_control(), selftest_symlink_file_control()]
     controls = [
         selftest_positive_control_mixed_syntax(),
         selftest_divergent_token_reproves(),
@@ -537,8 +653,17 @@ def selftest_main():
         selftest_empty_extraction_reproves(),
         selftest_unterminated_block_reproves(),
         selftest_end_without_start_reproves(),
+        selftest_nested_start_reproves(),
+        selftest_end_mismatch_reproves(),
         selftest_unmarked_divergence_never_flagged(),
     ]
+    controls += [r for r in sym if r is not None]
+    pulados = sum(1 for r in sym if r is None)
+    if pulados == 2 and os.name == "posix":
+        print("selftest: TODOS os controles de vinculo PULADOS num Linux (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
+        controls.append(False)
+    elif pulados:
+        print(f"selftest: controles de vinculo PULADOS (sem privilegio): {pulados} de 2, declarados")
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
@@ -555,5 +680,102 @@ def main():
         fail("usage: check_sibling_lists.py --check <repo-root-directory>  |  --selftest")
 
 
+# Set to True only by _selftest_entry_guard_control(), once its cases pass, as the first
+# statement of the selftest entry. _check_selftest_ran() reads it after main() returns.
+_SELFTEST_RAN = False
+
+# The __main__ block as it must stand in this file; the control compares its ast.dump with the real one.
+_MAIN_BLOCK_SOURCE = '''\
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+_GUARD_MESSAGE = ("check_sibling_lists.py: FALHOU: --selftest não rodou o selftest (o main não o despachou, "
+                  "ou o controle GUARDA DA ENTRADA não foi chamado no início do selftest)")
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest entry must not exit with the status of the refusal."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print(_GUARD_MESSAGE, file=sys.stderr)
+        sys.exit(1)
+
+
+def _wiring_mismatch():
+    """Reads this file with ast. Returns None when the wiring is the expected one, else the reason:
+    (1) exactly one top-level `if __name__ == "__main__"` block, equal to _MAIN_BLOCK_SOURCE, so the
+    guard is a direct statement on the normal exit and on the SystemExit handler; (2) the selftest
+    entry calls the control as its first statement."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as own:
+        tree = ast.parse(own.read())
+    expected = ast.parse(_MAIN_BLOCK_SOURCE).body[0]
+    same_test = [node for node in tree.body
+                 if isinstance(node, ast.If) and ast.dump(node.test) == ast.dump(expected.test)]
+    if len(same_test) != 1:
+        return f"o __main__ tem {len(same_test)} blocos, esperado 1"
+    if ast.dump(same_test[0]) != ast.dump(expected):
+        return "o bloco __main__ não é o esperado: a guarda falta ou não é chamada como instrução direta em todos os ramos"
+    entries = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "selftest_main"]
+    if len(entries) != 1 or not entries[0].body:
+        return "a entrada do selftest está ausente ou vazia"
+    control_call = ast.dump(ast.parse("_selftest_entry_guard_control()").body[0])
+    if ast.dump(entries[0].body[0]) != control_call:
+        return "a entrada do selftest não chama o controle GUARDA DA ENTRADA como primeira instrução"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """GUARDA DA ENTRADA, in process (no child process): the guard fires on the argv cases
+    below, and the wiring of this file is the expected one. Exits 1 naming the control."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["check_sibling_lists.py", "--selftest"], False, 1, _GUARD_MESSAGE + "\n"),
+        ("rodou", ["check_sibling_lists.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_sibling_lists.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None and "GUARDA DA ENTRADA" not in _GUARD_MESSAGE:
+        failure = "a mensagem da guarda não nomeia o controle GUARDA DA ENTRADA"
+    if failure is None:
+        failure = _wiring_mismatch()
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "draw2d/renderer_2d_impl.hpp"
 
 #include <new>
@@ -47,8 +48,10 @@ renderer_2d_impl::renderer_2d_impl(const renderer_2d_host &host_in,
                                    const renderer_2d_options &options) noexcept
     : host(host_in), allocator(options.allocator),
       output(gl_in, options.allocator, options.srgb_framebuffer), pieces(options.allocator),
-      scratch_allocator(options.allocator),
-      shapes(options.allocator, options.curve_max_error_pixels) {}
+      clips(options.allocator), scratch_allocator(options.allocator),
+      shapes(options.allocator, options.curve_max_error_pixels) {
+    pieces.attach_clips(&clips); // every piece is stamped from this frame's clip stack
+}
 
 gltfx_rslt<renderer_2d_impl *>
 renderer_2d_impl::create(const renderer_2d_host &host, const render::gl_function_table &gl,
@@ -140,20 +143,73 @@ void renderer_2d_impl::begin_frame(const gltfx_frame_2d_desc &desc) noexcept {
     output.clear_batch();
     pieces.clear();
     frame_error.reset();
+    // The stack of an abandoned frame is gone; the surface is read again below, when there is one.
+    clips.reset_frame(static_cast<std::int32_t>(surface_width),
+                      static_cast<std::int32_t>(surface_height));
     tally.begin_frame();
     frame_open = true;
+    frame_begun_this_step = true;
     affine = draw2d::pixel_affine{}; // the pixel-direct batch every frame starts with
 
+    // The colour this frame clears to: its own, or else the armed background (APP-RUN 2b, 4c). A
+    // clear colour of its own discards the armed one, and so does a frame refused for its context.
+    const std::optional<gltfx_rgba> clear =
+        desc.clear_color.has_value() ? desc.clear_color : armed_background;
+    if (desc.clear_color.has_value()) {
+        armed_background.reset();
+    }
     gl_ready = context_current();
     if (!gl_ready) {
+        armed_background.reset();
         return;
     }
     const auto size = host.surface_size(host.context);
     surface_width = size.first;
     surface_height = size.second;
-    if (desc.clear_color.has_value()) {
-        output.clear_surface(surface_width, surface_height, *desc.clear_color);
+    clips.reset_frame(static_cast<std::int32_t>(surface_width),
+                      static_cast<std::int32_t>(surface_height));
+    if (clear.has_value()) {
+        output.clear_surface(surface_width, surface_height, *clear);
     }
+}
+
+void renderer_2d_impl::begin_background_step() noexcept { frame_begun_this_step = false; }
+
+void renderer_2d_impl::arm_background(gltfx_rgba color) noexcept {
+    armed_background = color;
+    // Painted now, before on_render, so the back buffer holds the background when the game looks
+    // (criterion 4c, CTO decision of 15/12/2026). Not while a frame of the step is open: beginning
+    // one would discard it. Not while the context is not current: nothing is painted, and the frame
+    // stays as it is today.
+    if (frame_open || !context_current()) {
+        return;
+    }
+    begin_frame(
+        gltfx_frame_2d_desc{std::optional<gltfx_rgba>{color}}); // clears with its own colour
+    const gltfx_rslt<gltfx_frame_2d_report> painted = finish_frame();
+    if (painted.has_error()) {
+        armed_paint_error = painted.err();
+    }
+}
+
+gltfx_rslt<void> renderer_2d_impl::settle_background() noexcept {
+    const std::optional<gltfx_rgba> background = armed_background;
+    armed_background.reset();
+    if (armed_paint_error.has_value()) {
+        const gltfx_err failure = *armed_paint_error;
+        armed_paint_error.reset();
+        return gltfx_rslt<void>::err(failure);
+    }
+    if (!background.has_value() || frame_begun_this_step) {
+        return gltfx_rslt<void>::ok();
+    }
+    // No frame of the step was begun: the background is the frame, drawn and finished here.
+    begin_frame(gltfx_frame_2d_desc{background});
+    const gltfx_rslt<gltfx_frame_2d_report> finished = finish_frame();
+    if (finished.has_error()) {
+        return gltfx_rslt<void>::err(finished.err());
+    }
+    return gltfx_rslt<void>::ok();
 }
 
 void renderer_2d_impl::begin_batch() noexcept {
@@ -319,11 +375,12 @@ void renderer_2d_impl::drop_pending_without_context() noexcept {
     }
     output.clear_batch();
     pieces.clear();
+    clips.begin_segment(); // the table of this segment is void once its pieces are gone
 }
 
 bool renderer_2d_impl::upload_and_draw_batch() noexcept {
     const gltfx_rslt<draw2d::batch_draw_counts> counts =
-        output.upload_and_draw(surface_width, surface_height);
+        output.upload_and_draw(surface_width, surface_height, clips);
     if (counts.has_error()) {
         remember_error(counts.err());
         return false;
@@ -360,6 +417,7 @@ void renderer_2d_impl::send_pending(bool explicit_barrier) noexcept {
     output.leave_state(surface_width, surface_height);
     output.clear_batch();
     pieces.clear();
+    clips.begin_segment(); // after the draw, which read the table: the next segment starts afresh
 }
 
 void renderer_2d_impl::flush() noexcept {
@@ -378,6 +436,9 @@ gltfx_rslt<gltfx_frame_2d_report> renderer_2d_impl::finish_frame() noexcept {
     gl_ready = context_current() && gl_ready;
     send_pending(false);
     held_textures.release_held(); // D-W8-288: after the last draw of the frame
+    // R2D-CLIP-RECT C3b: the clip calls of this frame, read after its last draw, before the report
+    // closes.
+    tally.clip_frame_closed(clips.refusals_in_frame(), clips.first_refusal());
     const draw2d::finish_status status = tally.finish();
     frame_open = false;
     const gltfx_frame_2d_report report = tally.last_report();

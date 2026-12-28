@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "compression/huffman_decode.hpp"
 
 // huffman_decode.cpp - the canonical walk of huffman_decode.hpp, bit by bit (the walk of zlib's

@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <glintfx/core/err.hpp>
-#include <glintfx/core/err_code.hpp>
 
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 #include "platform/input/input_fact.hpp"
 #include "platform/input/input_step_roster.hpp"
 #include "platform/wayland/input_fact_sink.hpp"
-#include "platform/wayland/mouse_button_count.hpp"
 #include "platform/wayland/window_input_attachment.hpp"
 #include "platform/window/display_impl.hpp"
 #include "wayland_cursor_fixture.hpp"
@@ -18,22 +17,12 @@
 
 namespace {
 
-using glintfx::gltfx_err_code;
 using glintfx::gltfx_time_point;
 using glintfx::input_fact;
 using glintfx::input_fact_kind;
 using glintfx::input_step_member;
-using glintfx::platform::system_mouse_button_count;
 
 } // namespace
-
-GLINTFX_TEST(the_button_count_is_the_one_of_the_system) {
-    const glintfx::gltfx_rslt<std::uint32_t> count = system_mouse_button_count();
-    GLINTFX_CHECK(count.has_error());
-    GLINTFX_CHECK(count.err().code() == gltfx_err_code::unsupported);
-    // The answer is the one of mouse_button_count(), not a copy of it.
-    GLINTFX_CHECK(count.err().code() == glintfx::platform::mouse_button_count().err().code());
-}
 
 // The display form is the one the window facade calls: the display holds the seat and the delivery,
 // so the caller passes it and the window is linked to the seat it owns.

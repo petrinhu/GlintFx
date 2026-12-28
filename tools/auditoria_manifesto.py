@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # auditoria_manifesto.py - W8 closure, F1 (D-W8-1990, ordem-f1-w8.md): the appendix "frozen public
 # text" of each dedicated API review of the W8 (docs/auditoria-api-{shapes,texture,image-resolver,

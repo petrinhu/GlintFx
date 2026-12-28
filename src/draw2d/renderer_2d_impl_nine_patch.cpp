@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // renderer_2d_impl_nine_patch.cpp - the frame path of renderer_2d_impl (R2D-NINEPATCH, N5b-1):
 // the checks of the call (N4), the cut of the frame into parts and tiles (N2, N3), the limits of
 // each tile (order section 2.1, leitura A), the mirror of the finished frame, and the transform of

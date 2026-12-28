@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <glintfx/draw2d/frame_2d_report.hpp>
 
 #include <array>
@@ -43,6 +44,23 @@ std::string_view gltfx_draw_2d_refusal_name(gltfx_draw_2d_refusal reason) noexce
         return "unknown"; // a value a NEWER glintfx produced (docs/api-conventions.md R4)
     }
     return kRefusalNames[index];
+}
+
+namespace {
+
+// One name per gltfx_clip_refusal value, in value order (the same rule as the refusal names above).
+constexpr std::array<std::string_view, 7> kClipRefusalNames = {
+    "none", "invalid_value", "too_deep", "pop_on_empty", "retired", "left_open", "outside_frame",
+};
+
+} // namespace
+
+std::string_view gltfx_clip_refusal_name(gltfx_clip_refusal reason) noexcept {
+    const auto index = static_cast<std::size_t>(reason);
+    if (index >= kClipRefusalNames.size()) {
+        return "unknown";
+    }
+    return kClipRefusalNames[index];
 }
 
 } // namespace glintfx

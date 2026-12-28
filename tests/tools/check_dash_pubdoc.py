@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_dash_pubdoc.py - CI gate for the house rule against the long
-# dash (em dash, U+2014 "-") in text this project's own CLAUDE.md
+# dash (em dash U+2014 and en dash U+2013 "-") in text this project's own CLAUDE.md
 # (project rule, "documento se decide pelo LEITOR") declares written
 # for the EXTERNAL consumer, never for us. GODS_LAWS.md L-32 (global)
 # already forbids this character in "texto user-facing"; the finding
@@ -30,7 +31,8 @@
 # purity_test/readme_volatile_numbers_test, none of which get one
 # either).
 #
-# SCOPE: only `.md` and `.txt` files are IN SCOPE at all (documentation
+# SCOPE: `.md` and `.txt` files, plus the public C++ headers under
+# include/ (`.hpp`, in_scope_dash below), are IN SCOPE at all (documentation
 # and free text - never code, build, or config). Every other extension
 # is out of scope by construction, not "exempt" (a distinct category:
 # exempt is a document THAT IS in scope but declared internal).
@@ -61,7 +63,7 @@ import sys
 # GATE-ENV-SWEEP, categoria OUTPUT_ENCODING (TODO.md, mesmo remedio de
 # tests/tools/check_measured_parity.py/check_test_parity.py/check_plan_
 # scope_diff.py - arquivo inteiro por declaracao, mesma forma nos
-# quatro): este script imprime FORBIDDEN_CHAR (o proprio travessao
+# quatro): este script imprime FORBIDDEN_CHARS (os proprios travessoes
 # longo, fora de Latin-1) nas suas mensagens de reprovacao e traz o
 # mesmo caractere em fixtures do --selftest - print() em modo texto
 # estrito quebra com UnicodeEncodeError num console Windows de
@@ -72,7 +74,7 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 
 SCRIPT_NAME = "check_dash_pubdoc.py"
-FORBIDDEN_CHAR = "—"  # em dash
+FORBIDDEN_CHARS = ("\u2014", "\u2013")  # em dash, en dash
 
 # Exact top-level filenames this project's own CLAUDE.md ("Autoridade
 # documental" table) and GODS_LAWS.md GL-21 ("documento se decide pelo
@@ -118,7 +120,7 @@ EXEMPT_EXACT = frozenset(
 # Three closed docs/ prefixes for this project's own working
 # documents (plans, decisions, audits) - internal by their own
 # declared readership, per docs/decisoes-inbox-tres.md §3.6.
-EXEMPT_DOCS_PREFIXES = ("docs/plano-", "docs/decisoes-", "docs/decisions/decisoes-", "docs/auditoria-")
+EXEMPT_DOCS_PREFIXES = ("docs/plans/plano-", "docs/decisions/decisoes-", "docs/reviews/auditoria-")
 
 
 def fail(message):
@@ -134,6 +136,14 @@ def in_scope(path):
     (code, build, config, binary) is out of scope by construction,
     never reported as exempt (a distinct category below)."""
     return path.endswith(".md") or path.endswith(".txt")
+
+
+def in_scope_dash(path):
+    """The universe of THIS gate: in_scope() plus the public headers
+    under include/."""
+    if in_scope(path):
+        return True
+    return path.startswith("include/") and path.endswith(".hpp")
 
 
 def is_exempt(path):
@@ -208,7 +218,7 @@ def count_dashes(root, path):
         return None
     hits = []
     for line_number, line in enumerate(lines, start=1):
-        occurrences = line.count(FORBIDDEN_CHAR)
+        occurrences = sum(line.count(char) for char in FORBIDDEN_CHARS)
         if occurrences:
             hits.append((line_number, occurrences))
     return hits
@@ -241,8 +251,15 @@ def check_dash_pubdoc(root):
     failed = []
     offenders = []  # (path, [(line, count), ...], is_untracked)
 
+    symlink_skipped = 0
+    # Only a symbolic link to a DIRECTORY is skipped: open() refuses it and a
+    # directory is not a file to judge. A link to a FILE, or a broken link,
+    # is followed and judged exactly as origin/main judged it.
     for path, is_untracked in entries:
-        if not in_scope(path):
+        if os.path.islink(os.path.join(root, *path.split("/"))) and os.path.isdir(os.path.join(root, *path.split("/"))):
+            symlink_skipped += 1
+            continue
+        if not in_scope_dash(path):
             continue
         in_scope_count += 1
         if is_exempt(path):
@@ -264,6 +281,11 @@ def check_dash_pubdoc(root):
         )
         return False
 
+    if symlink_skipped:
+        print(
+            f"{SCRIPT_NAME}: {symlink_skipped} vinculo(s) simbolico(s) para diretorio fora da "
+            "varredura (nao e arquivo)"
+        )
     if failed:
         print(
             f"{SCRIPT_NAME}: varredura incompleta - {len(failed)} "
@@ -282,15 +304,15 @@ def check_dash_pubdoc(root):
         print(
             f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md L-32, este projeto CLAUDE.md "
             f"'Autoridade documental'): {total_occurrences} travessao(oes) longo(s) "
-            f"(U+2014) em {len(offenders)} documento(s) publico(s):",
+            f"(U+2014 ou U+2013) em {len(offenders)} documento(s) publico(s):",
             file=sys.stderr,
         )
         _print_offenders(root, offenders)
         return False
 
     print(
-        f"{SCRIPT_NAME}: 0 travessao(oes) longo(s) em documento publico "
-        f"({in_scope_count} .md/.txt no total, {exempt_count} isento(s), "
+        f"{SCRIPT_NAME}: 0 travessao(oes) (U+2014/U+2013) em documento publico "
+        f"({in_scope_count} documento(s) no universo, {exempt_count} isento(s), "
         f"{analyzed_count} analisado(s), {len(tracked)} rastreado(s), "
         f"{len(untracked)} nao rastreado(s))"
     )
@@ -315,7 +337,7 @@ def real_main(args):
     if not os.path.isdir(root):
         fail(f"directory not found: {root}")
     if not check_dash_pubdoc(root):
-        fail("travessao longo (U+2014) em documento publico nao isento (ver mensagem acima)")
+        fail("travessao (U+2014 ou U+2013) em documento publico nao isento (ver mensagem acima)")
 
 
 # --- selftest fixtures and controls -----------------------------------
@@ -400,8 +422,10 @@ def capture_stderr(callable_):
 def make_positive_fixture(root):
     write_file(root, "docs/api-conventions.md", "# api\n\nNo dash here, only a comma, and a period.\n")
     write_file(root, "GODS_LAWS.md", "Lei interna com travessao — permitido aqui, leitor e' o proprio time.\n")
-    write_file(root, "docs/plano-onda.md", "Plano interno com travessao — tambem permitido.\n")
-    write_file(root, "src/foo.cpp", "// comentario com travessao — fora de escopo, nao e .md/.txt\n")
+    write_file(root, "docs/plans/plano-onda.md", "Plano interno com travessao — tambem permitido.\n")
+    write_file(root, "src/foo.cpp", "// comentario com travessao \u2014 fora de escopo, nao e .md/.txt\n")
+    write_file(root, "src/privado.hpp", "// header privado com travessao \u2014 fora de escopo\n")
+    write_file(root, "include/glintfx/limpo.hpp", "// header publico limpo\n")
     track_all(root)
 
 
@@ -412,7 +436,7 @@ def selftest_positive_control(scratch):
     if check_dash_pubdoc(root):
         print(
             "selftest: controle POSITIVO OK (doc publico limpo passa; "
-            "GODS_LAWS.md e docs/plano-*.md com travessao nao sao cobrados; "
+            "GODS_LAWS.md e docs/plans/plano-*.md com travessao nao sao cobrados; "
             "src/foo.cpp com travessao fora de escopo nao e cobrado)"
         )
         return True
@@ -446,7 +470,7 @@ def selftest_negative_control(scratch):
     # selftest. O isento GODS_LAWS.md ja e' coberto por
     # selftest_positive_control (onde ele tem travessao e o controle
     # POSITIVO exige que o portao ainda passe).
-    for isento in ("docs/plano-onda.md", "src/foo.cpp"):
+    for isento in ("docs/plans/plano-onda.md", "src/foo.cpp", "src/privado.hpp"):
         if isento in output.text:
             print(f"selftest: controle NEGATIVO FALHOU (cobrou '{isento}', que deveria estar isento/fora de escopo)", file=sys.stderr)
             ok = False
@@ -459,14 +483,14 @@ def selftest_exempt_exact_boundary_control(scratch):
     """Dois quase-isentos, nenhum dos dois o isento exato, precisam
     ser cobrados - a mesma disciplina de casamento exato de caminho
     que check_spdx.py's own comment exige (README.md nao esconde
-    README.md.bak): 'docs/planoZZZ.md' nao comeca com o prefixo
-    'docs/plano-' (falta o hifen logo apos 'plano'), e 'sub/TODO.md'
+    README.md.bak): 'docs/plans/planoZZZ.md' nao comeca com o prefixo
+    'docs/plans/plano-' (falta o hifen logo apos 'plano'), e 'sub/TODO.md'
     tem o MESMO nome de arquivo que o isento exato 'TODO.md', mas em
     outro caminho - EXEMPT_EXACT casa o CAMINHO inteiro, nunca so o
     nome final."""
     root = os.path.join(scratch, "exempt_boundary")
     init_fixture_repo(root)
-    write_file(root, "docs/planoZZZ.md", "Nao comeca com 'docs/plano-', deve ser cobrado — aqui.\n")
+    write_file(root, "docs/plans/planoZZZ.md", "Nao comeca com 'docs/plans/plano-', deve ser cobrado — aqui.\n")
     write_file(root, "sub/TODO.md", "Mesmo nome do isento exato, caminho diferente, deve ser cobrado — aqui.\n")
     track_all(root)
 
@@ -475,7 +499,7 @@ def selftest_exempt_exact_boundary_control(scratch):
         print("selftest: controle EXEMPT-BOUNDARY FALHOU (deveria ter reprovado os dois arquivos)", file=sys.stderr)
         return False
     ok = True
-    for exigido in ("docs/planoZZZ.md", "sub/TODO.md"):
+    for exigido in ("docs/plans/planoZZZ.md", "sub/TODO.md"):
         if exigido not in output.text:
             print(f"selftest: controle EXEMPT-BOUNDARY FALHOU (nao citou '{exigido}')", file=sys.stderr)
             ok = False
@@ -537,7 +561,99 @@ def selftest_untracked_control(scratch):
     return True
 
 
+def selftest_dash_kinds_control(scratch):
+    """Os dois travessoes (U+2014 e U+2013), em .md e em include/*.hpp,
+    sao cobrados; header privado em src/ nao. Prova que o en-dash e o
+    cabecalho publico entraram no portao, e que o escopo nao vazou."""
+    root = os.path.join(scratch, "dash_kinds")
+    init_fixture_repo(root)
+    write_file(root, "README.md", "limpo\n")
+    write_file(root, "docs/en-no-md.md", "Faixa 1990–1995 aqui.\n")
+    write_file(root, "docs/em-no-md.md", "Pausa — aqui.\n")
+    write_file(root, "include/glintfx/en-no-hpp.hpp", "// faixa 1–2 aqui\n")
+    write_file(root, "include/glintfx/em-no-hpp.hpp", "// pausa — aqui\n")
+    write_file(root, "src/privado.hpp", "// pausa — header privado, fora de escopo\n")
+    track_all(root)
+
+    output = capture_stderr(lambda: check_dash_pubdoc(root))
+    if output.result:
+        print("selftest: controle DASH-KINDS FALHOU (deveria ter reprovado os quatro arquivos)", file=sys.stderr)
+        return False
+    ok = True
+    for exigido in ("docs/en-no-md.md", "docs/em-no-md.md", "include/glintfx/en-no-hpp.hpp", "include/glintfx/em-no-hpp.hpp"):
+        if exigido not in output.text:
+            print(f"selftest: controle DASH-KINDS FALHOU (nao citou '{exigido}')", file=sys.stderr)
+            ok = False
+    if "src/privado.hpp" in output.text:
+        print("selftest: controle DASH-KINDS FALHOU (cobrou src/privado.hpp, header privado fora de escopo)", file=sys.stderr)
+        ok = False
+    if ok:
+        print("selftest: controle DASH-KINDS OK (en-dash e em-dash, em .md e em include/*.hpp, cobrados; src/ fora de escopo)")
+    return ok
+
+
+def selftest_symlink_dir_control(scratch):
+    # GATE-SYMLINK-ENUMERATION (fatia 1): a link to a directory with a
+    # document extension is skipped and declared, never opened.
+    root = os.path.join(scratch, "symlink-dir")
+    init_fixture_repo(root)
+    write_file(root, "docs/clean.md", "texto limpo, sem travessao\n")
+    os.makedirs(os.path.join(root, "build-target"))
+    os.symlink("build-target", os.path.join(root, "tracked-link.md"))
+    track_all(root)
+    os.symlink("build-target", os.path.join(root, "untracked-link.md"))
+
+    # The skipped-link count is printed on stdout, so both streams are
+    # captured here (capture_stderr() only takes stderr).
+    import contextlib
+    import io
+    import types
+
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(buffer):
+        result = check_dash_pubdoc(root)
+    output = types.SimpleNamespace(result=result, text=buffer.getvalue())
+    if not output.result:
+        print("selftest: controle SYMLINK-DIR FALHOU (vinculo para diretorio com extensao de documento deveria ser pulado, e o repo passar)", file=sys.stderr)
+        print(output.text, file=sys.stderr)
+        return False
+    if "open refused" in output.text:
+        print("selftest: controle SYMLINK-DIR FALHOU (o vinculo para diretorio foi aberto como arquivo)", file=sys.stderr)
+        return False
+    if "2 vinculo(s) simbolico(s)" not in output.text:
+        print("selftest: controle SYMLINK-DIR FALHOU (vinculos pulados nao foram declarados com contagem)", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR OK (vinculo para diretorio com extensao de documento, rastreado e nao, pulado e declarado)")
+    return True
+
+
+def selftest_symlink_file_control(scratch):
+    # GATE-SYMLINK-ENUMERATION (fatia 1, refinamento): a symbolic link
+    # to a FILE is still a document to judge. Its target lives outside
+    # the repo and carries a forbidden em-dash: it must still be reproved.
+    root = os.path.join(scratch, "symlink-file")
+    init_fixture_repo(root)
+    write_file(root, "README.md", "texto limpo, sem travessao\n")
+    write_file(scratch, "symlink-file-target/doc.md", "Pausa \u2014 aqui.\n")
+    os.symlink("../symlink-file-target/doc.md", os.path.join(root, "doc-link.md"))
+    track_all(root)
+
+    output = capture_stderr(lambda: check_dash_pubdoc(root))
+    if output.result:
+        print("selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para documento com travessao deveria ser reprovado, o alvo nao pode sumir da varredura)", file=sys.stderr)
+        return False
+    if "doc-link.md" not in output.text:
+        print("selftest: controle SYMLINK-ARQUIVO FALHOU (reprovou, mas nao citou doc-link.md)", file=sys.stderr)
+        return False
+    if "vinculo(s) simbolico(s)" in output.text:
+        print("selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo foi pulado e declarado como fora da varredura)", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-ARQUIVO OK (vinculo para documento com travessao, alvo fora do repo, continua reprovado)")
+    return True
+
+
 def selftest_main():
+    _selftest_entry_guard_control()
     scratch = make_scratch_workdir()
     try:
         controls = [
@@ -547,6 +663,9 @@ def selftest_main():
             selftest_empty_scan_control(scratch),
             selftest_not_a_repo_control(scratch),
             selftest_untracked_control(scratch),
+            selftest_dash_kinds_control(scratch),
+            selftest_symlink_dir_control(scratch),
+            selftest_symlink_file_control(scratch),
         ]
     finally:
         remove_tree_tolerant(scratch, ignore_errors=True)
@@ -564,5 +683,101 @@ def main():
         real_main(args)
 
 
+# Set to True only by _selftest_entry_guard_control() when its controls pass, the first statement of
+# selftest_main(). _check_selftest_ran() reads it once main() is done: a --selftest that never reached selftest_main() exits 1.
+_SELFTEST_RAN = False
+
+# The __main__ block as it must stand in this file; the control compares its ast.dump with the real one.
+_MAIN_BLOCK_SOURCE = '''\
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached selftest_main() (a dispatch
+    removed, or arguments refused) must not exit with the status of the refusal."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_dash_pubdoc.py: FALHOU: --selftest não rodou o selftest "
+              "(o main não o despachou ou recusou os argumentos)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _wiring_mismatch():
+    """Reads this file with ast. Returns None when the wiring is the expected one, else the reason:
+    (1) exactly one top-level `if __name__ == "__main__"` block, equal to _MAIN_BLOCK_SOURCE, so the
+    guard is a direct statement on the normal exit and on the SystemExit handler; (2) selftest_main()
+    calls the control as its first statement."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as own:
+        tree = ast.parse(own.read())
+    expected = ast.parse(_MAIN_BLOCK_SOURCE).body[0]
+    same_test = [node for node in tree.body
+                 if isinstance(node, ast.If) and ast.dump(node.test) == ast.dump(expected.test)]
+    if len(same_test) != 1:
+        return f"o __main__ tem {len(same_test)} blocos, esperado 1"
+    if ast.dump(same_test[0]) != ast.dump(expected):
+        return "o bloco __main__ não é o esperado: a guarda falta ou não é chamada em todos os ramos"
+    entries = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "selftest_main"]
+    if len(entries) != 1 or not entries[0].body:
+        return "selftest_main() ausente ou vazio"
+    control_call = ast.dump(ast.parse("_selftest_entry_guard_control()").body[0])
+    if ast.dump(entries[0].body[0]) != control_call:
+        return "selftest_main() não chama o controle como primeira instrução"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """GUARDA DA ENTRADA, in process (no child process): the guard fires on the argv cases
+    below, and the wiring of this file is the expected one. Exits 1 naming the control."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["check_dash_pubdoc.py", "--selftest"], False, 1,
+         "check_dash_pubdoc.py: FALHOU: --selftest não rodou o selftest "
+         "(o main não o despachou ou recusou os argumentos)\n"),
+        ("rodou", ["check_dash_pubdoc.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_dash_pubdoc.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        failure = _wiring_mismatch()
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

@@ -199,6 +199,22 @@ display_bind_refusal_test|windows|nenhum|SEM-PENDENCIA
 # na TABELA UNIFICADA do TODO.md como item proprio, nao feita as pressas
 # aqui sem uma maquina Windows real para verificar contra.
 pkgconfig_test|windows|nenhum|SEM-PENDENCIA
+# DISPLAY-PASSKEY-CONTROL: o controle negativo e' um script sh que liga a sonda contra o
+# .so (so existe o modo compartilhado em UNIX); no Windows nao ha equivalente ainda.
+display_passkey_link_test|windows|nenhum|SEM-PENDENCIA
+display_passkey_link_selftest|windows|nenhum|SEM-PENDENCIA
+# DISPLAY-PASSKEY-CONTROL, metade estatica: as duas sondas so se registram em
+# if(UNIX AND NOT BUILD_SHARED_LIBS) (tests/CMakeLists.txt). Script sh contra o .a
+# com nm do GNU; no Windows nao ha equivalente por desenho, o mesmo caso do link compartilhado acima.
+display_passkey_static_link_test|windows|nenhum|SEM-PENDENCIA
+display_passkey_static_selftest|windows|nenhum|SEM-PENDENCIA
+# O modo estatico do Linux roda so' no Fedora (GL-04, 12/12/2026): as duas sondas nao se registram nas demais distros.
+display_passkey_static_link_test|arch|nenhum|SEM-PENDENCIA
+display_passkey_static_selftest|arch|nenhum|SEM-PENDENCIA
+display_passkey_static_link_test|cachyos|nenhum|SEM-PENDENCIA
+display_passkey_static_selftest|cachyos|nenhum|SEM-PENDENCIA
+display_passkey_static_link_test|ubuntu|nenhum|SEM-PENDENCIA
+display_passkey_static_selftest|ubuntu|nenhum|SEM-PENDENCIA
 
 # --- Achado do time-lead, 07/09/2026 (PARIDADE-3-BURACOS) -------------
 #
@@ -1024,6 +1040,7 @@ contido_dentro_selftest_basico|windows|nenhum|SEM-PENDENCIA
 contido_dentro_selftest_prazos|windows|nenhum|SEM-PENDENCIA
 contido_dentro_selftest_graca|windows|nenhum|SEM-PENDENCIA
 contido_dentro_selftest_varredura|windows|nenhum|SEM-PENDENCIA
+prova_contido_zumbi|windows|nenhum|SEM-PENDENCIA
 # power_source_adapter_test (tests/power_source_adapter_test.cpp, GFX-PRESET P2): builds a FAKE
 # /sys/class/power_supply tree and reads it with the Linux reader (src/platform/wayland/
 # power_source_adapter.cpp), which does not exist on Windows. The Windows reader is one call to
@@ -1084,17 +1101,14 @@ wayland_keyboard_adapter_test|windows|nenhum|SEM-PENDENCIA
 wayland_pointer_adapter_test|windows|nenhum|SEM-PENDENCIA
 wayland_seat_input_test|windows|nenhum|SEM-PENDENCIA
 wayland_seat_route_test|windows|nenhum|SEM-PENDENCIA
-# Quantos botões o mouse tem: o Wayland não informa, e a resposta decidida é a recusa "unsupported"
-# (D-WP1-0424). O Windows informa. Cada lado prova a sua resposta; nenhuma delas é pendência.
-wayland_mouse_button_count_test|windows|nenhum|SEM-PENDENCIA
-#
-# --- só no Windows ---
-mouse_button_count_test|linux|nenhum|SEM-PENDENCIA
 # Leitor do estado global do teclado. O Wayland não dá esse estado a programa nenhum, por desenho.
 key_state_reader_test|linux|nenhum|SEM-PENDENCIA
 # Quais mensagens do Win32 são de entrada, e o caminho delas do procedimento da janela até nós.
 win32_input_route_test|linux|nenhum|SEM-PENDENCIA
 win32_input_route_window_test|linux|nenhum|SEM-PENDENCIA
+# Quais janelas aceitam mensagem de roteamento: so as que a propria criacao marcou. O Wayland nao tem
+# essa superficie: so o compositor fala com o cliente, e nenhum programa de fora entrega mensagem a objeto interno.
+win32_window_mark_test|linux|nenhum|SEM-PENDENCIA
 # Tecla de sistema (Alt+F4, Alt+Espaço) é repassada ao DefWindowProc. No Wayland o compositor trata o
 # atalho antes de nós, e não há o que repassar.
 window_input_test|linux|nenhum|SEM-PENDENCIA
@@ -1102,11 +1116,15 @@ window_input_test|linux|nenhum|SEM-PENDENCIA
 # entrada ser ligada a ela. No Wayland o foco só vem depois da primeira imagem e só quando os avisos são
 # lidos. Vale enquanto a entrada for ligada na abertura da janela, antes da primeira imagem.
 window_input_window_test|linux|nenhum|SEM-PENDENCIA
+# evdev é API do kernel Linux: a metade POSIX (flags de abertura, classificação de errno, posse do fd)
+# só existe em UNIX. O CMake a compila só sob if(UNIX). Não há gêmeo Windows por desenho.
+evdev_device_posix_test|windows|nenhum|SEM-PENDENCIA
 # Soltura que o sistema não avisou, achada pela leitura do estado do teclado. O Linux prova parte da
 # promessa: o foco perdido solta a tecla (wl_keyboard_test, I5). Falta provar a I14, mover a janela com
-# uma tecla apertada não a deixa presa: o KWin consome as teclas enquanto move a janela. INPUT-EVENTS
-# publica essa promessa e não fecha sem o caso no Linux.
-missed_key_release_test|linux|wl_keyboard_test prova a soltura na perda de foco; falta mover a janela com tecla apertada|INPUT-EVENTS|PROVA-PARCIAL=wl_keyboard_test
+# uma tecla apertada não a deixa presa: o KWin consome as teclas enquanto move a janela. Esse é o
+# defeito do relato 523649 do KDE. Pela D-WP1-0467, o caso do Linux deixou de ser pendência do
+# INPUT-EVENTS, e a exceção fica com o KWIN-DRAG-KEY-REPORT, que acompanha o relato (D-WP1-0510).
+missed_key_release_test|linux|wl_keyboard_test prova a soltura na perda de foco; falta mover a janela com tecla apertada|KWIN-DRAG-KEY-REPORT|PROVA-PARCIAL=wl_keyboard_test
 #
 # --- contêiner só no Fedora ---
 # Mesma causa das demais linhas de CI-SPLIT-PER-OS acima: o contêiner com o compositor só roda no Fedora.
@@ -1131,13 +1149,10 @@ pointer_capture_test|ubuntu|parceiro Windows de uma fixture do job wayland-conta
 # (tests/container/Containerfile e a captura do exemplo walk em run_example_capture.sh), que hoje so roda no Fedora.
 # No Windows os dois existem como testes proprios (tests/CMakeLists.txt). Mesmo padrao da fatia CI-SPLIT-PER-OS A1:
 # gap real de cobertura nas outras distros, nao defeito de portao; morre quando a fatia A8 (container por sistema) fechar.
-input_parity_test|arch|caso do contêiner Wayland (binario input_parity_test do Containerfile), so no Fedora; no Windows e o proprio input_parity_test|CI-SPLIT-PER-OS
 input_parity_test|cachyos|caso do contêiner Wayland (binario input_parity_test do Containerfile), so no Fedora; no Windows e o proprio input_parity_test|CI-SPLIT-PER-OS
 input_parity_test|ubuntu|caso do contêiner Wayland (binario input_parity_test do Containerfile), so no Fedora; no Windows e o proprio input_parity_test|CI-SPLIT-PER-OS
-window_input_facade_test|arch|caso do contêiner Wayland (binario window_input_facade_test do Containerfile), so no Fedora; no Windows e o proprio window_input_facade_test|CI-SPLIT-PER-OS
 window_input_facade_test|cachyos|caso do contêiner Wayland (binario window_input_facade_test do Containerfile), so no Fedora; no Windows e o proprio window_input_facade_test|CI-SPLIT-PER-OS
 window_input_facade_test|ubuntu|caso do contêiner Wayland (binario window_input_facade_test do Containerfile), so no Fedora; no Windows e o proprio window_input_facade_test|CI-SPLIT-PER-OS
-walk|arch|captura do exemplo walk no contêiner Wayland (run_example_capture.sh), so no Fedora; no Windows e o registro walk de tests/CMakeLists.txt|CI-SPLIT-PER-OS
 walk|cachyos|captura do exemplo walk no contêiner Wayland (run_example_capture.sh), so no Fedora; no Windows e o registro walk de tests/CMakeLists.txt|CI-SPLIT-PER-OS
 walk|ubuntu|captura do exemplo walk no contêiner Wayland (run_example_capture.sh), so no Fedora; no Windows e o registro walk de tests/CMakeLists.txt|CI-SPLIT-PER-OS
 
@@ -1147,3 +1162,66 @@ wayland_display_backend_test|windows|nenhum|SEM-PENDENCIA
 # No Wayland o ritmo da repetição vem do assento, e nós o repassamos a cada janela. No Windows a repetição
 # já chega pronta em cada mensagem de tecla.
 wayland_window_fact_delivery_test|windows|nenhum|SEM-PENDENCIA
+# APP-API, criterion 11 (plan): the Windows entry proof is a program with a plain main() built as a window program.
+# Linux has no subsystem and no /ENTRY to prove, so the window build exists only on Windows. The proof itself runs
+# on the windows job, and the PE subsystem check reads the executable header there.
+app_entry_probe_test|linux|nenhum|APP-API
+
+# win32_command_line_argv_test (APP-MAIN 1): o adaptador da linha de comando do sistema, que chama
+# GetCommandLineW e CommandLineToArgvW. Existe so no Windows, sem twin Linux por desenho: a entrada
+# de argv do Linux e provada por argv_from_raw_test e argument_list_zero_test.
+win32_command_line_argv_test|linux|nenhum|SEM-PENDENCIA
+app_window_test|arch|APP-RUN 2b (criterios 4b, 4c e 5, janela real e entrada): fixture do job wayland-container, que roda a janela contra o KWin do container; o container so' existe no Fedora (docs/plano-ci-split-per-os.md secao 2, e a ausencia por fixture de container esta prevista na secao 4.6); a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+app_window_test|cachyos|APP-RUN 2b (criterios 4b, 4c e 5, janela real e entrada): fixture do job wayland-container, que roda a janela contra o KWin do container; o container so' existe no Fedora (docs/plano-ci-split-per-os.md secao 2, e a ausencia por fixture de container esta prevista na secao 4.6); a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+app_window_test|ubuntu|APP-RUN 2b (criterios 4b, 4c e 5, janela real e entrada): fixture do job wayland-container, que roda a janela contra o KWin do container; o container so' existe no Fedora (docs/plano-ci-split-per-os.md secao 2, e a ausencia por fixture de container esta prevista na secao 4.6); a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+app_input_test|arch|APP-RUN 2b (criterios 4b, 4c e 5, janela real e entrada): fixture do job wayland-container, que roda a janela contra o KWin do container; o container so' existe no Fedora (docs/plano-ci-split-per-os.md secao 2, e a ausencia por fixture de container esta prevista na secao 4.6); a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+app_input_test|cachyos|APP-RUN 2b (criterios 4b, 4c e 5, janela real e entrada): fixture do job wayland-container, que roda a janela contra o KWin do container; o container so' existe no Fedora (docs/plano-ci-split-per-os.md secao 2, e a ausencia por fixture de container esta prevista na secao 4.6); a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+app_input_test|ubuntu|APP-RUN 2b (criterios 4b, 4c e 5, janela real e entrada): fixture do job wayland-container, que roda a janela contra o KWin do container; o container so' existe no Fedora (docs/plano-ci-split-per-os.md secao 2, e a ausencia por fixture de container esta prevista na secao 4.6); a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+app_pump_window_test|arch|APP-PUMP P7 (criterio P7 de os-app-pump-v2): janela real que bombeia eventos, fixture do job wayland-container, que roda a janela contra o KWin do container; o container so existe no Fedora (docs/plano-ci-split-per-os.md secao 2, e a ausencia por fixture de container esta prevista na secao 4.6); a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+app_pump_window_test|cachyos|APP-PUMP P7 (criterio P7 de os-app-pump-v2): janela real que bombeia eventos, fixture do job wayland-container, que roda a janela contra o KWin do container; o container so existe no Fedora (docs/plano-ci-split-per-os.md secao 2, e a ausencia por fixture de container esta prevista na secao 4.6); a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+app_pump_window_test|ubuntu|APP-PUMP P7 (criterio P7 de os-app-pump-v2): janela real que bombeia eventos, fixture do job wayland-container, que roda a janela contra o KWin do container; o container so existe no Fedora (docs/plano-ci-split-per-os.md secao 2, e a ausencia por fixture de container esta prevista na secao 4.6); a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+app_adopt_delete_test|arch|APP-RUN 3 (criterios 13 e 13a, adocao e destruicao unica do jogo, janela real): fixture do job wayland-container, que roda a janela contra o KWin do container; o container so' existe no Fedora (docs/plano-ci-split-per-os.md secao 2, e a ausencia por fixture de container esta prevista na secao 4.6); a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+app_adopt_delete_test|cachyos|APP-RUN 3 (criterios 13 e 13a, adocao e destruicao unica do jogo, janela real): fixture do job wayland-container, que roda a janela contra o KWin do container; o container so' existe no Fedora (docs/plano-ci-split-per-os.md secao 2, e a ausencia por fixture de container esta prevista na secao 4.6); a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+app_adopt_delete_test|ubuntu|APP-RUN 3 (criterios 13 e 13a, adocao e destruicao unica do jogo, janela real): fixture do job wayland-container, que roda a janela contra o KWin do container; o container so' existe no Fedora (docs/plano-ci-split-per-os.md secao 2, e a ausencia por fixture de container esta prevista na secao 4.6); a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+# APP-EXAMPLES L4b: the three examples whose executor lives only in the Fedora test container
+# (loading_screen, loading_screen_escape with example_escape_tap, manual_loop). Their Windows twins are in the windows leg.
+example_escape_tap|arch|APP-EXAMPLES L4b: Escape ao vivo pelo injetor do contêiner, roda dentro do KWin do contêiner; o contêiner so existe no Fedora (ci.yml, job wayland-container, linha de parity_inventory.txt); a fatia A8 de CI-SPLIT-PER-OS leva o contêiner a cada sistema|CI-SPLIT-PER-OS
+loading_screen|arch|APP-EXAMPLES parte 1 (L2/L3): exemplo capturado no protocolo dentro do contêiner, roda dentro do KWin do contêiner; o contêiner so existe no Fedora (ci.yml, job wayland-container, linhas de parity_inventory.txt); a fatia A8 de CI-SPLIT-PER-OS leva o contêiner a cada sistema|CI-SPLIT-PER-OS
+manual_loop|arch|APP-EXAMPLES parte 1 (L5): laço à mão capturado no protocolo dentro do contêiner, roda dentro do KWin do contêiner; o contêiner so existe no Fedora (ci.yml, job wayland-container, linha de parity_inventory.txt); a fatia A8 de CI-SPLIT-PER-OS leva o contêiner a cada sistema|CI-SPLIT-PER-OS
+example_escape_tap|cachyos|APP-EXAMPLES L4b: Escape ao vivo pelo injetor do contêiner, roda dentro do KWin do contêiner; o contêiner so existe no Fedora (ci.yml, job wayland-container, linha de parity_inventory.txt); a fatia A8 de CI-SPLIT-PER-OS leva o contêiner a cada sistema|CI-SPLIT-PER-OS
+loading_screen|cachyos|APP-EXAMPLES parte 1 (L2/L3): exemplo capturado no protocolo dentro do contêiner, roda dentro do KWin do contêiner; o contêiner so existe no Fedora (ci.yml, job wayland-container, linhas de parity_inventory.txt); a fatia A8 de CI-SPLIT-PER-OS leva o contêiner a cada sistema|CI-SPLIT-PER-OS
+manual_loop|cachyos|APP-EXAMPLES parte 1 (L5): laço à mão capturado no protocolo dentro do contêiner, roda dentro do KWin do contêiner; o contêiner so existe no Fedora (ci.yml, job wayland-container, linha de parity_inventory.txt); a fatia A8 de CI-SPLIT-PER-OS leva o contêiner a cada sistema|CI-SPLIT-PER-OS
+example_escape_tap|ubuntu|APP-EXAMPLES L4b: Escape ao vivo pelo injetor do contêiner, roda dentro do KWin do contêiner; o contêiner so existe no Fedora (ci.yml, job wayland-container, linha de parity_inventory.txt); a fatia A8 de CI-SPLIT-PER-OS leva o contêiner a cada sistema|CI-SPLIT-PER-OS
+loading_screen|ubuntu|APP-EXAMPLES parte 1 (L2/L3): exemplo capturado no protocolo dentro do contêiner, roda dentro do KWin do contêiner; o contêiner so existe no Fedora (ci.yml, job wayland-container, linhas de parity_inventory.txt); a fatia A8 de CI-SPLIT-PER-OS leva o contêiner a cada sistema|CI-SPLIT-PER-OS
+manual_loop|ubuntu|APP-EXAMPLES parte 1 (L5): laço à mão capturado no protocolo dentro do contêiner, roda dentro do KWin do contêiner; o contêiner so existe no Fedora (ci.yml, job wayland-container, linha de parity_inventory.txt); a fatia A8 de CI-SPLIT-PER-OS leva o contêiner a cada sistema|CI-SPLIT-PER-OS
+
+# cachyos_retentativas_test (tests/tools/check_cachyos_retentativas.sh, registrado em tests/CMakeLists.txt dentro de if(UNIX), W9-C CI-ROBUSTEZ): o teste e' um script POSIX sh que prova a funcao com_retentativas do preparo do alvo CachyOS (tools/ci/env/cachyos.sh). Esse preparo so existe no job CachyOS (Linux, pacman); o Windows nao tem esse preparo nem o pacman, e o script nao tem equivalente no Windows. O comportamento que o teste prova (3 tentativas, rc da ultima) so se aplica ao caminho de download do CachyOS.
+cachyos_retentativas_test|windows|nenhum|SEM-PENDENCIA
+# check_ci_dnf_retry --selftest executa o wrapper CI-DNF-RETRY contra dnf/sleep de mentira (bash): UNIX-only por desenho.
+check_ci_dnf_retry_selftest|windows|nenhum|SEM-PENDENCIA
+
+
+# tmp_fallback_selftest (GL-09, emenda de 22/10/2026): controle do fallback de
+# TMPDIR dos gates de consumo, em shell POSIX com mktemp. Nao tem gemeo
+# Windows por desenho: o fallback e do mktemp de sh; o Windows usa o TEMP do
+# proprio sistema, fora deste contrato.
+tmp_fallback_selftest|windows|nenhum|SEM-PENDENCIA
+
+# example_escape_tap (APP-EXAMPLES L4b): the live Escape tap. It exists only inside the nested Wayland compositor of the
+# Linux test container (the injector connects to that compositor, and the guard refuses anywhere else), so there is no
+# Windows binary of it. The Windows side proves the same live Escape through its own capture driver
+# (tests/tools/run_example_capture_win32.py, --tap-escape, row loading_screen_escape).
+example_escape_tap|windows|nenhum|SEM-PENDENCIA
+draw2d_clip_parity_test|arch|R2D-CLIP-RECT C3b (cto-clip-c3.md sec. 6): fixture do job wayland-container que prova o recorte retangular em pixel contra o KWin do container; o container so existe no Fedora (docs/plano-ci-split-per-os.md secao 2), entao a prova so roda la; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+draw2d_clip_parity_test|cachyos|R2D-CLIP-RECT C3b (cto-clip-c3.md sec. 6): fixture do job wayland-container que prova o recorte retangular em pixel contra o KWin do container; o container so existe no Fedora (docs/plano-ci-split-per-os.md secao 2), entao a prova so roda la; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+draw2d_clip_parity_test|ubuntu|R2D-CLIP-RECT C3b (cto-clip-c3.md sec. 6): fixture do job wayland-container que prova o recorte retangular em pixel contra o KWin do container; o container so existe no Fedora (docs/plano-ci-split-per-os.md secao 2), entao a prova so roda la; a fatia A8 de CI-SPLIT-PER-OS leva o container a cada sistema|CI-SPLIT-PER-OS
+standard_stream_posix_test|windows|cano fechado (win32_closed_read_end_returns_broken_pipe) e entrega de carga maior que o buffer (win32_pipe_delivers_a_payload_larger_than_the_buffer_intact) ja cobertos do lado Windows; os casos de SIGPIPE (disposicao, mascara, pendencia) sao POSIX por natureza, sem analogo no Win32|TEXTO-SAIDA-AVISA-FALHA|PROVA-PARCIAL=win32_standard_stream_test
+standard_stream_posix_errno_test|windows|mapeamento de codigo do Win32 (win32_mapping_sends_broken_pipe_codes_to_broken_pipe, win32_mapping_sends_disk_full_codes_to_no_space) cobre a parte de mapeamento; EINTR e o syscall falso de write(2) sao POSIX por natureza, sem analogo no Win32|TEXTO-SAIDA-AVISA-FALHA|PROVA-PARCIAL=win32_standard_stream_test
+win32_standard_stream_test|linux|cano fechado, entrega de bytes e descritor invalido cobertos por standard_stream_posix_test (invalid_descriptor_returns_io_failure_with_ebadf); os codigos Win32 ERROR_NO_DATA, ERROR_DISK_FULL e ERROR_INVALID_HANDLE sao do Windows por natureza|TEXTO-SAIDA-AVISA-FALHA|PROVA-PARCIAL=standard_stream_posix_test
+
+# fonte_git_lock_selftest (tests/CMakeLists.txt, dentro de if(UNIX), CI-PIN-PKG-C): autoteste POSIX sh do
+# buscador de fonte git (tools/ci/env/lock/fonte_git.sh), com fixture local. O unico chamador do buscador e'
+# tools/ci/env/lock/gerar_cachyos_repo.sh, gerador do repositorio CachyOS que roda so no job Linux
+# (ci.yml, runs-on ubuntu-24.04). Sem chamador Windows, o autoteste do buscador nao tem o que provar la.
+# Lacuna permanente por desenho, declarada aqui e nao silenciosa.
+fonte_git_lock_selftest|windows|nenhum|SEM-PENDENCIA

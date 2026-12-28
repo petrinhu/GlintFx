@@ -64,8 +64,10 @@ decoding font and sound files. Reading image files has begun: glintfx
 decodes PNG files into pixels a texture can be made from (see
 [PNG images](API-PNG)), though not an interlaced PNG yet, and no other
 image format. Decoding needs no display, window or graphics context; only
-making the texture needs a 2D renderer. Drawing images now has public names,
-in the texture API. That API is still under review and may change: see
+making the texture needs a 2D renderer. Drawing images has public names too,
+in the texture API, which is in every version tag from `v0.7.0.0` on. That
+API is not yet called stable, and its names may still change: see the
+[Textures](API-Draw-2D#textures) section of Draw 2D, and
 [Texture atlas](API-Texture-Atlas), which puts many small pictures into
 one texture. See the main README's
 ["Status"](https://github.com/petrinhu/GlintFx#status-pre-10-under-active-construction)
@@ -149,8 +151,9 @@ now.
 ## AGPL-3.0-or-later, in plain language
 
 glintfx is licensed under the **GNU Affero General Public License v3.0 or
-later**. A software license is the legal document that says what you are
-allowed to do with a piece of software, and what you must do in exchange.
+later**, with one additional permission for Valve's Steamworks SDK. A
+software license is the legal document that says what you are allowed to
+do with a piece of software, and what you must do in exchange.
 
 In plain language:
 
@@ -159,8 +162,13 @@ In plain language:
   other people connect to over a network**, you must also offer the
   *complete source code* of your own program, under the same license, to
   whoever receives it.
+- The **additional permission** lets such a program also use the
+  Steamworks SDK. The source code you offer does not need to include
+  Valve's own files, but it still includes all of your own code. The
+  permission gives you no right in Valve's software: you get the SDK
+  from Valve and follow Valve's terms yourself.
 
-**Example.** A studio ships a closed-source game engine using glintfx
+**Example.** A studio builds a closed-source game engine using glintfx
 internally, never handing anyone a copy: the AGPL does not require
 anything from them yet. The moment they sell that game to a single
 player, or let anyone connect to a server running it, the obligation
@@ -168,11 +176,15 @@ above kicks in.
 
 This is a **copyleft** license: it exists specifically to stop someone
 from taking a free, open project like glintfx and building a closed,
-proprietary product on top of it without giving anything back. If you are
-considering glintfx for something that will not itself be open source,
-read the [full license text](https://github.com/petrinhu/GlintFx/blob/main/LICENSE)
-carefully, ideally with someone who can advise you on what it requires in
-your specific case - this wiki page is an introduction, not legal advice.
+proprietary product on top of it without giving anything back, and the
+Steamworks permission does not change that. If you are considering
+glintfx for something that will not itself be open source, read the
+[full license text](https://github.com/petrinhu/GlintFx/blob/main/LICENSE),
+the [additional permission](https://github.com/petrinhu/GlintFx/blob/main/STEAMWORKS-EXCEPTION.md)
+and the README's ["License"](https://github.com/petrinhu/GlintFx#license)
+section carefully, ideally with someone who can advise you on what they
+require in your specific case. This wiki page is an introduction, not
+legal advice.
 
 ## Where the deeper documentation lives
 
@@ -188,4 +200,4 @@ repository itself, and this wiki links to it rather than repeating it:
   for anyone packaging glintfx for a Linux distribution, or embedding it
   by source in their own build.
 - [`CHANGELOG.md`](https://github.com/petrinhu/GlintFx/blob/main/CHANGELOG.md) -
-  what changed, release by release, once releases exist.
+  what changed in each version tag.

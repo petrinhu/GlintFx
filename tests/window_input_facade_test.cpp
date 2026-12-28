@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 //
 // window_input_facade_test.cpp - gltfx_window::input() on a real display. It needs a display
 // server, so it runs in the container of the Linux suite (KWin with the test injector), and on the

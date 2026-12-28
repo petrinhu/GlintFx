@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <cassert>
 
 #include <glintfx/core/err.hpp>
@@ -120,17 +121,18 @@ void close_input_step(void *context, gltfx_time_point now) noexcept {
     static_cast<platform::selected_window_input *>(context)->close_step(now);
 }
 
+// Attaches the window to the system's input under the id the roster gave it.
+bool attach_to_system(void *context) noexcept {
+    auto *impl = static_cast<window_impl *>(context);
+    return platform::attach_window_input(*impl->display, impl->adapter, impl->input_state,
+                                         impl->member.id);
+}
+
 // Joins the roster, then attaches the window to the system's input. A refusal leaves nothing
-// joined, so the roster never holds a window whose input is not attached.
+// joined, so the roster never holds a window whose input is not attached (window_input_link.hpp).
 bool attach_input(void *context) noexcept {
     auto *impl = static_cast<window_impl *>(context);
-    impl->display->roster.join(impl->member);
-    if (platform::attach_window_input(*impl->display, impl->adapter, impl->input_state,
-                                      impl->member.id)) {
-        return true;
-    }
-    impl->display->roster.leave(impl->member);
-    return false;
+    return join_roster_then_attach(impl->display->roster, impl->member, &attach_to_system, impl);
 }
 
 // Detaches from the system first, then leaves the roster. Runs from input_link's destructor, while
@@ -141,6 +143,41 @@ void detach_input(void *context) noexcept {
     impl->display->roster.leave(impl->member);
 }
 
+// Opens the native window in place: the Win32 window, or the Wayland surface on its shell. Both get
+// the same four descriptor fields; only the adapter's own open() differs.
+gltfx_rslt<void> open_native_window(window_impl &impl, display_impl &display,
+                                    const gltfx_window_desc &desc) noexcept {
+#if defined(_WIN32)
+    const platform::win32_window_desc native_desc{
+        .logical_width = desc.logical_size.width,
+        .logical_height = desc.logical_size.height,
+        .title = desc.title,
+        .application_id = desc.application_id,
+    };
+    return impl.adapter.open(display.connection.adapter(), native_desc);
+#else
+    const platform::wayland_window_desc native_desc{
+        .logical_width = desc.logical_size.width,
+        .logical_height = desc.logical_size.height,
+        .title = desc.title,
+        .application_id = desc.application_id,
+    };
+    return impl.adapter.open(display.connection.adapter(), display.backend.shell(), native_desc);
+#endif
+}
+
+// Links the window's input once it has opened. If the link is refused, the native window and the
+// memory of the window are released here, so the caller only reports the error.
+gltfx_rslt<void> link_input_or_release(window_impl *impl) noexcept {
+    const gltfx_rslt<void> linked =
+        impl->input_link.link(window_input_ends{impl, &attach_input, &detach_input});
+    if (linked.has_error()) {
+        impl->adapter.close();
+        delete impl;
+    }
+    return linked;
+}
+
 } // namespace
 
 window_impl::window_impl(display_impl *owner) noexcept
@@ -149,7 +186,6 @@ window_impl::window_impl(display_impl *owner) noexcept
     member.context = &input_state;
     member.close = &close_input_step;
     input_view.step = &input_state.step();
-    input_view.button_count = &platform::system_mouse_button_count;
 }
 
 gltfx_rslt<gltfx_window> gltfx_window::open(gltfx_display &display,
@@ -203,36 +239,13 @@ gltfx_rslt<gltfx_window> gltfx_window::open(gltfx_display &display,
         return gltfx_rslt<gltfx_window>::err(gltfx_err(gltfx_err_code::out_of_memory));
     }
 
-#if defined(_WIN32)
-    const platform::win32_window_desc native_desc{
-        .logical_width = desc.logical_size.width,
-        .logical_height = desc.logical_size.height,
-        .title = desc.title,
-        .application_id = desc.application_id,
-    };
-    const gltfx_rslt<void> opened =
-        impl->adapter.open(display_impl_ptr->connection.adapter(), native_desc);
-#else
-    const platform::wayland_window_desc native_desc{
-        .logical_width = desc.logical_size.width,
-        .logical_height = desc.logical_size.height,
-        .title = desc.title,
-        .application_id = desc.application_id,
-    };
-    const gltfx_rslt<void> opened = impl->adapter.open(
-        display_impl_ptr->connection.adapter(), display_impl_ptr->backend.shell(), native_desc);
-#endif
-
+    const gltfx_rslt<void> opened = open_native_window(*impl, *display_impl_ptr, desc);
     if (opened.has_error()) {
         delete impl;
         return gltfx_rslt<gltfx_window>::err(opened.err());
     }
 
-    const gltfx_rslt<void> linked =
-        impl->input_link.link(window_input_ends{impl, &attach_input, &detach_input});
-    if (linked.has_error()) {
-        impl->adapter.close();
-        delete impl;
+    if (const gltfx_rslt<void> linked = link_input_or_release(impl); linked.has_error()) {
         return gltfx_rslt<gltfx_window>::err(linked.err());
     }
 

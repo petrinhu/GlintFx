@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 //
 // wl_proto_link_test.cpp - proves the wayland-scanner build step
 // (WL-PROTO, GODS_LAWS.md GL-05/GL-07) actually produces a binding this

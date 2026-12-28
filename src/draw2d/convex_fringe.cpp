@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "draw2d/convex_fringe.hpp"
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 
@@ -36,9 +38,13 @@ constexpr double k_same = 1e-9;
 constexpr std::size_t k_fine_steps = 48;
 
 // The outline, counter-clockwise and without repeated points.
+// Every vertex is read relative to `origin` (the first outline point). The inset's line constants
+// are n . p, and far from the origin they lose the digits that the corners need; relative to a
+// nearby origin they keep them. The output is moved back to the outline's frame at the end.
 struct ring {
     std::span<const point> input;
     std::span<fringe_vertex> copy;
+    point origin{};
     bool reversed = false;
     bool copied = false;
     std::size_t count = 0;
@@ -48,7 +54,8 @@ struct ring {
         if (copied) {
             return copy[k].position;
         }
-        return input[reversed ? input.size() - 1 - k : k];
+        const point raw = input[reversed ? input.size() - 1 - k : k];
+        return point{raw.x - origin.x, raw.y - origin.y};
     }
 };
 
@@ -56,26 +63,88 @@ struct ring {
     return a.x == b.x && a.y == b.y;
 }
 
-// O(n). Counts the repeats; when there are any, copies the distinct points, counter-clockwise, into
-// `storage` (which has room for all of them) and reads the ring from there.
+// The corner b between the edges a to b and b to c is reflex when their cross product is negative,
+// in the ring's frame. O(1).
+[[nodiscard]] bool reflex_corner(const point &a, const point &b, const point &c) noexcept {
+    return (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x) < 0.0;
+}
+
+// Drops the corners that are reflex in the doubles it is given, and compacts the ring to the front
+// of `ring_points`; returns its new size. An outline convex in exact arithmetic can have one such
+// corner after rounding at 1e5 px: two near neighbours are then turned a few ulps the wrong way.
+// For an outline convex in exact arithmetic the dropped corner lies within the rounding of its
+// coordinates, about one ulp, from the chord of its neighbours (measured in the test sweeps up to
+// 1e6 px). Each pass is
+// O(m). A pass that drops nothing ends the loop, and every pass that drops a corner lowers the
+// count, so the loop ends. The ring never goes below three corners.
+[[nodiscard]] std::size_t drop_reflex(std::span<fringe_vertex> ring_points) noexcept {
+    const std::size_t m = ring_points.size();
+    std::array<bool, inset_core::k_max_outline> live{};
+    std::array<std::uint32_t, inset_core::k_max_outline> order{};
+    for (std::size_t i = 0; i < m; ++i) {
+        live[i] = true;
+    }
+    std::size_t count = m;
+    bool dropped = true;
+    while (dropped && count > 3) {
+        dropped = false;
+        std::size_t q = 0;
+        for (std::size_t i = 0; i < m; ++i) {
+            if (live[i]) {
+                order[q++] = static_cast<std::uint32_t>(i);
+            }
+        }
+        for (std::size_t j = 0; j < q && count > 3; ++j) {
+            const std::size_t prev = order[(j + q - 1) % q];
+            const std::size_t cur = order[j];
+            const std::size_t next = order[(j + 1) % q];
+            if (reflex_corner(ring_points[prev].position, ring_points[cur].position,
+                              ring_points[next].position)) {
+                live[cur] = false;
+                --count;
+                dropped = true;
+            }
+        }
+    }
+    std::size_t c = 0;
+    for (std::size_t i = 0; i < m; ++i) {
+        if (live[i]) {
+            ring_points[c++] = ring_points[i];
+        }
+    }
+    return c;
+}
+
+// O(n). The ring is read in the outline's frame relative to its first point. When the outline has
+// repeats or a reflex corner, copies the distinct points, relative and counter-clockwise, into
+// `storage` (which has room for all of them) and drops the reflex corners there; otherwise it reads
+// the outline in place.
 [[nodiscard]] ring make_ring(std::span<const point> outline, std::span<fringe_vertex> storage,
                              bool reversed) noexcept {
     const std::size_t n = outline.size();
     const auto read = [&](std::size_t t) { return outline[reversed ? n - 1 - t : t]; };
-    ring r{.input = outline, .copy = storage, .reversed = reversed};
+    const point origin = outline[0];
+    const auto rel = [&](std::size_t t) {
+        const point p = read(t);
+        return point{p.x - origin.x, p.y - origin.y};
+    };
+    ring r{.input = outline, .copy = storage, .origin = origin, .reversed = reversed};
+    bool reflex = false;
     for (std::size_t t = 0; t < n; ++t) {
         r.count += same_exact(read(t), read((t + n - 1) % n)) ? 0U : 1U;
+        reflex = reflex || reflex_corner(rel((t + n - 1) % n), rel(t), rel((t + 1) % n));
     }
-    if (r.count == n) {
+    if (r.count == n && !reflex) {
         return r;
     }
     r.copied = true;
     std::size_t c = 0;
     for (std::size_t t = 0; t < n; ++t) {
         if (!same_exact(read(t), read((t + n - 1) % n))) {
-            storage[c++] = fringe_vertex{read(t), 0.0};
+            storage[c++] = fringe_vertex{rel(t), 0.0};
         }
     }
+    r.count = drop_reflex(storage.first(c));
     return r;
 }
 
@@ -403,6 +472,14 @@ void compact(const band &b, std::span<fringe_vertex> v, std::size_t exterior) no
     }
 }
 
+// Moves the first `count` written vertices from the ring's frame back to the outline's. O(count).
+void restore_origin(point origin, std::span<fringe_vertex> v, std::size_t count) noexcept {
+    for (std::size_t i = 0; i < count; ++i) {
+        v[i].position.x += origin.x;
+        v[i].position.y += origin.y;
+    }
+}
+
 // Twice the signed area, measured from the first vertex, as in convex_inset.cpp: the origin-based
 // shoelace sum cancels to zero far from the origin. O(n).
 [[nodiscard]] double twice_area_of(std::span<const point> outline) noexcept {
@@ -457,7 +534,9 @@ fringe_counts write_convex_fringe(std::span<const point> outline, std::span<frin
     write_edges(b, vertices, indices, at);
     write_chamfers(b, vertices, indices, at);
     compact(b, vertices, exterior);
-    return fringe_counts{b.clusters + exterior, at};
+    const std::size_t written = b.clusters + exterior;
+    restore_origin(b.poly.origin, vertices, written);
+    return fringe_counts{written, at};
 }
 
 } // namespace glintfx::draw2d

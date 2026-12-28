@@ -13,15 +13,14 @@ glintfx has two parts for this:
 - The **atlas** owns the big texture, writes each picture into the place the
   allocator chose, and tells you where that place is.
 
-**Status, as of 2026-11-20: in progress.** The atlas is part of the texture
-API, which is still under review before its public names are called stable.
-The names on this page are the ones in the public headers today. They can
-still change before that review ends. The
-[README's Status section](https://github.com/petrinhu/GlintFx#status-pre-10-under-active-construction)
-lists textures among the parts that are built: it says textures are drawn,
-from images handed in as bytes. It does not name the atlas yet. The README
-mentions the atlas only in its examples section. The [Home](Home) page lists
-this page under "In progress", not with the finished areas.
+**Status, as of 2026-12-22: in progress.** The atlas is part of the texture
+API. Every version tag of glintfx from `v0.7.0.0` on has that API, and it
+is not yet called stable. The names on this page are the ones in the public
+headers today. Before glintfx 1.0 they can still change, as any public name of
+glintfx can. See also the
+[README's Status section](https://github.com/petrinhu/GlintFx#status-pre-10-under-active-construction).
+The [Home](Home) page lists this page under "In progress", not with the
+finished areas, until the texture API is called stable.
 
 ## Words used on this page
 
@@ -34,9 +33,12 @@ this page under "In progress", not with the finished areas.
   corner of the texture, starting at zero.
 - **Region**: a rectangle inside a texture, given as a corner and a size, in
   texels.
-- **Filter**: the rule for choosing the colour of a screen dot when a picture
+- **Free quadrilateral**: a shape with four corners that you choose, with no
+  rule that its sides be parallel. A rectangle that is turned, slanted or
+  tapered becomes one.
+- **Filter**: the rule for choosing the color of a screen dot when a picture
   is drawn at a size other than its own. `nearest` copies one texel. `linear`
-  blends the neighbouring texels.
+  blends the neighboring texels.
 - **Margin**: a ring of extra texels around each picture. The ring holds
   copies of the picture's own edge (see [Why the margin exists](#why-the-margin-exists)).
 - **Cell**: the place the allocator gives one picture. A cell is big enough
@@ -49,7 +51,7 @@ this page under "In progress", not with the finished areas.
   2^1 is 2, 2^2 is 4 and 2^3 is 8.
 - **Descriptor**: a plain bundle of named values that you fill in and pass to
   a function. Here it holds the size and the options of the atlas.
-- **Tint**: a colour that multiplies the colours of a picture as it is drawn.
+- **Tint**: a color that multiplies the colors of a picture as it is drawn.
   White leaves the picture as it is.
 - **Mirror**: a flip of the picture, left to right or top to bottom, when it
   is drawn.
@@ -60,11 +62,17 @@ this page under "In progress", not with the finished areas.
 - **Frame report**: the summary that `finish_frame()` returns when a frame
   ends. It counts the pieces that were refused, by reason, and how many times
   the bound texture changed.
+- **Nine-part frame** (also called a nine-patch): one picture cut into nine
+  parts and drawn to fill a rectangle of any size, such as the border of a
+  dialog box. It is not the frame that `renderer.begin_frame(...)` opens.
 - **Slot**: the receipt that `add_image()` gives you for the cell that holds a
-  picture. A slot has a number for the cell, and a generation that counts how
-  many times that number was handed out. So an old slot never matches a newer
-  cell that reuses the number. You keep the slot to draw the picture, to find
-  its place, or to give the cell back.
+  picture. A slot holds four values: the rectangle of the cell, a number for
+  the cell, a generation that counts how many times that number was handed
+  out, and the owner, a number that names the atlas that handed the slot out.
+  So an old slot never matches a newer cell that reuses the number. The owner
+  is never 0 in a slot that an atlas handed out, so a slot whose owner is 0,
+  such as the default slot, was never handed out. You keep the slot to draw
+  the picture, to find its place, or to give the cell back.
 - **Moved-from**: an object whose contents were handed to another object with
   a move. It still exists, but it holds nothing.
 - **Thread**: one path of work inside a program. Two threads can run at the
@@ -84,7 +92,8 @@ code stays correct.
 - [`atlas_allocator.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/core/atlas_allocator.hpp):
   the allocator, the slot and its refusals.
 - [`renderer_2d.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/renderer_2d.hpp):
-  the drawing calls, including the one that draws a picture of the atlas.
+  the drawing calls, including those that draw a picture of the atlas from
+  its slot.
 - [`examples/textures/textures.cpp`](https://github.com/petrinhu/GlintFx/blob/main/examples/textures/textures.cpp):
   a program that draws the same white picture from a plain texture and from
   an atlas, side by side, so you can compare the two.
@@ -97,7 +106,7 @@ a small helper. The view's fields are in
 [`image_view.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/core/image_view.hpp).
 The example draws the picture with `draw_texture()` and a region from
 `region_of()`, the path for the textured calls that take a region. Step 4
-shows the call that takes the slot directly.
+shows three calls that take the slot directly.
 
 ```cpp
 // 1. Open the atlas on a renderer that is already open.
@@ -136,7 +145,7 @@ example's header describes the scene. The pixels it expects are listed in
 |---|---|---|
 | `width`, `height` | none; zero is refused | Size of the big texture, in texels. |
 | `margin_pixels` | `1` | Texels of copied edge around each picture. See [Why the margin exists](#why-the-margin-exists). |
-| `filter` | `linear` | How the texture is sampled. `nearest` keeps sharp edges, for pixel art. `linear` blends neighbouring texels. |
+| `filter` | `linear` | How the texture is sampled. `nearest` keeps sharp edges, for pixel art. `linear` blends neighboring texels. |
 | `mipmap_levels` | `0` | Exactly how many reduced levels the texture gets. Zero means none. |
 
 `open()` refuses a descriptor that breaks these rules:
@@ -170,7 +179,8 @@ the old contents, call `renderer.flush()` before `add_image()`.
 `region_of(slot)` returns the rectangle of the picture itself, not of its
 cell, in texels of `atlas.texture()`. You need it for the textured calls that
 take a region, such as `draw_texture()`, and for a part of a picture.
-`draw_atlas_image()` takes the slot itself, so it does not need `region_of()`.
+`draw_atlas_image()`, `draw_atlas_quad()` and `draw_atlas_nine_patch()` take
+the slot itself, so they do not need `region_of()`.
 
 Always ask `region_of()` for the place. A later version of glintfx may place
 pictures differently, so do not copy positions from one run into your code.
@@ -180,7 +190,7 @@ pictures differently, so do not copy positions from one run into your code.
 To draw a whole picture from the atlas, pass the atlas and the slot to
 `draw_atlas_image()`. The call draws the picture and nothing around it, into
 the rectangle you give. The mirror is applied inside the picture, wherever
-its cell is in the texture. The tint multiplies the picture's colours. The
+its cell is in the texture. The tint multiplies the picture's colors. The
 tint you do not choose is opaque white, which leaves the picture as it is.
 
 Include the header before you call it:
@@ -210,31 +220,125 @@ tests use for this call. The second one names the mirror and the tint. Their
 fields are declared in `gltfx_atlas_paint`, in
 [`texture_atlas.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/texture_atlas.hpp).
 
-Use `draw_atlas_image()` to draw one whole picture. Use `draw_texture()` with
-a region from `region_of()` for a part of a picture, and for the other
-textured calls of [`renderer_2d.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/renderer_2d.hpp):
-`draw_texture_quad()`, `fill_textured_triangles()` and
+To draw a whole picture into a free quadrilateral instead, pass the atlas, the
+slot and four corners to `draw_atlas_quad()`. The whole picture fills the
+quadrilateral, and nothing around it is drawn. A straight line of the picture
+stays a straight line on the screen, even when the quadrilateral is a
+trapezoid. The corners are named by role, not by where they are on the
+screen: `top_left` is where the top-left corner of the picture lands, and
+`top_left`, `top_right`, `bottom_right`, `bottom_left` go once around the
+quadrilateral, in either direction. The mirror is applied inside the picture,
+not to the corners, and the tint works as for `draw_atlas_image()`. The call
+draws the same pixels as `draw_texture_quad()` with `atlas.texture()`, the
+region that `region_of()` gives for the slot, the same mirror and the same
+tint. It needs the same header, and you call it between
+`renderer.begin_frame(...)` and `renderer.finish_frame()` too:
+
+```cpp
+// The slot from add_image(), a whole picture, and four corners on the screen,
+// in the order top left, top right, bottom right, bottom left. Here they make
+// a trapezoid whose bottom edge is shorter than its top edge.
+renderer.draw_atlas_quad(atlas, {slot.value()},
+                         {{356.0, 316.0}, {420.0, 316.0}, {404.0, 380.0}, {372.0, 380.0}});
+```
+
+The example program does not call `draw_atlas_quad()` either. The corners are
+a `gltfx_quad_world`, declared in
+[`quad.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/core/quad.hpp).
+
+To draw a nine-part frame from a picture, pass the atlas, a paint and a
+rectangle to `draw_atlas_nine_patch()`. Four cuts, in texels, split the picture
+into four corners, four edges and a middle, and four widths split the rectangle
+the same way. The corners are drawn whole, at the size the widths give them,
+and the edges and the middle stretch or repeat to fill a rectangle of any size,
+the way dialog boxes and panels are drawn. The middle is drawn only when
+`fill_center` is set. The paint is a `gltfx_atlas_nine_patch_paint`, declared
+in `texture_atlas.hpp`: the slot, the mirror, the frame (`patch`) and the
+tint. The frame is a `gltfx_nine_patch`, the same value that
+`draw_nine_patch()` takes.
+
+The call draws the same pixels as `draw_nine_patch()` with `atlas.texture()`,
+the region that `region_of()` gives for the slot, and the same mirror, frame
+and tint. Where the frame reads past an edge of the picture, it reads the
+margin of the picture's cell, never another picture, not even at a reduced
+level. Against the same picture in a texture of its own, the pixels are not
+promised to be equal. The whole frame is one piece, so a refused frame draws
+nothing, not even the parts that would have been valid alone. It needs the
+same header, and you call it between `renderer.begin_frame(...)` and
+`renderer.finish_frame()` too:
+
+```cpp
+// The slot from add_image(), cut 4 texels in from each edge of the picture.
+// In the rectangle, each edge of the frame is 8 units thick, and the middle is drawn.
+renderer.draw_atlas_nine_patch(
+    atlas,
+    {.slot = slot.value(),
+     .patch = {.slices = {4.0, 4.0, 4.0, 4.0},
+               .border_widths = {8.0, 8.0, 8.0, 8.0},
+               .fill_center = true}},
+    {{356.0, 316.0}, {128.0, 64.0}});
+```
+
+The example program does not call `draw_atlas_nine_patch()` either. The fields
+of the frame, and how it is cut, sized, tiled, mirrored and sampled, are in
+[`nine_patch.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/nine_patch.hpp).
+To draw the same kind of frame from a region of any texture, use
+`draw_nine_patch()`, in
+[API Reference: Draw 2D](API-Draw-2D#other-calls-that-take-a-texture).
+
+Use `draw_atlas_image()` to draw one whole picture into a rectangle,
+`draw_atlas_quad()` to draw one whole picture into a free quadrilateral, and
+`draw_atlas_nine_patch()` to draw a nine-part frame cut from one whole picture.
+Use `draw_texture()` with a region from `region_of()` for a part of a picture, and
+for the other textured calls of [`renderer_2d.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/renderer_2d.hpp),
+such as `draw_texture_quad()`, `fill_textured_triangles()` and
 `fill_indexed_textured_triangles()`. For triangles whose texels are in one image
 of the atlas, use `fill_atlas_triangles()` or `fill_indexed_atlas_triangles()`,
-which take the slot of the image, not a region. This wiki has no page for those
-calls yet.
+which take the slot of the image, not a region. The atlas calls
+`fill_atlas_triangles()` and `fill_indexed_atlas_triangles()` are named in
+[API Reference: Draw 2D](API-Draw-2D#other-calls-that-take-a-texture),
+under "Other calls that take a texture", and declared in
+[`renderer_2d.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/renderer_2d.hpp).
+Neither call has a page of its own in this wiki.
 
-`draw_atlas_image()` returns nothing and never throws. A piece it refuses is
-not drawn. The refusal is counted in the frame report, under a counter named
-for its reason, such as `pieces_refused_stale_region`. The reasons, in the
-order they are checked:
+`draw_atlas_image()`, `draw_atlas_quad()` and `draw_atlas_nine_patch()` return
+nothing and never throw. A piece one of them refuses inside a frame is not
+drawn, and the refusal is counted in the frame report, under a counter named
+for its reason, such as `pieces_refused_stale_region`. A piece submitted
+outside a frame is not part of any frame: it is dropped and counted in
+`pieces_dropped_outside_frame` of the next report. The reasons, in the order
+they are checked (a reason marked with the names of some calls is checked by
+those calls only):
 
-- `not_a_number`, then `infinite`: a value of the rectangle or of the tint is
-  not a finite number.
-- `negative_size`: the rectangle has a negative width or height.
+- `not_a_number`, then `infinite`: a value of the rectangle, of a corner, of
+  the tint, or of a cut or a width of the nine-part frame is not a finite
+  number.
+- `negative_size`, `draw_atlas_image()` and `draw_atlas_nine_patch()` only:
+  the rectangle has a negative width or height, or a cut or a width of the
+  nine-part frame is negative. A quadrilateral has no width or height.
 - `unknown_option`: the mirror is not one of the values of
-  `gltfx_texture_mirror`.
+  `gltfx_texture_mirror`, or a repeat mode of the nine-part frame is not one of
+  the values of `gltfx_nine_patch_repeat`.
 - `texture_not_open`: the atlas was moved from.
 - `texture_other_renderer`: the atlas was opened on another renderer.
-- `region_other_atlas`: another atlas handed out the slot, or this atlas had
-  the slot before it received another atlas by move assignment.
-- `stale_region`: the slot was never handed out, as the default slot is, or
-  its cell was released or changed since `add_image()` returned it.
+- `region_other_atlas`: the owner of the slot is neither 0 nor this atlas's,
+  whatever the other values of the slot say. Another atlas handed the slot
+  out, its owner was changed, or this atlas had the slot before it received
+  another atlas by move assignment.
+- `stale_region`: the owner of the slot is 0, so no atlas handed it out, as
+  for the default slot. Or the owner is this atlas's, and the slot is not that
+  of a cell in use now: its cell was released, or its rectangle, number or
+  generation was changed.
+- `degenerate_quad`, `draw_atlas_quad()` only: the four corners give no way to
+  lay the picture over them. That is the case when three of them are on one
+  line, when two sides cross, or when a corner points inward. A quadrilateral
+  of zero area has its corners on one line, so it is refused the same way.
+  The exact rule is the one of `draw_texture_quad()`, in `renderer_2d.hpp`.
+  That rule also refuses a quadrilateral whose diagonals cross extremely
+  close to one corner.
+- `too_many_vertices`, `draw_atlas_nine_patch()` only: the nine-part frame
+  would need more than 65536 tiles. Each corner, each stretched part and each
+  repetition of a tiled part counts as one tile, as for `draw_nine_patch()`.
 - `pixel_position_out_of_range`: the batch transform takes a corner outside
   the range the drawing program can scale.
 
@@ -286,11 +390,11 @@ in [`atlas_allocator.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include
 
 When a picture is drawn larger or smaller than its texels, or with the
 `linear` filter, a screen pixel at the picture's edge can read texels just
-outside the picture. In an atlas, those texels belong to a neighbouring
-picture. Without a margin, the edge takes on the neighbour's colour.
+outside the picture. In an atlas, those texels belong to a neighboring
+picture. Without a margin, the edge takes on the neighbor's color.
 
 The margin fixes this. The texels outside the picture are copies of the
-nearest edge texel, so the edge keeps its own colour. The margin is made of
+nearest edge texel, so the edge keeps its own color. The margin is made of
 copies, not of blank space.
 
 With reduced levels, each smaller level averages more texels, so the margin
@@ -301,9 +405,10 @@ grows with `mipmap_levels`. With no reduced levels, a margin of 1 is enough.
 
 The refusals of `open()`, `add_image()`, `region_of()` and `release_slot()` are
 each a `gltfx_err` (see [API Reference: Core](API-Core)). The `rejected_value()`
-names the part that was wrong, as a short token. The drawing call
-`draw_atlas_image()` is different: it returns nothing, and it refuses a piece
-and counts the refusal in the frame report (see [step 4](#4-draw-the-picture)).
+names the part that was wrong, as a short token. The drawing calls
+`draw_atlas_image()`, `draw_atlas_quad()` and `draw_atlas_nine_patch()` are
+different: they return nothing, and each refuses a piece and counts the
+refusal in the frame report (see [step 4](#4-draw-the-picture)).
 
 | Call | Code | Token | Meaning and what to do |
 |---|---|---|---|
@@ -319,8 +424,8 @@ and counts the refusal in the frame report (see [step 4](#4-draw-the-picture)).
 | `add_image` | `out_of_memory` | `atlas_allocate` | glintfx ran out of memory, or no number is left for a new cell. All 4294967295 cell numbers are in use or retired, and a number is retired once its generation reaches 4294967295. Release cells, or open a second atlas. |
 | `add_image` | the errors of writing a texture | as they come | The card refused the picture's texels. The errors are named in [`renderer_2d.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/renderer_2d.hpp) under `update_texture()`. |
 | `region_of`, `release_slot` | `invalid_argument` | `atlas` | The atlas was moved from, and holds nothing. |
-| `region_of`, `release_slot` | `invalid_argument` | `stale_slot` | The slot was already released, or was never given out. Use the slot `add_image()` returned, until you release it. |
-| `region_of`, `release_slot` | `invalid_argument` | `slot_other_allocator` | The slot belongs to another atlas. Use a slot of this atlas. |
+| `region_of`, `release_slot` | `invalid_argument` | `stale_slot` | The owner of the slot is 0, so no atlas handed it out, as for the default slot. Or the owner is this atlas's, and the slot is not that of a cell in use now: the cell was released, or the slot's rectangle, number or generation was changed. Use the slot `add_image()` returned, until you release it. |
+| `region_of`, `release_slot` | `invalid_argument` | `slot_other_allocator` | The owner of the slot is neither 0 nor this atlas's: another atlas handed it out, its owner was changed, or this atlas had it before it received another atlas by move assignment. The owner is read first, so this is the refusal whatever the other values of the slot say. Use a slot of this atlas. |
 
 A refused `open()` leaves nothing behind. A refused `add_image()` takes no
 cell. A refusal that comes before `out_of_memory` with `atlas_add_image`
@@ -342,8 +447,9 @@ generation, so an old slot is refused rather than reused.
   `add_image()`, `region_of()` and `release_slot()` are refused.
 - An atlas that receives another atlas by move assignment first gives its own
   cells and texture back. The slots it handed out before are then refused by
-  `draw_atlas_image()`, as in [step 4](#4-draw-the-picture). A slot follows its
-  cell through a move, so the atlas moved into can still use it.
+  `draw_atlas_image()`, `draw_atlas_quad()` and `draw_atlas_nine_patch()`, as
+  in [step 4](#4-draw-the-picture). A slot follows its cell through a move, so
+  the atlas moved into can still use it.
 - Use one atlas from one thread at a time. The renderer itself is used from
   one thread too (see [API Reference: Draw 2D](API-Draw-2D)).
 
@@ -369,20 +475,27 @@ and of
   [`frame_2d_report.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/frame_2d_report.hpp)).
   That is a number to measure, not a promise.
 - That places stay the same in a later version of glintfx.
-- That the textured calls other than `draw_atlas_image()` and the two atlas
-  triangle calls take a slot. They take a region, from `region_of()`.
+- That the textured calls other than `draw_atlas_image()`, `draw_atlas_quad()`,
+  `draw_atlas_nine_patch()` (see [step 4](#4-draw-the-picture)) and the two
+  atlas triangle calls take a slot. The others take a texture, such as
+  `atlas.texture()`, and a region or texel positions that you work out from
+  `region_of()`.
 - Drawing from two threads at the same time.
 
 ## Related
 
-- [API Reference: Draw 2D](API-Draw-2D): the filled shapes and the frame
-  report.
+- [API Reference: Draw 2D](API-Draw-2D): the renderer, filled rectangles and
+  quadrilaterals, textures and the calls that draw them (`draw_nine_patch()`
+  among them), and the frame report.
 - [API Reference: Core](API-Core): the error pattern every refusal uses.
 - [Concepts](Concepts): the order in which the parts of a program are opened.
 
 ---
 
 Last reviewed: 2026-11-20, against the public headers and the README as they
-stood that day.
+stood that day. Updated 2026-12-21: `draw_atlas_quad()`, and how a slot is
+checked, against the public headers as they stood that day. Updated
+2026-12-22: `draw_atlas_nine_patch()`, against the public headers, and the
+status, against the CHANGELOG and the version tags, as they stood that day.
 Owner: the glintfx maintainers. To report an inaccuracy, open an
 [issue](https://github.com/petrinhu/GlintFx/issues).

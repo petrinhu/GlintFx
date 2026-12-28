@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_c_heap_confined.py - S5C-OPEN-NOTHING-MADE, revisao R2 (A4): the test that proves a refusal
 # of open() keeps no memory counts the operator new of its binary and the C heap that the library
@@ -21,8 +22,11 @@
 #   check_c_heap_confined.py <raiz-do-repo>
 #   check_c_heap_confined.py --selftest
 
+import contextlib
+import io
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ALLOWED = "src/core/heap_c.cpp"
@@ -81,44 +85,76 @@ def run_gate(root):
 
 
 def selftest():
+    _selftest_entry_guard_control()
     failures = []
-    if not offending_lines("kept = std::malloc(65536);\n"):
+    fixtures = []
+
+    def probe(text):
+        fixtures.append(text)
+        return offending_lines(text)
+
+    if not probe("kept = std::malloc(65536);\n"):
         failures.append("fixture com std::malloc nao foi pega")
-    if not offending_lines("auto *p = realloc(block, bytes);\n"):
+    if not probe("auto *p = realloc(block, bytes);\n"):
         failures.append("fixture com realloc nu nao foi pega")
-    if not offending_lines("    ::free(block);\n"):
+    if not probe("    ::free(block);\n"):
         failures.append("fixture com ::free nao foi pega")
-    if offending_lines("return heap_c::reallocate(block, bytes);\n"):
+    if probe("return heap_c::reallocate(block, bytes);\n"):
         failures.append("chamada pela costura foi pega como ofensor")
-    if offending_lines("// malloc(65536) is named in prose only\n"):
+    if probe("// malloc(65536) is named in prose only\n"):
         failures.append("comentario foi pego como chamada")
-    if offending_lines("free_atlas_array(memory, array);\n"):
+    if probe("free_atlas_array(memory, array);\n"):
         failures.append("identificador free_atlas_array foi pego como free")
-    if not offending_lines("auto *copy = strdup(source);\n"):
+    if not probe("auto *copy = strdup(source);\n"):
         failures.append("fixture com strdup nu nao foi pega")
-    if not offending_lines("auto *copy = strndup(source);\n"):
+    if not probe("auto *copy = strndup(source);\n"):
         failures.append("fixture com strndup nu nao foi pega")
-    if not offending_lines("auto *copy = posix_memalign(source);\n"):
+    if not probe("auto *copy = posix_memalign(source);\n"):
         failures.append("fixture com posix_memalign nu nao foi pega")
-    if not offending_lines("auto *copy = valloc(source);\n"):
+    if not probe("auto *copy = valloc(source);\n"):
         failures.append("fixture com valloc nu nao foi pega")
-    if not offending_lines("auto *copy = pvalloc(source);\n"):
+    if not probe("auto *copy = pvalloc(source);\n"):
         failures.append("fixture com pvalloc nu nao foi pega")
-    if not offending_lines("auto *copy = memalign(source);\n"):
+    if not probe("auto *copy = memalign(source);\n"):
         failures.append("fixture com memalign nu nao foi pega")
-    if not offending_lines("auto *copy = _aligned_malloc(source);\n"):
+    if not probe("auto *copy = _aligned_malloc(source);\n"):
         failures.append("fixture com _aligned_malloc nu nao foi pega")
-    if not offending_lines("auto *copy = _aligned_free(source);\n"):
+    if not probe("auto *copy = _aligned_free(source);\n"):
         failures.append("fixture com _aligned_free nu nao foi pega")
-    if not offending_lines("auto *copy = _strdup(source);\n"):
+    if not probe("auto *copy = _strdup(source);\n"):
         failures.append("fixture com _strdup nu nao foi pega")
-    if offending_lines("obj.free(block);\n"):
+    if not probe("auto *block = calloc(count, bytes);\n"):
+        failures.append("fixture com calloc nu nao foi pega")
+    if not probe("auto *block = aligned_alloc(alignment, bytes);\n"):
+        failures.append("fixture com aligned_alloc nu nao foi pega")
+    if probe("obj.free(block);\n"):
         failures.append("membro .free foi pego como chamada da libc")
     scanned, _ = scan_tree(Path("/nonexistent-c-heap-selftest-root"))
     if scanned != 0:
         failures.append("raiz inexistente nao deu varredura vazia")
+    # run_gate is the verdict the ctest reads by its exit code: probe it on real trees, its output
+    # captured so its own reproval lines never reach the FAIL_REGULAR_EXPRESSION of this selftest.
+    for label, files, expected in (
+        ("raiz sem src/ (piso)", {}, 1),
+        ("ofensor em src/a.cpp", {"src/a.cpp": "void *p = malloc(1);\n"}, 1),
+        ("malloc so na costura", {"src/core/heap_c.cpp": "void *p = malloc(1);\n"}, 0),
+    ):
+        fixtures.append(label)
+        with tempfile.TemporaryDirectory() as root:
+            for rel, text in files.items():
+                path = Path(root) / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = run_gate(root)
+        if rc != expected:
+            failures.append(f"run_gate em {label} deu rc {rc}, esperado {expected}")
     for failure in failures:
         print(f"FALHOU: {failure}")
+    print(f"fixturas={len(fixtures)}")
+    if not fixtures:
+        print("FALHOU: selftest sem fixtura (zero casos nao prova nada)")
+        return 1
     if failures:
         return 1
     print("check_c_heap_confined selftest: a fixture com malloc e pega, a costura e os comentarios nao")
@@ -134,5 +170,90 @@ def main(argv):
     return run_gate(argv[1])
 
 
+# Set to True by the entry-guard control (_selftest_entry_guard_control) as its
+# last action, once every case passes; read by _check_selftest_ran() once main()
+# is done. A --selftest that never reached the selftest (a dispatch removed, for
+# example) exits 1 instead of 0.
+_SELFTEST_RAN = False
+
+_MAIN_BLOCK_EXPECTED = '''\
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    try:
+        sys.exit(main(sys.argv))
+    except SystemExit as exit_request:
+        # sys.exit(0) or sys.exit(None) inside main() must not skip the guard.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest must not exit 0."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_c_heap_confined.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _selftest_entry_guard_control():
+    """Entry-guard control (GUARDA DA ENTRADA), in process only: no child process.
+    Checks that the guard fires where it must and stays silent elsewhere, and that
+    the __main__ block of this file is exactly the expected one (read with ast).
+    On success it sets the sentinel as its last action; it restores it in finally."""
+    import ast
+    import contextlib
+    import io
+    import os
+
+    cases = (
+        ("não rodou", ["check_c_heap_confined.py", "--selftest"], False, 1,
+         "check_c_heap_confined.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+        ("rodou", ["check_c_heap_confined.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_c_heap_confined.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        with open(os.path.abspath(__file__), encoding="utf-8") as source:
+            tree = ast.parse(source.read())
+        main_test = ast.dump(ast.parse('__name__ == "__main__"', mode="eval").body)
+        mains = [node for node in tree.body if isinstance(node, ast.If) and ast.dump(node.test) == main_test]
+        expected = ast.dump(ast.parse(_MAIN_BLOCK_EXPECTED).body[0])
+        if len(mains) != 1:
+            failure = f"blocos __main__ no fonte: {len(mains)}, esperado 1"
+        elif ast.dump(mains[0]) != expected:
+            failure = "bloco __main__ do fonte difere do esperado (a guarda pode não estar chamada)"
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e bloco __main__ exato)")
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv))
+    except SystemExit as exit_request:
+        # sys.exit(0) or sys.exit(None) inside main() must not skip the guard.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

@@ -1,4 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md -->
 # Decisões tomadas em modo autônomo: outubro de 2026
 
 As regras do registro e os outros meses estão no índice, [`DECISOES_AUTONOMAS.md`](DECISOES_AUTONOMAS.md).

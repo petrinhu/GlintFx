@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_draw2d_include_direction.py - R2D-IMAGE-RESOLVER R2a (CONTRACT.md 5.3): the gate that draw2d never reaches
 # glintfx/gfss, neither through a direct #include nor through a header of core or of any other module.

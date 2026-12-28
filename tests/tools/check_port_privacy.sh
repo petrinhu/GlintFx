@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check_port_privacy.sh - CI gate for the ARCH-PORTS gatilho de parada
 # (GODS_LAWS.md GL-19/GL-40): proves, mechanically, two of the three
 # conditions the CTO plan named as the stop-and-report trigger for this
@@ -144,7 +145,7 @@ set -eu
 # keyboard_adapter and pointer_adapter added by WL-KEYBOARD and WL-POINTER (the wl_keyboard and
 # wl_pointer adapters); tools/ci/check-port-privacy-win.ps1 carries the same names in the same commit.
 # GLINTFX-SIBLING-LIST:port_privacy_known_names:START
-readonly KNOWN_ADAPTER_CLASSES="wayland_display_adapter fake_display_adapter fake_gl_context_adapter win32_display_adapter wayland_shell_adapter wayland_window_adapter wayland_seat_adapter win32_seat_adapter win32_window_adapter wayland_egl_context_adapter win32_gl_context_adapter wayland_power_source_adapter win32_power_source_adapter keyboard_adapter pointer_adapter"
+readonly KNOWN_ADAPTER_CLASSES="wayland_display_adapter fake_display_adapter fake_gl_context_adapter win32_display_adapter wayland_shell_adapter wayland_window_adapter wayland_seat_adapter win32_seat_adapter win32_window_adapter wayland_egl_context_adapter win32_gl_context_adapter wayland_power_source_adapter win32_power_source_adapter wayland_power_saver_adapter win32_power_saver_adapter keyboard_adapter pointer_adapter"
 readonly KNOWN_PORT_NAMES="display_connection_port display_connection"
 # GLINTFX-SIBLING-LIST:port_privacy_known_names:END
 

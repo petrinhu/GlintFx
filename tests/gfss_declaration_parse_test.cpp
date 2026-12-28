@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <array>
 #include <cstddef>
 #include <optional>
@@ -7,10 +8,12 @@
 #include <string_view>
 #include <vector>
 
+#include "gfss_tokens_as_vector.hpp"
 #include <glintfx/gfss/keyword.hpp>
 #include <glintfx/gfss/property.hpp>
 #include <glintfx/gfss/token.hpp>
 #include <glintfx/gfss/tokenizer.hpp>
+using glintfx::style::test_support::gfss_tokens_as_vector;
 #include <glintfx/gfss/value.hpp>
 
 #include "gfss/declaration_ast.hpp"
@@ -46,7 +49,7 @@ using namespace glintfx::style;
 using namespace glintfx::style::detail;
 
 std::vector<gltfx_gfss_token> tokenize_all(std::string_view source) {
-    return gltfx_gfss_tokenize(source);
+    return gfss_tokens_as_vector(source);
 }
 
 } // namespace

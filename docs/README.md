@@ -17,10 +17,12 @@ These documents are for the people who build against GlintFx. Their paths are st
 
 ## For contributors
 
-- [`manuals/`](manuals/): the normative manuals. `CONTRACT.md` (code), `TESTES.md` (tests), `AUDITORIAS.md` (audits), `DEPLOY_CHECKLIST.md` (irreversible operations) and `ESCOPO.md` (what the product is).
-- [`decisions/`](decisions/): the decision records. `DECISOES_AUTONOMAS.md` is the index of the decisions made in the leader's absence; each month has its own `decisoes-autonomas-<year>-<month>.md`.
+- [`manuals/`](manuals/): the normative manuals. `CONTRACT.md` (code), `TESTES.md` (tests), `AUDITORIAS.md` (audits), `DEPLOY_CHECKLIST.md` (irreversible operations) and `ESCOPO.md` (what the product is). Next to them are the contributor notes: `isolamento-de-teste.md` (test isolation), `ferramentas-de-apoio-aos-testes.md` (the tools that support the tests) and `bus-entre-projetos.md` (the message bus between projects).
+- [`decisions/`](decisions/): the decision records. `DECISOES_AUTONOMAS.md` is the index of the decisions made in the leader's absence; each month has its own `decisoes-autonomas-<year>-<month>.md`. The other decision notes live here too: the foundation decisions and the rest of the `decisoes-*.md` files, the product and reference lenses (`lente-*.md`), the research on GPU textures (`pesquisa-textura-na-placa.md`) and the history of the repository state rules (`estado-do-repositorio-historia.md`).
+- [`plans/`](plans/): the design plans (`plano-*.md`).
+- [`reviews/`](reviews/): the API reviews and audit reports (`auditoria-*.md`).
 
-Still in this folder, waiting for the next move: the design plans (`plano-*.md`), the audit reports (`auditoria-*.md`), and the contributor notes (`isolamento-de-teste.md`, `ferramentas-de-apoio-aos-testes.md`, `bus-entre-projetos.md`, and the decision notes `decisoes-*.md`). Until they move, their paths are the ones shown by `ls docs/`.
+Older comments cite `docs/plano-*.md` and `docs/auditoria-*.md`; those files now live in `plans/` and `reviews/`, with the same names. The same holds for the notes that moved to `manuals/` and `decisions/`.
 
 ## Root-level documents
 

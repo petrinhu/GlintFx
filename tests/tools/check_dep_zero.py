@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_dep_zero.py - CI + pre-commit gate for GODS_LAWS.md GL-07 (zero
 # dependency besides the C++23 standard library and OS APIs).
@@ -215,6 +216,14 @@ SO_HEADER_ALLOWLIST = frozenset(
         # glibc exposes this POSIX type through <sys/un.h>, same "API
         # do sistema" category sys/socket.h/sys/uio.h already are.
         "sys/un.h",
+        # SIGPIPE-GUARD (liberado pelo lider em 25/12/2026, ~15:38, por AskUserQuestion, verbatim
+        # "Liberar (Recomendado)"; GODS_LAWS.md GL-07): sigset_t, pthread_sigmask, sigpending,
+        # sigtimedwait and sigaction
+        # are POSIX and come with glibc through <signal.h>, the same "API do sistema" category
+        # unistd.h already is. Used ONLY by src/platform/wayland/sigpipe_guard.{hpp,cpp} and
+        # tests/standard_stream_posix_test.cpp, and it never changes the process disposition of
+        # SIGPIPE (no SIG_IGN, temporary or permanent).
+        "signal.h",
         "sys/stat.h",
         "sys/sysmacros.h",
         "sys/types.h",
@@ -684,6 +693,7 @@ class DepZeroEngine:
         self.cxx_found = 0
         self.cxx_analyzed = 0
         self.failed = 0
+        self.symlinks_skipped = 0
 
     def emit_violation(self, disp, lineno, raw, advice):
         self.violations.append(f"{self.check_root}/{disp}:{lineno}: {raw}\n  -> {advice}")
@@ -962,6 +972,12 @@ def run_dep_zero_engine(check_root, content_root, paths):
     for path in paths:
         if path == "":
             continue
+        # Only a symbolic link to a DIRECTORY is skipped (open() refuses it;
+        # a directory is not a file to judge). A link to a FILE, or a broken
+        # link, is followed and judged exactly as origin/main judged it.
+        if os.path.islink(os.path.join(content_root, *path.split("/"))) and os.path.isdir(os.path.join(content_root, *path.split("/"))):
+            engine.symlinks_skipped += 1
+            continue
         disp = path
         if CMAKE_SURFACE_RE.search(path):
             engine.cmake_found += 1
@@ -1121,6 +1137,11 @@ def check_dep_zero_tree(root, library_path):
         return False
 
     engine = run_dep_zero_engine(root, root, paths)
+    if engine.symlinks_skipped:
+        print(
+            f"{SCRIPT_NAME}: {engine.symlinks_skipped} vinculo(s) simbolico(s) para diretorio fora da "
+            "varredura (nao e arquivo)"
+        )
 
     if engine.cmake_found == 0:
         print(f"{SCRIPT_NAME}: empty scan (0 CMake surface files) - GODS_LAWS.md GL-40", file=sys.stderr)
@@ -1891,6 +1912,44 @@ def selftest_warn_control_execute_process_variable(scratch, capture):
     return True
 
 
+def selftest_warn_control_unclosed_and_variable(scratch, capture):
+    """Three ambiguous forms in one file - an unclosed include() with
+    .cmake, an unclosed include() without .cmake, and an execute_process()
+    whose program is a variable - must each pass with a deferred warning
+    and never be reproved as PROHIBITED."""
+    root = os.path.join(scratch, "warn-unclosed-and-variable")
+    make_clean_fixture(root)
+    raw_lines = [
+        "include(${GLINTFX_DIR}/extra.cmake",
+        "include(${mod_name}",
+        "execute_process(COMMAND ${PKG_CONFIG_EXECUTABLE} --exists foo)",
+    ]
+    with open(os.path.join(root, "cmake", "Wayland.cmake"), "a", encoding="utf-8", newline="\n") as h:
+        h.write("\n".join([raw_lines[0], "    OPTIONAL)", raw_lines[1], "    OPTIONAL)", raw_lines[2], ""]))
+    git_init_fixture(root)
+
+    out = capture(lambda: check_dep_zero_tree(root, "NONE"))
+    if not out.result:
+        print("selftest: WARN(unclosed-and-variable) control FAILED (must PASS with three warnings)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    if "3 warning(s)" not in out.text:
+        print("selftest: WARN(unclosed-and-variable) control FAILED (should declare '3 warning(s)')", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    if "PROHIBITED" in out.text:
+        print("selftest: WARN(unclosed-and-variable) control FAILED (also printed PROHIBITED)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    missing = [raw for raw in raw_lines if raw not in out.text]
+    if missing:
+        print(f"selftest: WARN(unclosed-and-variable) control FAILED (raw line not echoed: {missing})", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    print("selftest: WARN(unclosed-and-variable) control OK (unclosed include with and without .cmake, variable execute_process, three deferred warnings, none PROHIBITED)")
+    return True
+
+
 def selftest_negative_control_include_traversal(scratch, capture):
     root = os.path.join(scratch, "negative-include-traversal")
     status = True
@@ -2507,6 +2566,32 @@ def selftest_tree_missing_worktree_file(scratch, capture):
     return True
 
 
+def selftest_symlink_dir_tree_control(scratch, capture):
+    # GATE-SYMLINK-ENUMERATION (fatia 1): a TRACKED symlink to a
+    # directory, under a CMake/C++ surface name, must be skipped and
+    # declared. Before the fix, open() refused it and the tree failed.
+    root = os.path.join(scratch, "symlink-dir-tree")
+    make_clean_fixture(root)
+    os.symlink("cmake", os.path.join(root, "cmake-link.cmake"))
+    git_init_fixture(root)
+
+    out = capture(lambda: check_dep_zero_tree(root, "NONE"))
+    if not out.result:
+        print("selftest: SYMLINK-DIR(tree) control FAILED (a symlink to a directory with a CMake name must be skipped, not reproved)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    if "open refused" in out.text:
+        print("selftest: SYMLINK-DIR(tree) control FAILED (the symlink to a directory was opened as a file)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    if "1 vinculo(s) simbolico(s)" not in out.text:
+        print("selftest: SYMLINK-DIR(tree) control FAILED (skipped symlink was not declared with a count)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-DIR(tree) control OK (symlink to a directory with a CMake name is skipped and declared, never read as a file)")
+    return True
+
+
 def selftest_crlf_line_ending_control(scratch, capture):
     """GL-04 paridade, MEASURED (CI server run 33878869418, commit
     9288916): Windows checks this repository out with core.autocrlf,
@@ -2594,6 +2679,36 @@ def selftest_readonly_cleanup_control():
     return True
 
 
+def selftest_symlink_file_tree_control(scratch, capture):
+    # GATE-SYMLINK-ENUMERATION (fatia 1, refinamento): a TRACKED symlink
+    # to a FILE is not skipped. The target lives outside the tree and
+    # carries a real violation (FetchContent): it must still be reproved.
+    root = os.path.join(scratch, "symlink-file-tree")
+    make_clean_fixture(root)
+    _write(
+        os.path.join(scratch, "symlink-file-tree-target", "fetch.cmake"),
+        "include(FetchContent)\nFetchContent_Declare(fmt GIT_REPOSITORY https://example.invalid/fmt.git)\n",
+    )
+    os.symlink(os.path.join("..", "symlink-file-tree-target", "fetch.cmake"), os.path.join(root, "fetch-link.cmake"))
+    git_init_fixture(root)
+
+    out = capture(lambda: check_dep_zero_tree(root, "NONE"))
+    if out.result:
+        print("selftest: SYMLINK-ARQUIVO(tree) control FAILED (a symlink to a file with a FetchContent must be reproved, not skipped)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    if "FetchContent" not in out.text or "fetch-link.cmake" not in out.text:
+        print("selftest: SYMLINK-ARQUIVO(tree) control FAILED (did not cite FetchContent in fetch-link.cmake)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    if "vinculo(s) simbolico(s)" in out.text:
+        print("selftest: SYMLINK-ARQUIVO(tree) control FAILED (symlink to a file was skipped and declared)", file=sys.stderr)
+        print(out.text, file=sys.stderr)
+        return False
+    print("selftest: SYMLINK-ARQUIVO(tree) control OK (symlink to a file with FetchContent is reproved, not skipped)")
+    return True
+
+
 def selftest_main():
     scratch = make_scratch_workdir()
     capture = _make_capture()
@@ -2621,6 +2736,7 @@ def selftest_main():
             selftest_negative_control_execute_process(scratch, capture),
             selftest_positive_control_execute_process_pkgconfig(scratch, capture),
             selftest_warn_control_execute_process_variable(scratch, capture),
+            selftest_warn_control_unclosed_and_variable(scratch, capture),
             selftest_negative_control_include(scratch, capture),
             selftest_negative_control_include_traversal(scratch, capture),
             selftest_scope_message_is_honest(scratch, capture),
@@ -2643,6 +2759,8 @@ def selftest_main():
             selftest_staged_hostile_filename(scratch, capture),
             selftest_tree_missing_worktree_file(scratch, capture),
             selftest_crlf_line_ending_control(scratch, capture),
+            selftest_symlink_dir_tree_control(scratch, capture),
+            selftest_symlink_file_tree_control(scratch, capture),
             selftest_readonly_cleanup_control(),
         ]
         if not all(controls):

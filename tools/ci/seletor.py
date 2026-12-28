@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # seletor.py - seletor unico do espelho local (tools/preci.sh) e do CI (EFIC-SELETOR, lote de eficacia,
 # D-W8-1231). Decide, a partir do que a mudanca tocou, quais testes e quais unidades de lint rodam. So
@@ -726,6 +727,9 @@ def _entrada_c5_ou_c4(caminho, classe, ctx, textos, varreduras):
         return ef, [{"leitor": caminho, "papel": PAPEL_SCRIPT, "efeito": _resumo(ef)}]
     ef = _vazio()
     registros = []
+    if caminho == "TODO.md" and set(TESTES_DO_TODO) <= set(_add_tests_literais(ctx["cmake"])):
+        ef["testes"] = set(TESTES_DO_TODO)
+        return ef, [{"leitor": "tests/CMakeLists.txt", "papel": PAPEL_CMAKE, "efeito": _resumo(ef)}]
     for leitor in leitores_de(caminho, classe, textos, varreduras, ctx):
         e1 = efeito_do_leitor(caminho, nome, leitor, ctx)
         _soma(ef, e1)
@@ -749,6 +753,18 @@ def _add_test_de_texto(args):
     return True
 
 
+def _add_tests_literais(cmake):
+    """Name to argument lists of every add_test of the CMake files."""
+    literais = {}
+    for info in cmake.values():
+        for c in info["chamadas"]:
+            if c["name"].lower() == "add_test" and "NAME" in c["args"]:
+                i = c["args"].index("NAME")
+                if i + 1 < len(c["args"]):
+                    literais.setdefault(c["args"][i + 1], []).append(c["args"])
+    return literais
+
+
 def _so_texto(modo, por_caminho, cmake):
     """(verdadeiro, motivo). Verdadeiro so' se o modo e' subconjunto, todo caminho e' texto (C5), nenhum alvo foi
     selecionado, e cada teste selecionado e' um add_test de nome literal cujos argumentos sao de texto."""
@@ -761,13 +777,7 @@ def _so_texto(modo, por_caminho, cmake):
     nomes = sorted({t for e in por_caminho for t in e["testes"]})
     if not nomes:
         return False, "nenhum teste selecionado"
-    literais = {}
-    for info in cmake.values():
-        for c in info["chamadas"]:
-            if c["name"].lower() == "add_test" and "NAME" in c["args"]:
-                i = c["args"].index("NAME")
-                if i + 1 < len(c["args"]):
-                    literais.setdefault(c["args"][i + 1], []).append(c["args"])
+    literais = _add_tests_literais(cmake)
     for nome in nomes:
         if "${" in nome or nome not in literais:
             return False, f"{nome}: nome que nao e' add_test literal"
@@ -776,9 +786,33 @@ def _so_texto(modo, por_caminho, cmake):
     return True, f"{len(nomes)} teste(s) de texto, todos add_test literal, sem build"
 
 
-# CI-TEXTO-LEVE (decisao do CTO, opcao c, parte 1): estas entradas alimentam o check_test_parity e o check_test_parity
-# le TODO.md. Um pedido que as toca nao e' so' texto: o build, o conteiner e a paridade completa rodam.
-ENTRADAS_DA_PARIDADE = ("tests/parity_aliases.txt", "tests/parity_exceptions.txt", "TODO.md")
+# CI-TEXTO-LEVE (decisao do CTO, opcao c, parte 1): estas entradas alimentam o check_test_parity. Um pedido que as toca
+# nao e' so' texto: o build, o conteiner e a paridade completa rodam.
+ENTRADAS_DA_PARIDADE = ("tests/parity_aliases.txt", "tests/parity_exceptions.txt")
+
+# The root TODO.md selects these text tests and nothing else (order of the leader, 27/12/2026). They are the tests that
+# open the file (measured with strace over the text tests of the registry): the closed item of an exception, the wave,
+# the table and the privacy search. A new test that reads TODO.md enters here.
+TESTES_DO_TODO = (
+    "check_wave_closure_coherence_test", "claim_citations_test", "machine_paths_test",
+    "measured_parity_textual_test", "noexcept_alloc_test", "parity_textual_test", "sibling_lists_test",
+    "todo_dep_order_test", "todo_table_shape_test",
+)
+
+
+# Labels of tests/CMakeLists.txt that a subset may leave out. A selftest of a CI tool runs when a script changes (class
+# C4) or in a complete run; every other tool file (CMake, .github, tools/ci, data under tests/) already gives completo.
+ROTULO_FERRAMENTA = "ferramenta_ci"
+ROTULO_SO_COMPLETA = "so_rodada_completa"
+
+
+def _rotulos_fora(modo, por_caminho):
+    """Labels left out of this run, joined by '|' (the form `ctest -LE` takes). Empty in every mode but subconjunto."""
+    if modo != "subconjunto":
+        return ""
+    if any(e["classe"] == "C4" for e in por_caminho):
+        return ROTULO_SO_COMPLETA
+    return f"{ROTULO_SO_COMPLETA}|{ROTULO_FERRAMENTA}"
 
 
 def _e_documento_do_lider(caminho):
@@ -790,12 +824,15 @@ def _e_documento_do_lider(caminho):
             and not caminho.startswith((".github/workflows/", ".github/actions/")))
 
 
-def classificar(raiz, base, head, arvore):
+def classificar(raiz, base, head, arvore, lista=None):
+    """`lista`: caminhos ja conhecidos (tools/ci/ci_reuso.py), no lugar do diff de base ate head."""
     rastreados = tracked(raiz)
     varreduras = ler_varreduras(raiz, set(rastreados))
     conferir_varreduras(raiz, rastreados, varreduras)
     motivo_base = None
-    if arvore:
+    if lista is not None:
+        caminhos, origem, head_usado = list(lista), base, head
+    elif arvore:
         caminhos = mudancas_arvore(raiz)
         origem = "arvore"
         head_usado = "arvore"
@@ -864,6 +901,7 @@ def classificar(raiz, base, head, arvore):
         "motivo": motivo,
         "so_texto": so_texto,
         "motivo_so_texto": motivo_so_texto,
+        "rotulos_fora": _rotulos_fora(modo, por_caminho),
         "so_documento": bool(so_texto and all(_e_documento_do_lider(c) for c in caminhos)),
         "base": origem,
         "head": head_usado,
@@ -903,7 +941,8 @@ def _inventario_testes(build, ctest_json):
         dados = json.loads(proc.stdout.decode("utf-8"))
     testes = []
     for teste in dados.get("tests", []):
-        testes.append({"name": teste["name"], "command": [str(c) for c in teste.get("command", [])]})
+        rotulos = {r for p in teste.get("properties", []) if p.get("name") == "LABELS" for r in p.get("value", [])}
+        testes.append({"name": teste["name"], "command": [str(c) for c in teste.get("command", [])], "rotulos": rotulos})
     return testes
 
 
@@ -1078,6 +1117,10 @@ def resolver(mudancas, build, ctest_json, raiz, sem_inventario=False):
                     ausentes |= {nome for nome in entrada.get("testes", []) if nome not in nomes}
                 for alvo in entrada.get("alvos", []):
                     selecionados |= {t["name"] for t in testes if _alvo_do_teste(t) == alvo}
+        fora = set(filter(None, mudancas.get("rotulos_fora", "").split("|")))
+        if any(e["classe"] == "C4" for e in mudancas["por_caminho"]):
+            selecionados |= {t["name"] for t in testes if ROTULO_FERRAMENTA in t["rotulos"]}
+        selecionados -= {t["name"] for t in testes if t["rotulos"] & fora}
         if not selecionados and not lint:
             erro = SemAlvo("subconjunto sem teste nem unidade de lint: a classificacao disse que havia o que conferir "
                            "(GL-40 do projeto)")
@@ -1148,6 +1191,7 @@ def cmd_resolver(args):
     print(f"seletor: so_texto efetivo: {'sim' if so_texto_efetivo else 'nao'}")
     for linha in _linhas_contagem(ausentes, geradas_fora, sem):
         print(linha)
+    print(f"seletor: rotulos fora desta rodada: {mudancas.get('rotulos_fora') or 'nenhum'}")
     return 0
 
 

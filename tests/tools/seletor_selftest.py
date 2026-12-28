@@ -531,6 +531,39 @@ def caso_texto_lido(scratch):
           f"rc={rc_r} testes={tests}")
 
 
+def _ctest_com_rotulos():
+    """CTEST_FIXTURE plus one tool selftest and one test of the complete run, labelled as the json-v1 of ctest does."""
+    def rotulado(nome, rotulo):
+        return {"name": nome, "command": ["python3", nome + ".py"],
+                "properties": [{"name": "LABELS", "value": ["selftest", rotulo]}]}
+    return {"tests": CTEST_FIXTURE["tests"] + [rotulado("ferramenta_selftest", "ferramenta_ci"),
+                                               rotulado("so_completa_test", "so_rodada_completa")]}
+
+
+def caso_rotulos_fora(scratch):
+    # Tool selftests run only when a tool changes; the so_rodada_completa tests, only in the complete run.
+    for label, mudado, fora, quer in (
+            ("biblioteca", "src/core/a.cpp", "so_rodada_completa|ferramenta_ci", set()),
+            ("ferramenta", "tests/tools/lendo.py", "so_rodada_completa", {"ferramenta_selftest"}),
+            ("completo", "CMakeLists.txt", "", {"ferramenta_selftest", "so_completa_test"})):
+        repo = make_repo(scratch, "rotulos_" + label, dict(BASE_FILES, **{"src/core/a.cpp": "int a();\n"}))
+        base = head_of(repo)
+        with open(os.path.join(repo, mudado), "a", encoding="utf-8") as handle:
+            handle.write("\n")
+        head = commit_all(repo)
+        rc, data, text = classificar(repo, scratch, "rotulos_" + label, "--base", base, "--head", head)
+        check(f"rotulos-fora ({label}): o classificar diz quais rotulos ficam fora",
+              rc == 0 and data and data.get("rotulos_fora") == fora,
+              f"rc={rc} rotulos_fora={data and data.get('rotulos_fora')!r} {text.strip()}")
+        rc2, testes, saida = resolver(scratch, "rotulos_" + label, os.path.join(scratch, "rotulos_" + label + ".json"),
+                                             make_build(scratch, TARGETS_FIXTURE, nome="b_" + label),
+                                             write_ctest(scratch, _ctest_com_rotulos()))
+        achados = {"ferramenta_selftest", "so_completa_test"} & set(testes)
+        check(f"rotulos-fora ({label}): o resolver escolhe os rotulados certos",
+              rc2 == 0 and achados == quer and len(testes) > len(achados),
+              f"rc={rc2} achados={sorted(achados)} testes={testes} {saida.strip()}")
+
+
 def _repo_leitor_do_arquivo(scratch, nome, arquivo):
     """Repo com um teste que le `arquivo` (cita o caminho, registrado no CMake) e uma mudanca so' nesse arquivo."""
     files = dict(BASE_FILES)
@@ -556,12 +589,29 @@ def caso_paridade_gods_laws(scratch):
 
 
 def caso_paridade_todo(scratch):
-    # CI-TEXTO-LEVE (opcao c, parte 1): TODO.md e' entrada do check_test_parity; diff nele desliga o so_texto
-    rc, data, text = _repo_leitor_do_arquivo(scratch, "paridade_todo", "TODO.md")
-    so = data.get("so_texto") if data else None
-    motivo = data.get("motivo_so_texto", "") if data else ""
-    check("paridade-texto: diff em TODO.md desliga so_texto pelo motivo da paridade",
-          rc == 0 and so is False and "entrada da paridade" in motivo, f"rc={rc} so_texto={so} motivo={motivo!r}")
+    # TODO.md alone: only the text tests that open it, without compiling, and never as a document of the closed list
+    # (GL-04, 11/12/2026). A named test missing from the CMake falls back to the reading of the tree.
+    sys.path.insert(0, os.path.dirname(SELETOR))
+    import seletor
+    todos = getattr(seletor, "TESTES_DO_TODO", ("parity_textual_test",))
+    for falta in (False, True):
+        nomes = todos[1:] if falta else todos
+        files = dict(BASE_FILES, **{"TODO.md": "tabela\n", "tests/dados.txt": "ver TODO.md\n"})
+        files["tests/CMakeLists.txt"] = (
+            BASE_FILES["tests/CMakeLists.txt"] + "set(dados ${CMAKE_CURRENT_SOURCE_DIR}/dados.txt)\n"
+            + "".join(f"add_test(NAME {n} COMMAND python3 ${{CMAKE_CURRENT_SOURCE_DIR}}/tools/{n}.py)\n" for n in nomes))
+        nome = f"paridade_todo_{falta}"
+        repo = make_repo(scratch, nome, files)
+        base = head_of(repo)
+        with open(os.path.join(repo, "TODO.md"), "a", encoding="utf-8") as handle:
+            handle.write("mudou\n")
+        rc, data, text = classificar(repo, scratch, nome, "--base", base, "--head", commit_all(repo))
+        data = data or {"por_caminho": [{}]}
+        escolha = (data.get("modo"), data.get("so_texto"), data.get("so_documento"),
+                   data["por_caminho"][0].get("testes") == sorted(todos))
+        quer = ("completo", False, False, False) if falta else ("subconjunto", True, False, True)
+        check(f"paridade-texto: diff so' em TODO.md, teste da lista {'ausente do' if falta else 'presente no'} CMake",
+              rc == 0 and escolha == quer, f"rc={rc} (modo, so_texto, so_documento, testes da lista)={escolha}")
 
 
 def caso_paridade_aliases(scratch):
@@ -1422,12 +1472,13 @@ def caso_f_so_documento(scratch):
 
 
 def main():
+    _selftest_entry_guard_control()
     scratch = make_fenced_scratch_dir("seletor-selftest-", parent=os.environ.get("TMPDIR") or None)
     try:
         for caso in (caso_positivo, caso_teste_sem_command, caso_leitor_c3, caso_leitor_c1,
                      caso_glob_sem_citacao, caso_argv_sem_linha, caso_glob_c1,
                      caso_leitor_c3_literal, caso_cmake_positivo, caso_cmake_negativo, caso_cmake_piso,
-                     caso_cmake_comentario_bloco, caso_cmake_so_comentario_texto, caso_cabecalho_c3, caso_completo_lint_tests, caso_negativo, caso_vazio, caso_texto_lido, caso_texto_sem_leitor, caso_paridade_gods_laws, caso_paridade_todo, caso_paridade_aliases,
+                     caso_cmake_comentario_bloco, caso_cmake_so_comentario_texto, caso_cabecalho_c3, caso_completo_lint_tests, caso_negativo, caso_vazio, caso_texto_lido, caso_texto_sem_leitor, caso_paridade_gods_laws, caso_paridade_todo, caso_paridade_aliases, caso_rotulos_fora,
                      caso_varredura, caso_orfa, caso_arvore, caso_dado_de_teste, caso_renomeacao,
                      caso_base_invalida, caso_raiz_errada, caso_raiz_por_flag, caso_unidade_ausente,
                      caso_ausentes_c4, caso_ausentes_sem_alvo, caso_mudancas_inexistente,
@@ -1458,9 +1509,111 @@ def main():
     return 1 if falhas else 0
 
 
+# Set to True only by _selftest_entry_guard_control(), once its cases pass, as the first
+# statement of the selftest entry. _check_selftest_ran() reads it after main() returns.
+_SELFTEST_RAN = False
+
+# The __main__ block as it must stand in this file; the control compares its ast.dump with the real one.
+_MAIN_BLOCK_SOURCE = '''\
 if __name__ == "__main__":
     # Forma `--selftest` exigida pelo gate de blob (tests/tools/blob_selftests.py): roda sobre o indice.
-    if sys.argv[1:] != ["--selftest"]:
-        print("uso: seletor_selftest.py --selftest", file=sys.stderr)
-        sys.exit(2)
-    sys.exit(main())
+    try:
+        if sys.argv[1:] != ["--selftest"]:
+            print("uso: seletor_selftest.py --selftest", file=sys.stderr)
+            sys.exit(2)
+        sys.exit(main())
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+_GUARD_MESSAGE = ("seletor_selftest.py: FALHOU: --selftest não rodou o selftest (o main não o despachou, "
+                  "ou o controle GUARDA DA ENTRADA não foi chamado no início do selftest)")
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest entry must not exit with the status of the refusal."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print(_GUARD_MESSAGE, file=sys.stderr)
+        sys.exit(1)
+
+
+def _wiring_mismatch():
+    """Reads this file with ast. Returns None when the wiring is the expected one, else the reason:
+    (1) exactly one top-level `if __name__ == "__main__"` block, equal to _MAIN_BLOCK_SOURCE, so the
+    guard is a direct statement on the normal exit and on the SystemExit handler; (2) the selftest
+    entry calls the control as its first statement."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as own:
+        tree = ast.parse(own.read())
+    expected = ast.parse(_MAIN_BLOCK_SOURCE).body[0]
+    same_test = [node for node in tree.body
+                 if isinstance(node, ast.If) and ast.dump(node.test) == ast.dump(expected.test)]
+    if len(same_test) != 1:
+        return f"o __main__ tem {len(same_test)} blocos, esperado 1"
+    if ast.dump(same_test[0]) != ast.dump(expected):
+        return "o bloco __main__ não é o esperado: a guarda falta ou não é chamada como instrução direta em todos os ramos"
+    entries = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "main"]
+    if len(entries) != 1 or not entries[0].body:
+        return "a entrada do selftest está ausente ou vazia"
+    control_call = ast.dump(ast.parse("_selftest_entry_guard_control()").body[0])
+    if ast.dump(entries[0].body[0]) != control_call:
+        return "a entrada do selftest não chama o controle GUARDA DA ENTRADA como primeira instrução"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """GUARDA DA ENTRADA, in process (no child process): the guard fires on the argv cases
+    below, and the wiring of this file is the expected one. Exits 1 naming the control."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["seletor_selftest.py", "--selftest"], False, 1, _GUARD_MESSAGE + "\n"),
+        ("rodou", ["seletor_selftest.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["seletor_selftest.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None and "GUARDA DA ENTRADA" not in _GUARD_MESSAGE:
+        failure = "a mensagem da guarda não nomeia o controle GUARDA DA ENTRADA"
+    if failure is None:
+        failure = _wiring_mismatch()
+    if failure:
+        print(f"seletor_selftest.py --selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"seletor_selftest.py --selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
+
+if __name__ == "__main__":
+    # Forma `--selftest` exigida pelo gate de blob (tests/tools/blob_selftests.py): roda sobre o indice.
+    try:
+        if sys.argv[1:] != ["--selftest"]:
+            print("uso: seletor_selftest.py --selftest", file=sys.stderr)
+            sys.exit(2)
+        sys.exit(main())
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

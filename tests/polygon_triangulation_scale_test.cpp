@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // polygon_triangulation_scale_test - R2D-FILL-POLYGON, P7 (Emenda 20): the second executable. The
 // scale family (convex, comb, bands, grid) with the stage floors and the cost ceilings. It runs
 // apart from polygon_triangulation_test, so the two do not share a lock.

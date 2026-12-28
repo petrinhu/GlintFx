@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstdint>
@@ -9,7 +10,7 @@
 #include <glintfx/platform/input/physical_key.hpp>
 
 // platform/input/input_event.hpp - one thing that happened to the keyboard or to the mouse of a
-// window (docs/auditoria-api-input.md). gltfx_input::events() (input.hpp) lists them, and
+// window. gltfx_input::events() (input.hpp) lists them, and
 // gltfx_loop_callbacks::on_event (platform/loop/loop.hpp) hands them over one at a time.
 
 namespace glintfx {

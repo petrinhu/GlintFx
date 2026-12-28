@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "window_capture_options.hpp"
 
 #include <charconv>
@@ -71,6 +72,11 @@ bool parse_tool_options(const std::vector<std::string> &args, tool_options &opti
     while (index < args.size() && args[index] != "--") {
         if (args[index] == "--sabotage-occlude") {
             parsed.sabotage_occlude = true;
+            ++index;
+            continue;
+        }
+        if (args[index] == "--tap-escape") {
+            parsed.tap_escape = true;
             ++index;
             continue;
         }

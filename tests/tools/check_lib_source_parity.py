@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_lib_source_parity.py - TODO.md item GATE-LIB-SOURCE-PARITY
 # (GODS_LAWS.md L-36/GL-40), par declarado de LIB-NO-UNDEF.
@@ -256,7 +257,13 @@ def git_ls_files_cpp(root, rel_dir):
             f"{proc.stderr.decode('utf-8', errors='replace').strip()}"
         )
     raw = proc.stdout.split(b"\x00")
-    return {os.path.basename(p.decode("utf-8", errors="surrogateescape")) for p in raw if p}
+    paths = [p.decode("utf-8", errors="surrogateescape") for p in raw if p]
+    # GATE-SYMLINK-ENUMERATION (fatia 2, refinamento): only a symlink to a
+    # DIRECTORY is skipped; a symlink to a file is a source like any other.
+    links = [p for p in paths if os.path.islink(os.path.join(root, p)) and os.path.isdir(os.path.join(root, p))]
+    if links:
+        print(f"{SCRIPT_NAME}: {len(links)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
+    return {os.path.basename(p) for p in paths if p not in links}
 
 
 def _read_file(path):
@@ -522,7 +529,129 @@ def selftest_exceptions_parsing_round_trip():
     return True
 
 
+def _symlink_or_skip(target, link, is_dir):
+    """GATE-SYMLINK-ENUMERATION: create link -> target with a relative target
+    resolved from the link's own directory (native separators), and with
+    target_is_directory for a directory target (on Windows the flag decides
+    the kind of link). Returns False when the platform refuses symlinks
+    (no privilege): the control is then declared as skipped, never silent."""
+    assert os.path.exists(target), "alvo do vinculo nao existe: %s" % target
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
+def selftest_symlink_dir_control():
+    # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink to a directory named
+    # *.cpp is not a source file. Before the fix it was counted as one
+    # and reproved the library as an orphan source.
+    import shutil
+    import tempfile
+    root = tempfile.mkdtemp(prefix="lib_parity_symlink_")
+    try:
+        os.makedirs(os.path.join(root, "src", "platform", "wayland"))
+        os.makedirs(os.path.join(root, "tests"))
+        with open(os.path.join(root, "src", "platform", "wayland", "real.cpp"), "w", encoding="utf-8") as handle:
+            handle.write("int f();\n")
+        if not _symlink_or_skip(os.path.join(root, "tests"), os.path.join(root, "src", "platform", "wayland", "zz-link.cpp"), True):
+            return None
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        names = git_ls_files_cpp(root, "src/platform/wayland")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    if names != {"real.cpp"}:
+        print(f"selftest: controle SYMLINK-DIR FALHOU (esperava so real.cpp, veio {sorted(names)}: vinculo para diretorio contado como fonte)", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR OK (vinculo para diretorio com nome .cpp nao e fonte; declarado)")
+    return True
+
+
+# GATE-SYMLINK-ENUMERATION (refinamento): a symlink to a FILE is a source
+# like any other. Its target is a real .cpp outside target_sources, so the
+# gate must still reprove it, as origin/main did. The islink-only filter
+# hid it and reported "paridade OK".
+def selftest_symlink_file_control():
+    import shutil
+    import tempfile
+    root = tempfile.mkdtemp(prefix="lib_parity_symlink_file_")
+    try:
+        os.makedirs(os.path.join(root, "src", "platform", "wayland"))
+        os.makedirs(os.path.join(root, "src", "core"))
+        with open(os.path.join(root, "src", "platform", "wayland", "real.cpp"), "w", encoding="utf-8") as handle:
+            handle.write("int f();\n")
+        with open(os.path.join(root, "src", "core", "foo.cpp"), "w", encoding="utf-8") as handle:
+            handle.write("int g();\n")
+        if not _symlink_or_skip(os.path.join(root, "src", "core", "foo.cpp"), os.path.join(root, "src", "platform", "wayland", "zz.cpp"), False):
+            return None
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        disk = git_ls_files_cpp(root, "src/platform/wayland")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    if disk != {"real.cpp", "zz.cpp"}:
+        print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo deveria contar como fonte no disco, veio {sorted(disk)})", file=sys.stderr)
+        return False
+    errors = evaluate(_dirs(wayland=(disk, {"real.cpp"}, None)), {})
+    if not any("zz.cpp" in e for e in errors):
+        print(f"selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo fora de target_sources nao foi reprovado): {errors}", file=sys.stderr)
+        return False
+    print(f"selftest: controle SYMLINK-ARQUIVO OK (vinculo para arquivo continua fonte; reprovado: {errors})")
+    return True
+
+
+
+# GATE-SYMLINK-ENUMERATION (revisao): the VERDICT of real_main is the gate
+# itself. Mutating its `if errors:` to `if False:` passed every control above;
+# this one runs the real --check over a planted orphan source and needs rc 1.
+def selftest_real_main_verdict_control():
+    import shutil
+    import tempfile
+    root = tempfile.mkdtemp(prefix="lib_parity_verdict_")
+    try:
+        platform = os.path.join(root, "src", "platform", "gl")
+        os.makedirs(platform)
+        with open(os.path.join(platform, "CMakeLists.txt"), "w", encoding="utf-8") as handle:
+            handle.write("target_sources(glintfx_library PRIVATE\n    gl_ok.cpp\n)\n")
+        for name in ("gl_ok.cpp", "zz-plant.cpp"):
+            with open(os.path.join(platform, name), "w", encoding="utf-8") as handle:
+                handle.write("int f();\n")
+        exceptions = os.path.join(root, "exceptions.txt")
+        with open(exceptions, "w", encoding="utf-8") as handle:
+            handle.write("")
+        subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+        subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+        proc = subprocess.run(
+            [sys.executable, os.path.abspath(__file__), "--check", root, exceptions],
+            capture_output=True, text=True, check=False,
+        )
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    if proc.returncode != 1 or "zz-plant.cpp" not in proc.stderr or "FORA de target_sources" not in proc.stderr:
+        print(f"selftest: controle VEREDITO-REAL FALHOU (--check sobre fonte orfa tinha de dar rc 1 nomeando zz-plant.cpp; rc={proc.returncode}): {proc.stderr!r}", file=sys.stderr)
+        return False
+    print("selftest: controle VEREDITO-REAL OK (--check reprova fonte orfa plantada: rc 1, nomeia zz-plant.cpp)")
+    return True
+
+
+# GL-40 floor, checked by its literal text: "varredura vazia" alone also
+# matches the zero-file branch, so the no-directory message must be named.
+def selftest_top_level_no_directory_message_control():
+    errors = evaluate({}, {})
+    if not any("nenhum diretorio de plataforma" in e for e in errors):
+        print(f"selftest: controle PISO-VAZIO FALHOU (zero diretorios tem de nomear 'nenhum diretorio de plataforma'): {errors}", file=sys.stderr)
+        return False
+    print("selftest: controle PISO-VAZIO OK (zero diretorios nomeado pelo texto do piso)")
+    return True
+
+
 def selftest_main():
+    _selftest_entry_guard_control()
+    sym = [selftest_symlink_dir_control(), selftest_symlink_file_control()]
     controls = [
         selftest_positive_control(),
         selftest_missing_from_target_sources_reproves(),
@@ -535,7 +664,16 @@ def selftest_main():
         selftest_parsing_multiline_and_other_target(),
         selftest_parsing_detects_generator_expression(),
         selftest_exceptions_parsing_round_trip(),
+        selftest_real_main_verdict_control(),
+        selftest_top_level_no_directory_message_control(),
     ]
+    controls += [r for r in sym if r is not None]
+    pulados = sum(1 for r in sym if r is None)
+    if pulados == 2 and os.name == "posix":
+        print("selftest: TODOS os controles de vinculo PULADOS num Linux (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
+        controls.append(False)
+    elif pulados:
+        print(f"selftest: controles de vinculo PULADOS (sem privilegio): {pulados} de 2, declarados")
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
         sys.exit(1)
@@ -555,5 +693,108 @@ def main():
         )
 
 
+# Set to True only by _selftest_entry_guard_control(), after its controls pass; it is the
+# first statement of the selftest entry. _check_selftest_ran() reads it once main() is done:
+# a --selftest that never reached the selftest entry exits 1, naming the missing dispatch.
+_SELFTEST_RAN = False
+
+# The __main__ block as it must stand in this file; the control compares its ast.dump with the real one.
+_MAIN_BLOCK_SOURCE = '''\
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest entry (a dispatch
+    removed, or arguments refused) must not exit with the status of the refusal."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print(f"{SCRIPT_NAME}: FALHOU: --selftest não rodou o selftest "
+              "(o main não o despachou ou recusou os argumentos)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _wiring_mismatch():
+    """Reads this file with ast. Returns None when the wiring is the expected one, else the reason:
+    (1) exactly one top-level `if __name__ == "__main__"` block, equal to _MAIN_BLOCK_SOURCE, so the
+    guard is a direct statement on every exit path; (2) the selftest entry calls the control
+    as its first statement."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as own:
+        tree = ast.parse(own.read())
+    expected = ast.parse(_MAIN_BLOCK_SOURCE).body[0]
+    same_test = [node for node in tree.body
+                 if isinstance(node, ast.If) and ast.dump(node.test) == ast.dump(expected.test)]
+    if len(same_test) != 1:
+        return f"o __main__ tem {len(same_test)} blocos, esperado 1"
+    if ast.dump(same_test[0]) != ast.dump(expected):
+        return "o bloco __main__ não é o esperado: a guarda falta ou não é chamada em todos os ramos"
+    entries = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "selftest_main"]
+    if len(entries) != 1 or not entries[0].body:
+        return "a entrada do selftest está ausente ou vazia"
+    body = entries[0].body
+    if isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) and isinstance(body[0].value.value, str):
+        body = body[1:]
+    control_call = ast.dump(ast.parse("_selftest_entry_guard_control()").body[0])
+    if not body or ast.dump(body[0]) != control_call:
+        return "a entrada do selftest não chama o controle como primeira instrução"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """GUARDA DA ENTRADA, in process (no child process): the guard fires on the argv cases
+    below, and the wiring of this file is the expected one. Exits 1 naming the control."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", [SCRIPT_NAME, "--selftest"], False, 1,
+         f"{SCRIPT_NAME}: FALHOU: --selftest não rodou o selftest "
+         "(o main não o despachou ou recusou os argumentos)\n"),
+        ("rodou", [SCRIPT_NAME, "--selftest"], True, None, ""),
+        ("sem --selftest", [SCRIPT_NAME], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    expected_labels = ("não rodou", "rodou", "sem --selftest", "--selftest só no lugar do nome do script")
+    if failure is None and tuple(case[0] for case in cases) != expected_labels:
+        failure = f"lista de casos alterada: {[case[0] for case in cases]!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        failure = _wiring_mismatch()
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

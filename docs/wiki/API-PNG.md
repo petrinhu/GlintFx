@@ -8,7 +8,8 @@ pixels, before it can draw it.
 glintfx decodes PNG files with its own code, written from scratch,
 decompression included, so reading a PNG adds no dependency to your program.
 The decoder gives you pixels. To draw them, you make a texture from them, as
-for any other picture (see [API Reference: Draw 2D](API-Draw-2D)).
+for any other picture (see [Making a texture](API-Draw-2D#making-a-texture)
+in [API Reference: Draw 2D](API-Draw-2D)).
 
 **Status, as of 2026-12-05: new.** The PNG reader is new in `v0.8.0.0`, and no earlier
 tag has it; [`CHANGELOG.md`](https://github.com/petrinhu/GlintFx/blob/main/CHANGELOG.md)
@@ -23,19 +24,19 @@ public headers today. Interlaced PNG files are not decoded yet (see
 - **RGBA, 8 bits**: each pixel as four numbers from 0 to 255, in this order:
   red, green, blue and alpha. Alpha says how opaque the pixel is: 0 is fully
   transparent and 255 is fully opaque. That is four bytes per pixel.
-- **Straight alpha**: the colour is stored as it is, not already multiplied
+- **Straight alpha**: the color is stored as it is, not already multiplied
   by alpha.
 - **Bit depth**: how many bits the file uses for each number it stores: 1, 2,
   4, 8 or 16.
-- **Colour type**: how the file stores a pixel: as grey, as red, green and
+- **Color type**: how the file stores a pixel: as grey, as red, green and
   blue, or as a position in a palette. Grey, and red, green and blue, may
   also carry alpha.
-- **Palette**: a list of colours kept in the file. Each pixel then stores only
-  the position of its colour in that list.
+- **Palette**: a list of colors kept in the file. Each pixel then stores only
+  the position of its color in that list.
 - **Chunk**: a PNG file is a list of chunks, each a named block of data.
   `IHDR` holds the size of the image, `PLTE` the palette, `IDAT` the
   compressed pixels, and `IEND` ends the file. Other chunks hold extras, such
-  as transparency (`tRNS`), colour information or text.
+  as transparency (`tRNS`), color information or text.
 - **Interlaced** (also called Adam7): a way of storing the rows in seven
   passes, so that a rough picture can be shown before the whole file arrives.
 - **Animated PNG** (also called APNG): a PNG file that holds an animation
@@ -57,7 +58,7 @@ public headers today. Interlaced PNG files are not decoded yet (see
   `gltfx_err` with a code and, most of the time, the name of what was wrong
   (see [API Reference: Core](API-Core)).
 - **Header-only**: a function written whole in a header file, so it is
-  compiled into your program, not into the library.
+  compiled into your program, not into the framework.
 - **Fuzzer**: a program that makes files automatically, a great many of them,
   and gives each one to the calls, looking for a file that makes a call do
   what it promises never to do, such as read outside the file. It can find
@@ -73,12 +74,12 @@ the headers.
   decoding into memory you give, and the bridge to a texture.
 - [`png_decode_owned.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/image/png_decode_owned.hpp):
   decoding in one call, with the memory asked for on your side of the
-  library.
+  framework.
 - [`png_info.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/image/png_info.hpp):
   what the file says about the image, the options and limits every call
   takes, and the refusals every call shares.
 - [`png_color.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/image/png_color.hpp):
-  what the file declares about its colour.
+  what the file declares about its color.
 - [`png_text.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/image/png_text.hpp):
   the text the file carries.
 - [`examples/textures/textures.cpp`](https://github.com/petrinhu/GlintFx/blob/main/examples/textures/textures.cpp):
@@ -130,13 +131,13 @@ texture_from_png(glintfx::gltfx_renderer_2d &renderer, std::span<const std::byte
 }
 ```
 
-- **Step 1** asks for the memory of the pixels on your side of the library.
+- **Step 1** asks for the memory of the pixels on your side of the framework.
   That memory is given back when `decoded` is destroyed, here at the end of
   the function. Above the limits (see [Options and limits](#options-and-limits))
   it asks for nothing: the image is refused first.
 - **Step 2** copies nothing: the view points into `image.pixels`. It also
-  carries the label that says how to read the colour bytes (see
-  [Colour](#colour)), and `create_texture()` reads them by that label.
+  carries the label that says how to read the color bytes (see
+  [Color](#color)), and `create_texture()` reads them by that label.
 - **Step 3** copies the pixels to the graphics card, so the decoded pixels
   may be given back as soon as `create_texture()` returns.
 
@@ -192,7 +193,7 @@ row `r` starts at byte `r` times `bytes_per_row`.
 |---|---|
 | Grey | Red, green and blue all take the grey value. |
 | Red, green and blue | The values as stored. |
-| A position in the palette | The colour of that palette entry. |
+| A position in the palette | The color of that palette entry. |
 | Alpha | The stored alpha. With no alpha in the file, 255, except where a `tRNS` chunk says otherwise (below). |
 | 16-bit values | Rounded to 8 bits: floor(value x 255 / 65535 + 0.5). |
 | 1-, 2- or 4-bit values | Scaled to 0 to 255 exactly: times 255, 85 or 17. |
@@ -200,38 +201,38 @@ row `r` starts at byte `r` times `bytes_per_row`.
 The `tRNS` chunk gives transparency to an image without an alpha channel. In
 an image with a palette, it gives each palette entry its alpha, and 255 to the
 entries it does not reach. In a grey or a red, green and blue image, it names
-one colour: every pixel of exactly that colour gets alpha 0, and keeps its
-colour.
+one color: every pixel of exactly that color gets alpha 0, and keeps its
+color.
 
-The background colour (`bKGD`) and the significant bits (`sBIT`) of a file
+The background color (`bKGD`) and the significant bits (`sBIT`) of a file
 change no pixel. The image is never drawn over the background, and every
 value is scaled from the full bit depth of the file.
 
-## Colour
+## Color
 
-glintfx never changes the colour of a pixel: no gamma, no colour profile and
-no colour conversion is applied. Each pixel is only expanded to `rgba8`. What
-the file declares about its colour becomes a label, in
+glintfx never changes the color of a pixel: no gamma, no color profile and
+no color conversion is applied. Each pixel is only expanded to `rgba8`. What
+the file declares about its color becomes a label, in
 `gltfx_png_decoded::pixel_format`:
 
-- `rgba8_linear_straight` when the colour chunk that decides declares linear
+- `rgba8_linear_straight` when the color chunk that decides declares linear
   light;
 - `rgba8_srgb_straight` in every other case, a file that declares nothing
   included.
 
 `gltfx_png_texture_view()` puts that label in the view. A file can declare its
-colour in more than one chunk. `gltfx_png_read_color()` tells you which one
+color in more than one chunk. `gltfx_png_read_color()` tells you which one
 decides, by the priority PNG sets (`cICP` first, then `iCCP`, then `sRGB`,
 then `cHRM` and `gAMA` together), and what it declares:
 
 | `interpretation` | Meaning |
 |---|---|
-| `srgb_assumed` | The file declares nothing about its colour. glintfx reads it as sRGB. |
+| `srgb_assumed` | The file declares nothing about its color. glintfx reads it as sRGB. |
 | `srgb_declared` | The file declares sRGB. |
 | `linear_declared` | The file declares linear light. |
-| `other_declared` | Anything else: an ICC colour profile, another colour space, or another gamma. Drawn as they are, the pixels may look wrong: convert them yourself, or refuse the file. |
+| `other_declared` | Anything else: an ICC color profile, another color space, or another gamma. Drawn as they are, the pixels may look wrong: convert them yourself, or refuse the file. |
 
-An ICC colour profile is handed over as the file stores it, still compressed:
+An ICC color profile is handed over as the file stores it, still compressed:
 glintfx never opens it.
 
 ## Reading without decoding
@@ -239,13 +240,13 @@ glintfx never opens it.
 These calls read what a file says without decoding a pixel:
 
 - `gltfx_png_read_info(file)` returns a `gltfx_png_info`: the width and
-  height, the bit depth, the colour type, whether the image is interlaced,
+  height, the bit depth, the color type, whether the image is interlaced,
   whether it is animated and how many frames it declares, the background
-  colour and the physical size of a pixel when the file has them, and counters
+  color and the physical size of a pixel when the file has them, and counters
   of the extra chunks the reader dropped or did not read. If your program needs
   every chunk intact, refuse the file when one of those counters is not zero.
-- `gltfx_png_read_color(file)` returns the colour declarations described in
-  [Colour](#colour).
+- `gltfx_png_read_color(file)` returns the color declarations described in
+  [Color](#color).
 - `gltfx_png_read_text(file, out)` writes the text chunks (`tEXt`, `zTXt` and
   `iTXt`) as the file stores them: compressed text stays compressed, and
   Latin-1 text stays Latin-1. Call it once with an empty `out` to learn how
@@ -290,8 +291,11 @@ Whatever the file holds, each call ends in a success or in a refusal: it never
 reads outside the file, and never writes outside the memory you give it. For
 the calls of `png_decode.hpp`, `png_info.hpp`, `png_color.hpp` and
 `png_text.hpp`, that is tested on many files, each cut short at every byte and
-with its bytes replaced, but not on every file that could exist. A fuzzer, on
-the project's server, also feeds them files a machine makes. The two one-call
+with its bytes replaced, but not on every file that could exist. A fuzzer,
+`tests/fuzz/png_fuzz.cpp`, run by the `fuzz` job of the project's continuous
+integration ([`ci.yml`](https://github.com/petrinhu/GlintFx/blob/main/.github/workflows/ci.yml)),
+also feeds them files a machine makes: it changes the bytes of its seed files
+automatically, and stops the process when a call breaks a rule. The two one-call
 forms, `gltfx_png_decode_owned()` and `gltfx_png_load_file()`, decode through
 those calls.
 
@@ -352,9 +356,10 @@ past the image is never decompressed.
 - A speed.
 - That every damaged file that could exist is refused. The promise is tested
   on many damaged files, not on all of them.
-- That the colours look right when the file declares a colour space other
-  than sRGB or linear light. glintfx does not convert colour.
-- That `png_file.hpp` keeps its names. It is experimental.
+- That the colors look right when the file declares a color space other
+  than sRGB or linear light. glintfx does not convert color.
+- That `include/glintfx/platform/asset/png_file.hpp` keeps its names. It is
+  experimental.
 - On Windows, in a Debug build that uses Microsoft's own C++ library with its
   iterator debugging on (the default of its Debug configuration): a refusal
   that runs out of memory while it builds its details can end the process.
@@ -363,8 +368,8 @@ past the image is never decompressed.
 
 ## Related
 
-- [API Reference: Draw 2D](API-Draw-2D): the renderer, `create_texture()` and
-  the calls that draw a texture.
+- [API Reference: Draw 2D, Making a texture](API-Draw-2D#making-a-texture): the
+  renderer, `create_texture()` and the calls that draw a texture.
 - [API Reference: Texture atlas](API-Texture-Atlas): many pictures in one
   texture. `add_image()` takes the same `gltfx_image_view`.
 - [API Reference: Core](API-Core): the error pattern every refusal follows.

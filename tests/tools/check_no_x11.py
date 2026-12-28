@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_no_x11.py - CI gate for GODS_LAWS.md GL-05 (Linux e Wayland
 # puro, sem X11) e GL-06 (parser de keymap proprio; libxkbcommon fora).
@@ -45,9 +46,9 @@
 #   check_no_x11.py <repo-root-directory>
 #   check_no_x11.py --selftest
 #
-# --selftest roda cinco controles (positivo, negativo, varredura
-# vazia, autoexclusao estreita, excecao de caminho do lock) contra fixtures descartaveis sob
-# tempfile.mkdtemp, nunca contra a arvore rastreada real.
+# --selftest roda sete controles (positivo, negativo, varredura
+# vazia, autoexclusao estreita, excecao de caminho do lock, cache do arquivo isento e cache negativo)
+# contra fixtures descartaveis sob tempfile.mkdtemp, nunca contra a arvore rastreada real.
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
@@ -101,6 +102,25 @@ def fail(message):
 
 # --- enumeracao ------------------------------------------------------
 
+# PORTAO-X11-SE-ACUSA-PELO-CACHE: the exempt Python source also has a bytecode cache,
+# written by any local import of it, and that cache carries the forbidden terms as
+# constants. Only the cache derived from an exempt source is exempt, at its exact
+# __pycache__ path (any interpreter tag); a cache of any other module, or the same
+# name in another directory, stays under the scan.
+EXEMPT_PYTHON_SOURCES = (SELF_PATH_SUFFIX,)
+
+
+def is_bytecode_cache_of_exempt_source(rel_path):
+    for source in EXEMPT_PYTHON_SOURCES:
+        directory, _, base = source.rpartition("/")
+        stem = base[: -len(".py")]
+        prefix = f"{directory}/__pycache__/{stem}."
+        tag = rel_path[len(prefix):-len(".pyc")] if rel_path.startswith(prefix) else ""
+        if tag and rel_path.endswith(".pyc") and "/" not in tag:
+            return True
+    return False
+
+
 
 def code_dirs(root):
     for candidate in _CODE_DIR_CANDIDATES:
@@ -121,7 +141,7 @@ def scanned_files(root):
             for name in filenames:
                 full_path = os.path.join(dirpath, name)
                 rel_path = os.path.relpath(full_path, root).replace(os.sep, "/")
-                if rel_path in EXACT_PATH_EXCLUSIONS:
+                if rel_path in EXACT_PATH_EXCLUSIONS or is_bytecode_cache_of_exempt_source(rel_path):
                     continue
                 files.append(full_path)
     return files
@@ -432,7 +452,65 @@ def selftest_lock_exclusion_control(scratch, capture):
     return True
 
 
+# Cache control (PORTAO-X11-SE-ACUSA-PELO-CACHE): the bytecode cache of the exempt file,
+# planted at its exact __pycache__ path with the running interpreter's tag, must PASS.
+# Without this exemption, a cache left by a previous local run carries the forbidden
+# terms as constants and the gate reproves the file it exempts.
+def selftest_self_cache_exclusion_control(scratch, capture):
+    root = os.path.join(scratch, "self_cache")
+    make_clean_fixture(root)
+    cache_dir = os.path.join(root, "tests", "tools", "__pycache__")
+    os.makedirs(cache_dir, exist_ok=True)
+    cache_file = os.path.join(cache_dir, f"check_no_x11.{sys.implementation.cache_tag}.pyc")
+    with open(cache_file, "w", encoding="utf-8") as handle:
+        handle.write("xdotool XOpenDisplay (constantes do proprio arquivo isento)\n")
+
+    outcome = capture(lambda: check_no_x11(root))
+    if not outcome.result:
+        print(
+            "selftest: controle de CACHE DO ARQUIVO ISENTO FALHOU (o .pyc derivado do proprio arquivo "
+            "isento foi pego - resíduo de execucao local reprova o gate)",
+            file=sys.stderr,
+        )
+        print(outcome.text, file=sys.stderr)
+        return False
+    print("selftest: controle de CACHE DO ARQUIVO ISENTO OK (.pyc derivado do arquivo isento passa)")
+    return True
+
+
+# Cache negative control: a planted cache with the forbidden term must REPROVE and be cited when it is
+# the cache of a NON-exempt module in the same __pycache__, or the exempt name in a different directory.
+def selftest_cache_negative_control(scratch, capture):
+    root = os.path.join(scratch, "cache_negative")
+    make_clean_fixture(root)
+    tag = sys.implementation.cache_tag
+    plants = (
+        os.path.join(root, "tests", "tools", "__pycache__", f"outro_modulo.{tag}.pyc"),
+        os.path.join(root, "tests", "__pycache__", f"check_no_x11.{tag}.pyc"),
+    )
+    ok = True
+    for alvo in plants:
+        os.makedirs(os.path.dirname(alvo), exist_ok=True)
+        with open(alvo, "w", encoding="utf-8") as handle:
+            handle.write("xdotool plantado no cache de modulo nao isento\n")
+        outcome = capture(lambda alvo=alvo: check_no_x11(root))
+        if outcome.result:
+            print(f"selftest: controle de CACHE NEGATIVO FALHOU (cache {alvo} escapou da varredura)", file=sys.stderr)
+            ok = False
+        elif alvo not in outcome.text:
+            print(f"selftest: controle de CACHE NEGATIVO FALHOU (reprovou, mas nao citou {alvo})", file=sys.stderr)
+            print(outcome.text, file=sys.stderr)
+            ok = False
+        os.remove(alvo)
+    if ok:
+        print("selftest: controle de CACHE NEGATIVO OK (cache de modulo nao isento e de outro diretorio reprovam e sao citados)")
+    return ok
+
+
 def selftest_main():
+    global _SELFTEST_RAN
+    _selftest_entry_guard_control()
+    _SELFTEST_RAN = True
     scratch = make_scratch_workdir()
     capture = _make_capture()
     try:
@@ -442,6 +520,8 @@ def selftest_main():
             selftest_empty_scan_control(scratch, capture),
             selftest_self_exclusion_control(scratch, capture),
             selftest_lock_exclusion_control(scratch, capture),
+            selftest_self_cache_exclusion_control(scratch, capture),
+            selftest_cache_negative_control(scratch, capture),
         ]
         if not all(controls):
             print("check_no_x11.py --selftest: FALHOU (ver acima)", file=sys.stderr)
@@ -459,5 +539,109 @@ def main():
         real_main(args)
 
 
+# Set to True by the selftest entry right after the entry-guard control below
+# passes; read by _check_selftest_ran() once main() is done.
+_SELFTEST_RAN = False
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest (a
+    dispatch removed, for example) must not exit 0."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_no_x11.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _selftest_guard_is_wired():
+    """Reads this file's own source with ast (no child process). The __main__
+    block must run the guard after main() and inside its except SystemExit
+    handler, and that handler must end in a bare raise. Returns the broken
+    branch as text, or None when wired."""
+    import ast
+
+    def is_guard_call(stmt):
+        return (isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call)
+                and isinstance(stmt.value.func, ast.Name)
+                and stmt.value.func.id == "_check_selftest_ran")
+
+    with open(__file__, encoding="utf-8") as source:
+        tree = ast.parse(source.read(), __file__)
+    for node in tree.body:
+        is_main_block = (isinstance(node, ast.If) and isinstance(node.test, ast.Compare)
+                         and isinstance(node.test.left, ast.Name)
+                         and node.test.left.id == "__name__")
+        if not is_main_block:
+            continue
+        tries = [i for i, stmt in enumerate(node.body) if isinstance(stmt, ast.Try)]
+        if len(tries) != 1:
+            return "o bloco __main__ não tem um único try"
+        try_index = tries[0]
+        handlers = [h for h in node.body[try_index].handlers
+                    if isinstance(h.type, ast.Name) and h.type.id == "SystemExit"]
+        if not handlers:
+            return "o try do __main__ não tem except SystemExit"
+        handler = handlers[0]
+        expected = ast.parse("if exit_request.code in (None, 0):\n    _check_selftest_ran(sys.argv)").body[0]
+        if len(handler.body) != 2 or ast.dump(handler.body[0]) != ast.dump(expected):
+            return "o except SystemExit não chama a guarda como statement direto no if da saída limpa"
+        last = handler.body[1]
+        if not (isinstance(last, ast.Raise) and last.exc is None):
+            return "o except SystemExit não termina em raise nu"
+        if not any(is_guard_call(stmt) for stmt in node.body[try_index + 1:]):
+            return "a guarda não roda depois do try do __main__"
+        return None
+    return "bloco __main__ ausente"
+
+
+def _selftest_entry_guard_control():
+    """In-process control of the guard above: the sentinel is set to False,
+    then True, and restored in finally; then the __main__ wiring is read from
+    this file's source. Exits 1 naming the case on failure."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["check_no_x11.py", "--selftest"], False, 1,
+         "check_no_x11.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+        ("rodou", ["check_no_x11.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_no_x11.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    # Only the selftest entry may set it, and only after this control: here it must still be off.
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        wiring = _selftest_guard_is_wired()
+        if wiring:
+            failure = f"__main__: {wiring}"
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as exit_request:
+        # A failure exit already in flight (code 1) keeps its own rc; only a clean one is checked.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

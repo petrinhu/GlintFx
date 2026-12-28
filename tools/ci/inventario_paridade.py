@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # inventario_paridade.py - grava o inventario de paridade de um builddir (CI-TEXTO-LEVE, parte paridade;
 # GODS_LAWS.md GL-40 e GL-45 do projeto). Chama `ctest -N` e grava em <saida> so' as linhas que o

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // sweep_status_tree_test.cpp - R2D-FILL-POLYGON, P4 (D-WP1-0284, Emenda 2, E5; checking cost fixed
 // by D-WP1-0285, Emenda 3). The AA tree, alone, in two sizes and three orders (ascending,
 // descending, shuffled with a fixed seed), each order inserted and then erased.

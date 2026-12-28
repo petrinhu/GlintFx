@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "draw2d/gl_frame_output.hpp"
 
 #include <glintfx/core/err_code.hpp>
@@ -89,16 +90,17 @@ bool gl_frame_output::add_piece(const piece_list &pieces, const pending_piece &p
         // the frame is added whole or not at all (add_frame_quads counts a refusal once).
         return batch.add_frame_quads(pieces.frame_quads(piece),
                                      batch_state{frame_program.program, piece.texture, 0,
-                                                 stencil_role::ordinary, piece.pixel_art});
+                                                 stencil_role::ordinary, piece.pixel_art,
+                                                 piece.clip});
     }
     if (piece.kind == piece_kind::triangles) {
         // A triangle piece carries its texture (0 for none) and one read per vertex (T5): a change
         // of texture starts another run, in paint order, as for a quad.
-        return batch.add_textured_triangles(textured_triangles{pieces.triangle_vertices(piece),
-                                                               pieces.triangle_reads(piece),
-                                                               pieces.triangle_indices(piece)},
-                                            batch_state{program.program, piece.texture, 0,
-                                                        stencil_role::ordinary, piece.pixel_art});
+        return batch.add_textured_triangles(
+            textured_triangles{pieces.triangle_vertices(piece), pieces.triangle_reads(piece),
+                               pieces.triangle_indices(piece)},
+            batch_state{program.program, piece.texture, 0, stencil_role::ordinary, piece.pixel_art,
+                        piece.clip});
     }
     // A quad carries its texture (0 for none) and where its corners read it (T4b-B1, D-W8-470):
     // a change of texture between two pieces starts another run, in paint order, never reordered.
@@ -106,7 +108,7 @@ bool gl_frame_output::add_piece(const piece_list &pieces, const pending_piece &p
     // ordinary piece, and draw_batch() gives its run the passes of shadow_group.hpp.
     return batch.add_textured_quad(
         piece.corners, piece.texture_corners, piece.color,
-        batch_state{program.program, piece.texture, 0, piece.stencil, piece.pixel_art});
+        batch_state{program.program, piece.texture, 0, piece.stencil, piece.pixel_art, piece.clip});
 }
 
 std::size_t gl_frame_output::add_pieces_in_paint_order(piece_list &pieces,
@@ -152,7 +154,8 @@ void gl_frame_output::set_frame_uniforms(std::uint32_t width, std::uint32_t heig
 }
 
 gltfx_rslt<batch_draw_counts> gl_frame_output::upload_and_draw(std::uint32_t width,
-                                                               std::uint32_t height) noexcept {
+                                                               std::uint32_t height,
+                                                               const clip_stack &clips) noexcept {
     const gltfx_rslt<void> uploaded =
         upload_batch(gl, stream, vertex_upload_technique::orphan_and_sub_data, batch);
     if (uploaded.has_error()) {
@@ -174,6 +177,9 @@ gltfx_rslt<batch_draw_counts> gl_frame_output::upload_and_draw(std::uint32_t wid
     uniforms.frame_program = frame_program.program;
     uniforms.common_vertex_array = stream.vertex_array;
     uniforms.frame_vertex_array = stream.frame_vertex_array;
+    // The clip table of this segment is read here, before the caller begins the next one.
+    uniforms.clips = &clips;
+    uniforms.surface_height = static_cast<std::int32_t>(height);
     return draw_batch(gl, batch, uniforms);
 }
 

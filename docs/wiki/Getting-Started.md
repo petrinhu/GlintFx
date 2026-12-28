@@ -338,8 +338,8 @@ section for the current, dated list of what exists.
 
 Compare what you measured (the exact error message, the exact command you
 ran) against the [main README](https://github.com/petrinhu/GlintFx#readme)
-and [`TODO.md`](https://github.com/petrinhu/GlintFx/blob/main/TODO.md) for
+and the [open issues](https://github.com/petrinhu/GlintFx/issues) for
 known, currently-open issues, before assuming your setup is at fault. If
 you believe you found a new problem, open an issue on the
-[GitHub repository](https://github.com/petrinhu/GlintFx/issues) describing
+[GitHub repository](https://github.com/petrinhu/GlintFx) describing
 exactly what you ran and what happened.

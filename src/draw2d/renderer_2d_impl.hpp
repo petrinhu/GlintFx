@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstddef>
@@ -159,6 +160,13 @@ struct renderer_2d_impl {
     static void destroy(renderer_2d_impl *impl) noexcept;
 
     void begin_frame(const gltfx_frame_2d_desc &desc) noexcept;
+    // APP-RUN 2b, criterion 4c (renderer_2d_background.hpp): the background of one step of the
+    // application. The step starts with begin_background_step(); arm_background() sets the colour
+    // that the next begin_frame() with no clear colour paints; settle_background() paints it on a
+    // frame of its own when the step began none, and disarms.
+    void begin_background_step() noexcept;
+    void arm_background(gltfx_rgba color) noexcept;
+    [[nodiscard]] gltfx_rslt<void> settle_background() noexcept;
     void begin_batch() noexcept;
     void begin_batch(const gltfx_transform &world_to_pixel) noexcept;
     void fill_rect(const gltfx_rect_world &rect, gltfx_rgba color, gltfx_draw_layer layer) noexcept;
@@ -269,6 +277,11 @@ struct renderer_2d_impl {
     [[nodiscard]] gltfx_rslt<gltfx_frame_2d_report> finish_frame() noexcept;
     [[nodiscard]] gltfx_frame_2d_report last_frame_report() const noexcept;
 
+    // The clip stack of the open frame (R2D-CLIP-RECT C3a, internal until C3b wires the public
+    // names): a push or a pop with no frame open does not touch the stack.
+    void push_clip(const gltfx_rect_screen &rect) noexcept;
+    void pop_clip() noexcept;
+
     // What a texture of this renderer needs of it (texture_2d_impl.hpp): the context and the GL
     // table, read by the atoms that make GL objects in its context (texture_upload.hpp), this
     // renderer as the owner, and the door of its release queue (T3, D-W8-288).
@@ -372,6 +385,9 @@ struct renderer_2d_impl {
     draw2d::batch_allocator allocator;
     draw2d::gl_frame_output output;
     draw2d::piece_list pieces;
+    // The clip stack of the frame and the clip table of the segment (R2D-CLIP-RECT C3a). The pieces
+    // stamp their index from it, and the output scissors each run with it.
+    draw2d::clip_stack clips;
     draw2d::frame_tally tally;
     draw2d::pixel_affine affine;
     // The allocator of the frame's scratch (N5b-1): the same one as the piece storage, copied here
@@ -384,6 +400,13 @@ struct renderer_2d_impl {
     bool surface_stencil_present = true;
     bool frame_open = false;
     bool gl_ready = false; // the context was made current for this frame
+    // APP-RUN 2b: the background armed for the step (arm_background), and whether begin_frame ran
+    // since begin_background_step(). Neither allocates.
+    std::optional<gltfx_rgba> armed_background;
+    // The failure of the frame that painted the armed colour at arm time: settle_background()
+    // returns it.
+    std::optional<gltfx_err> armed_paint_error;
+    bool frame_begun_this_step = false;
     std::optional<gltfx_err> frame_error;
     // The textures destroyed while a frame is open, released when it ends (T3, D-W8-288).
     draw2d::texture_release_queue held_textures;

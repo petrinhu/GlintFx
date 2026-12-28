@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # ctest_aggregate.py - CI-SPLIT-PER-OS A2 (achados 4 e A1 da revisao do
 # CTO, 29/09/2026): o resultado agregado de um job de ctest, MEDIDO da
@@ -50,12 +51,13 @@ import os
 import json
 import re
 import sys
+import tempfile
 import xml.etree.ElementTree as ElementTree
 
 SCRIPT_NAME = "ctest_aggregate.py"
 JUNIT_NAME = "ctest-results-junit.xml"
 TOP_DURATIONS = 25
-HEAVY_LIMIT_S = 40.0  # regua ABSOLUTA de pesados (regra 1): duracao do JUnit, sem olhar o TIMEOUT
+HEAVY_LIMIT_S = 40.0  # regua ABSOLUTA de pesados (regra 1, so AVISA desde 24/12/2026, REGUA-40S-DECLARADA): duracao do JUnit, sem olhar o TIMEOUT
 DEFAULT_TIMEOUT_S = 120.0  # DART_TESTING_TIMEOUT: vale quando o teste nao tem TIMEOUT proprio
 # Interruptor da REGRA 2 (folga do P2). A LISTA (duracao > TIMEOUT/3) e' impressa sempre. A
 # REPROVACAO e' so' acima de TIMEOUT/FOLGA_REPROVA_FATOR (correcao do CTO, 29/09: com /3 a
@@ -170,12 +172,12 @@ def _load_tests_json(tests_json_path):
         return None, f"{tests_json_path} ilegivel como json-v1 do ctest ({exc})"
 
 
-def heavy_errors(testes, duracoes, limite):
-    """REGRA 1 (trinco, CTO 29/09): todo teste acima da regua ABSOLUTA de `limite`
-    segundos (duracao medida no JUnit, SEM olhar o TIMEOUT) tem RESOURCE_LOCK
-    glintfx_nested_build ou PROCESSORS > 1 no json-v1. A lista de pesados e' lida
-    do proprio ctest, nunca escrita a mao."""
-    errors = []
+def heavy_offenders(testes, duracoes, limite):
+    """REGRA 1 (REGUA-40S-DECLARADA, CTO 24/12/2026): AVISO, nao reprova. Devolve [(nome, segundos)]
+    dos testes acima da regua ABSOLUTA de `limite` segundos (duracao medida no JUnit, SEM olhar o
+    TIMEOUT) sem RESOURCE_LOCK glintfx_nested_build nem PROCESSORS > 1 no json-v1. A lista de
+    pesados e' lida do proprio ctest, nunca escrita a mao."""
+    fora = []
     for nome, segundos in duracoes:
         if segundos <= limite:
             continue
@@ -186,11 +188,8 @@ def heavy_errors(testes, duracoes, limite):
         except (TypeError, ValueError):
             paralelo = False
         if not (travado or paralelo):
-            errors.append(
-                f"teste {nome} levou {segundos:.1f} s (> {limite:g} s, regua de pesados) sem "
-                f"RESOURCE_LOCK {NESTED_LOCK} nem PROCESSORS - disputa os nucleos"
-            )
-    return errors
+            fora.append((nome, segundos))
+    return fora
 
 
 def slack_offenders(testes, duracoes):
@@ -250,7 +249,15 @@ def verificar_lista(lista_path, inventory_path, junit_path, declared):
     return problems
 
 
-def run(builddir, inventory_path, junit_path=None, tests_json=None, heavy_limit=None, paralelismo=None, lista_path=None):
+def tudo_fora(lista_path, tests_json, fora):
+    """How many tests the list has when every one of them carries a label that the leg leaves out (`ctest -LE`); else 0."""
+    lista = {linha.strip() for linha in (read_text(lista_path) or "").splitlines() if linha.strip()}
+    testes, _erro = _load_tests_json(tests_json)
+    fora_da_perna = {n for n in lista if any(re.search(fora, r) for r in _props_of(testes or {}, n).get("LABELS", []))}
+    return len(lista) if fora_da_perna == lista else 0
+
+
+def run(builddir, inventory_path, junit_path=None, tests_json=None, heavy_limit=None, paralelismo=None, lista_path=None, fora=None):
     junit_path = junit_path or os.path.join(builddir, JUNIT_NAME)
     declared, declared_error = parse_declared(inventory_path)
     counts, motivos, junit_error, duracoes = parse_junit(junit_path)
@@ -270,6 +277,11 @@ def run(builddir, inventory_path, junit_path=None, tests_json=None, heavy_limit=
         maiores = sorted(duracoes, key=lambda d: -d[1])[:TOP_DURATIONS]
         print("duracoes (maiores primeiro, s): " + " ".join(f"{n}={t:.2f}" for n, t in maiores))
         print(f"soma dos tempos: {sum(t for _n, t in duracoes):.1f} s")
+    if lista_path and tests_json and fora and declared == 0 and counts is None:
+        quantos = tudo_fora(lista_path, tests_json, fora)
+        if quantos:
+            print(f"agregado PULADO: os {quantos} teste(s) da lista tem rotulo fora desta perna (-LE {fora}); outra perna os roda")
+            return 0
     problems = verdict(declared, counts, errors, motivos)
     if lista_path is not None:
         problems.extend(verificar_lista(lista_path, inventory_path, junit_path, declared))
@@ -286,7 +298,18 @@ def run(builddir, inventory_path, junit_path=None, tests_json=None, heavy_limit=
             print(f"testes: {len(testes)}, com PROCESSORS: {n_proc}, com RESOURCE_LOCK: {n_lock}, paralelismo: {grau or '?'}")
             if not grau:
                 problems.append("GLINTFX_PARALELISMO ausente - o passo 'Testes' nao gravou o grau (linha de escopo do plano 4.8)")
-            problems.extend(heavy_errors(testes, duracoes, HEAVY_LIMIT_S if heavy_limit is None else heavy_limit))
+            limite = HEAVY_LIMIT_S if heavy_limit is None else heavy_limit
+            pesados = heavy_offenders(testes, duracoes, limite)
+            # REGRA 1 (REGUA-40S-DECLARADA, CTO 24/12/2026): so' AVISA, nao reprova. A linha sai
+            # SEMPRE (GL-40, inclusive com zero); com nome, o ::warning:: do CI repete a mesma linha.
+            linha = (
+                f"regua de pesados (regra 1, so aviso): {len(pesados)} teste(s) acima de {limite:g} s "
+                f"sem RESOURCE_LOCK {NESTED_LOCK} nem PROCESSORS"
+                + (": " + ", ".join(f"{n} ({s:.1f} s)" for n, s in sorted(pesados, key=lambda p: -p[1])) if pesados else "")
+            )
+            print(linha)
+            if pesados:
+                print("::warning::" + linha)
             folga = slack_offenders(testes, duracoes)
             # SEMPRE impressa, inclusive com zero (GL-40).
             print(
@@ -375,10 +398,77 @@ def _case_default_timeout():
     DEFAULT_TIMEOUT_S = 3.0
     try:
         return _case("REGRA2: o TIMEOUT padrao (sem TIMEOUT proprio) e' o que decide - DEFAULT_TIMEOUT_S=3.0 inclui lento_com_trinco",
-                     1, "junit_slow.xml", "inventory_slow.txt", ["lento_com_trinco=2.0/3"],
+                     0, "junit_slow.xml", "inventory_slow.txt", ["lento_com_trinco=2.0/3"],
                      tests_json="show_slow.json", heavy_limit=1.0)
     finally:
         DEFAULT_TIMEOUT_S = anterior
+
+
+_REGUA_PREFIXO = "regua de pesados (regra 1"
+
+
+def _regua(limite, junit="junit_slow.xml", inventory="inventory_slow.txt", tests_json="show_slow.json"):
+    """(rc, saida, linhas, nomes): as linhas simples da regra 1 (o ::warning:: comeca com '::', por isso
+    nao casa) e os nomes que a linha lista, lidos token a token pelo formato 'nome (s s)'. nomes = None
+    quando a linha nao sai exatamente uma vez."""
+    rc, output = _capture(lambda: run(FIXTURES, _fixture(inventory), _fixture(junit), _fixture(tests_json), limite, "1"))
+    linhas = [linha for linha in output.splitlines() if linha.startswith(_REGUA_PREFIXO)]
+    nomes = set(re.findall(r"(\S+) \(\d+\.\d s\)", linhas[0])) if len(linhas) == 1 else None
+    return rc, output, linhas, nomes
+
+
+def _check(name, ok, detalhe=""):
+    if ok:
+        print(f"selftest: {name} OK")
+    else:
+        print(f"selftest: {name} FALHOU {detalhe}", file=sys.stderr)
+    return ok
+
+
+def _case_regua_aviso():
+    """REGRA 1 (REGUA-40S-DECLARADA, CTO 24/12/2026): AVISO, nao reprova. Lista cada pesado SEM trinco
+    (RESOURCE_LOCK glintfx_nested_build ou PROCESSORS > 1) e nao lista os travados; a linha sai sempre,
+    inclusive com zero; borda: no limite nao lista, um passo acima lista."""
+    esperado = {"lento_sem_trinco", "lento_lock_de_outro_nome", "lento_timeout_curto", "lento_timeout_longo"}
+    rc, saida, linhas, nomes = _regua(1.0)
+    avisos = [linha for linha in saida.splitlines() if linha.startswith("::warning::regua de pesados")]
+    ok = [
+        _check("REGRA1: pesado sem trinco so AVISA (rc 0) e a linha lista exatamente os quatro sem trinco",
+               rc == 0 and nomes == esperado, f"(rc={rc}, linhas={linhas!r})"),
+        _check("REGRA1: o ::warning:: do CI sai uma vez, com os mesmos quatro nomes",
+               len(avisos) == 1 and set(re.findall(r"(\S+) \(\d+\.\d s\)", avisos[0])) == esperado, f"({avisos!r})"),
+    ]
+    rc0, saida0, linhas0, _nomes0 = _regua(40.0, junit="junit_allpass.xml", inventory="inventory_allpass.txt")
+    ok.append(_check("REGRA1: a linha sai tambem com ZERO, sem ::warning::",
+                     rc0 == 0 and len(linhas0) == 1 and "0 teste(s) acima de 40 s" in linhas0[0] and "::warning::" not in saida0,
+                     f"(rc={rc0}, linhas={linhas0!r})"))
+    _rc_no, _saida_no, _linhas_no, nomes_no = _regua(2.00195)
+    _rc_up, _saida_up, _linhas_up, nomes_up = _regua(2.00194)
+    ok.append(_check("REGRA1 BORDA: no limite (2.00195 s) o lento_sem_trinco NAO lista; os outros tres listam",
+                     nomes_no == esperado - {"lento_sem_trinco"}, f"({nomes_no!r})"))
+    ok.append(_check("REGRA1 BORDA: um passo acima (2.00194 s) o lento_sem_trinco lista",
+                     nomes_up == esperado, f"({nomes_up!r})"))
+    return all(ok)
+
+
+def _casos_lista_fora():
+    """--fora: the label filter of the leg removed the whole non-empty list, so ctest wrote no JUnit. Every other empty
+    selection still reproves: empty list, a test without the label, a name out of the registry, tests declared."""
+    registro = {"tests": [{"name": "a", "properties": [{"name": "LABELS", "value": ["consume", "montagem"]}]},
+                          {"name": "b", "properties": []}]}
+    ok = []
+    for nome, lista, total, rc_esperado in (
+            ("LISTA-TODA-FORA", "a\n", 0, 0), ("LISTA-VAZIA", "", 0, 1), ("LISTA-COM-TESTE-SEM-ROTULO", "a\nb\n", 0, 1),
+            ("LISTA-COM-NOME-FORA-DO-REGISTRO", "a\nzz\n", 0, 1), ("LISTA-TODA-FORA-COM-INVENTARIO", "a\n", 1, 1)):
+        with tempfile.TemporaryDirectory() as tmp:
+            textos = {"lista": lista, "inv": f"  Test #1: a\n\nTotal Tests: {total}\n", "json": json.dumps(registro)}
+            for arquivo, texto in textos.items():
+                with open(os.path.join(tmp, arquivo), "w", encoding="utf-8") as handle:
+                    handle.write(texto)
+            rc, saida = _capture(lambda: run(tmp, os.path.join(tmp, "inv"), None, os.path.join(tmp, "json"), None, "1",
+                                             lista_path=os.path.join(tmp, "lista"), fora="^(x|montagem)$"))
+        ok.append(_check(f"FORA {nome}: rc {rc_esperado}", rc == rc_esperado and ("agregado PULADO" in saida) == (rc == 0)))
+    return ok
 
 
 def selftest_main():
@@ -388,6 +478,33 @@ def selftest_main():
         sys.exit(1)
     um_a_menos = re.sub(r'\t<testcase name="passa2".*?</testcase>\n', "", real, flags=re.DOTALL)
     sem_rodape = os.path.join(FIXTURES, "junit_allpass.xml")  # arquivo sem "Total Tests:"
+    # Uma falha sozinha: o caso falho REAL do junit_mixed.xml no lugar de passa2, sem desligado nem
+    # notrun que reprovem por outra causa. Sem o caso real, sobra o JUnit de dois casos e o controle
+    # reprova pela contagem, nunca passa calado.
+    falha_real = re.search(r'\t<testcase name="falha".*?</testcase>\n', read_text(_fixture("junit_mixed.xml")) or "", flags=re.DOTALL)
+    so_uma_falha = re.sub(r'\t<testcase name="passa2".*?</testcase>\n', lambda _m: falha_real.group(0) if falha_real else "", real, flags=re.DOTALL)
+    # Piso de zero declarados: rodape "Total Tests: 0" (o que o ctest -N imprime sem teste nenhum) e o
+    # JUnit real sem caso nenhum, para que so o piso reprove.
+    sem_casos = re.sub(r'\t<testcase .*?</testcase>\n', "", real, flags=re.DOTALL)
+    with tempfile.TemporaryDirectory() as pasta_vazia:
+        inventario_vazio = os.path.join(pasta_vazia, "inventory_empty.txt")
+        with open(inventario_vazio, "w", encoding="utf-8") as handle:
+            handle.write("Test project /probe/b\n\nTotal Tests: 0\n")
+        piso_zero = _case("PISO-ZERO-DECLARADOS (Total Tests: 0, JUnit sem caso)", 1, None, inventario_vazio,
+                          ["declarados: 0", "piso de varredura vazia"], junit_text=sem_casos)
+    # A --lista path that cannot be read must reprove by itself: the JUnit and the inventory are the
+    # passing pair of the POSITIVO control, so skipping the list check in silence would be rc 0.
+    with tempfile.TemporaryDirectory() as list_dir:
+        list_missing = os.path.join(list_dir, "list_that_does_not_exist.txt")
+        list_rc, list_output = _capture(lambda: run(list_dir, _fixture("inventory_allpass.txt"),
+                                                    _fixture("junit_allpass.xml"), None, None, "1",
+                                                    lista_path=list_missing))
+    list_unreadable = list_rc == 1 and "--lista ilegivel" in list_output
+    if list_unreadable:
+        print("selftest: LISTA-ILEGIVEL (caminho de --lista que nao existe) OK")
+    else:
+        print(f"selftest: LISTA-ILEGIVEL FALHOU (rc={list_rc}, esperado 1 com '--lista ilegivel'): {list_output!r}",
+              file=sys.stderr)
     controls = [
         _case("POSITIVO (3 passaram, JUnit real)", 0, "junit_allpass.xml", "inventory_allpass.txt",
               ["declarados: 3, executados: 3, passaram: 3, falharam: 0, pulados: 0, desligados: 0, nao_rodou: 0"]),
@@ -410,21 +527,17 @@ def selftest_main():
               ["executados: 3", "passaram: 1", "falharam: 5", "pulados: 2", "desligados: 1", "nao_rodou: 3",
                "Unable to find executable", "Required Files Missing", "Fixture dependency failed",
                "duracoes (maiores primeiro, s): estoura=1.01", "soma dos tempos:"]),
-        # Regra 1 (trinco, CTO 29/09): REGUA ABSOLUTA sobre a duracao do JUnit, sem olhar o
-        # TIMEOUT. Fixtures REAIS (limite 1 s: os testes lentos dormem 2 s).
-        _case("REGRA1: pesado sem trinco reprova, TIMEOUT alto NAO isenta", 1, "junit_slow.xml", "inventory_slow.txt",
-              ["teste lento_sem_trinco levou", "teste lento_lock_de_outro_nome levou", "teste lento_timeout_curto levou",
-               "teste lento_timeout_longo levou", "regua de pesados", "disputa os nucleos"],
-              tests_json="show_slow.json", heavy_limit=1.0,
-              proibido=["lento_com_trinco", "lento_com_processors", "rapido", "lento_lock_composto", "lento_trinco_timeout_curto"]),
+        # Regra 1 (REGUA-40S-DECLARADA, CTO 24/12/2026): virou AVISO. Nao reprova; a linha de
+        # aviso lista cada pesado SEM trinco e sai sempre. Casos e borda em _case_regua_aviso().
+        _case_regua_aviso(),
         # Regra 2 (folga do P2): IMPRIME sempre; nao reprova enquanto FOLGA_REPROVA e' False.
-        _case("REGRA2: a linha de folga lista quem passa de TIMEOUT/3", 1, "junit_slow.xml", "inventory_slow.txt",
+        _case("REGRA2: a linha de folga lista quem passa de TIMEOUT/3", 0, "junit_slow.xml", "inventory_slow.txt",
               ["folga P2:", "lento_timeout_curto=2.0/3", "lento_trinco_timeout_curto=2.0/3"],
               tests_json="show_slow.json", heavy_limit=1.0),
         _case("REGRA2 sozinha nao reprova (limite alto, so' a folga): rc=0 com FOLGA_REPROVA_FATOR=None", 0, "junit_slow.xml", "inventory_slow.txt",
               ["folga P2: 3 teste(s) acima de TIMEOUT/3"], tests_json="show_slow.json", heavy_limit=40.0),
         # Linha de escopo do plano 4.8 (sempre impressa; contagens lidas do json-v1 real).
-        _case("ESCOPO: 'testes: N, com PROCESSORS: a, com RESOURCE_LOCK: b, paralelismo: j'", 1, "junit_slow.xml", "inventory_slow.txt",
+        _case("ESCOPO: 'testes: N, com PROCESSORS: a, com RESOURCE_LOCK: b, paralelismo: j'", 0, "junit_slow.xml", "inventory_slow.txt",
               ["testes: 10, com PROCESSORS: 1, com RESOURCE_LOCK: 5, paralelismo: 4"], tests_json="show_slow.json", heavy_limit=1.0, paralelismo="4"),
         _case("ESCOPO: grau ausente reprova (nunca 'desconhecido' calado)", 1, "junit_allpass.xml", "inventory_allpass.txt",
               ["GLINTFX_PARALELISMO ausente"], tests_json="show_slow.json", heavy_limit=40.0, paralelismo=""),
@@ -443,8 +556,26 @@ def selftest_main():
         _case("LISTA-NEGATIVO (JUnit com um nome trocado, mesma contagem)", 1, None, "inventory_allpass.txt",
               ["faltaram ['passa2']", "sobraram ['passa9']"],
               junit_text=re.sub(r'testcase name="passa2"', 'testcase name="passa9"', real), lista=("passa1", "passa2", "passa3")),
+        # The footer branch of --lista: passa3 renamed to passa2 keeps three cases (the footer says 3,
+        # so the count check passes) and the name sets equal (lista & inventario = reported = passa1,
+        # passa2). Only the comparison of the footer with the size of lista & inventario reproves.
+        _case("LISTA-RODAPE-DIVERGE (JUnit com um nome repetido, mesma contagem)", 1, None, "inventory_allpass.txt",
+              ["esperados 2; reportados 2", "Total Tests do filtrado (3) != tamanho de lista & inventario (2)"],
+              junit_text=re.sub(r'testcase name="passa3"', 'testcase name="passa2"', real), lista=("passa1", "passa2")),
+        # The list names zzfora, which the inventory does not declare, so lista & inventario = {passa1, passa2}.
+        # The footer says 3 and must be compared with that intersection (2), not with the list (3). The real
+        # JUnit is the input; the footer message is what the mutant esperados = lista does not print.
+        _case("LISTA-FORA-DO-INVENTARIO (lista com nome que o inventario nao declara)", 1, "junit_allpass.xml",
+              "inventory_allpass.txt", ["Total Tests do filtrado (3) != tamanho de lista & inventario (2)"],
+              lista=("passa1", "passa2", "zzfora")),
         _case("JUNIT-ILEGIVEL", 1, None, "inventory_allpass.txt", ["ilegivel"], junit_text="<testsuite"),
         _case("RODAPE-AUSENTE", 1, "junit_allpass.xml", sem_rodape, ["Total Tests"]),
+        _case("FALHA-SOZINHA-REPROVA (caso falho real no lugar de passa2)", 1, None, "inventory_allpass.txt",
+              ["passaram: 2, falharam: 1, pulados: 0, desligados: 0, nao_rodou: 0", "1 teste(s) falharam"],
+              junit_text=so_uma_falha),
+        piso_zero,
+        list_unreadable,
+        *_casos_lista_fora(),
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
@@ -453,22 +584,25 @@ def selftest_main():
 
 
 def _parse_real_args(args):
-    """(builddir, inventory, tests_json|None, lista|None)."""
-    usage = f"usage: {SCRIPT_NAME} --builddir <dir> --inventory <arquivo> [--tests-json <json-v1>] [--lista <arquivo>]  |  --selftest"
+    """(builddir, inventory, tests_json|None, lista|None, fora|None)."""
+    usage = f"usage: {SCRIPT_NAME} --builddir <dir> --inventory <arquivo> [--tests-json <json-v1>] [--lista <arquivo>] [--fora <regex do -LE>]  |  --selftest"
     if len(args) < 4 or len(args) % 2 != 0 or args[0] != "--builddir" or args[2] != "--inventory":
         print(usage, file=sys.stderr)
         sys.exit(2)
     tests_json = None
     lista = None
+    fora = None
     for flag, valor in zip(args[4::2], args[5::2]):
         if flag == "--tests-json" and tests_json is None:
             tests_json = valor
         elif flag == "--lista" and lista is None:
             lista = valor
+        elif flag == "--fora" and fora is None:
+            fora = valor
         else:
             print(usage, file=sys.stderr)
             sys.exit(2)
-    return args[1], args[3], tests_json, lista
+    return args[1], args[3], tests_json, lista, fora
 
 
 def main():
@@ -476,8 +610,8 @@ def main():
     if args and args[0] == "--selftest":
         selftest_main()
         return
-    builddir, inventory, tests_json, lista = _parse_real_args(args)
-    sys.exit(run(builddir, inventory, None, tests_json, lista_path=lista))
+    builddir, inventory, tests_json, lista, fora = _parse_real_args(args)
+    sys.exit(run(builddir, inventory, None, tests_json, lista_path=lista, fora=fora))
 
 
 if __name__ == "__main__":

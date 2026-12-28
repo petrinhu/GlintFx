@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # src/gfss/CMakeLists.txt
 #
@@ -20,6 +21,7 @@ target_sources(glintfx_library PRIVATE
     named_colors.cpp
     numeric_lexeme.cpp
     color_parse.cpp
+    oklab.cpp
     escape_decode.cpp
     selector_parse.cpp
     anb_parse.cpp
@@ -29,6 +31,7 @@ target_sources(glintfx_library PRIVATE
     keyword_kind.cpp
     property.cpp
     property_status.cpp
+    interpolation_class.cpp
     declaration_split.cpp
     important_flag.cpp
     property_name_lookup.cpp
@@ -47,4 +50,10 @@ target_sources(glintfx_library PRIVATE
     shorthand_reset_notice.cpp
     sheet_parse.cpp
     image_value_read.cpp
+    value_blend.cpp
+    color_interp.cpp
+    value_interp.cpp
+    value_pair_class.cpp
+    value_list_interp.cpp
+    keyword_length.cpp
 )

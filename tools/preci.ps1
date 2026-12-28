@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/preci.ps1 - Windows mirror of tools/preci.sh (GODS_LAWS.md GL-04,
 # item reopened as FUND-4 pela lei de paridade). Read tools/preci.sh's

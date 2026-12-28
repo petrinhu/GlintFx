@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_container_smokes_in_compile_db.py - LINT-CONTAINER-SMOKES
 # (TODO.md, GODS_LAWS.md GL-09/GL-40): tests/container/*.cpp are the
@@ -101,7 +102,15 @@ def tracked_container_cpp_files(root):
     """Every tests/container/*.cpp `git ls-files` reports, relative to
     root, forward-slash separated. Returns (paths, ok).
     """
-    return git_ls_files_z(root, ["--", CONTAINER_CPP_PATHSPEC])
+    paths, ok = git_ls_files_z(root, ["--", CONTAINER_CPP_PATHSPEC])
+    if not ok:
+        return paths, ok
+    # GATE-SYMLINK-ENUMERATION (fatia 2, refinamento): only a symlink to a
+    # DIRECTORY is skipped; a symlink to a file is a smoke like any other.
+    links = [p for p in paths if os.path.islink(os.path.join(root, p)) and os.path.isdir(os.path.join(root, p))]
+    if links:
+        print(f"{SCRIPT_NAME}: {len(links)} vinculo(s) simbolico(s) para diretorio fora da varredura (nao e arquivo)")
+    return [p for p in paths if p not in links], True
 
 
 # --- compile_commands.json reading --------------------------------------
@@ -361,15 +370,86 @@ def selftest_leaf_name_collision_control(scratch):
     return True
 
 
+def _symlink_or_skip(target, link, is_dir):
+    """GATE-SYMLINK-ENUMERATION: create link -> target with a relative target
+    resolved from the link's own directory (native separators), and with
+    target_is_directory for a directory target (on Windows the flag decides
+    the kind of link). Returns False when the platform refuses symlinks
+    (no privilege): the control is then declared as skipped, never silent."""
+    assert os.path.exists(target), "alvo do vinculo nao existe: %s" % target
+    rel = os.path.relpath(target, start=os.path.dirname(link))
+    try:
+        os.symlink(rel, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError) as exc:
+        print("selftest: controle de vinculo PULADO (sem privilegio para vinculo simbolico: %s)" % exc)
+        return False
+    return True
+
+
+def selftest_symlink_dir_control(scratch):
+    # GATE-SYMLINK-ENUMERATION (fatia 2): a symlink to a directory named
+    # tests/container/*.cpp is not a smoke. Before the fix it was required
+    # in the compile database and reproved the gate.
+    root = os.path.join(scratch, "symlink-dir")
+    write_file(os.path.join(root, "tests", "container", "real.cpp"), "int f();\n")
+    os.makedirs(os.path.join(root, "tests", "dir"))
+    if not _symlink_or_skip(os.path.join(root, "tests", "dir"), os.path.join(root, "tests", "container", "zz-link.cpp"), True):
+        return None
+    subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+    subprocess.run(["git", "-C", root, "add", "-A"], check=True)
+    paths, ok = tracked_container_cpp_files(root)
+    if not ok or paths != ["tests/container/real.cpp"]:
+        print(f"selftest: controle SYMLINK-DIR FALHOU (esperava so tests/container/real.cpp, veio {paths}: vinculo para diretorio contado como smoke)", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR OK (vinculo para diretorio nao e smoke; declarado)")
+    return True
+
+
+# GATE-SYMLINK-ENUMERATION (refinamento): a symlink to a FILE is a smoke
+# like any other. Its target is a real .cpp that is NOT in the compile
+# database, so the gate must still reprove it, as origin/main did.
+def selftest_symlink_file_control(scratch):
+    root = os.path.join(scratch, "symlink-file")
+    write_file(os.path.join(root, "tests", "container", "a.cpp"), "// fixture\n")
+    write_file(os.path.join(root, "src", "unlisted.cpp"), "// fixture, deliberately NOT in the compile db\n")
+    if not _symlink_or_skip(os.path.join(root, "src", "unlisted.cpp"), os.path.join(root, "tests", "container", "zz-link.cpp"), False):
+        return None
+    git_init_with(root)
+
+    compile_db = os.path.join(root, "build", "compile_commands.json")
+    write_compile_db(compile_db, [
+        {"directory": root, "file": os.path.join(root, "tests", "container", "a.cpp"), "command": "c++ -c a.cpp"},
+    ])
+
+    result = _capture(root, compile_db)
+    if result.ok or result.missing != ["tests/container/zz-link.cpp"]:
+        print("selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo fora do banco deveria ser acusado como tests/container/zz-link.cpp)", file=sys.stderr)
+        print(f"ok={result.ok} missing={result.missing}", file=sys.stderr)
+        print(result.text, file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-ARQUIVO OK (vinculo para arquivo continua smoke; acusado fora do banco)")
+    return True
+
+
+
 def selftest_main():
+    _selftest_entry_guard_control()
     scratch = make_scratch_workdir()
     try:
+        sym = [selftest_symlink_dir_control(scratch), selftest_symlink_file_control(scratch)]
         controls = [
             selftest_positive_control(scratch),
             selftest_negative_control(scratch),
             selftest_empty_scan_control(scratch),
             selftest_leaf_name_collision_control(scratch),
         ]
+        controls += [r for r in sym if r is not None]
+        pulados = sum(1 for r in sym if r is None)
+        if pulados == 2 and os.name == "posix":
+            print("check_container_smokes_in_compile_db.py --selftest: TODOS os controles de vinculo PULADOS num Linux (reprova: sem prova do GATE-SYMLINK-ENUMERATION)", file=sys.stderr)
+            controls.append(False)
+        elif pulados:
+            print(f"selftest: controles de vinculo PULADOS (sem privilegio): {pulados} de 2, declarados")
         if not all(controls):
             print("check_container_smokes_in_compile_db.py --selftest: FALHOU (ver acima)", file=sys.stderr)
             sys.exit(1)
@@ -388,5 +468,101 @@ def main():
         real_main(args)
 
 
+# Set to True only by _selftest_entry_guard_control() when its controls pass, the first statement of
+# selftest_main(). _check_selftest_ran() reads it once main() is done: a --selftest that never reached selftest_main() exits 1.
+_SELFTEST_RAN = False
+
+# The __main__ block as it must stand in this file; the control compares its ast.dump with the real one.
+_MAIN_BLOCK_SOURCE = '''\
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached selftest_main() (a dispatch
+    removed, or arguments refused) must not exit with the status of the refusal."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_container_smokes_in_compile_db.py: FALHOU: --selftest não rodou o selftest "
+              "(o main não o despachou ou recusou os argumentos)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _wiring_mismatch():
+    """Reads this file with ast. Returns None when the wiring is the expected one, else the reason:
+    (1) exactly one top-level `if __name__ == "__main__"` block, equal to _MAIN_BLOCK_SOURCE, so the
+    guard is a direct statement on the normal exit and on the SystemExit handler; (2) selftest_main()
+    calls the control as its first statement."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as own:
+        tree = ast.parse(own.read())
+    expected = ast.parse(_MAIN_BLOCK_SOURCE).body[0]
+    same_test = [node for node in tree.body
+                 if isinstance(node, ast.If) and ast.dump(node.test) == ast.dump(expected.test)]
+    if len(same_test) != 1:
+        return f"o __main__ tem {len(same_test)} blocos, esperado 1"
+    if ast.dump(same_test[0]) != ast.dump(expected):
+        return "o bloco __main__ não é o esperado: a guarda falta ou não é chamada em todos os ramos"
+    entries = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "selftest_main"]
+    if len(entries) != 1 or not entries[0].body:
+        return "selftest_main() ausente ou vazio"
+    control_call = ast.dump(ast.parse("_selftest_entry_guard_control()").body[0])
+    if ast.dump(entries[0].body[0]) != control_call:
+        return "selftest_main() não chama o controle como primeira instrução"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """GUARDA DA ENTRADA, in process (no child process): the guard fires on the argv cases
+    below, and the wiring of this file is the expected one. Exits 1 naming the control."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["check_container_smokes_in_compile_db.py", "--selftest"], False, 1,
+         "check_container_smokes_in_compile_db.py: FALHOU: --selftest não rodou o selftest "
+         "(o main não o despachou ou recusou os argumentos)\n"),
+        ("rodou", ["check_container_smokes_in_compile_db.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_container_smokes_in_compile_db.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        failure = _wiring_mismatch()
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

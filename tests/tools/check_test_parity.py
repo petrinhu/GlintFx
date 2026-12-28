@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_test_parity.py - TODO.md item PARITY-GATE (GODS_LAWS.md GL-04:
 # "O comportamento deve ser igual em qualquer OS ... e cada fatia
@@ -86,7 +87,7 @@ import os
 import re
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -1249,13 +1250,14 @@ class PerSystemInputs:
     exceptions: list
     aliases: list
     todo_status: dict
+    esperados: frozenset | None = None  # sistemas que esta rodada tem de entregar (camadas, GL-04); None = todos
 
 
 def _parse_per_system_args(args):
     if len(args) < 3:
         fail(
             "usage: check_test_parity.py --per-system <exceptions.txt> <TODO.md> "
-            "<slug>=<inventario> [<slug>=<inventario> ...] [--aliases <arquivo>]"
+            "<slug>=<inventario> [<slug>=<inventario> ...] [--aliases <arquivo>] [--camada 1|2]"
         )
     exceptions_path, todo_path = args[0], args[1]
     aliases_path = None
@@ -1266,6 +1268,13 @@ def _parse_per_system_args(args):
         if idx + 1 >= len(resto):
             fail("--per-system: --aliases exige um caminho de arquivo")
         aliases_path = resto[idx + 1]
+        del resto[idx:idx + 2]
+    camada = "2"
+    if "--camada" in resto:
+        idx = resto.index("--camada")
+        camada = resto[idx + 1] if idx + 1 < len(resto) else ""
+        if camada not in ("1", "2"):
+            fail(f"--per-system: --camada exige 1 ou 2, veio {camada!r}")
         del resto[idx:idx + 2]
     for entry in resto:
         if "=" not in entry:
@@ -1281,10 +1290,15 @@ def _parse_per_system_args(args):
         if slug in system_paths:
             fail(f"--per-system: slug {slug!r} repetido")
         system_paths[slug] = path
-    return exceptions_path, todo_path, system_paths, aliases_path
+    return exceptions_path, todo_path, system_paths, aliases_path, camada
 
 
-def _load_per_system_inputs(exceptions_path, todo_path, system_paths, aliases_path):
+def _esperados_da_camada(camada):
+    systems_path = Path(__file__).resolve().parents[2] / "tools" / "ci" / "systems.txt"
+    return ci_systems.slugs_da_camada(ci_systems.parse_flags_text(_read_file(systems_path)), camada)
+
+
+def _load_per_system_inputs(exceptions_path, todo_path, system_paths, aliases_path, camada):
     system_texts = {slug: _read_file(path) for slug, path in system_paths.items()}
     system_inventories = {slug: frozenset(parse_inventory_text(text)) for slug, text in system_texts.items()}
     system_status = {slug: parse_inventory_status(text) for slug, text in system_texts.items()}
@@ -1295,6 +1309,7 @@ def _load_per_system_inputs(exceptions_path, todo_path, system_paths, aliases_pa
         exceptions=parse_exceptions_text(_read_file(exceptions_path)),
         aliases=aliases,
         todo_status=parse_todo_status_text(_read_file(todo_path)),
+        esperados=_esperados_da_camada(camada),
     )
 
 
@@ -1308,6 +1323,9 @@ def _print_per_system_counts(inputs):
         f"{SCRIPT_NAME} --per-system: {len(inputs.system_inventories)} sistema(s) recebido(s), "
         f"{len(inputs.exceptions)} excecao(oes), {len(inputs.todo_status)} item(ns) lido(s) de TODO.md"
     )
+    fora = sorted(set(_sistemas_per_system_esperados()) - inputs.esperados)
+    if fora:
+        print(f"{SCRIPT_NAME} --per-system: fora desta rodada pela camada 1 (GL-04), nao comparado(s): {fora}")
 
 
 # GODS_LAWS.md GL-04 item 2 ("fatia nao fecha com paridade parcial") +
@@ -1318,10 +1336,10 @@ def _print_per_system_counts(inputs):
 # slug que faltou, nunca ser pulado em silencio. Inventario recebido
 # mas VAZIO (0 testes) e' o mesmo defeito que _empty_inventory_errors()
 # ja cobre para --compare, generalizado por sistema aqui.
-def _per_system_piso_errors(system_inventories):
+def _per_system_piso_errors(system_inventories, esperados=None):
     errors = []
     recebidos = set(system_inventories)
-    esperados = set(_sistemas_per_system_esperados())
+    esperados = set(_sistemas_per_system_esperados() if esperados is None else esperados)
     faltando = sorted(esperados - recebidos)
     if faltando:
         errors.append(
@@ -1331,7 +1349,7 @@ def _per_system_piso_errors(system_inventories):
     inesperados = sorted(recebidos - esperados)
     if inesperados:
         errors.append(
-            f"sistema(s) fora da lista de alvos deste portao ({_sistemas_per_system_esperados()}): "
+            f"sistema(s) fora da lista de alvos desta rodada ({sorted(esperados)}): "
             f"{inesperados} - amplie tools/ci/systems.txt antes de usar um slug novo"
         )
     for slug in sorted(system_inventories):
@@ -1551,7 +1569,7 @@ def _print_per_system_scope_line(system_inventories, exceptions, aliases, lacuna
 # remedio que o resto do arquivo ja usa (AliasSiblingContext,
 # RealMainInputs) quando um conjunto de dados cresce junto.
 def run_per_system_comparison(inputs):
-    errors = _per_system_piso_errors(inputs.system_inventories)
+    errors = _per_system_piso_errors(inputs.system_inventories, inputs.esperados)
     errors.extend(_per_system_incomplete_errors(inputs.system_status))
     if errors:
         # Sistema faltando, vazio ou incompleto: a uniao ficaria
@@ -1570,8 +1588,7 @@ def run_per_system_comparison(inputs):
 
 
 def per_system_main(args):
-    exceptions_path, todo_path, system_paths, aliases_path = _parse_per_system_args(args)
-    inputs = _load_per_system_inputs(exceptions_path, todo_path, system_paths, aliases_path)
+    inputs = _load_per_system_inputs(*_parse_per_system_args(args))
     _print_per_system_counts(inputs)
     errors = run_per_system_comparison(inputs)
     _exit_with_verdict(
@@ -3592,6 +3609,33 @@ def selftest_per_system_missing_system_reproves():
     return True
 
 
+# Camada 1 (GL-04, 27/12/2026): Ubuntu e Arch fora por camada passam; a mesma falta na camada 2, um sistema da
+# camada 1 sem lista, e um sistema de fora que apareceu, reprovam. A lacuna entre os presentes continua pega.
+def selftest_per_system_layer_one():
+    camada1 = frozenset({"fedora", "cachyos", "windows"})
+    todos = _per_system_full_inventory()
+    so_camada1 = {slug: nomes for slug, nomes in todos.items() if slug in camada1}
+    sem_windows = {slug: nomes for slug, nomes in so_camada1.items() if slug != "windows"}
+    com_lacuna = dict(so_camada1, windows=frozenset({"a_test"}))
+    casos = [
+        ("camada 1 completa", so_camada1, camada1, None),
+        ("camada 2 sem ubuntu e arch", so_camada1, None, "['arch', 'ubuntu']"),
+        ("camada 1 sem windows", sem_windows, camada1, "['windows']"),
+        ("sistema de fora na camada 1", todos, camada1, "fora da lista de alvos desta rodada"),
+        ("lacuna no windows", com_lacuna, camada1, "b_test"),
+    ]
+    for nome, inventario, esperados, trecho in casos:
+        errors = run_per_system_comparison(replace(_per_system_inputs(inventario), esperados=esperados))
+        if (trecho is None and errors) or (trecho is not None and not any(trecho in e for e in errors)):
+            print(f"selftest: PER-SYSTEM-CAMADA-1 FALHOU ({nome}): {errors}", file=sys.stderr)
+            return False
+    if not _expect_fail_exit(_parse_per_system_args, ["e.txt", "TODO.md", "fedora=/x", "--camada", "3"]):
+        print("selftest: PER-SYSTEM-CAMADA-1 FALHOU (--camada 3 deveria reprovar)", file=sys.stderr)
+        return False
+    print("selftest: PER-SYSTEM-CAMADA-1 OK (fora por camada passa; sumido, inesperado e lacuna reprovam)")
+    return True
+
+
 def selftest_per_system_empty_inventory_reproves():
     inventario = _per_system_full_inventory()
     inventario["arch"] = frozenset()
@@ -3914,6 +3958,7 @@ def _per_system_mode_controls():
         selftest_per_system_windows_exception_never_covers_linux_slug(),
         selftest_per_system_missing_system_reproves(),
         selftest_per_system_empty_inventory_reproves(),
+        selftest_per_system_layer_one(),
         selftest_per_system_unexpected_slug_rejected(),
         selftest_per_system_exception_pointing_to_concluded_item_reproves(),
         selftest_per_system_status_completo_is_not_an_error(),
@@ -4041,6 +4086,7 @@ def selftest_real_ci_systems_loads_from_script_location():
 
 
 def selftest_main():
+    _selftest_entry_guard_control()
     set_ci_systems_override(_SELFTEST_CI_SYSTEMS)
     try:
         controls = [
@@ -4078,5 +4124,102 @@ def main():
         )
 
 
+# Set to True only by _selftest_entry_guard_control(), once its cases pass, as the first
+# statement of the selftest entry. _check_selftest_ran() reads it after main() returns.
+_SELFTEST_RAN = False
+
+# The __main__ block as it must stand in this file; the control compares its ast.dump with the real one.
+_MAIN_BLOCK_SOURCE = '''\
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+_GUARD_MESSAGE = ("check_test_parity.py: FALHOU: --selftest não rodou o selftest (o main não o despachou, "
+                  "ou o controle GUARDA DA ENTRADA não foi chamado no início do selftest)")
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest entry must not exit with the status of the refusal."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print(_GUARD_MESSAGE, file=sys.stderr)
+        sys.exit(1)
+
+
+def _wiring_mismatch():
+    """Reads this file with ast. Returns None when the wiring is the expected one, else the reason:
+    (1) exactly one top-level `if __name__ == "__main__"` block, equal to _MAIN_BLOCK_SOURCE, so the
+    guard is a direct statement on the normal exit and on the SystemExit handler; (2) the selftest
+    entry calls the control as its first statement."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as own:
+        tree = ast.parse(own.read())
+    expected = ast.parse(_MAIN_BLOCK_SOURCE).body[0]
+    same_test = [node for node in tree.body
+                 if isinstance(node, ast.If) and ast.dump(node.test) == ast.dump(expected.test)]
+    if len(same_test) != 1:
+        return f"o __main__ tem {len(same_test)} blocos, esperado 1"
+    if ast.dump(same_test[0]) != ast.dump(expected):
+        return "o bloco __main__ não é o esperado: a guarda falta ou não é chamada como instrução direta em todos os ramos"
+    entries = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "selftest_main"]
+    if len(entries) != 1 or not entries[0].body:
+        return "a entrada do selftest está ausente ou vazia"
+    control_call = ast.dump(ast.parse("_selftest_entry_guard_control()").body[0])
+    if ast.dump(entries[0].body[0]) != control_call:
+        return "a entrada do selftest não chama o controle GUARDA DA ENTRADA como primeira instrução"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """GUARDA DA ENTRADA, in process (no child process): the guard fires on the argv cases
+    below, and the wiring of this file is the expected one. Exits 1 naming the control."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["check_test_parity.py", "--selftest"], False, 1, _GUARD_MESSAGE + "\n"),
+        ("rodou", ["check_test_parity.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_test_parity.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None and "GUARDA DA ENTRADA" not in _GUARD_MESSAGE:
+        failure = "a mensagem da guarda não nomeia o controle GUARDA DA ENTRADA"
+    if failure is None:
+        failure = _wiring_mismatch()
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

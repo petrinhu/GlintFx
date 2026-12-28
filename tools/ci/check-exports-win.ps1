@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check-exports-win.ps1 - Windows counterpart of tests/tools/check_
 # exports.sh (the ABI-STDLIB-LEAK gate). Read check_exports.sh's own
 # header comment in full before touching this file - the allowlist

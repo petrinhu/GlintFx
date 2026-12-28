@@ -17,6 +17,8 @@ Issues and pull requests are welcome. Please treat everyone with respect.
 - **Code copied from another project**, even when its license allows it. You may
   read other projects to learn. Check the license first, and name the project
   and its license in the commit message.
+- **A file of the Steamworks SDK**, or any other file from Valve. The repository
+  does not contain the SDK. To build with it, get it from Valve.
 - **An exception that leaves the public API.** A public function that can fail
   returns [`gltfx_rslt<T>`](/docs/api-conventions.md).
 - **Behavior that is different on Linux and on Windows.**
@@ -37,6 +39,10 @@ cmake --build build
 On Ubuntu, add `-DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_C_COMPILER=gcc-14` to the
 first command, as CI does there: CMake does not look for a compiler named
 `g++-14` on its own.
+
+To build a mode by name instead, use the presets in `CMakePresets.json`:
+`cmake --preset release-shared`, `release-static`, `debug` or `release-werror`,
+then `cmake --build build-<name>`.
 
 CI builds every pull request with compiler warnings turned into errors, and
 runs the tests.
@@ -68,18 +74,20 @@ Open it against `main` and fill in the template. If users of glintfx will
 notice the change, add a line under `[Unreleased]` in
 [`CHANGELOG.md`](/CHANGELOG.md).
 
-**A pull request can be merged only when the full CI run is green, on every
-supported system.** A maintainer starts that run with the label `ci-completo`.
-Before that, CI runs only what your change needs, and your first run waits for
-the approval of a maintainer.
+**A pull request can be merged only when its closing CI run is green: Fedora and
+CachyOS in full, and Windows compiling.** A maintainer starts that run with the
+label `ci-completo`. Before that, CI runs only what your change needs, and your
+first run waits for the approval of a maintainer. The full Windows, Ubuntu and
+Arch runs happen on `main`, after the merge.
 
 If a check blocks you, ask in the pull request. Some messages are in Portuguese
 and name a rule of [`GODS_LAWS.md`](/GODS_LAWS.md) (also in Portuguese). The
 project does not promise a response time.
 
 By sending a change, you agree to publish it under
-[AGPL-3.0-or-later](/LICENSE), the license of glintfx.
+[AGPL-3.0-or-later](/LICENSE), the license of glintfx, with the
+[additional permission for the Steamworks SDK](/STEAMWORKS-EXCEPTION.md).
 
 ---
 
-Last reviewed: 2026-12-11. Owner: the glintfx maintainers.
+Last reviewed: 2026-12-24. Owner: the glintfx maintainers.

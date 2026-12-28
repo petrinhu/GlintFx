@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/contido_dentro.sh - the half of tools/contido.sh that runs INSIDE the containment
 # (CI-SPLIT-PER-OS A5, PLANO-C1.md, C1b v2 by L34-RETRO.md R2-final). It is never called by hand.
@@ -26,6 +27,7 @@
 # again by migration, and only this supervisor or a nested contido that already died writes to its cgroup.procs.
 # Exit codes: the command's own (128+n on a signal), 124 deadline, 71 wrong scope, a cgroup step that failed
 # (nothing ran) or an invalid kill target, 72 broken clock, 2 usage. (73 is the caller's: this half died.)
+# A raw exit 2 from this half reaches the caller as 73 (supervisor-morto, raw rc kept in rc_bruto), so contido.sh never returns that 2 unchanged.
 # Always (one single way out): writes <dir>/fim (`rc=<n>`, `prazo` or `relogio`), prints the final
 # `contido:` line on stderr, then kills what is left of the command.
 #
@@ -123,16 +125,20 @@ contido_populated() {
 }
 
 # contido_wait_bounded <G> <predicate> [args...]: waits UP TO G seconds, ending as soon as `predicate args...`
-# returns 0. 0 when it did, 1 when G ran out (or the clock broke). A bounded loop of `read -t 0.1` on the clock
-# descriptor (no process per turn, at most 10*G turns) with the rotation guard of L-11 6(a): three turns in a row
+# returns 0. 0 when it did, 1 when G ran out (or the clock broke). A loop of `read -t 0.1` on the clock
+# descriptor (no process per turn), bounded by the wall clock, with the rotation guard of L-11 6(a): three turns in a row
 # that did not sleep end the wait (broken clock) and the caller goes on to what follows. The one wait of the file:
 # the TERM grace, the wait after the KILL and the wait for a cgroup to empty are all this loop.
 contido_wait_bounded() {
-    local g="$1" turns=0 fast=0 t0 t1
+    local g="$1" fast=0 t0 t1 deadline
     shift
-    while [ "$turns" -lt $((g * 10)) ]; do
+    # the bound is the WALL clock, not a count of turns: a predicate that sweeps /proc costs time on every turn,
+    # and a count of turns would stretch the wait past G (measured: 3.1 s to 3.5 s for G=2 s with the sweep)
+    deadline=$(( ${EPOCHREALTIME//[.,]/} + g * 1000000 ))
+    while :; do
         "$@" && return 0
         t0="${EPOCHREALTIME//[.,]/}"
+        [ "$t0" -ge "$deadline" ] && return 1
         read -r -t 0.1 -u "$CONTIDO_FD" _ 2>/dev/null
         t1="${EPOCHREALTIME//[.,]/}"
         if [ $((t1 - t0)) -lt 50000 ]; then
@@ -141,9 +147,7 @@ contido_wait_bounded() {
         else
             fast=0
         fi
-        turns=$((turns + 1))
     done
-    return 1
 }
 
 # contido_all_empty <absolute cgroup dir...>: 0 when none of them is populated.
@@ -178,10 +182,12 @@ contido_live_in_group() {
     done
 }
 
-# contido_group_has_no_live_member <pgrp>: the predicate of the wait after the KILL, in herdado-pgid mode; leaves
-# CONTIDO_LIVE set. FAST PATH: `kill -0 -- -pgrp` (a builtin) failing means nobody is in the group, not even a
-# zombie, so nothing is swept; the sweep runs only while kill -0 still answers (a live member OR a zombie: the sweep
-# is what tells them apart). In the normal case that is zero sweeps.
+# contido_group_has_no_live_member <pgrp>: the predicate of the TERM grace AND of the wait after the KILL, in
+# herdado-pgid mode; leaves CONTIDO_LIVE set. A zombie is not a member that still runs: a container whose PID 1
+# does not reap keeps the zombies of the group forever, and `kill -0 -- -pgrp` still answers for them, so a wait on
+# `kill -0` would burn the whole grace (CONTIDO-ZUMBI-RESTOS). FAST PATH: `kill -0` (a builtin) failing means nobody
+# is in the group, not even a zombie, so nothing is swept; the sweep runs only while kill -0 still answers (a live
+# member OR a zombie: the sweep is what tells them apart). In the normal case that is zero sweeps.
 contido_group_has_no_live_member() {
     if ! kill -0 -- "-$1" 2>/dev/null; then
         CONTIDO_LIVE=0
@@ -189,12 +195,6 @@ contido_group_has_no_live_member() {
     fi
     contido_live_in_group "$1"
     [ "$CONTIDO_LIVE" -eq 0 ]
-}
-
-# contido_group_is_gone <pgrp>: the predicate of the TERM grace, in herdado-pgid mode (`kill -0` still sees a
-# zombie, which is fine there: the KILL follows either way).
-contido_group_is_gone() {
-    ! kill -0 -- "-$1" 2>/dev/null
 }
 
 # contido_cgroup_survivors <absolute cgroup dir...>: sets CONTIDO_SURVIVORS to how many processes are still in the
@@ -219,18 +219,23 @@ contido_cgroup_survivors() {
 # is written. herdado-pgid: the target is the process group; TERM, wait for the group to vanish, KILL always.
 # AFTER the KILL, both wait (bounded by max(1, G) s) until the tree is really over, because the KILL is
 # asynchronous, and leave CONTIDO_SURVIVORS = how many are still there (0 in the normal case): D-C1b-6.
-contido_matar() {
-    local mode="$1" g="$2" target abs pid first dirs=() after=$(($2 > 1 ? $2 : 1))
+contido_matar() { contido_matar_sob /sys/fs/cgroup "$@"; }
+
+# contido_matar_sob <cgroup root> <mode> <G> <target...>: contido_matar with the cgroup filesystem root as an
+# argument (the literal /sys/fs/cgroup is only in the wrapper above), so the wait after the KILL can be proved on a fake
+# tree. The targets are joined to the root, never to a literal path.
+contido_matar_sob() {
+    local root="$1" mode="$2" g="$3" target abs pid first dirs=() after=$(($3 > 1 ? $3 : 1))
     CONTIDO_SURVIVORS=0
     CONTIDO_AFTER_KILL="$after"
-    shift 2
+    shift 3
     case "$mode" in
         proprio|ninho)
             for target in "$@"; do
                 case "$target" in */carga|*/ninho-*) ;; *) echo "contido: FALHA - alvo de matanca invalido '$target'; nada foi morto" >&2; return 71 ;; esac
             done
             for target in "$@"; do
-                abs="/sys/fs/cgroup$target"
+                abs="$root$target"
                 [ -d "$abs" ] || continue
                 dirs+=("$abs")
                 if read -r first <"$abs/cgroup.procs" 2>/dev/null && [ -n "$first" ]; then
@@ -255,7 +260,7 @@ contido_matar() {
             # the group must be numeric, above 1 and different from the caller's own group
             case "$1" in ''|*[!0-9]*) return 1 ;; esac
             [ "$1" -gt 1 ] || return 1
-            kill -TERM -- "-$1" 2>/dev/null && contido_wait_bounded "$g" contido_group_is_gone "$1"
+            kill -TERM -- "-$1" 2>/dev/null && contido_wait_bounded "$g" contido_group_has_no_live_member "$1"
             kill -KILL -- "-$1" 2>/dev/null
             # The KILL is asynchronous too (kill(2) returns once the signal is queued): wait, bounded, until
             # the group has no LIVE member, so that returning means the tree is over - or says how many are left.
@@ -325,6 +330,7 @@ contido_inside_main() {
         ( echo "$BASHPID" >"/sys/fs/cgroup$TARGET/cgroup.procs" 2>/dev/null || { echo "erro mover" >&"$pipe_fd"; exit 71; }
           exec bash -c "$wrapper" "$pipe_fd" "$@" ) &
     fi
+    local bg_pid=$!
 
     local tag value reported_pgrp pgrp="" outcome="" cmd_rc="" waited
     read -r -t "$s" -u "$pipe_fd" tag value reported_pgrp
@@ -360,13 +366,27 @@ contido_inside_main() {
             outcome=relogio
         fi
     fi
+    # Once the rc is reported, the wrapper's leader (its pid is the group id in herdado-pgid) exits right after it.
+    # Reap it before the group is judged: an unreaped leader stays a zombie that `kill -0 -- -pgrp` still answers
+    # for, which sends the group check down the sweep path. Waiting here does not change the outcome. CONTIDO-DENTRO-GRACA-FLAKE.
+    if [ "$mode" = herdado-pgid ] && [ -n "$cmd_rc" ]; then
+        wait "$bg_pid" 2>/dev/null
+    fi
 
     local elapsed peak_path="$own_cgroup"
     elapsed=$(((${EPOCHREALTIME//[.,]/} - start_us) / 1000000))
     [ -n "$TARGET" ] && peak_path="$TARGET"
     printf '%s\n' "$outcome" >"$dir/fim"
     local final_line
-    final_line="contido: modo=$mode_label, pico=$(contido_read_first "/sys/fs/cgroup$peak_path/pids.peak") de $n, recusas_de_fork=$(contido_events_max "$peak_path"), fim=$outcome, tempo=${elapsed}s"
+    # herdado-pgid reads the peak of somebody else's cgroup (a container's): the line says so, and does not print a
+    # number that would read as this command's peak (CONTIDO-PICO-HERDADO-PGID)
+    local pico_txt
+    if [ "$mode" = herdado-pgid ]; then
+        pico_txt="cgroup-alheio"
+    else
+        pico_txt="$(contido_read_first "/sys/fs/cgroup$peak_path/pids.peak") de $n"
+    fi
+    final_line="contido: modo=$mode_label, pico=$pico_txt, recusas_de_fork=$(contido_events_max "$peak_path"), fim=$outcome, tempo=${elapsed}s"
     local kill_rc=0 scope_abs="/sys/fs/cgroup$own_cgroup" ninho
     case "$mode" in
         herdado-pgid) contido_matar "$mode" "$g" "$pgrp"; kill_rc=$? ;;
@@ -507,6 +527,11 @@ contido_inside_selftest() {
     # 6. the final line is printed on stderr, with the mode and the outcome
     grep -q '^contido: modo=herdado-pgid (sem delegacao.*fim=rc=0, tempo=' "$dir/rc0/err"
     check "final line for a normal end" "$?" "stderr: $(cat "$dir/rc0/err")"
+    # 6b. CONTIDO-PICO-HERDADO-PGID: in herdado-pgid the peak is read from the cgroup of SOMEBODY ELSE (a container),
+    #     so the line must say `cgroup-alheio` instead of a number that reads as this command's peak. Exactly one
+    #     such line, and no digit after `pico=`, so an empty or absent line cannot pass.
+    n_linhas="$(grep -c '^contido: modo=herdado-pgid' "$dir/rc0/err")"
+    check "herdado-pgid line says pico=cgroup-alheio, never a number of the alien cgroup (one line)" "$([ "$n_linhas" -eq 1 ] && grep -q 'pico=cgroup-alheio, ' "$dir/rc0/err" && ! grep -q 'pico=[0-9]' "$dir/rc0/err" && echo 0 || echo 1)" "lines=$n_linhas stderr: $(cat "$dir/rc0/err")"
     # 7. the command runs in a NEW process group, different from the caller's
     read -r line <"/proc/$$/stat"; line="${line##*) }"; read -r _ _ own_pgrp _ <<<"$line"
     run_inside pgrp 5 bash -c 'read -r l </proc/$$/stat; l="${l##*) }"; read -r _ _ g _ <<<"$l"; echo "$g"'
@@ -582,6 +607,24 @@ contido_inside_selftest() {
     done
     echo "contido_dentro --selftest: radix do ambiente: $radix_note (so com virgula o caso do ambiente exercita o mutante \${t/./})" >&2
 
+    # 12f1c. CONTIDO-PROVAS-POS-KILL (2a): the rotation guard is proved by COUNT. Turns of about 10 ms are each under
+    #        the 50 ms that the guard calls "did not sleep", so the guard ends the wait after 3 of them and the predicate
+    #        runs 3 to 9 times. A guard with a 3 ms threshold would see those turns as slow and run to G (about 100
+    #        calls for G = 1 s). Control: 70 ms turns (G = 1 s) must count 10 or more, so the counter can read above the ceiling.
+    got="$(
+        calls=0
+        selftest_pred_count() { calls=$((calls + 1)); return 1; }
+        read() { builtin read -r -t 0.01 -u "$CONTIDO_FD" _ 2>/dev/null; }
+        contido_wait_bounded 1 selftest_pred_count; echo "$? $calls"
+    )"
+    check "rotation guard by count: 10 ms turns end the wait after 3 to 9 calls (rc 1)" "$([ "${got%% *}" -eq 1 ] && [ "${got##* }" -ge 3 ] && [ "${got##* }" -le 9 ] && echo 0 || echo 1)" "rc/calls: $got"
+    got="$(
+        calls=0
+        selftest_pred_count() { calls=$((calls + 1)); return 1; }
+        read() { builtin read -r -t 0.07 -u "$CONTIDO_FD" _ 2>/dev/null; }
+        contido_wait_bounded 1 selftest_pred_count; echo "$? $calls"
+    )"
+    check "rotation guard by count, control: 70 ms turns (no guard) count 10 or more calls before G" "$([ "${got%% *}" -eq 1 ] && [ "${got##* }" -ge 10 ] && echo 0 || echo 1)" "rc/calls: $got"
     group_cases[prazos]=$((group_cases[prazos] + cases - g_start))
     fi
     if selftest_wants basico; then
@@ -604,6 +647,15 @@ contido_inside_selftest() {
     # 12b. an invalid grace refuses with 2
     bash "$self" herdado-pgid - 64 5 abc "$dir" -- true >/dev/null 2>&1; rc=$?
     check "grace not a number refuses 2" "$([ "$rc" -eq 2 ] && echo 0 || echo 1)" "got $rc"
+    # 12c2. the copy of the delegation rule in this half (contido_scope_delegated): all the pieces, or the missing one
+    #       named. Without supervisor/ the scope is not ours (the layout contido builds): refused as sem-supervisor.
+    local sd="$dir/sd" sd_rc
+    mkdir -p "$sd/com/supervisor" "$sd/sem"
+    echo pids >"$sd/com/cgroup.subtree_control"
+    echo pids >"$sd/sem/cgroup.subtree_control"
+    contido_scope_delegated "$sd/com"; check "scope delegated: pids and supervisor/ present is accepted" "$?" "rc $?"
+    contido_scope_delegated "$sd/sem"; sd_rc=$?
+    check "scope delegated: pids but NO supervisor/ is refused as sem-supervisor" "$([ "$sd_rc" -eq 1 ] && [ "$REPLY" = sem-supervisor ] && echo 0 || echo 1)" "rc $sd_rc reason [$REPLY]"
     group_cases[basico]=$((group_cases[basico] + cases - g_start))
     fi
     if selftest_wants graca; then
@@ -648,8 +700,34 @@ contido_inside_selftest() {
     ( CONTIDO_FD=99; contido_wait_empty 5 "$fake" ) 2>/dev/null; rc=$?   # fd 99 is not open: the read fails at once
     tw1="${EPOCHREALTIME//[.,]/}"
     check "rotation guard: a broken clock ends the wait fast (< 1 s, rc 1)" "$([ "$rc" -eq 1 ] && [ $((tw1 - tw0)) -lt 1000000 ] && echo 0 || echo 1)" "rc $rc took $((tw1 - tw0)) us"
+    # 12f1d. CONTIDO-PROVAS-POS-KILL (2b): the wait after the KILL in the cgroup modes, on a FAKE tree under $dir, with
+    #        the root as an argument of contido_matar_sob. cgroup.procs is EMPTY (no TERM reaches a real pid),
+    #        cgroup.events says `populated 1` until the KILL, and a watcher says `populated 0` 0.6 s after cgroup.kill
+    #        is written: a late ninho. G = 0, so the only wait is the floor of max(1, G) = 1 s after the KILL.
+    #        Mutants: no wait after the KILL (survivors 1) and a floor of 0 (survivors 1).
+    local fake_m target_m abs_m watcher_m tw0 tw1 n_m
+    for mode_m in proprio ninho; do
+        fake_m="$dir/cg-$mode_m"; target_m="/x.scope/carga"; [ "$mode_m" = ninho ] && target_m="/x.scope/ninho-falso"
+        abs_m="$fake_m$target_m"
+        mkdir -p "$abs_m"; : >"$abs_m/cgroup.procs"; printf 'populated 1\n' >"$abs_m/cgroup.events"
+        ( n_m=0; while [ ! -s "$abs_m/cgroup.kill" ] && [ "$n_m" -lt 100 ]; do sleep 0.05; n_m=$((n_m + 1)); done
+          sleep 0.6; printf 'populated 0\n' >"$abs_m/cgroup.events" ) &
+        watcher_m=$!
+        tw0="${EPOCHREALTIME//[.,]/}"
+        contido_matar_sob "$fake_m" "$mode_m" 0 "$target_m" >/dev/null 2>&1; rc=$?
+        tw1="${EPOCHREALTIME//[.,]/}"
+        wait "$watcher_m" 2>/dev/null
+        check "post-KILL ($mode_m, G=0): the KILL was written to the fake cgroup.kill" "$([ -s "$abs_m/cgroup.kill" ] && echo 0 || echo 1)" "no cgroup.kill"
+        check "post-KILL ($mode_m, G=0): the wait after the KILL found the late cgroup empty (survivors 0, rc 0)" "$([ "$rc" -eq 0 ] && [ "$CONTIDO_SURVIVORS" -eq 0 ] && echo 0 || echo 1)" "rc $rc survivors $CONTIDO_SURVIVORS"
+        check "post-KILL ($mode_m, G=0): the return came after the late empty (0.5 s to 1.6 s)" "$([ $((tw1 - tw0)) -ge 500000 ] && [ $((tw1 - tw0)) -le 1600000 ] && echo 0 || echo 1)" "took $((tw1 - tw0)) us"
+    done
     contido_matar proprio 1 /user.slice/x.scope >/dev/null 2>&1; rc=$?
     check "the kill refuses a target that is not carga or ninho-* (71)" "$([ "$rc" -eq 71 ] && echo 0 || echo 1)" "rc $rc"
+    # The TERM-ignoring grandchild of the cases below signals READY through a fifo, AFTER its `trap "" TERM` is in
+    # place; the leader blocks reading that fifo and only then exits. Without it the leader can exit before the
+    # grandchild has installed the trap, TERM arrives with the default disposition and the grandchild dies at once
+    # (the flake of CONTIDO-DENTRO-GRACA-FLAKE: "rc 0 took 38257 us"). A read on a fifo, no polling, no process per turn.
+    local ign_cmd='mkfifo "$0.pronto"; (trap "" TERM; echo "$BASHPID" >"$0"; echo ok >"$0.pronto"; exec sleep 30) >/dev/null 2>&1 & read -r _ <"$0.pronto"; exit 0'
     # 12f. a normal end costs no grace (< 1 s in total), and a leader that leaves at once while a grandchild
     #      ignores TERM ends by the KILL after ~G (the mergetrain case)
     mkdir -p "$dir/rapido" "$dir/d10b"
@@ -658,7 +736,7 @@ contido_inside_selftest() {
     tw1="${EPOCHREALTIME//[.,]/}"
     check "a normal end is fast (< 1 s with G=3)" "$([ "$rc" -eq 0 ] && [ $((tw1 - tw0)) -lt 1000000 ] && echo 0 || echo 1)" "rc $rc took $((tw1 - tw0)) us"
     tw0="${EPOCHREALTIME//[.,]/}"
-    bash "$self" herdado-pgid - 64 5 2 "$dir/d10b" -- bash -c '(trap "" TERM; exec sleep 30) >/dev/null 2>&1 & echo $! >"$0"; exit 0' "$dir/d10b/pid" >/dev/null 2>"$dir/d10b/err"; rc=$?
+    bash "$self" herdado-pgid - 64 5 2 "$dir/d10b" -- bash -c "$ign_cmd" "$dir/d10b/pid" >/dev/null 2>"$dir/d10b/err"; rc=$?
     tw1="${EPOCHREALTIME//[.,]/}"
     check "D10b: the leader leaves, a TERM-ignoring grandchild dies by the KILL after ~G (1.9 s to 3.5 s)" "$([ "$rc" -eq 0 ] && [ $((tw1 - tw0)) -ge 1900000 ] && [ $((tw1 - tw0)) -le 3500000 ] && echo 0 || echo 1)" "rc $rc took $((tw1 - tw0)) us"
     contido_alive "$(cat "$dir/d10b/pid" 2>/dev/null)"
@@ -684,7 +762,7 @@ contido_inside_selftest() {
             fi
             command kill "$@"
         }
-        contido_inside_main herdado-pgid - 64 5 2 "$dir/kill_tardio" -- bash -c '(trap "" TERM; exec sleep 30) >/dev/null 2>&1 & echo $! >"$0"; exit 0' "$dir/kill_tardio/pid"
+        contido_inside_main herdado-pgid - 64 5 2 "$dir/kill_tardio" -- bash -c "$ign_cmd" "$dir/kill_tardio/pid"
     ) >/dev/null 2>"$dir/kill_tardio/err"; rc=$?
     contido_alive "$(cat "$dir/kill_tardio/pid" 2>/dev/null)"
     check "D-C1b-6: a KILL that lands 0.6 s late is waited for (the grandchild is dead at the return)" "$([ $? -ne 0 ] && [ -s "$dir/kill_tardio/pid" ] && echo 0 || echo 1)" "the grandchild was still alive when the contido returned"
@@ -702,7 +780,7 @@ contido_inside_selftest() {
             fi
             command kill "$@"
         }
-        contido_inside_main herdado-pgid - 64 5 0 "$dir/kill_tardio_g0" -- bash -c '(trap "" TERM; exec sleep 30) >/dev/null 2>&1 & echo $! >"$0"; exit 0' "$dir/kill_tardio_g0/pid"
+        contido_inside_main herdado-pgid - 64 5 0 "$dir/kill_tardio_g0" -- bash -c "$ign_cmd" "$dir/kill_tardio_g0/pid"
     ) >/dev/null 2>"$dir/kill_tardio_g0/err"; rc=$?
     contido_alive "$(cat "$dir/kill_tardio_g0/pid" 2>/dev/null)"
     check "D-C1b-6: with G=0 the wait after the KILL still has a floor of 1 s (the grandchild is dead at the return)" "$([ $? -ne 0 ] && [ -s "$dir/kill_tardio_g0/pid" ] && [ "$rc" -eq 0 ] && echo 0 || echo 1)" "rc $rc, or the grandchild was alive when the contido returned"

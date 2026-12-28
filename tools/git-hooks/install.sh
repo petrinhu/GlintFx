@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tools/git-hooks/install.sh - copies tools/git-hooks/pre-commit into
 # $(git rev-parse --git-common-dir)/hooks/pre-commit, idempotent

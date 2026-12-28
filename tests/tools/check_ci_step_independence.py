@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_ci_step_independence.py - CI-SPLIT-PER-OS A2 (docs/plano-ci-
 # split-per-os.md secao 4.2, GODS_LAWS.md GL-04 item 3, GL-40): "um passo
@@ -140,6 +141,33 @@ _STEP_NAME_KEY_RE = re.compile(r"^name: (?P<name>.+)$")
 def _step_display_name(rest_of_first_line):
     m = _STEP_NAME_KEY_RE.match(rest_of_first_line)
     return m.group("name") if m else rest_of_first_line
+
+
+_STEPS_ANCHOR_RE = re.compile(r"^    steps: &(\w+)\s*$")
+_STEPS_ALIAS_RE = re.compile(r"^    steps: \*(\w+)\s*$")
+
+
+def expand_step_aliases(ci_yml_text):
+    """Troca `steps: *nome` pelos passos do job que declara `steps: &nome` (ancora YAML), para que o segundo job
+    seja conferido como o primeiro. Um alias sem ancora antes dele reprova, como no YAML."""
+    anchored, current, out = {}, None, []
+    for line in ci_yml_text.splitlines():
+        anchor, alias = _STEPS_ANCHOR_RE.match(line), _STEPS_ALIAS_RE.match(line)
+        if anchor:
+            current = anchored.setdefault(anchor.group(1), [])
+            line = "    steps:"
+        elif alias:
+            if alias.group(1) not in anchored:
+                fail(f"`steps: *{alias.group(1)}` sem a ancora `steps: &{alias.group(1)}` antes dele")
+            out += ["    steps:", *anchored[alias.group(1)]]
+            current = None
+            continue
+        elif _JOB_HEADER_RE.match(line):
+            current = None
+        elif current is not None:
+            current.append(line)
+        out.append(line)
+    return "\n".join(out)
 
 
 def split_steps(job_block_text):
@@ -1155,7 +1183,7 @@ def cmake_floor_source_errors(scripts):
 
 def real_main(args):
     ci_yml_path, job_name = _parse_real_main_args(args)
-    ci_yml_text = _read_file(ci_yml_path)
+    ci_yml_text = expand_step_aliases(_read_file(ci_yml_path))
     job_names = _resolve_job_names(ci_yml_text, ci_yml_path, job_name)
     scripts = _load_scripts(ci_yml_path)
 
@@ -1449,6 +1477,22 @@ def selftest_no_test_steps_reproves():
         print(f"selftest: job sem passo de teste nenhum nao reprovou (codigo {exit_code!r}): {output}", file=sys.stderr)
         return False
     print("selftest: PISO-SEM-TESTES OK (0 passo de teste reprova, GODS_LAWS.md GL-40)")
+    return True
+
+
+# `steps: *nome` (ancora YAML): o job com o alias e' conferido com os passos do job da ancora, e um passo ruim la'
+# reprova nos dois. Alias sem ancora reprova.
+def selftest_step_alias_is_expanded():
+    com_alias = _FIXTURE_CI_YML.replace("    steps:\n", "    steps: &passos\n", 1) + (
+        "\n  segundo:\n    container: fedora:latest\n    steps: *passos\n")
+    ruim = com_alias.replace("        if: ${{ !cancelled() && steps.build.outcome == 'success' }}\n", "", 1)
+    ok_code, ok_out = _run_real_main_capturing(com_alias, job_name="segundo")
+    bad_code, bad_out = _run_real_main_capturing(ruim, job_name="segundo")
+    no_anchor, _ = _run_real_main_capturing(com_alias.replace("&passos", "&outros"), job_name="segundo")
+    if ok_code not in (0, None) or bad_code != 1 or no_anchor != 1:
+        print(f"selftest: ALIAS-DE-PASSOS FALHOU ({ok_code}, {bad_code}, {no_anchor}): {ok_out}{bad_out}", file=sys.stderr)
+        return False
+    print("selftest: ALIAS-DE-PASSOS OK (alias conferido com os passos da ancora; passo ruim e ancora ausente reprovam)")
     return True
 
 
@@ -2732,6 +2776,9 @@ def selftest_artifact_path_named_ctest_is_not_a_test_step():
 
 
 def selftest_main():
+    global _SELFTEST_RAN
+    _selftest_entry_guard_control()
+    _SELFTEST_RAN = True
     controls = [
         selftest_positive_control(),
         selftest_missing_cancelled_reproves(),
@@ -2743,6 +2790,7 @@ def selftest_main():
         selftest_empty_job_reproves(),
         selftest_no_test_steps_reproves(),
         selftest_job_not_found_reproves(),
+        selftest_step_alias_is_expanded(),
         selftest_scoped_to_named_job(),
         selftest_publish_always_in_other_job_reproves(),
         selftest_step_without_name_is_recognized(),
@@ -2846,5 +2894,88 @@ def main():
         fail("usage: check_ci_step_independence.py --check <ci.yml> [--job <nome>]  |  --selftest")
 
 
+# Set to True by the selftest entry (selftest_main()) right after the entry-guard
+# control below passes; read by _check_selftest_ran() once main() is done.
+_SELFTEST_RAN = False
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest (a
+    dispatch removed, for example) must not exit 0."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_ci_step_independence.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
+
+
+EXPECTED_MAIN_BLOCK = 'try:\n    main()\nexcept SystemExit as exit_request:\n    if exit_request.code in (None, 0):\n        _check_selftest_ran(sys.argv)\n    raise\n_check_selftest_ran(sys.argv)\n'
+
+
+def _main_block_wiring_failure():
+    """Reads this file's own source with ast and compares the __main__ block,
+    statement by statement, with the expected wiring: the guard is a direct
+    statement after the main call and another one inside the SystemExit handler.
+    Returns None when the wiring matches, otherwise a short description."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as handle:
+        source = handle.read()
+    main_test = ast.dump(ast.parse('__name__ == "__main__"', mode="eval").body)
+    blocks = [node for node in ast.parse(source).body
+              if isinstance(node, ast.If) and ast.dump(node.test) == main_test]
+    if len(blocks) != 1:
+        return f"bloco __main__ encontrado {len(blocks)} vez(es), eram 1"
+    expected = ast.parse(EXPECTED_MAIN_BLOCK).body
+    if [ast.dump(node) for node in blocks[0].body] != [ast.dump(node) for node in expected]:
+        return "bloco __main__ difere da fiação esperada (guarda ausente ou em condição)"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """In-process control of the guard above: the sentinel is set to False,
+    then True, and restored in finally. Exits 1 naming the case on failure."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["check_ci_step_independence.py", "--selftest"], False, 1,
+         "check_ci_step_independence.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+        ("rodou", ["check_ci_step_independence.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_ci_step_independence.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    # Only the selftest entry may set it, and only after this control: here it must still be off.
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        failure = _main_block_wiring_failure()
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos)")
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as exit_request:
+        # sys.exit(0) or sys.exit(None) inside main() must not skip the guard.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <glintfx/core/log/severity.hpp>
 
 // core/log/severity.cpp - CL-1 of CORE-LOG. ONE table (GODS_LAWS.md

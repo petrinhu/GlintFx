@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -12,6 +13,7 @@
 #include <glintfx/core/log/event.hpp>
 #include <glintfx/core/log/sink.hpp>
 
+#include "draw2d/clip_stack.hpp"
 #include "draw2d/quad_vertices.hpp"
 #include "draw2d/triangle_batch.hpp"
 #include "draw2d/vertex_stream.hpp"
@@ -72,6 +74,7 @@ constexpr GLint k_stencil_discard_location = 12; // and u_stencil_discard (R2D-S
 constexpr glintfx::draw2d::batch_uniforms k_uniforms{k_textured_location,
                                                      k_stencil_discard_location};
 constexpr GLenum k_stencil_test = 0x0B90;
+constexpr GLenum k_scissor_test = 0x0C11; // GL_SCISSOR_TEST, as the vendored registry names it
 constexpr GLenum k_always = 0x0207;
 constexpr GLenum k_equal = 0x0202;
 constexpr GLenum k_keep = 0x1E00;
@@ -103,6 +106,16 @@ struct pass_seen {
     GLenum on_pass = k_keep;
     GLint discard = 0;
     int clears = 0;
+};
+
+// R2D-CLIP-RECT C3a: one event of the scissor model (see fake_gl::scissor_events).
+struct scissor_event {
+    char kind = 0;
+    bool on = false;
+    GLint x = 0;
+    GLint y = 0;
+    GLsizei w = 0;
+    GLsizei h = 0;
 };
 
 struct texture_event {
@@ -170,6 +183,15 @@ struct fake_gl {
     std::vector<GLuint> programs_at_draw;
     std::vector<GLuint> arrays_at_draw;
     std::array<GLsizeiptr, 32> sub_bytes{};
+    // R2D-CLIP-RECT C3a: the scissor test and box as GL keeps them, and every event that touches
+    // them: 'S' glScissor (new box), 'E' and 'D' the test on and off, 'C' a stencil clear and 'W' a
+    // draw, each with the test as it was at that call (and the box, for 'W').
+    bool scissor_on = false;
+    GLint box_x = 0;
+    GLint box_y = 0;
+    GLsizei box_w = 0;
+    GLsizei box_h = 0;
+    std::vector<scissor_event> scissor_events;
 };
 
 fake_gl gl_state;
@@ -294,6 +316,8 @@ void GLINTFX_GL_APIENTRY fake_draw_elements(GLenum mode, GLsizei count, GLenum t
     gl_state.seen.push_back({gl_state.stencil_test, gl_state.color, gl_state.stencil_function,
                              gl_state.stencil_on_pass, gl_state.stencil_discard,
                              gl_state.stencil_clears});
+    gl_state.scissor_events.push_back(
+        {'W', gl_state.scissor_on, gl_state.box_x, gl_state.box_y, gl_state.box_w, gl_state.box_h});
 }
 void GLINTFX_GL_APIENTRY fake_bind_texture(GLenum target, GLuint texture) {
     ++gl_state.gl_calls;
@@ -318,8 +342,28 @@ void stencil_cap(GLenum cap, bool on) {
         gl_state.stencil_test = on;
     }
 }
-void GLINTFX_GL_APIENTRY fake_enable(GLenum cap) { stencil_cap(cap, true); }
-void GLINTFX_GL_APIENTRY fake_disable(GLenum cap) { stencil_cap(cap, false); }
+void GLINTFX_GL_APIENTRY fake_enable(GLenum cap) {
+    stencil_cap(cap, true);
+    if (cap == k_scissor_test) {
+        gl_state.scissor_on = true;
+        gl_state.scissor_events.push_back({'E', true, 0, 0, 0, 0});
+    }
+}
+void GLINTFX_GL_APIENTRY fake_disable(GLenum cap) {
+    stencil_cap(cap, false);
+    if (cap == k_scissor_test) {
+        gl_state.scissor_on = false;
+        gl_state.scissor_events.push_back({'D', false, 0, 0, 0, 0});
+    }
+}
+void GLINTFX_GL_APIENTRY fake_scissor(GLint x, GLint y, GLsizei w, GLsizei h) {
+    ++gl_state.gl_calls;
+    gl_state.box_x = x;
+    gl_state.box_y = y;
+    gl_state.box_w = w;
+    gl_state.box_h = h;
+    gl_state.scissor_events.push_back({'S', gl_state.scissor_on, x, y, w, h});
+}
 void GLINTFX_GL_APIENTRY fake_color_mask(GLboolean r, GLboolean, GLboolean, GLboolean) {
     ++gl_state.gl_calls;
     ++gl_state.stencil_calls;
@@ -348,6 +392,7 @@ void GLINTFX_GL_APIENTRY fake_clear(GLbitfield mask) {
     ++gl_state.stencil_calls;
     if ((mask & k_stencil_buffer_bit) != 0) {
         ++gl_state.stencil_clears;
+        gl_state.scissor_events.push_back({'C', gl_state.scissor_on, 0, 0, 0, 0});
     }
 }
 GLenum GLINTFX_GL_APIENTRY fake_get_error() {
@@ -397,6 +442,7 @@ gl_function_table fake_table() {
     table.glStencilMask = &fake_stencil_mask;
     table.glClearStencil = &fake_clear_stencil;
     table.glClear = &fake_clear;
+    table.glScissor = &fake_scissor;
     return table;
 }
 
@@ -1329,4 +1375,167 @@ GLINTFX_TEST(vertex_stream_frame_objects_are_deleted_with_the_stream_and_refusal
     destroy_vertex_stream(table, refused);
     GLINTFX_CHECK_EQ(gl_state.vertex_arrays_created, gl_state.vertex_arrays_deleted);
     GLINTFX_CHECK_EQ(gl_state.buffers_created, gl_state.buffers_deleted);
+}
+
+// ---- R2D-CLIP-RECT C3a: the scissor cursor of draw_batch, and the trap of the stencil clear ----
+namespace {
+
+using glintfx::draw2d::batch_uniforms;
+using glintfx::draw2d::clip_stack;
+using glintfx::draw2d::stencil_role;
+
+scissor_event event(char kind, bool on, GLint x, GLint y, GLsizei w, GLsizei h) {
+    return scissor_event{kind, on, x, y, w, h};
+}
+
+// Two events agree on their kind, plus what that kind carries: the box of 'S' and 'W', the test
+// state of 'C' and 'W'.
+bool same_event(const scissor_event &got, const scissor_event &want) {
+    if (got.kind != want.kind) {
+        return false;
+    }
+    const bool box_matters = want.kind == 'S' || want.kind == 'W';
+    const bool on_matters = want.kind == 'C' || want.kind == 'W';
+    if (box_matters && (got.x != want.x || got.y != want.y || got.w != want.w || got.h != want.h)) {
+        return false;
+    }
+    return !on_matters || got.on == want.on;
+}
+
+bool same_events(const std::vector<scissor_event> &got, const std::vector<scissor_event> &want) {
+    if (got.size() != want.size()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < got.size(); ++i) {
+        if (!same_event(got[i], want[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The clip table of these cases: one clip on a 100 x 60 surface, x 10..30 and y 5..12. Its GL box
+// (origin at the bottom) is y = 60 - (5 + 7) = 48, and the index it interns is the first one, 2.
+struct one_clip {
+    clip_stack clips;
+    std::uint32_t index = 0;
+    one_clip() {
+        clips.reset_frame(100, 60);
+        clips.push(glintfx::gltfx_rect_screen{glintfx::gltfx_vec2_screen{10.0F, 5.0F},
+                                              glintfx::gltfx_vec2_screen{20.0F, 7.0F}});
+        index = clips.current_index();
+    }
+    batch_uniforms uniforms() {
+        batch_uniforms out = k_uniforms;
+        out.clips = &clips;
+        out.surface_height = 60;
+        return out;
+    }
+};
+
+// The trap (GL-20, the stencil clear inside a clipped run): the first shadow of a segment clears
+// the stencil inside its run. The clear obeys the scissor, so the test is taken OFF around it and
+// back ON before the first pass; the clip is never lost, and the clear is never clipped.
+void clear_of_the_stencil_runs_unscissored() {
+    reset();
+    const gl_function_table table = fake_table();
+    one_clip fx;
+    triangle_batch batch;
+    GLINTFX_CHECK(batch.add_quad(quad_corners_pixel{}, k_red,
+                                 batch_state{1, 0, 0, stencil_role::shadow, false, fx.index}));
+    GLINTFX_CHECK(draw_batch(table, batch, fx.uniforms()).has_value());
+    const auto &events = gl_state.scissor_events;
+    GLINTFX_CHECK(events.size() >= 7);
+    GLINTFX_CHECK(same_events({events.begin(), events.begin() + 5},
+                              {event('S', false, 10, 48, 20, 7), event('E', true, 0, 0, 0, 0),
+                               event('D', false, 0, 0, 0, 0), event('C', false, 0, 0, 0, 0),
+                               event('E', true, 0, 0, 0, 0)}));
+    // Every draw of the run sees the clip again, and the test is left OFF at the end of the batch.
+    for (std::size_t i = 5; i + 1 < events.size(); ++i) {
+        GLINTFX_CHECK(same_event(events[i], event('W', true, 10, 48, 20, 7)));
+    }
+    GLINTFX_CHECK(same_event(events.back(), event('D', false, 0, 0, 0, 0)));
+}
+
+// The cursor starts as "box unknown" in every batch. A planted box (0,0,1,1) with the test off
+// must not be taken for the empty clip, so index 1 sends glScissor(0,0,0,0) with the test on.
+void cursor_starts_unknown_and_the_empty_clip_is_sent() {
+    reset();
+    gl_state.box_w = 1;
+    gl_state.box_h = 1;
+    const gl_function_table table = fake_table();
+    one_clip fx;
+    triangle_batch batch;
+    GLINTFX_CHECK(batch.add_quad(quad_corners_pixel{}, k_red,
+                                 batch_state{1, 0, 0, stencil_role::ordinary, false, 1}));
+    GLINTFX_CHECK(draw_batch(table, batch, fx.uniforms()).has_value());
+    GLINTFX_CHECK(same_events(gl_state.scissor_events,
+                              {event('S', false, 0, 0, 0, 0), event('E', true, 0, 0, 0, 0),
+                               event('W', true, 0, 0, 0, 0), event('D', false, 0, 0, 0, 0)}));
+}
+
+// Two runs under the same clip (a texture change splits them) set the box ONCE.
+void same_clip_sets_the_box_once() {
+    reset();
+    const gl_function_table table = fake_table();
+    one_clip fx;
+    triangle_batch batch;
+    GLINTFX_CHECK(batch.add_quad(quad_corners_pixel{}, k_red,
+                                 batch_state{1, 5, 0, stencil_role::ordinary, false, fx.index}));
+    GLINTFX_CHECK(batch.add_quad(quad_corners_pixel{}, k_red,
+                                 batch_state{1, 6, 0, stencil_role::ordinary, false, fx.index}));
+    GLINTFX_CHECK(draw_batch(table, batch, fx.uniforms()).has_value());
+    GLINTFX_CHECK(same_events(gl_state.scissor_events,
+                              {event('S', false, 10, 48, 20, 7), event('E', true, 0, 0, 0, 0),
+                               event('W', true, 10, 48, 20, 7), event('W', true, 10, 48, 20, 7),
+                               event('D', false, 0, 0, 0, 0)}));
+}
+
+// A run under index 0 (no clip) after a clipped run turns the test OFF, with no box call.
+void no_clip_after_a_clipped_run_turns_the_test_off() {
+    reset();
+    const gl_function_table table = fake_table();
+    one_clip fx;
+    triangle_batch batch;
+    GLINTFX_CHECK(batch.add_quad(quad_corners_pixel{}, k_red,
+                                 batch_state{1, 0, 0, stencil_role::ordinary, false, fx.index}));
+    GLINTFX_CHECK(batch.add_quad(quad_corners_pixel{}, k_red,
+                                 batch_state{1, 0, 0, stencil_role::ordinary, false, 0}));
+    GLINTFX_CHECK(draw_batch(table, batch, fx.uniforms()).has_value());
+    GLINTFX_CHECK(same_events(gl_state.scissor_events,
+                              {event('S', false, 10, 48, 20, 7), event('E', true, 0, 0, 0, 0),
+                               event('W', true, 10, 48, 20, 7), event('D', false, 0, 0, 0, 0),
+                               event('W', false, 10, 48, 20, 7)}));
+}
+
+// The default path: no piece under a clip, so no scissor call and no enable at all.
+void default_path_makes_no_scissor_call() {
+    reset();
+    const gl_function_table table = fake_table();
+    one_clip fx;
+    triangle_batch batch;
+    GLINTFX_CHECK(batch.add_quad(quad_corners_pixel{}, k_red,
+                                 batch_state{1, 0, 0, stencil_role::ordinary, false, 0}));
+    GLINTFX_CHECK(draw_batch(table, batch, fx.uniforms()).has_value());
+    for (const scissor_event &seen : gl_state.scissor_events) {
+        GLINTFX_CHECK(seen.kind == 'W');
+        GLINTFX_CHECK(!seen.on);
+    }
+    GLINTFX_CHECK_EQ(gl_state.scissor_events.size(), std::size_t{1});
+}
+
+} // namespace
+
+GLINTFX_TEST(vertex_stream_clear_of_the_stencil_runs_unscissored) {
+    clear_of_the_stencil_runs_unscissored();
+}
+GLINTFX_TEST(vertex_stream_cursor_starts_unknown_and_the_empty_clip_is_sent) {
+    cursor_starts_unknown_and_the_empty_clip_is_sent();
+}
+GLINTFX_TEST(vertex_stream_same_clip_sets_the_box_once) { same_clip_sets_the_box_once(); }
+GLINTFX_TEST(vertex_stream_no_clip_after_a_clipped_run_turns_the_test_off) {
+    no_clip_after_a_clipped_run_turns_the_test_off();
+}
+GLINTFX_TEST(vertex_stream_default_path_makes_no_scissor_call) {
+    default_path_makes_no_scissor_call();
 }

@@ -25,6 +25,8 @@ constexpr std::uint32_t k_key_w = 17;
 constexpr std::uint32_t k_key_lshift = 42;
 constexpr std::uint32_t k_key_rshift = 54;
 constexpr std::uint32_t k_key_escape = 1;
+constexpr std::uint32_t k_key_leftalt = 56;     // KEY_LEFTALT
+constexpr std::uint32_t k_key_f4 = 62;          // KEY_F4
 constexpr std::uint32_t k_button_left = 0x110;  // BTN_LEFT
 constexpr std::uint32_t k_button_right = 0x111; // BTN_RIGHT
 
@@ -52,6 +54,12 @@ bool evdev_of(glintfx::gltfx_physical_key key, std::uint32_t &code) {
         return true;
     case escape_key:
         code = k_key_escape;
+        return true;
+    case left_alt:
+        code = k_key_leftalt;
+        return true;
+    case f4:
+        code = k_key_f4;
         return true;
     default:
         return false;

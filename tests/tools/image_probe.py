@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # image_probe.py - QA-SCREEN-CAPTURE P2 (D-W8-20, D-W8-33): pixel probes
 # over a PNG, the second half of the capture reader (the first is

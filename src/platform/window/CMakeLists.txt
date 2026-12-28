@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # src/platform/window/CMakeLists.txt
 #
 # Single subject: the OS-AGNOSTIC common window layer (W-C', docs/
 # plano-w6a-janela.md fatia 4) - window_state (the ONE value type both
 # backends write into, no #if anywhere in it) and the two D-W6a-23
-# validation atoms (window_desc_validation, utf8_validation). No
+# validation atoms (window_desc_validation, core/text/utf8). No
 # operating-system header reachable from any of these three .cpp files -
 # same reasoning src/platform/port/'s own CMakeLists.txt already gives
 # for being added UNCONDITIONALLY, before the UNIX/WIN32 branch in
@@ -17,7 +18,7 @@
 # FIRST production caller of any of these three - until this fatia, all
 # three only ever got compiled a second time, directly, by their own
 # unit tests (window_state_test, window_desc_validation_test,
-# utf8_validation_test in tests/CMakeLists.txt) - so linking the real
+# core/text/utf8_test in tests/CMakeLists.txt) - so linking the real
 # library needs the symbols to exist inside it too, exactly as
 # global_catalog.cpp already does one directory over in wayland/
 # CMakeLists.txt.
@@ -41,7 +42,6 @@ target_sources(glintfx_library PRIVATE
     window_input_link.cpp
     window_state.cpp
     window_desc_validation.cpp
-    utf8_validation.cpp
     display_facade.cpp
     window_facade.cpp
 )

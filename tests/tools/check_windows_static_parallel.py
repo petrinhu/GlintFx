@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_windows_static_parallel.py - GODS_LAWS.md GL-23 item 3: "A
 # analise estatica no Windows roda SEMPRE em paralelo" (ordem do
@@ -57,8 +58,12 @@
 #
 # Cada funcao faz uma coisa (GODS_LAWS.md GL-17).
 
+import contextlib
+import io
+import os
 import re
 import sys
+import tempfile
 
 SCRIPT_NAME = "check_windows_static_parallel.py"
 
@@ -552,7 +557,7 @@ def selftest_real_tree_matches_expectation(ci_yml_path):
             real_text = handle.read()
     except OSError:
         print(f"selftest: ARVORE REAL - ci.yml nao encontrado em {ci_yml_path}, controle pulado")
-        return True
+        return SELFTEST_SKIPPED
     jobs_found, invocations_found, violations, err = run_check(real_text)
     if err is not None:
         print(f"selftest: ARVORE REAL FALHOU (parse_error): {err}", file=sys.stderr)
@@ -571,21 +576,108 @@ def selftest_real_tree_matches_expectation(ci_yml_path):
     return True
 
 
-def selftest_main(ci_yml_path):
-    controls = [
-        selftest_positive_parallel_passes(),
-        selftest_foreach_serial_reproves(),
-        selftest_foreach_object_serial_reproves(),
-        selftest_for_serial_reproves(),
-        selftest_no_windows_job_is_empty_scan(),
-        selftest_windows_no_invocation_is_empty_scan(),
-        selftest_comment_noise_ignored(),
-        selftest_real_tree_matches_expectation(ci_yml_path),
-    ]
-    if not all(controls):
-        print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
+# SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle que nao pode rodar aqui devolve
+# SELFTEST_SKIPPED, nunca True. O relatorio do --selftest nomeia o pulado como PULADO
+# e nao o conta como OK.
+SELFTEST_SKIPPED = object()
+
+
+def _selftest_pulo_arquivo_ausente_declared():
+    # SELFTEST-PULO-ENGOLE-VERDE: arvore ausente faz o controle se declarar PULADO
+    # (o sentinela), nunca devolver True.
+    with tempfile.TemporaryDirectory() as tmp:
+        captured = io.StringIO()
+        with contextlib.redirect_stdout(captured):
+            result = selftest_real_tree_matches_expectation(os.path.join(tmp, "nao-existe"))
+    ok = result is SELFTEST_SKIPPED and "pulado" in captured.getvalue().lower()
+    print(f"{SCRIPT_NAME} --selftest: PULO-ARVORE-AUSENTE {'OK' if ok else 'FALHOU'}: arvore ausente, o controle se declara PULADO (nao conta como OK)")
+    return ok
+
+
+def _selftest_relatorio_pulo():
+    # SELFTEST-PULO-ENGOLE-VERDE (GL-40): a regra do relatorio e' ela mesma um controle.
+    def exit_of(table):
+        captured = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(captured):
+                _selftest_report_and_exit(table)
+        except SystemExit as exit_request:
+            return exit_request.code, captured.getvalue()
+        return None, captured.getvalue()
+
+    mixed_code, mixed_text = exit_of([("passa", True), ("pulado-x", SELFTEST_SKIPPED)])
+    all_code, _ = exit_of([("pulado-a", SELFTEST_SKIPPED)])
+    plain_code, plain_text = exit_of([("a", True), ("b", True)])
+    # SELFTEST-PULO-ENGOLE-VERDE: um controle False reprova (rc != 0 e != 77) e nomeia
+    # o falho como FALHOU; falha vence pulo (rc != 0 mesmo com um PULADO na lista).
+    falha_code, falha_text = exit_of([("ok", True), ("quebrado", False)])
+    misto_code, misto_text = exit_of([("falha", False), ("pulado", SELFTEST_SKIPPED)])
+    # SELFTEST-PULO-ENGOLE-VERDE: a truthy value that is not True (1) must also reprovar.
+    truthy_code, truthy_text = exit_of([("truthy", 1)])
+    ok = (
+        mixed_code is None
+        and "PULADO" in mixed_text
+        and "pulado-x" in mixed_text
+        and "os 2 controles OK" not in mixed_text
+        and all_code == 77
+        and plain_code is None
+        and "os 2 controles OK" in plain_text
+        and falha_code not in (None, 0, 77)
+        and "FALHOU" in falha_text
+        and "quebrado" in falha_text
+        and misto_code not in (None, 0, 77)
+        and "falha" in misto_text
+        and truthy_code not in (None, 0, 77)
+        and "FALHOU" in truthy_text
+        and "truthy" in truthy_text
+    )
+    print(f"{SCRIPT_NAME} --selftest: RELATORIO-PULO {'OK' if ok else 'FALHOU'}: pulado nomeado, nao contado como OK; so-pulado sai 77")
+    return ok
+
+
+def _selftest_report_and_exit(named_results):
+    # SELFTEST-PULO-ENGOLE-VERDE (GL-40): um controle pulado nao e OK. Sem pulo, a
+    # linha "os N controles OK" fica como estava; com pulo, nomeia cada PULADO e
+    # sai 0 se algum controle rodou e passou; sai 77 so se NENHUM rodou.
+    failed = [name for name, ok in named_results if ok is not SELFTEST_SKIPPED and not ok]
+    skipped = [name for name, ok in named_results if ok is SELFTEST_SKIPPED]
+    total = len(named_results)
+    ran = total - len(skipped)
+    # SELFTEST-PULO-ENGOLE-VERDE: reprovar nao depende so da lista 'failed'; qualquer
+    # valor que nao seja True nem PULADO reprova e nomeia o controle.
+    reprovados = [name for name, ok in named_results if ok is not True and ok is not SELFTEST_SKIPPED]
+    if failed or reprovados or not named_results:
+        print(f"{SCRIPT_NAME} --selftest: FALHOU: {', '.join(reprovados) or 'lista de controles vazia'}", file=sys.stderr)
         sys.exit(1)
-    print(f"{SCRIPT_NAME} --selftest: os {len(controls)} controles OK")
+    if not skipped:
+        print(f"{SCRIPT_NAME} --selftest: os {ran} controles OK")
+        return
+    print(
+        f"{SCRIPT_NAME} --selftest: {ran} de {total} controles rodaram e passaram; "
+        f"{len(skipped)} PULADO(S), nao rodaram aqui e nao sao OK: {', '.join(skipped)}"
+    )
+    if ran == 0:
+        print(f"{SCRIPT_NAME} --selftest: nenhum controle rodou (todos PULADOS)", file=sys.stderr)
+        sys.exit(77)
+
+
+def selftest_main(ci_yml_path):
+    global _SELFTEST_RAN
+    _selftest_entry_guard_control()
+    _SELFTEST_RAN = True
+    controls = [
+        ("positive_parallel_passes", selftest_positive_parallel_passes()),
+        ("foreach_serial_reproves", selftest_foreach_serial_reproves()),
+        ("foreach_object_serial_reproves", selftest_foreach_object_serial_reproves()),
+        ("for_serial_reproves", selftest_for_serial_reproves()),
+        ("no_windows_job_is_empty_scan", selftest_no_windows_job_is_empty_scan()),
+        ("windows_no_invocation_is_empty_scan", selftest_windows_no_invocation_is_empty_scan()),
+        ("comment_noise_ignored", selftest_comment_noise_ignored()),
+        ("real_tree_matches_expectation", selftest_real_tree_matches_expectation(ci_yml_path)),
+        ("pulo_arquivo_ausente_declared", _selftest_pulo_arquivo_ausente_declared()),
+        ("relatorio_pulo", _selftest_relatorio_pulo()),
+    ]
+    _selftest_report_and_exit(controls)
 
 
 def main():
@@ -599,5 +691,109 @@ def main():
         fail("usage: check_windows_static_parallel.py --check <ci.yml>  |  --selftest [ci.yml]")
 
 
+# Set to True by the selftest entry right after the entry-guard control below
+# passes; read by _check_selftest_ran() once main() is done.
+_SELFTEST_RAN = False
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest (a
+    dispatch removed, for example) must not exit 0."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print("check_windows_static_parallel.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _selftest_guard_is_wired():
+    """Reads this file's own source with ast (no child process). The __main__
+    block must run the guard after main() and inside its except SystemExit
+    handler, and that handler must end in a bare raise. Returns the broken
+    branch as text, or None when wired."""
+    import ast
+
+    def is_guard_call(stmt):
+        return (isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call)
+                and isinstance(stmt.value.func, ast.Name)
+                and stmt.value.func.id == "_check_selftest_ran")
+
+    with open(__file__, encoding="utf-8") as source:
+        tree = ast.parse(source.read(), __file__)
+    for node in tree.body:
+        is_main_block = (isinstance(node, ast.If) and isinstance(node.test, ast.Compare)
+                         and isinstance(node.test.left, ast.Name)
+                         and node.test.left.id == "__name__")
+        if not is_main_block:
+            continue
+        tries = [i for i, stmt in enumerate(node.body) if isinstance(stmt, ast.Try)]
+        if len(tries) != 1:
+            return "o bloco __main__ não tem um único try"
+        try_index = tries[0]
+        handlers = [h for h in node.body[try_index].handlers
+                    if isinstance(h.type, ast.Name) and h.type.id == "SystemExit"]
+        if not handlers:
+            return "o try do __main__ não tem except SystemExit"
+        handler = handlers[0]
+        expected = ast.parse("if exit_request.code in (None, 0):\n    _check_selftest_ran(sys.argv)").body[0]
+        if len(handler.body) != 2 or ast.dump(handler.body[0]) != ast.dump(expected):
+            return "o except SystemExit não chama a guarda como statement direto no if da saída limpa"
+        last = handler.body[1]
+        if not (isinstance(last, ast.Raise) and last.exc is None):
+            return "o except SystemExit não termina em raise nu"
+        if not any(is_guard_call(stmt) for stmt in node.body[try_index + 1:]):
+            return "a guarda não roda depois do try do __main__"
+        return None
+    return "bloco __main__ ausente"
+
+
+def _selftest_entry_guard_control():
+    """In-process control of the guard above: the sentinel is set to False,
+    then True, and restored in finally; then the __main__ wiring is read from
+    this file's source. Exits 1 naming the case on failure."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["check_windows_static_parallel.py", "--selftest"], False, 1,
+         "check_windows_static_parallel.py: FALHOU: --selftest não rodou o selftest (o main não o despachou)\n"),
+        ("rodou", ["check_windows_static_parallel.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_windows_static_parallel.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    # Only the selftest entry may set it, and only after this control: here it must still be off.
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        wiring = _selftest_guard_is_wired()
+        if wiring:
+            failure = f"__main__: {wiring}"
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as exit_request:
+        # A failure exit already in flight (code 1) keeps its own rc; only a clean one is checked.
+        if exit_request.code in (None, 0):
+            _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

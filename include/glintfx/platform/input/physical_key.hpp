@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstdint>
@@ -6,8 +7,7 @@
 
 #include <glintfx/export.hpp>
 
-// platform/input/physical_key.hpp - which key of the keyboard was pressed, by its place
-// (docs/auditoria-api-input.md).
+// platform/input/physical_key.hpp - which key of the keyboard was pressed, by its place.
 
 namespace glintfx {
 

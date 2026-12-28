@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <string_view>
@@ -51,8 +52,9 @@
 // SINCE NOEXCEPT-ALLOC-B8 FATIA F4 (/var/tmp/glintfx-plan/plano-
 // conserto-noexcept.md sec. "F4", ESCOPO.md Decisao 11, 17/09/2026),
 // NOT THROUGH tokenizer.hpp's OWN gltfx_gfss_tokenize(): that
-// convenience wrapper grows a std::vector one push_back() at a time,
-// which allocates - anb_parse.cpp's own token stream is instead a
+// convenience wrapper allocates a token block (one request, but still
+// a request, and a refusal path that carries context) - anb_parse.cpp's
+// own token stream is instead a
 // fixed-capacity buffer, fed one token at a time by tokenizer.hpp's
 // own gltfx_gfss_next_token() (the EXPORTED, non-allocating
 // primitive), sized to this grammar's own measured worst case (that

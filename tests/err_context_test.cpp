@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <cstddef>
 #include <cstdlib>
 #include <new>
@@ -293,6 +294,36 @@ class allocator_reach_probe {
 
 } // namespace
 
+// The path text the error carries never holds a raw control byte: a line break, a NUL or another
+// ASCII control becomes \n, \r, \t or \xHH, on every system (security review of PR #372). Printable
+// text, and the backslash, are copied as they are.
+GLINTFX_TEST(with_path_escapes_control_bytes_in_the_carried_text) {
+    glintfx::gltfx_err err{glintfx::gltfx_err_code::not_found};
+    err.with_path("a\nb\x01"
+                  "c");
+    GLINTFX_CHECK(err.path() == "a\\nb\\x01c");
+
+    glintfx::gltfx_err nul{glintfx::gltfx_err_code::not_found};
+    nul.with_path(std::string_view("x\0y", 3));
+    GLINTFX_CHECK(nul.path() == "x\\x00y");
+
+    glintfx::gltfx_err plain{glintfx::gltfx_err_code::not_found};
+    plain.with_path("dir\\arquivo.bin");
+    GLINTFX_CHECK(plain.path() == "dir\\arquivo.bin");
+}
+
+// The text passed in may be the error's own path(): the attach must read it before it replaces the
+// kept text (security review of PR #372). Under AddressSanitizer a read of freed memory fails here.
+GLINTFX_TEST(with_path_of_its_own_path_keeps_the_text) {
+    glintfx::gltfx_err err{glintfx::gltfx_err_code::not_found};
+    err.with_path("abc\nlonger/own/path.bin");
+    err.with_path(err.path());
+    GLINTFX_CHECK(err.path() == "abc\\nlonger/own/path.bin");
+    const std::string_view tail = err.path().substr(2);
+    err.with_path(tail);
+    GLINTFX_CHECK(err.path() == "c\\nlonger/own/path.bin");
+}
+
 GLINTFX_TEST(each_field_round_trips_through_its_attach_method) {
     glintfx::gltfx_err err(glintfx::gltfx_err_code::parse_failure);
     err.with_path("assets/scene.rcss")
@@ -422,4 +453,20 @@ GLINTFX_TEST(attach_degrades_to_code_only_when_a_field_allocation_fails_mid_atta
     // failure, in the SAME context, survives untouched.
     GLINTFX_CHECK(err.line() == 3);
     GLINTFX_CHECK(err.column() == 4);
+}
+
+// MOVED-STATE-TESTES (err.hpp, "Steals the pointer; never allocates"): a moved-from gltfx_err gives
+// up its context pointer. The destination keeps every diagnostic; the husk is read on purpose and
+// reports none, because the context it used to point at now belongs to the destination alone.
+GLINTFX_TEST(moved_from_error_gives_up_its_context_to_the_destination) {
+    glintfx::gltfx_err source(glintfx::gltfx_err_code::io_failure);
+    source.with_path("moved/path.txt").with_position(7, 8);
+
+    const glintfx::gltfx_err destination(std::move(source));
+    GLINTFX_CHECK(destination.code() == glintfx::gltfx_err_code::io_failure);
+    GLINTFX_CHECK(destination.path() == std::string_view{"moved/path.txt"});
+    GLINTFX_CHECK(destination.line() == 7);
+
+    GLINTFX_CHECK(source.path().empty()); // NOLINT - reason: reads the husk on purpose
+    GLINTFX_CHECK(source.line() == 0);    // NOLINT - reason: reads the husk on purpose
 }

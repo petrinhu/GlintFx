@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_host_alerts.py - HOST-ALERT-GATE (13/10/2026; alertas-fix1, alertas-fix2 e o
 # redesenho do selftest, 14/10/2026):
@@ -265,6 +266,9 @@ def read_jsonl(path: Path) -> list[dict]:
 
 # --- modo --live ---------------------------------------------------------------
 
+# Recipe: the last (unnamed) stage of tests/container/Containerfile, the same one CI builds.
+# From the repo root (the lock context is what the COPY --from=lock lines need):
+#   docker build --build-context lock=tools/ci/env/lock -f tests/container/Containerfile -t glintfx-devbuild:verify tests/container
 HOUSE_IMAGE = "glintfx-devbuild:verify"
 SENTINEL_TAG = "glintfx-host-alert-gate"
 
@@ -309,7 +313,11 @@ def journal(filters: list[str], run=None) -> list[dict] | None:
     if done.returncode != 0:
         print(f"journalctl {' '.join(filters)} saiu {done.returncode}: {done.stderr.strip()}")
         return None
-    return [json.loads(line) for line in done.stdout.splitlines() if line.strip()]
+    try:
+        return [json.loads(line) for line in done.stdout.splitlines() if line.strip()]
+    except ValueError as error:
+        print(f"journalctl {' '.join(filters)} devolveu saida que nao e JSON: {error}")
+        return None
 
 
 def journal_since(since: float, filters: list[str], run=None) -> list[dict] | None:
@@ -384,13 +392,19 @@ def host_facts(root: Path = Path("/"), run=None, declarado: str | None = None) -
     /proc, os programas de mentira e a declaracao do chamador (alertas-fix2; HERDA, 26/11/2026)."""
     enforce = root / "sys/fs/selinux/enforce"
     pattern_file = root / "proc/sys/kernel/core_pattern"
-    pattern = pattern_file.read_text().strip() if pattern_file.exists() else ""
+    try:
+        pattern = pattern_file.read_text().strip() if pattern_file.exists() else ""
+        core_pipe = pattern.startswith("|") and "systemd-coredump" in pattern
+    except OSError as error:
+        print(f"core_pattern ilegivel ({error}): presume-se o pipe para o systemd-coredump, "
+              "a medicao segue exigida")
+        core_pipe = True
     if declarado is None:
         declarado = os.environ.get(ENV_CGROUP_EXCLUSIVO, "")
     heranca, motivo = cgroup_heranca(root, declarado)
     return HostFacts(
         selinux_enabled=enforce.exists(),
-        core_pipe_to_systemd=pattern.startswith("|") and "systemd-coredump" in pattern,
+        core_pipe_to_systemd=core_pipe,
         docker_cli=runs_ok(["docker", "--version"], run),
         docker_image=runs_ok(["docker", "image", "inspect", HOUSE_IMAGE], run),
         audit_readable=has_records(["_TRANSPORT=audit"], run),
@@ -428,7 +442,11 @@ def create_house_container(repo: Path, run) -> str:
     # alertas por minuto).
     created = run(
         ["docker", "create", *house_ceiling_args(), "-v", f"{repo}:/src:ro,z",
-         "-e", "GLINTFX_PYTHON3=python3", HOUSE_IMAGE, "sh", "-c",
+         "-e", "GLINTFX_PYTHON3=python3",
+         # The image's ENTRYPOINT is run_compositor.sh (tests/container/Containerfile), which would
+         # take `sh -c` as a socket name and exit with usage: the entrypoint is overridden here, and
+         # the argv after the image is the command alone.
+         "--entrypoint", "sh", HOUSE_IMAGE, "-c",
          "python3 -c 'import site, sys; print(site.ENABLE_USER_SITE, sys.path)'; "
          "/src/tests/container/exec_fixture.sh --selftest"],
         capture_output=True, text=True, check=True)
@@ -442,9 +460,10 @@ def create_house_container(repo: Path, run) -> str:
     return cid
 
 
-def run_house_container(repo: Path, run=None) -> tuple[str, str, list[str]]:
-    """Sobe o conteiner da casa: (id, MCS, origens das montagens). Roda dentro
-    dele o python sem -I e o exec_fixture.sh --selftest como root."""
+def run_house_container(repo: Path, run=None) -> tuple[str, str, list[str], int]:
+    """Sobe o conteiner da casa: (id, MCS, origens das montagens, rc do selftest dentro dele).
+    Roda dentro dele o python sem -I e o exec_fixture.sh --selftest como root. O rc diferente
+    de 0 e falha do portao (ALERT-GATE-RC-CALADO): a causa vai ao stderr, impressa aqui."""
     run = subprocess.run if run is None else run
     cid = create_house_container(repo, run)
     label = run(["docker", "inspect", "-f", "{{.ProcessLabel}}", cid],
@@ -453,8 +472,10 @@ def run_house_container(repo: Path, run=None) -> tuple[str, str, list[str]]:
                   capture_output=True, text=True, check=True).stdout.split()
     started = run(["docker", "start", "-a", cid], capture_output=True, text=True)
     print(f"conteiner {cid[:12]} rc={started.returncode} rotulo={label}")
+    for line in (started.stderr or "").strip().splitlines()[-5:]:
+        print(f"conteiner {cid[:12]} stderr: {line}")
     run(["docker", "rm", "-f", cid], capture_output=True)
-    return cid, mcs_of(label), sources
+    return cid, mcs_of(label), sources, started.returncode
 
 
 def wait_for_sentinel(since: float, marker: str, run=None, sleep=None) -> bool:
@@ -500,8 +521,8 @@ def measure(repo: Path, python: str, facts: HostFacts, run=None, sleep=None) -> 
     leaf = facts.heranca if facts.heranca else f"{own}.scope"
     host_rc = run_host_selftest(repo, python, own, core_dump_applies(facts) and not facts.heranca, run)
     try:
-        cid, mcs, sources = (run_house_container(repo, run) if facts.docker_image
-                             else ("", "", []))
+        cid, mcs, sources, house_rc = (run_house_container(repo, run) if facts.docker_image
+                                       else ("", "", [], 0))
     except CeilingMissing as error:
         print(f"REPROVADO: o conteiner da casa nao tem o teto, e foi removido sem subir: {error}")
         return 1
@@ -524,6 +545,10 @@ def measure(repo: Path, python: str, facts: HostFacts, run=None, sleep=None) -> 
     for gap in gaps:
         print(f"REPROVADO: fonte ausente na janela: {gap}")
     result = 1 if gaps else judge(avc_records, dump_records, mcs, leaf, cid, since)
+    if house_rc != 0:
+        print(f"REPROVADO: o selftest dentro do conteiner da casa saiu rc={house_rc}: "
+              "a causa esta no stderr impresso acima")
+        return 1
     if host_rc != 0 or foreign:
         print("REPROVADO: o selftest do hospedeiro falhou, ou o conteiner montou algo fora do repo")
         return 1

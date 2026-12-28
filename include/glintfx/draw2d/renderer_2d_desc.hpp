@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstddef>
 
-// draw2d/renderer_2d_desc.hpp - R2D-BATCH (docs/auditoria-api-draw2d.md,
-// B0): what gltfx_renderer_2d::open() needs besides the context.
+// draw2d/renderer_2d_desc.hpp: what gltfx_renderer_2d::open() needs besides the
+// context.
 //
 // LAYOUT IS THE CONTRACT (GODS_LAWS.md GL-19): adding a field is an ABI
 // change. Before 1.0 (SOVERSION 0, GODS_LAWS.md GL-26) that is allowed

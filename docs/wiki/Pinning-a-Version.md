@@ -41,7 +41,7 @@ bite you eventually.
 
 ## How glintfx numbers its versions
 
-Once glintfx starts tagging releases, each one gets a tag shaped
+Each glintfx version gets a tag shaped
 `vMAJOR.MINOR.PATCH.TWEAK` - four numbers, not the three you may know from
 other projects. Each position answers a different question about what
 changed:
@@ -79,7 +79,7 @@ include(FetchContent)
 FetchContent_Declare(
   glintfx
   GIT_REPOSITORY https://github.com/petrinhu/GlintFx.git
-  GIT_TAG        v0.14.0.0  # an example; replace with the tag name you picked above
+  GIT_TAG        v0.18.0.0  # an example; replace with the tag name you picked above
 )
 FetchContent_MakeAvailable(glintfx)
 

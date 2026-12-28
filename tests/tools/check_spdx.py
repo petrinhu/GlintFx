@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # check_spdx.py - CI gate for repo-wide "SPDX-License-Identifier"
-# header coverage (GODS_LAWS.md GL-08: publico no GitHub, AGPL-3.0).
+# header coverage (GODS_LAWS.md GL-08: publico no GitHub, AGPL-3.0-or-later,
+# com a permissao §7 para o kit Steamworks).
 #
 # PORT of the former tests/tools/check_spdx.sh (POSIX sh + a hand-
 # written awk engine), retired in the same fatia that wrote this file
@@ -252,7 +253,14 @@ def check_spdx(root):
     failed = []
     missing = []
 
+    symlink_skipped = 0
+    # Only a symbolic link to a DIRECTORY is skipped: open() refuses it and a
+    # directory is not a file to judge. A link to a FILE, or a broken link,
+    # is followed and judged exactly as origin/main judged it.
     for path, is_untracked in entries:
+        if os.path.islink(os.path.join(root, *path.split("/"))) and os.path.isdir(os.path.join(root, *path.split("/"))):
+            symlink_skipped += 1
+            continue
         if is_exempt(path):
             exempt_count += 1
             continue
@@ -266,6 +274,11 @@ def check_spdx(root):
             suffix = " (nao rastreado)" if is_untracked else ""
             missing.append(f"{root}/{path}{suffix}")
 
+    if symlink_skipped:
+        print(
+            f"{SCRIPT_NAME}: {symlink_skipped} vinculo(s) simbolico(s) para diretorio fora da "
+            "varredura (nao e arquivo)"
+        )
     if failed:
         print(
             f"{SCRIPT_NAME}: varredura incompleta - {len(failed)} "
@@ -278,7 +291,8 @@ def check_spdx(root):
         if missing:
             print(
                 f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md GL-08, publico sob "
-                f"AGPL-3.0): ainda faltando '{REQUIRED_HEADER.decode()}' "
+                "AGPL-3.0-or-later, com a permissao da secao 7 para o kit Steamworks): "
+                f"ainda faltando '{REQUIRED_HEADER.decode()}' "
                 "nas 3 primeiras linhas em:",
                 file=sys.stderr,
             )
@@ -289,7 +303,8 @@ def check_spdx(root):
     if missing:
         print(
             f"{SCRIPT_NAME}: PROIBIDO (GODS_LAWS.md GL-08, publico sob "
-            f"AGPL-3.0): {len(missing)} arquivo(s) sem "
+            "AGPL-3.0-or-later, com a permissao da secao 7 para o kit Steamworks): "
+            f"{len(missing)} arquivo(s) sem "
             f"'{REQUIRED_HEADER.decode()}' nas 3 primeiras linhas:",
             file=sys.stderr,
         )
@@ -712,6 +727,35 @@ def selftest_untracked_header_present_control(scratch, capture):
     return True
 
 
+def selftest_symlink_dir_control(scratch, capture):
+    # GATE-SYMLINK-ENUMERATION (fatia 1): a symbolic link to a directory
+    # is neither a file nor a header to judge. Tracked and untracked,
+    # under a source-file name, it must be skipped and declared, never
+    # opened (open() follows the link into a directory and refuses).
+    root = os.path.join(scratch, "symlink-dir")
+    init_fixture_repo(root)
+    write_file(root, "src/tracked.cpp", "// SPDX-License-Identifier: AGPL-3.0-or-later\nint f();\n")
+    os.makedirs(os.path.join(root, "build-target"))
+    os.symlink("build-target", os.path.join(root, "tracked-link.cpp"))
+    track_all(root)
+    os.symlink("build-target", os.path.join(root, "untracked-link.cpp"))
+
+    output = capture(lambda: check_spdx(root))
+    if not output.result:
+        print("selftest: controle SYMLINK-DIR FALHOU (vinculo para diretorio com nome de fonte deveria ser pulado, e o repo passar)", file=sys.stderr)
+        print(output.text, file=sys.stderr)
+        return False
+    if "open refused" in output.text:
+        print("selftest: controle SYMLINK-DIR FALHOU (o vinculo para diretorio foi aberto como arquivo)", file=sys.stderr)
+        return False
+    if "2 vinculo(s) simbolico(s)" not in output.text:
+        print("selftest: controle SYMLINK-DIR FALHOU (vinculos pulados nao foram declarados com contagem)", file=sys.stderr)
+        print(output.text, file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-DIR OK (vinculo para diretorio, rastreado e nao, pulado e declarado, nunca lido como arquivo)")
+    return True
+
+
 def selftest_readonly_cleanup_control(parent=None, removal=remove_tree_tolerant):
     """DUPLICATED from check_dep_zero.py's own control of the same
     name - see that file for the full MEASURED account (CI server
@@ -813,7 +857,35 @@ def _make_capture():
     return capture
 
 
+def selftest_symlink_file_control(scratch, capture):
+    # GATE-SYMLINK-ENUMERATION (fatia 1, refinamento): a symbolic link
+    # to a FILE is still a file. The skip must not hide its target: the
+    # target lives outside the repo, with no SPDX header, and must be
+    # reproved exactly as origin/main reproved it (it followed the link).
+    root = os.path.join(scratch, "symlink-file")
+    init_fixture_repo(root)
+    write_file(root, "src/tracked.cpp", "// SPDX-License-Identifier: AGPL-3.0-or-later\nint f();\n")
+    write_file(scratch, "symlink-file-target/leak.cpp", "int g();\n")
+    os.symlink("../symlink-file-target/leak.cpp", os.path.join(root, "leak.cpp"))
+    track_all(root)
+
+    output = capture(lambda: check_spdx(root))
+    if output.result:
+        print("selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo sem cabecalho deveria ser reprovado, o alvo nao pode sumir da varredura)", file=sys.stderr)
+        return False
+    if "leak.cpp" not in output.text:
+        print("selftest: controle SYMLINK-ARQUIVO FALHOU (reprovou, mas nao citou leak.cpp)", file=sys.stderr)
+        print(output.text, file=sys.stderr)
+        return False
+    if "vinculo(s) simbolico(s)" in output.text:
+        print("selftest: controle SYMLINK-ARQUIVO FALHOU (vinculo para arquivo foi pulado e declarado como fora da varredura)", file=sys.stderr)
+        return False
+    print("selftest: controle SYMLINK-ARQUIVO OK (vinculo para arquivo sem cabecalho, alvo fora do repo, continua reprovado)")
+    return True
+
+
 def selftest_main():
+    _selftest_entry_guard_control()
     # Nothing that can fail runs between creating the scratch folder
     # and the try whose finally removes it.
     capture = _make_capture()
@@ -830,6 +902,8 @@ def selftest_main():
             selftest_hostile_filename_negative(scratch, capture),
             selftest_untracked_header_missing_control(scratch, capture),
             selftest_untracked_header_present_control(scratch, capture),
+            selftest_symlink_dir_control(scratch, capture),
+            selftest_symlink_file_control(scratch, capture),
             selftest_readonly_cleanup_control(),
             selftest_readonly_cleanup_on_failure_control(scratch),
         ]
@@ -849,5 +923,102 @@ def main():
         real_main(args)
 
 
+# Set to True only by _selftest_entry_guard_control(), once its cases pass, as the first
+# statement of the selftest entry. _check_selftest_ran() reads it after main() returns.
+_SELFTEST_RAN = False
+
+# The __main__ block as it must stand in this file; the control compares its ast.dump with the real one.
+_MAIN_BLOCK_SOURCE = '''\
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+_GUARD_MESSAGE = ("check_spdx.py: FALHOU: --selftest não rodou o selftest (o main não o despachou, "
+                  "ou o controle GUARDA DA ENTRADA não foi chamado no início do selftest)")
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(): a --selftest that never reached the selftest entry must not exit with the status of the refusal."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print(_GUARD_MESSAGE, file=sys.stderr)
+        sys.exit(1)
+
+
+def _wiring_mismatch():
+    """Reads this file with ast. Returns None when the wiring is the expected one, else the reason:
+    (1) exactly one top-level `if __name__ == "__main__"` block, equal to _MAIN_BLOCK_SOURCE, so the
+    guard is a direct statement on the normal exit and on the SystemExit handler; (2) the selftest
+    entry calls the control as its first statement."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as own:
+        tree = ast.parse(own.read())
+    expected = ast.parse(_MAIN_BLOCK_SOURCE).body[0]
+    same_test = [node for node in tree.body
+                 if isinstance(node, ast.If) and ast.dump(node.test) == ast.dump(expected.test)]
+    if len(same_test) != 1:
+        return f"o __main__ tem {len(same_test)} blocos, esperado 1"
+    if ast.dump(same_test[0]) != ast.dump(expected):
+        return "o bloco __main__ não é o esperado: a guarda falta ou não é chamada como instrução direta em todos os ramos"
+    entries = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "selftest_main"]
+    if len(entries) != 1 or not entries[0].body:
+        return "a entrada do selftest está ausente ou vazia"
+    control_call = ast.dump(ast.parse("_selftest_entry_guard_control()").body[0])
+    if ast.dump(entries[0].body[0]) != control_call:
+        return "a entrada do selftest não chama o controle GUARDA DA ENTRADA como primeira instrução"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """GUARDA DA ENTRADA, in process (no child process): the guard fires on the argv cases
+    below, and the wiring of this file is the expected one. Exits 1 naming the control."""
+    import contextlib
+    import io
+
+    cases = (
+        ("não rodou", ["check_spdx.py", "--selftest"], False, 1, _GUARD_MESSAGE + "\n"),
+        ("rodou", ["check_spdx.py", "--selftest"], True, None, ""),
+        ("sem --selftest", ["check_spdx.py"], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None and "GUARDA DA ENTRADA" not in _GUARD_MESSAGE:
+        failure = "a mensagem da guarda não nomeia o controle GUARDA DA ENTRADA"
+    if failure is None:
+        failure = _wiring_mismatch()
+    if failure:
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

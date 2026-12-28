@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # ci_verde_completo_selftest.py - autoteste de tools/ci/ci_verde_completo.py (EFIC-CI-SELETIVO, E3,
 # D-W8-1231; GODS_LAWS.md GL-40 e L-36 globais). Controles em memoria: nenhum GitHub, nenhum gh, nenhum
@@ -11,9 +12,8 @@
 #
 # Regra que os controles travam: num run do modo `completo`, todo trabalho sai `success`, exceto o
 # trabalho de etiqueta (nome de exibicao exato `NOME_REAL_TRABALHO_SO_EM_TAG`, igual ao `name:` do
-# `ci.yml`), que pode sair `skipped`; e os dois de disparo manual (nomes literais copiados do `ci.yml`), que so'
-# podem sair `skipped` fora de `workflow_dispatch` (D-WP1-0024, D1/D2). Um trabalho pulado com qualquer outro nome
-# reprova; evento ausente ou vazio e' guarda (rc 2); zero trabalhos reprova (GL-40 do projeto).
+# `ci.yml`), e os dois geradores, que so' rodam no disparo parcial que os pede (nomes literais copiados do
+# `ci.yml`): esses podem sair `skipped`. Um trabalho pulado com qualquer outro nome reprova; evento ausente ou vazio e' guarda (rc 2); zero trabalhos reprova (GL-40 do projeto).
 #
 # O nome literal NAO vem do instrumento: a fixture o escreve aqui, copiado do `name:` do job no
 # `ci.yml` e de um run real (S6, rodada 46001049918). Se o instrumento e' trocado por um nome
@@ -55,7 +55,7 @@ def _verde_completo():
         _job("windows", "success"),
         _job("parity", "success"),
         _job("gitleaks", "success"),
-        _job("leis", "success"),
+        _job("clang", "success"),
         _job(NOME_REAL_TRABALHO_SO_EM_TAG, "skipped"),
     ]
 
@@ -195,18 +195,21 @@ def _casos_ci_yml():
 
 NOME_REAL_TRABALHO_TEXTO = "Texto (pedido so de documento, Fedora estatico, sem compilar)"  # `name:` do job texto (copiado do ci.yml, 11/12/2026)
 CHAVE_JOB_TEXTO = "texto"
+# `name:` of the two mutant jobs (copied from ci.yml): they run only in a partial workflow_dispatch.
+NOME_REAL_WINDOWS_COMPILA = "Windows so compila (MSVC, compartilhado)"  # `name:` do job windows-compila (copiado do ci.yml)
+NOME_REAL_MUTANTE_LINUX = "Mutante Fedora (disparo parcial)"
+NOME_REAL_MUTANTE_WINDOWS = "Mutante Windows (disparo parcial)"
 NOME_REAL_TRABALHO_SO_EM_DISPARO = "Gera o lock Fedora da onda (CI-PIN-PKG-B)"  # `name:` do job fedora-lock (copiado do ci.yml)
 NOME_REAL_TRABALHO_SO_EM_DISPARO_CACHYOS = "Gera o repositorio CachyOS da onda (CI-PIN-PKG-C)"  # `name:` do job cachyos-repo-gerar (copiado do ci.yml)
 
 
 def _casos_evento():
-    """(nome, trabalhos, modo, evento, rc_esperado, trecho). Disparo manual: pulado so' fora de workflow_dispatch."""
+    """(nome, trabalhos, modo, evento, rc_esperado, trecho). Os dois geradores so' rodam no disparo parcial: pulados, nao reprovam."""
     base = _verde_completo()[:-1]  # sem o trabalho de etiqueta
     lock = _job(NOME_REAL_TRABALHO_SO_EM_DISPARO, "skipped")
     cachyos = _job(NOME_REAL_TRABALHO_SO_EM_DISPARO_CACHYOS, "skipped")
     return [
-        ("disparo_lock_pulado_em_dispatch_reprova", base + [lock], "completo", "workflow_dispatch", 1, "workflow_dispatch"),
-        ("disparo_cachyos_pulado_em_dispatch_reprova", base + [cachyos], "completo", "workflow_dispatch", 1, "workflow_dispatch"),
+        ("disparo_ambos_pulados_em_dispatch_verde", base + [lock, cachyos], "completo", "workflow_dispatch", 0, "modo: completo"),
         ("disparo_ambos_success_em_dispatch_verde", base + [
             _job(NOME_REAL_TRABALHO_SO_EM_DISPARO, "success"),
             _job(NOME_REAL_TRABALHO_SO_EM_DISPARO_CACHYOS, "success"),
@@ -228,6 +231,20 @@ def _casos_evento():
          "completo", "push", 1, "pedido so de documento"),
         ("texto_vazio_em_completo_reprova", base + [_job(NOME_REAL_TRABALHO_TEXTO, "")],
          "completo", "push", 1, "sem conclusao"),
+        ("mutantes_pulados_em_completo_verde", base + [
+            _job(NOME_REAL_MUTANTE_LINUX, "skipped"), _job(NOME_REAL_MUTANTE_WINDOWS, "skipped"),
+        ], "completo", "push", 0, "modo: completo"),
+        ("mutante_success_em_completo_reprova", base + [_job(NOME_REAL_MUTANTE_LINUX, "success")],
+         "completo", "push", 1, "disparo parcial"),
+        # camadas (GL-04, 27/12/2026): a rodada de fatia grava `completo-fatia`, que nunca vale como verde completo
+        ("fatia_verde_reprova", base + [_job(NOME_REAL_WINDOWS_COMPILA, "success")],
+         "completo-fatia", "pull_request", 1, "modo: completo-fatia recusado"),
+        ("windows_compila_pulado_em_completo_verde", base + [_job(NOME_REAL_WINDOWS_COMPILA, "skipped")],
+         "completo", "push", 0, "modo: completo"),
+        ("windows_compila_success_em_completo_reprova", base + [_job(NOME_REAL_WINDOWS_COMPILA, "success")],
+         "completo", "push", 1, "camada 1 do Windows"),
+        ("disparo_parcial_verde_reprova", [_job("mudancas", "success"), _job(NOME_REAL_MUTANTE_LINUX, "success")],
+         "parcial", "workflow_dispatch", 1, "modo: parcial recusado"),
     ]
 
 
@@ -243,6 +260,7 @@ def _pinos(alvo):
 
 
 def selftest_main():
+    _selftest_entry_guard_control()
     alvo = _carregar_alvo()
     falhas = []
     casos = _casos()
@@ -269,7 +287,7 @@ def selftest_main():
     for nome, ok in pinos:
         if not ok:
             falhas.append(f"{nome}: a constante do instrumento nao e' o nome copiado do ci.yml")
-    # CI-PIN-PKG-B/C: o job de disparo manual pode sair skipped fora de disparo; falhar reprova sempre.
+    # Gerador: pode sair skipped; falhar reprova sempre.
     base = _verde_completo()[:-1]
     rc_falhou, _ = alvo.veredito(base + [_job(alvo.TRABALHO_SO_EM_DISPARO, "failure")], "completo", "push")
     if rc_falhou != 1:
@@ -303,6 +321,9 @@ def ci_yml_main(caminho):
         (alvo.TRABALHO_SO_EM_DISPARO, CHAVE_JOB_DISPARO),
         (alvo.TRABALHO_SO_EM_DISPARO_CACHYOS, CHAVE_JOB_DISPARO_CACHYOS),
         (alvo.TRABALHO_TEXTO, CHAVE_JOB_TEXTO),
+        (alvo.TRABALHO_WINDOWS_COMPILA, "windows-compila"),
+        (alvo.TRABALHO_MUTANTE_LINUX, "mutante-linux"),
+        (alvo.TRABALHO_MUTANTE_WINDOWS, "mutante-windows"),
     ):
         problemas = _conferir_nome_no_yml(texto, nome, chave)
         if problemas:
@@ -313,10 +334,114 @@ def ci_yml_main(caminho):
     return 0
 
 
+# Set to True only by _selftest_entry_guard_control(), once its cases and the __main__ wiring
+# pass, as the first statement of the selftest entry. _check_selftest_ran() reads it after main().
+_SELFTEST_RAN = False
+
+# The __main__ block as it must stand in this file; the control compares its ast.dump with the real one.
+_MAIN_BLOCK_SOURCE = '''\
 if __name__ == "__main__":
-    if len(sys.argv) == 2 and sys.argv[1] == "--selftest":
-        sys.exit(selftest_main())
-    if len(sys.argv) == 3 and sys.argv[1] == "--ci-yml":
-        sys.exit(ci_yml_main(sys.argv[2]))
-    print(f"usage: {SCRIPT_NAME} --selftest | --ci-yml <caminho/ci.yml>", file=sys.stderr)
-    sys.exit(2)
+    try:
+        if len(sys.argv) == 2 and sys.argv[1] == "--selftest":
+            sys.exit(selftest_main())
+        if len(sys.argv) == 3 and sys.argv[1] == "--ci-yml":
+            sys.exit(ci_yml_main(sys.argv[2]))
+        print(f"usage: {SCRIPT_NAME} --selftest | --ci-yml <caminho/ci.yml>", file=sys.stderr)
+        sys.exit(2)
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)
+'''
+
+
+def _check_selftest_ran(argv):
+    """Runs after main(), also on the SystemExit path: a --selftest that never reached the selftest
+    entry (a dispatch removed, for example) must not exit with the status of the refusal."""
+    if "--selftest" in argv[1:] and not _SELFTEST_RAN:
+        print(f"{SCRIPT_NAME}: FALHOU: --selftest não rodou o selftest (o main não o despachou, "
+              "ou o controle GUARDA DA ENTRADA não foi chamado no início do selftest)", file=sys.stderr)
+        sys.exit(1)
+
+
+def _wiring_mismatch():
+    """Reads this file with ast. Returns None when the wiring is the expected one, else the reason:
+    (1) exactly one top-level `if __name__ == "__main__"` block, equal to _MAIN_BLOCK_SOURCE, so the
+    guard is a direct statement on the normal exit and on the SystemExit handler; (2) the selftest
+    entry calls the control as its first statement."""
+    import ast
+
+    with open(__file__, encoding="utf-8") as own:
+        tree = ast.parse(own.read())
+    expected = ast.parse(_MAIN_BLOCK_SOURCE).body[0]
+    same_test = [node for node in tree.body
+                 if isinstance(node, ast.If) and ast.dump(node.test) == ast.dump(expected.test)]
+    if len(same_test) != 1:
+        return f"o __main__ tem {len(same_test)} blocos, esperado 1"
+    if ast.dump(same_test[0]) != ast.dump(expected):
+        return "o bloco __main__ não é o esperado: a guarda falta ou não é chamada como instrução direta em todos os ramos"
+    entries = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "selftest_main"]
+    if len(entries) != 1 or not entries[0].body:
+        return "a entrada do selftest está ausente ou vazia"
+    control_call = ast.dump(ast.parse("_selftest_entry_guard_control()").body[0])
+    if ast.dump(entries[0].body[0]) != control_call:
+        return "a entrada do selftest não chama o controle GUARDA DA ENTRADA como primeira instrução"
+    return None
+
+
+def _selftest_entry_guard_control():
+    """GUARDA DA ENTRADA, in process (no child process): the guard fires on the argv cases below, and
+    the wiring of this file is the expected one. Exits 1 naming the control on any failure."""
+    import contextlib
+    import io
+
+    script = "ci_verde_completo_selftest.py"
+    cases = (
+        ("não rodou", [script, "--selftest"], False, 1,
+         "ci_verde_completo_selftest.py: FALHOU: --selftest não rodou o selftest (o main não o despachou, "
+         "ou o controle GUARDA DA ENTRADA não foi chamado no início do selftest)\n"),
+        ("rodou", [script, "--selftest"], True, None, ""),
+        ("sem --selftest", [script], False, None, ""),
+        ("--selftest só no lugar do nome do script", ["--selftest"], False, None, ""),
+    )
+    saved = globals()["_SELFTEST_RAN"]
+    failure = None if saved is False else f"sentinela ligada antes do selftest: {saved!r}"
+    try:
+        for label, argv, ran, expected_code, expected_err in cases:
+            if failure:
+                break
+            globals()["_SELFTEST_RAN"] = ran
+            out, err = io.StringIO(), io.StringIO()
+            code = None
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    _check_selftest_ran(argv)
+                except SystemExit as exc:
+                    code = exc.code
+            if code != expected_code or out.getvalue() or err.getvalue() != expected_err:
+                failure = f"{label}: código {code!r}, err={err.getvalue()!r}"
+    finally:
+        globals()["_SELFTEST_RAN"] = saved
+    if failure is None:
+        failure = _wiring_mismatch()
+    if failure:
+        # os._exit, not sys.exit: the SystemExit handler after main() must not replace this status.
+        print(f"selftest: controle GUARDA DA ENTRADA FALHOU ({failure})", file=sys.stderr)
+        sys.stderr.flush()
+        os._exit(1)
+    globals()["_SELFTEST_RAN"] = True
+    print(f"selftest: controle GUARDA DA ENTRADA OK ({len(cases)} casos e a fiação do __main__)")
+
+
+if __name__ == "__main__":
+    try:
+        if len(sys.argv) == 2 and sys.argv[1] == "--selftest":
+            sys.exit(selftest_main())
+        if len(sys.argv) == 3 and sys.argv[1] == "--ci-yml":
+            sys.exit(ci_yml_main(sys.argv[2]))
+        print(f"usage: {SCRIPT_NAME} --selftest | --ci-yml <caminho/ci.yml>", file=sys.stderr)
+        sys.exit(2)
+    except SystemExit:
+        _check_selftest_ran(sys.argv)
+        raise
+    _check_selftest_ran(sys.argv)

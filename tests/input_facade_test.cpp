@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-#include <cstdint>
-
-#include <glintfx/core/err.hpp>
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <glintfx/core/time.hpp>
 #include <glintfx/platform/input/input.hpp>
 
@@ -10,15 +8,12 @@
 #include "platform/input/input_impl.hpp"
 #include "platform/input/input_step.hpp"
 
-// The public gltfx_input answers from the step of its window and from the system's button
-// count. These cases use a step with no events and a button count that the test supplies.
+// The public gltfx_input answers from the step of its window. These cases use a step with no
+// events.
 
-using glintfx::gltfx_err;
-using glintfx::gltfx_err_code;
 using glintfx::gltfx_input;
 using glintfx::gltfx_mouse_button;
 using glintfx::gltfx_physical_key;
-using glintfx::gltfx_rslt;
 using glintfx::gltfx_time_point;
 using glintfx::input_impl;
 using glintfx::input_internal_access;
@@ -26,26 +21,17 @@ using glintfx::input_step;
 
 namespace {
 
-// The system answers in turn: 0 buttons, then 5, then it refuses. A facade that keeps an answer
-// or swaps two of them is seen at once.
-gltfx_rslt<std::uint32_t> three_answers() noexcept {
-    static int calls = 0;
-    calls += 1;
-    if (calls == 1) {
-        return gltfx_rslt<std::uint32_t>::ok(0U);
-    }
-    if (calls == 2) {
-        return gltfx_rslt<std::uint32_t>::ok(5U);
-    }
-    return gltfx_rslt<std::uint32_t>::err(gltfx_err(gltfx_err_code::unsupported));
-}
+// A concept, not a bare requires-expression: outside a template a missing member is a hard error,
+// and the absence has to come out as a false value that the test can check.
+template <typename T>
+concept has_mouse_button_count = requires(const T &i) { i.mouse_button_count(); };
 
 } // namespace
 
 GLINTFX_TEST(values_outside_the_lists_answer_false_or_zero) {
     input_step step;
     step.close(gltfx_time_point{});
-    input_impl impl{&step, &three_answers};
+    input_impl impl{&step};
     const gltfx_input input = input_internal_access::make(&impl);
 
     // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: testa recusa.
@@ -66,19 +52,9 @@ GLINTFX_TEST(values_outside_the_lists_answer_false_or_zero) {
     GLINTFX_CHECK(input.events().empty());
 }
 
-// The facade passes the system's answer through: 0, then 5, then the refusal, never swapped.
-GLINTFX_TEST(the_button_count_is_the_one_of_the_system) {
-    input_step step;
-    step.close(gltfx_time_point{});
-    input_impl impl{&step, &three_answers};
-    const gltfx_input input = input_internal_access::make(&impl);
-
-    const gltfx_rslt<std::uint32_t> first = input.mouse_button_count();
-    GLINTFX_CHECK(first.has_value());
-    GLINTFX_CHECK(first.value() == 0U);
-    const gltfx_rslt<std::uint32_t> second = input.mouse_button_count();
-    GLINTFX_CHECK(second.has_value());
-    GLINTFX_CHECK(second.value() == 5U);
-    const gltfx_rslt<std::uint32_t> third = input.mouse_button_count();
-    GLINTFX_CHECK(!third.has_value());
+// The public input has no button count before 1.0: the system does not say on Wayland, and
+// the call is removed (leader's decision, 23/12/2026, "Tirar antes da 1.0").
+GLINTFX_TEST(the_public_input_has_no_mouse_button_count) {
+    constexpr bool has_it = has_mouse_button_count<gltfx_input>;
+    GLINTFX_CHECK(!has_it);
 }

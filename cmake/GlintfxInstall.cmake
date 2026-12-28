@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # GlintfxInstall.cmake
 #
@@ -155,6 +156,17 @@ function(glintfx_install_public_headers)
         "${GLINTFX_GENERATED_INCLUDE_DIR}/glintfx/export.hpp"
         "${GLINTFX_GENERATED_INCLUDE_DIR}/glintfx/version_macros.hpp"
         DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/glintfx"
+    )
+endfunction()
+
+# The AGPL text (LICENSE) and the additional permission for the Steamworks
+# SDK (STEAMWORKS-EXCEPTION.md, AGPL section 7) ship together: a copy of the
+# library without the permission file cannot be read as carrying it.
+function(glintfx_install_license_files)
+    install(FILES
+        "${PROJECT_SOURCE_DIR}/LICENSE"
+        "${PROJECT_SOURCE_DIR}/STEAMWORKS-EXCEPTION.md"
+        DESTINATION "${CMAKE_INSTALL_DOCDIR}"
     )
 endfunction()
 

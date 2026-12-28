@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "platform/port/display_backend_port.hpp"
 #include "platform/port/display_connection_port.hpp"
 #include "platform/win32/selected_display_adapter.hpp"

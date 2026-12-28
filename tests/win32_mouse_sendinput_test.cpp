@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #if defined(_WIN32)
 
 #ifndef WIN32_LEAN_AND_MEAN
@@ -9,6 +10,7 @@
 #endif
 #include <windows.h>
 
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdio>
@@ -89,6 +91,76 @@ struct mouse_move_seen {
 };
 mouse_move_seen g_last_move{};
 
+// How many WM_MOUSEMOVE the queue handed out in the current case, whatever the window, so a
+// timeout can tell "no move arrived" from "moves arrived, none for this point".
+std::size_t g_move_count = 0;
+
+// The pointer requests and reads of the current case, in order, with GetTickCount64. A timeout
+// prints them, so a missed move shows what was asked, what the system answered and when. A
+// "before" sample is the position read by place_pointer's guard just before its first
+// SetCursorPos: the point the pointer had when the placement started.
+struct pointer_sample {
+    bool requested = false;
+    LONG x = 0;
+    LONG y = 0;
+    ULONGLONG tick = 0;
+    bool before = false;
+};
+std::array<pointer_sample, 32> g_trace{};
+std::size_t g_trace_count = 0;
+
+// The last SetCursorPos of the case: the screen point asked, what the call returned and, only when
+// the call returned FALSE, GetLastError right after it. It separates "the call was refused" from
+// "the call was accepted and the position never came back" in a timeout.
+struct set_cursor_record {
+    bool valid = false;
+    POINT asked{};
+    BOOL returned = FALSE;
+    DWORD last_error = 0;
+};
+set_cursor_record g_last_set{};
+
+// The client point read by place_pointer's guard before the first SetCursorPos of the current
+// placement, kept apart from the ring so that a timeout always prints it, however many reads the
+// wait added after it. valid is false until a placement reads the pointer in this case.
+struct pre_request_record {
+    bool valid = false;
+    LONG x = 0;
+    LONG y = 0;
+    ULONGLONG tick = 0;
+};
+pre_request_record g_before{};
+
+// Queued messages the pump took in the current case, counted by type. PeekMessage returns posted
+// and queued messages only; messages the system sends straight to the window procedure (for
+// example WM_SETFOCUS or WM_SETCURSOR) never reach this count, and the report says so.
+constexpr std::array<UINT, 6> k_counted_types = {WM_MOUSEMOVE, WM_NCMOUSEMOVE, WM_LBUTTONDOWN,
+                                                 WM_LBUTTONUP, WM_MOUSEWHEEL,  WM_MOUSEHWHEEL};
+std::array<std::size_t, 6> g_type_count{};
+std::size_t g_other_count = 0;
+
+// A read that repeats the last sample is not recorded: the wait polls every 10 ms, and the ring
+// must keep the requests, not thousands of identical reads.
+void trace_pointer(bool requested, LONG x, LONG y) noexcept {
+    if (g_trace_count > 0) {
+        const pointer_sample &last = g_trace[(g_trace_count - 1) % g_trace.size()];
+        if (!requested && !last.requested && last.x == x && last.y == y) {
+            return;
+        }
+    }
+    g_trace[g_trace_count % g_trace.size()] = pointer_sample{requested, x, y, ::GetTickCount64()};
+    ++g_trace_count;
+}
+
+// The position the guard of place_pointer reads before the first SetCursorPos of a placement. It
+// is always recorded, never deduplicated: its own tick is the proof of when the pointer was seen
+// there, even when the previous sample was a read at the same point.
+void trace_pre_request(LONG x, LONG y) noexcept {
+    g_trace[g_trace_count % g_trace.size()] = pointer_sample{false, x, y, ::GetTickCount64(), true};
+    ++g_trace_count;
+    g_before = pre_request_record{true, x, y, ::GetTickCount64()};
+}
+
 bool is_recorded(UINT msg) noexcept {
     return msg == WM_MOUSEACTIVATE || msg == WM_LBUTTONDOWN || msg == WM_LBUTTONUP ||
            msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL;
@@ -103,7 +175,18 @@ void pump_messages() noexcept {
                 seen_message{msg.message, msg.wParam, msg.lParam};
             ++g_seen_count;
         }
+        bool counted = false;
+        for (std::size_t i = 0; i < k_counted_types.size(); ++i) {
+            if (msg.message == k_counted_types[i]) {
+                ++g_type_count[i];
+                counted = true;
+            }
+        }
+        if (!counted) {
+            ++g_other_count;
+        }
         if (msg.message == WM_MOUSEMOVE) {
+            ++g_move_count;
             g_last_move =
                 mouse_move_seen{msg.hwnd, static_cast<LONG>(static_cast<short>(LOWORD(msg.lParam))),
                                 static_cast<LONG>(static_cast<short>(HIWORD(msg.lParam)))};
@@ -116,11 +199,22 @@ void pump_messages() noexcept {
 // Prints the cause of a failed step on stderr: where the pointer is, which window is under it
 // (class and title), who has the focus and the mouse messages the queue carried.
 void report_pointer_cause(const char *what) noexcept {
-    std::fprintf(stderr, "%s\n", what);
+    (void)std::fprintf(stderr, "%s\n", what);
     POINT cursor{};
     static_cast<void>(::GetCursorPos(&cursor));
-    std::fprintf(stderr, "  GetCursorPos=(%ld,%ld)\n", static_cast<long>(cursor.x),
-                 static_cast<long>(cursor.y));
+    // Before and after of the pointer: "before" is the client point place_pointer read before its
+    // first SetCursorPos of the case (client coordinates); "at the failure" is GetCursorPos now
+    // (screen coordinates). Both are printed with their unit and tick.
+    if (g_before.valid) {
+        (void)std::fprintf(stderr, "  before the placement (client)=(%ld,%ld) tick=%llu ms\n",
+                           static_cast<long>(g_before.x), static_cast<long>(g_before.y),
+                           static_cast<unsigned long long>(g_before.tick));
+    } else {
+        (void)std::fprintf(stderr, "  before the placement: no placement read in this case\n");
+    }
+    (void)std::fprintf(stderr, "  at the failure (screen)=(%ld,%ld) tick=%llu ms\n",
+                       static_cast<long>(cursor.x), static_cast<long>(cursor.y),
+                       static_cast<unsigned long long>(::GetTickCount64()));
     HWND under = ::WindowFromPoint(cursor);
     wchar_t cls[64]{};
     wchar_t title[128]{};
@@ -128,20 +222,91 @@ void report_pointer_cause(const char *what) noexcept {
         static_cast<void>(::GetClassNameW(under, cls, 64));
         static_cast<void>(::GetWindowTextW(under, title, 128));
     }
-    std::fprintf(stderr, "  WindowFromPoint=%p class=%ls title=%ls\n", static_cast<void *>(under),
-                 cls, title);
-    std::fprintf(stderr, "  GetForegroundWindow=%p GetFocus=%p\n",
-                 static_cast<void *>(::GetForegroundWindow()), static_cast<void *>(::GetFocus()));
+    (void)std::fprintf(stderr, "  WindowFromPoint=%p class=%ls title=%ls\n",
+                       static_cast<void *>(under), cls, title);
+    (void)std::fprintf(stderr, "  GetForegroundWindow=%p GetFocus=%p\n",
+                       static_cast<void *>(::GetForegroundWindow()),
+                       static_cast<void *>(::GetFocus()));
     const std::size_t kept = g_seen_count < g_seen.size() ? g_seen_count : g_seen.size();
     for (std::size_t i = 0; i < kept; ++i) {
         const seen_message &seen = g_seen[(g_seen_count - kept + i) % g_seen.size()];
-        std::fprintf(stderr, "  received msg=0x%04X wParam=0x%llX lParam=0x%llX\n", seen.msg,
-                     static_cast<unsigned long long>(seen.wparam),
-                     static_cast<unsigned long long>(seen.lparam));
+        (void)std::fprintf(stderr, "  received msg=0x%04X wParam=0x%llX lParam=0x%llX\n", seen.msg,
+                           static_cast<unsigned long long>(seen.wparam),
+                           static_cast<unsigned long long>(seen.lparam));
     }
     if (kept == 0) {
-        std::fprintf(stderr, "  no mouse message reached the queue\n");
+        (void)std::fprintf(stderr, "  the pump took no activation, button or wheel message "
+                                   "(WM_MOUSEMOVE is counted on its own line below)\n");
     }
+    (void)std::fprintf(stderr,
+                       "  WM_MOUSEMOVE taken from the queue in this case: %zu; last hwnd=%p "
+                       "x=%ld y=%ld\n",
+                       g_move_count, static_cast<void *>(g_last_move.hwnd),
+                       static_cast<long>(g_last_move.x), static_cast<long>(g_last_move.y));
+    // Queued messages taken by the pump in this case, by type; the last line is every other type.
+    for (std::size_t i = 0; i < k_counted_types.size(); ++i) {
+        (void)std::fprintf(stderr, "  queued msg type 0x%04X taken by the pump: %zu\n",
+                           static_cast<unsigned>(k_counted_types[i]), g_type_count[i]);
+    }
+    (void)std::fprintf(stderr, "  queued msg, other types taken by the pump: %zu\n", g_other_count);
+    // Last input time of the whole system, read-only: SendInput updates it, so a value near zero
+    // shows the injected input reached the system even when the window received nothing.
+    LASTINPUTINFO last_input{};
+    last_input.cbSize = sizeof(LASTINPUTINFO);
+    ::SetLastError(0);
+    const BOOL last_input_ok = ::GetLastInputInfo(&last_input);
+    const DWORD last_input_error = ::GetLastError();
+    const DWORD now32 = static_cast<DWORD>(::GetTickCount64());
+    (void)std::fprintf(
+        stderr,
+        "  GetLastInputInfo returned=%d dwTime=%lu now=%lu ms_since_last_input=%lu "
+        "GetLastError=%lu\n",
+        static_cast<int>(last_input_ok), static_cast<unsigned long>(last_input.dwTime),
+        static_cast<unsigned long>(now32), static_cast<unsigned long>(now32 - last_input.dwTime),
+        static_cast<unsigned long>(last_input_error));
+    const std::size_t trace_kept = g_trace_count < g_trace.size() ? g_trace_count : g_trace.size();
+    for (std::size_t i = 0; i < trace_kept; ++i) {
+        const pointer_sample &sample = g_trace[(g_trace_count - trace_kept + i) % g_trace.size()];
+        const char *label = sample.before      ? "before   "
+                            : sample.requested ? "requested"
+                                               : "read     ";
+        (void)std::fprintf(stderr, "  %s client=(%ld,%ld) tick=%llu ms\n", label,
+                           static_cast<long>(sample.x), static_cast<long>(sample.y),
+                           static_cast<unsigned long long>(sample.tick));
+    }
+    if (g_last_set.valid) {
+        (void)std::fprintf(stderr, "  SetCursorPos asked=(%ld,%ld) returned=%d",
+                           static_cast<long>(g_last_set.asked.x),
+                           static_cast<long>(g_last_set.asked.y),
+                           static_cast<int>(g_last_set.returned));
+        if (g_last_set.returned == FALSE) {
+            (void)std::fprintf(stderr, " GetLastError=%lu",
+                               static_cast<unsigned long>(g_last_set.last_error));
+        }
+        (void)std::fprintf(stderr, "\n");
+    }
+    // Read-only on this path, after the case has already failed: none of these calls alters what
+    // the next step of the test does. GetQueueStatus is the one that clears its "since the last
+    // call" bits, so it runs last.
+    const DWORD queue = ::GetQueueStatus(QS_MOUSEMOVE | QS_MOUSEBUTTON);
+    (void)std::fprintf(stderr,
+                       "  GetQueueStatus(QS_MOUSEMOVE|QS_MOUSEBUTTON): in queue=0x%04lX "
+                       "since last PeekMessage/GetQueueStatus=0x%04lX (zero does not prove the "
+                       "message was not generated: the pump's own PeekMessage clears these bits "
+                       "on every pass)\n",
+                       static_cast<unsigned long>(HIWORD(queue)),
+                       static_cast<unsigned long>(LOWORD(queue)));
+    (void)std::fprintf(stderr, "  GetCapture (this thread)=%p\n",
+                       static_cast<void *>(::GetCapture()));
+    RECT clip{};
+    ::SetLastError(0);
+    const BOOL clip_ok = ::GetClipCursor(&clip);
+    const DWORD clip_error = ::GetLastError();
+    (void)std::fprintf(stderr,
+                       "  GetClipCursor returned=%d clip=(%ld,%ld)-(%ld,%ld) GetLastError=%lu\n",
+                       static_cast<int>(clip_ok), static_cast<long>(clip.left),
+                       static_cast<long>(clip.top), static_cast<long>(clip.right),
+                       static_cast<long>(clip.bottom), static_cast<unsigned long>(clip_error));
 }
 
 // Pumps the queue until done() holds, up to the deadline. On timeout the cause goes to stderr
@@ -214,24 +379,45 @@ bool send_mouse(DWORD flags, DWORD data) noexcept {
     return ::SendInput(1, &input, sizeof(INPUT)) == 1;
 }
 
-// Rule 3: the pointer goes to a point given in the client pixels of the window that gets the event.
-// The position is read back: a pointer that did not go where it was asked makes the test refuse
-// here, with the cause, instead of failing later as a click that never arrived.
-bool place_pointer(HWND hwnd, LONG x, LONG y) {
+// Moves the pointer to a client point of hwnd and reads it back. It is the single move of the
+// file: place_pointer calls it twice, once away and once at the target.
+bool set_pointer(HWND hwnd, LONG x, LONG y) {
     POINT point{x, y};
     if (::ClientToScreen(hwnd, &point) == FALSE) {
         return false;
     }
-    if (::SetCursorPos(point.x, point.y) == FALSE) {
+    trace_pointer(true, x, y);
+    g_last_set = set_cursor_record{};
+    g_last_set.valid = true;
+    g_last_set.asked = point;
+    g_last_set.returned = ::SetCursorPos(point.x, point.y);
+    if (g_last_set.returned == FALSE) {
+        g_last_set.last_error = ::GetLastError();
         return false;
     }
+    // The read may come back before SetCursorPos is visible to the caller: a read right after the
+    // move has returned the position of the previous placement (see the cause in the commit). So
+    // the position is read again, pumping the queue between reads, until it matches or the
+    // deadline passes. The comparison stays exact; only the moment of the read moves.
     POINT now{};
-    if (::GetCursorPos(&now) == FALSE || now.x != point.x || now.y != point.y) {
-        std::fprintf(stderr,
-                     "win32_mouse_sendinput_test: SetCursorPos asked (%ld,%ld) and the "
-                     "pointer is at (%ld,%ld); the test is refused\n",
-                     static_cast<long>(point.x), static_cast<long>(point.y),
-                     static_cast<long>(now.x), static_cast<long>(now.y));
+    const bool placed = wait_until(
+        [&] {
+            if (::GetCursorPos(&now) == FALSE) {
+                return false;
+            }
+            POINT client = now;
+            static_cast<void>(::ScreenToClient(hwnd, &client));
+            trace_pointer(false, client.x, client.y);
+            return now.x == point.x && now.y == point.y;
+        },
+        "win32_mouse_sendinput_test: GetCursorPos did not return the position SetCursorPos asked "
+        "for");
+    if (!placed) {
+        (void)std::fprintf(stderr,
+                           "win32_mouse_sendinput_test: SetCursorPos asked (%ld,%ld) and the "
+                           "pointer is at (%ld,%ld); the test is refused\n",
+                           static_cast<long>(point.x), static_cast<long>(point.y),
+                           static_cast<long>(now.x), static_cast<long>(now.y));
         return false;
     }
     // The pointer is where it was asked, but another window may still be over it (the runner has
@@ -241,6 +427,43 @@ bool place_pointer(HWND hwnd, LONG x, LONG y) {
         [&] { return ::WindowFromPoint(point) == hwnd; },
         "win32_mouse_sendinput_test: the window under the pointer is not the one that gets the "
         "event within 5 s (another window stays over it)");
+}
+
+// Rule 3, applied to every placement of this file: the pointer first goes to a point far from the
+// target, the window must receive the WM_MOUSEMOVE of that point, and only then it goes to the
+// target, so that the move to the target is a real change of position. The reason is a hypothesis
+// not verified: that SetCursorPos to the point the pointer already has produces no WM_MOUSEMOVE.
+// The Microsoft documentation of SetCursorPos does not state it either way. The "before" line of
+// the trace (trace_pre_request) is what will test that hypothesis. The far point is one of a few
+// fixed client points, chosen so that it is neither the target nor the position the pointer
+// already has. The wait is by event (the move of the far point), never by time.
+bool wait_for_move_to(HWND hwnd, LONG x, LONG y) {
+    return wait_until(
+        [&] { return g_last_move.hwnd == hwnd && g_last_move.x == x && g_last_move.y == y; },
+        "win32_mouse_sendinput_test: the move to the away point did not reach the window within "
+        "5 s (no WM_MOUSEMOVE at that point)");
+}
+
+bool place_pointer(HWND hwnd, LONG x, LONG y) {
+    constexpr LONG away_points[][2] = {{200, 160}, {280, 200}, {60, 200}};
+    POINT cursor{};
+    if (::GetCursorPos(&cursor) == FALSE || ::ScreenToClient(hwnd, &cursor) == FALSE) {
+        return false;
+    }
+    trace_pre_request(cursor.x, cursor.y);
+    for (const auto &away : away_points) {
+        const bool is_target = away[0] == x && away[1] == y;
+        const bool is_here = away[0] == cursor.x && away[1] == cursor.y;
+        if (is_target || is_here) {
+            continue;
+        }
+        return set_pointer(hwnd, away[0], away[1]) && wait_for_move_to(hwnd, away[0], away[1]) &&
+               set_pointer(hwnd, x, y);
+    }
+    (void)std::fputs("win32_mouse_sendinput_test: no away point differs from the target and the "
+                     "pointer; the test is refused\n",
+                     stderr);
+    return false;
 }
 
 // Precondition, not a retry: the system routes input to the window only once it has the pointer
@@ -263,6 +486,12 @@ struct fixture {
         // be read as this case's events (the first wheel of a later case was judged on them).
         g_seen_count = 0;
         g_last_move = mouse_move_seen{};
+        g_move_count = 0;
+        g_trace_count = 0;
+        g_last_set = set_cursor_record{};
+        g_before = pre_request_record{};
+        g_type_count = {};
+        g_other_count = 0;
         win32_window_desc desc{};
         desc.logical_width = 320;
         desc.logical_height = 240;
@@ -331,8 +560,9 @@ struct fixture {
             gltfx_mouse_button::left,
             "win32_mouse_sendinput_test: the press did not reach the window within 5 s");
         if (seen.matching != 1U) {
-            std::fprintf(stderr, "win32_mouse_sendinput_test: expected 1 press event, got %zu\n",
-                         seen.matching);
+            (void)std::fprintf(stderr,
+                               "win32_mouse_sendinput_test: expected 1 press event, got %zu\n",
+                               seen.matching);
             return false;
         }
         return seen.held;
@@ -354,8 +584,9 @@ struct fixture {
             gltfx_mouse_button::left,
             "win32_mouse_sendinput_test: the release did not reach the window within 5 s");
         if (seen.matching != 1U) {
-            std::fprintf(stderr, "win32_mouse_sendinput_test: expected 1 release event, got %zu\n",
-                         seen.matching);
+            (void)std::fprintf(stderr,
+                               "win32_mouse_sendinput_test: expected 1 release event, got %zu\n",
+                               seen.matching);
             return false;
         }
         return !seen.held;
@@ -373,28 +604,29 @@ struct fixture {
 // runner (code-yeongyu/oh-my-openagent PR 9098; not reproduced here yet): after a window is raised,
 // the compositor takes its new order for the wheel only at that frame, so a wheel sent sooner can
 // reach no window. Their numbers: 0 of 6 wheels after 5 ms, 3 of 6 after 16 ms, 6 of 6 after one
-// DwmFlush. It is a wait on the compositor, never a sleep. dwmapi.dll is not linked: the function
-// is resolved at run time, the way win32_window_capture.cpp does it, so no new import reaches the
-// link.
+// DwmFlush. It is a wait on the compositor, never a sleep. It runs before wait_for_delivery,
+// because a new window enters the delivery only after one frame. dwmapi.dll is not linked: the
+// function is resolved at run time, the way win32_window_capture.cpp does it, so no new import
+// reaches the link.
 using dwm_flush_function = HRESULT(WINAPI *)();
 
 // Returns false (the test refuses, with the cause on stderr) when DwmFlush cannot be found. A
 // failing HRESULT is only printed: then the window order is what the window manager already has.
 bool wait_for_next_frame() {
     const HMODULE dwmapi = ::LoadLibraryW(L"dwmapi.dll");
-    const FARPROC raw = dwmapi == nullptr ? nullptr : ::GetProcAddress(dwmapi, "DwmFlush");
+    const auto raw = dwmapi == nullptr ? nullptr : ::GetProcAddress(dwmapi, "DwmFlush");
     if (raw == nullptr) {
-        std::fprintf(stderr,
-                     "win32_mouse_sendinput_test: DwmFlush is not available (dwmapi.dll %s); "
-                     "the wheel would race the window raise, so the test refuses\n",
-                     dwmapi == nullptr ? "did not load" : "has no DwmFlush export");
+        (void)std::fprintf(stderr,
+                           "win32_mouse_sendinput_test: DwmFlush is not available (dwmapi.dll %s); "
+                           "the wheel would race the window raise, so the test refuses\n",
+                           dwmapi == nullptr ? "did not load" : "has no DwmFlush export");
         return false;
     }
-    const auto dwm_flush = reinterpret_cast<dwm_flush_function>(reinterpret_cast<void *>(raw));
+    const auto dwm_flush = reinterpret_cast<dwm_flush_function>(raw);
     const auto started = clock_type::now();
     const HRESULT result = dwm_flush();
     const std::chrono::duration<double, std::milli> took = clock_type::now() - started;
-    std::fprintf(
+    (void)std::fprintf(
         stderr, "win32_mouse_sendinput_test: DwmFlush before the wheel: hresult=0x%08lX, %.3f ms\n",
         static_cast<unsigned long>(result), took.count());
     return true;
@@ -408,16 +640,15 @@ bool wheel_over_focused_window(fixture &f, DWORD delta, step_outcome &seen) {
     if (!f.show_inactive(f.window) || !f.focus(f.window)) {
         return false;
     }
-    // Moved one pixel first, so the move to (10, 10) is a real move and produces its WM_MOUSEMOVE
-    // even when an earlier case left the pointer on that point.
-    if (!place_pointer(f.window.native_handle(), 11, 10) ||
-        !place_pointer(f.window.native_handle(), 10, 10)) {
-        return false;
-    }
-    if (!wait_for_delivery(f.window.native_handle(), 10, 10)) {
+    // place_pointer moves away first, so the move to (10, 10) is a real move even when an earlier
+    // case left the pointer on that point.
+    if (!place_pointer(f.window.native_handle(), 10, 10)) {
         return false;
     }
     if (!wait_for_next_frame()) {
+        return false;
+    }
+    if (!wait_for_delivery(f.window.native_handle(), 10, 10)) {
         return false;
     }
     if (!send_mouse(MOUSEEVENTF_WHEEL, delta)) {
@@ -438,10 +669,11 @@ bool wheel_over_focused_window(fixture &f, DWORD delta, step_outcome &seen) {
         const step_outcome again = wait_for_event(
             f.input, is_wheel, gltfx_mouse_button::left,
             "win32_mouse_sendinput_test: second wheel step (diagnostic) did not reach the window");
-        std::fprintf(stderr,
-                     "win32_mouse_sendinput_test: second wheel step (diagnostic, not a retry): "
-                     "sent=%d arrived=%d\n",
-                     sent_again ? 1 : 0, again.matching > 0 ? 1 : 0);
+        (void)std::fprintf(
+            stderr,
+            "win32_mouse_sendinput_test: second wheel step (diagnostic, not a retry): "
+            "sent=%d arrived=%d\n",
+            sent_again ? 1 : 0, again.matching > 0 ? 1 : 0);
     }
     return true;
 }

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstdint>
 
-// draw2d/fill_rule.hpp - R2D-FILL-POLYGON (D-WP1-0209, D-WP1-0224). Which points of a polygon
+// draw2d/fill_rule.hpp. Which points of a polygon
 // count as inside. Values are only appended, at the end: no value is ever renumbered or reused
 // (APPEND-ONLY, as in frame_2d_report.hpp), so a new rule takes the next number.
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # auditoria_texto_congelado.py - GFX-PRESET e R2D-BATCH, D-FECH-3
 # (/var/tmp/cto-w7d/plano-fechamento-w7d.md, G4; DECISOES_AUTONOMAS.md

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # selftest_git_fence.py - the fenced scratch folder shared by the five gates whose --selftest carries a "not a
 # repository" control (check_spdx.py, check_vendor_purity.py, check_dash_pubdoc.py, check_version_matches_tag.py,

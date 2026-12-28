@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # Roda um binario Windows arbitrario, por CAMINHO completo, no convidado via
 # guest-exec, espera terminar (poll ate 'exited:true' ou o PRAZO esgotar), e
 # devolve no proprio CODIGO DE SAIDA DO SCRIPT o resultado - nao so no texto

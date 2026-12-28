@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check-output-name-win.ps1 - Windows twin of tests/tools/
 # check_output_name.sh (FIX-CONSUMO-3, achado QA-2-2), registered as
 # output_name_win_test (tests/CMakeLists.txt, if(WIN32)) and paired

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check-dep-zero-win.ps1 - Windows counterpart of tests/tools/check_dep_
 # zero.sh sub-check (c) (the built artifact's own truth). Read
 # check_dep_zero.sh's own header comment in full before touching this

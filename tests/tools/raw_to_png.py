@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # raw_to_png.py - QA-SCREEN-CAPTURE P2 (D-W8-20, D-W8-32, D-W8-33): the
 # READER of the wire relay's frame captures. Test tooling, not product

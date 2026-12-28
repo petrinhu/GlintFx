@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # The template chooser of the "New issue" page. Blank issues stay open for what fits no form, such
 # as an error in a page. There is no link to the security policy here: GitHub adds one by itself

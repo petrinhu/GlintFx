@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # run_com_armadilha.sh - roda um comando DENTRO de um bwrap (D-A27, C-1 do CTO, CI-SPLIT-PER-OS,
-# GL-09/L-50): --unshare-all (sem rede, sem sessao, sem IPC), --die-with-parent, /tmp, /var/tmp, /run
+# GL-09/L-50 global): --unshare-all (sem rede, sem sessao, sem IPC), --die-with-parent, /tmp, /var/tmp, /run
 # e /home privados (tmpfs), /var/tmp privado e VAZIO (diretorio descartavel no sistema de arquivos do hospedeiro: o consolidar.sh usa `cp --reflink=always`, que um tmpfs nao tem), /usr e /etc so' leitura, e a raiz do repositorio re-ligada so' leitura
 # no MESMO caminho. Dentro, dentro_da_sandbox.sh PROVA o isolamento antes do comando, poe a
 # armadilha de virsh/ssh/scp/qemu-system/virt-install na frente do PATH e reprova se o log dela nao
@@ -17,11 +18,11 @@ if [ "$#" -eq 0 ]; then
 fi
 # so' builtins ate aqui: sem PATH nao ha dirname/mktemp
 if ! command -v bwrap >/dev/null 2>&1; then
-  echo "AUSENTE: bwrap (isolamento obrigatorio do laboratorio da VM, GL-09/L-50) - o envoltorio nao roda o comando sem isolar; pulado (77)" >&2
+  echo "AUSENTE: bwrap (isolamento obrigatorio do laboratorio da VM, GL-09/L-50 global) - o envoltorio nao roda o comando sem isolar; pulado (77)" >&2
   exit 77
 fi
 if ! bwrap --unshare-all --ro-bind / / true >/dev/null 2>&1; then
-  echo "AUSENTE: bwrap utilizavel (isolamento obrigatorio do laboratorio da VM, GL-09/L-50): presente, mas sem namespace de usuario (container sem privilegio?) - pulado (77)" >&2
+  echo "AUSENTE: bwrap utilizavel (isolamento obrigatorio do laboratorio da VM, GL-09/L-50 global): presente, mas sem namespace de usuario (container sem privilegio?) - pulado (77)" >&2
   exit 77
 fi
 self="${BASH_SOURCE[0]}"
@@ -60,5 +61,16 @@ if [ -d "$trab" ] && [ ! -L "$trab" ] && git -C "$raiz" check-ignore -q -- .trab
 fi
 args+=(--chdir "$raiz")
 args+=(--setenv TMPDIR /var/tmp --setenv HOME /tmp --unsetenv XDG_RUNTIME_DIR --unsetenv DBUS_SESSION_BUS_ADDRESS)
-bwrap "${args[@]}" bash "$aqui/dentro_da_sandbox.sh" "$raiz" "$@"
+# SANDBOX-SYMLINK-CONSUMER: um argumento que existe e cujo caminho fisico cai DENTRO da raiz vai como
+# caminho fisico. A raiz e' montada so' no caminho fisico: um comando dado por atalho (o consumidor
+# que roda a suite por um link simbolico) nao existiria dentro da caixa e sairia 127. Fora da raiz, nada muda.
+comando=()
+for a in "$@"; do
+  if [ -e "$a" ]; then
+    fisico="$(readlink -f -- "$a")" || fisico=""
+    case "$fisico" in "$raiz" | "$raiz"/*) a="$fisico" ;; esac
+  fi
+  comando+=("$a")
+done
+bwrap "${args[@]}" bash "$aqui/dentro_da_sandbox.sh" "$raiz" "${comando[@]}"
 exit $?

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <glintfx/core/angle.hpp>
 #include <glintfx/core/vec2.hpp>
 
-// core/transform.hpp - CORE-MATH2D (TODO.md W4, GODS_LAWS.md
+// core/transform.hpp - CORE-MATH2D (wave W4, GODS_LAWS.md
 // GL-19/GL-20/GL-26): the core layer's description of where something
 // sits, how it is turned and how big it is - authored in WORLD space,
 // and therefore in double precision.
@@ -22,7 +23,7 @@
 //
 // THE ORDER THE THREE PARTS APPLY IN, frozen here and proved by
 // `mat3_from_transform_applies_scale_then_rotation_then_translation`
-// in tests/math2d_test.cpp: SCALE first, then ROTATION, then
+// in `math2d_test`: SCALE first, then ROTATION, then
 // TRANSLATION. This is the conventional order for 2D scene transforms
 // and the only one in which the three fields mean what their names
 // suggest - the object is sized, then turned about its own origin,

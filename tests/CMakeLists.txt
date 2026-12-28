@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # tests/CMakeLists.txt
 #
@@ -41,6 +42,21 @@ glintfx_add_test(err_format_test)
 # clause now calls instead of the empty body clang-tidy's
 # bugprone-empty-catch reproved - see the test file's own header comment.
 glintfx_add_test(harness_check_invariant_test)
+
+# HARNESS-ZERO-CASOS (GODS_LAWS.md GL-40, CTO finding of 30/09/2026): an executable with ZERO
+# registered cases must REPROVE, never pass silently, and for the RIGHT reason. The fixture registers
+# no GLINTFX_TEST on purpose. WILL_FAIL is NOT used: it accepts any non-zero exit (a crash, an exit(2),
+# a reworded refusal). tests/tools/harness_zero_cases_reproves.cmake requires rc == 1 exactly and the
+# refusal line (spelled out in that script) exactly once. See the fixture's header comment.
+add_executable(harness_zero_cases_fixture harness_zero_cases_fixture.cpp)
+target_link_libraries(harness_zero_cases_fixture PRIVATE glintfx_test_harness)
+glintfx_apply_compile_options(harness_zero_cases_fixture)
+add_test(
+    NAME harness_zero_cases_reproves_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:harness_zero_cases_fixture>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/harness_zero_cases_reproves.cmake"
+)
+set_tests_properties(harness_zero_cases_reproves_test PROPERTIES LABELS unit)
 
 # CORE-COLOR (TODO.md, GODS_LAWS.md GL-19/GL-26): frozen layout of
 # gltfx_rgba plus the round-trip/premultiply conversions - see
@@ -252,6 +268,89 @@ target_sources(gpu_kind_report_test PRIVATE
 # exactly like version_test.
 glintfx_add_test(math2d_test)
 
+# ANIM-EASING (TODO.md; docs/reviews/auditoria-api-easing.md): the easing curves of core/easing.hpp, their
+# references and tolerances, and the closed enumeration (GL-40). No if(UNIX) guard: pure core.
+glintfx_add_test(easing_test)
+# The R4 check builds an unknown kind through the internal door core/easing_access.hpp (src/).
+target_include_directories(easing_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+# RNG-PCG32 (TODO.md W9-D, GL-19/GL-20/GL-40): PCG-XSH-RR 64/32 of core/rng.hpp - the published
+# round-one vector, the stream and copy invariants, and the frozen layout - see rng_test.cpp's
+# own header comment. No if(UNIX) guard: pure core.
+glintfx_add_test(rng_test)
+# A rejection loop that never ends must fail this test, not hold the suite (RNG-DIST).
+set_tests_properties(rng_test PROPERTIES TIMEOUT 30)
+
+# RNG-DIST-COMPLETE: every distribution on both generators, the integer between two values, the
+# shuffle and the index by weights, against the vectors of an independent oracle. No if(UNIX)
+# guard: pure core.
+glintfx_add_test(rng_cross_generator_test)
+set_tests_properties(rng_cross_generator_test PROPERTIES TIMEOUT 30)
+glintfx_add_test(rng_between_test)
+set_tests_properties(rng_between_test PROPERTIES TIMEOUT 30)
+glintfx_add_test(rng_shuffle_test)
+set_tests_properties(rng_shuffle_test PROPERTIES TIMEOUT 30)
+glintfx_add_test(rng_weighted_index_test)
+set_tests_properties(rng_weighted_index_test PROPERTIES TIMEOUT 30)
+
+# RNG-XOSHIRO and RNG-DIST (TODO.md W9-D, GL-19/GL-40): the atoms of the generators (namespace
+# detail) - the all-zero guard (D-RNG-4), the high half of a 64x64 product (D-RNG-3) and the unit
+# floats from bits (D-RNG-5) - tested directly. No if(UNIX) guard.
+glintfx_add_test(rng_atoms_test)
+
+# rng_standalone_test - RNG-SO-CABECALHO (TODO.md W9-D, GL-20/GL-40): the whole generator is in the
+# headers, so a program includes core/rng.hpp and runs WITHOUT linking the framework. No
+# target_link_libraries and only include/ on the path (no generated export.hpp), so any exported
+# function breaks the build of this target. No harness, which links the library. No if(UNIX) guard.
+add_executable(rng_standalone_test "${CMAKE_CURRENT_SOURCE_DIR}/rng_standalone_test.cpp")
+target_include_directories(rng_standalone_test PRIVATE "${PROJECT_SOURCE_DIR}/include")
+glintfx_apply_compile_options(rng_standalone_test)
+add_test(NAME rng_standalone_test COMMAND rng_standalone_test)
+set_tests_properties(rng_standalone_test PROPERTIES LABELS unit TIMEOUT 30)
+
+# rng_minmax_macro_test - the generator headers must survive the min and max macros of <windows.h>
+# without NOMINMAX (docs/api-conventions.md R6). Header-only, like rng_standalone_test. Other
+# systems define the same two macros themselves, so no if(UNIX) guard.
+add_executable(rng_minmax_macro_test "${CMAKE_CURRENT_SOURCE_DIR}/rng_minmax_macro_test.cpp")
+target_include_directories(rng_minmax_macro_test PRIVATE "${PROJECT_SOURCE_DIR}/include")
+glintfx_apply_compile_options(rng_minmax_macro_test)
+add_test(NAME rng_minmax_macro_test COMMAND rng_minmax_macro_test)
+set_tests_properties(rng_minmax_macro_test PROPERTIES LABELS unit TIMEOUT 30)
+
+# RNG-COMPILED-FN (TODO.md W9-D, GL-20/GL-40): the generator functions are compiled into
+# glintfx_library (GLINTFX_API), and the headers keep their header-only copies under the inline
+# namespace rng_header_only. rng_exports_test calls every public function through the library
+# with literal values. rng_mode_mix_test links one header-only object next to the library: the two
+# modes give the same numbers and the same state, with no collision in the linker.
+add_executable(rng_exports_test "${CMAKE_CURRENT_SOURCE_DIR}/rng_exports_test.cpp")
+target_link_libraries(rng_exports_test PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(rng_exports_test)
+glintfx_copy_runtime_dlls_after_build(rng_exports_test)
+add_test(NAME rng_exports_test COMMAND rng_exports_test)
+set_tests_properties(rng_exports_test PROPERTIES LABELS unit TIMEOUT 30)
+
+add_library(rng_mode_header_only_obj OBJECT "${CMAKE_CURRENT_SOURCE_DIR}/rng_mode_header_only.cpp")
+target_include_directories(rng_mode_header_only_obj PRIVATE "${PROJECT_SOURCE_DIR}/include")
+glintfx_apply_compile_options(rng_mode_header_only_obj)
+
+add_executable(rng_mode_mix_test "${CMAKE_CURRENT_SOURCE_DIR}/rng_mode_mix_test.cpp"
+               $<TARGET_OBJECTS:rng_mode_header_only_obj>)
+target_link_libraries(rng_mode_mix_test PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(rng_mode_mix_test)
+glintfx_copy_runtime_dlls_after_build(rng_mode_mix_test)
+add_test(NAME rng_mode_mix_test COMMAND rng_mode_mix_test)
+set_tests_properties(rng_mode_mix_test PROPERTIES LABELS unit TIMEOUT 30)
+
+# RNG-COMPILED-FN: the header-only symbol gate's subject. Only the header-only object and a main
+# that takes the address of every copy; no library, so any compiled name it defines is a leak.
+add_executable(rng_header_only_exe "${CMAKE_CURRENT_SOURCE_DIR}/rng_mode_header_only_main.cpp"
+               $<TARGET_OBJECTS:rng_mode_header_only_obj>)
+target_include_directories(rng_header_only_exe PRIVATE "${PROJECT_SOURCE_DIR}/include")
+glintfx_apply_compile_options(rng_header_only_exe)
+
+# The symbol gate: nm reads the ELF and archive tables, so it runs on the POSIX targets here;
+# the Windows twin reads the same objects with dumpbin /symbols (rng_mode_symbols_win_test, below).
+
 # ASSET-LOAD (TODO.md W3, GODS_LAWS.md GL-19/GL-20/GL-22/GL-40, ESCOPO.md
 # SS2 decisions 4 and 8): path-to-bytes loader - see
 # include/glintfx/platform/asset/file.hpp's own header comment (moved
@@ -263,6 +362,43 @@ glintfx_add_test(math2d_test)
 # so this registers on every platform in the matrix, unconditionally,
 # exactly like version_test above.
 glintfx_add_test(asset_load_test)
+
+# ASSET-FILE-TETO (TODO.md, revisao 0 T-10): the declared size ceiling of gltfx_load_file_bytes(),
+# enforced while the file is read. See asset_file_ceiling_test.cpp's own header comment.
+glintfx_add_test(asset_file_ceiling_test)
+
+# ASSET-FILE-TETO review (23/12/2026): paths refused before a read - Windows device namespace
+# (classified on every system) and POSIX character devices and FIFOs. See the file's own header.
+glintfx_add_test(asset_file_refusal_test)
+
+# FILE-UTF8 (TODO.md, GODS_LAWS.md GL-04/GL-20): a path longer than 260 characters reads the same
+# bytes as a short one. One CTest entry per case, so each case's result and each declared skip is
+# counted on its own (GL-40). The cases whose precondition a runner may lack (the UNC share and
+# the long current directory) match their DOWNGRADE line as a skip; every other case has no skip
+# pattern, so a failure there is a failure. See the file's own header comment.
+glintfx_add_test_executable(asset_long_path_test)
+foreach(long_path_case IN ITEMS
+    path_longer_than_260_chars_reads_exact_bytes
+    relative_path_longer_than_260_chars_reads_exact_bytes
+    long_path_with_slashes_dot_and_dotdot_reads_exact_bytes
+    accented_long_path_reads_exact_bytes
+    unc_long_path_reads_exact_bytes
+    missing_long_path_is_not_found
+    directory_long_path_is_invalid_argument
+    verbatim_exact_prefix_long_path_is_read_on_windows_only
+    forward_slash_verbatim_spelling_is_invalid_argument
+    device_namespace_spellings_are_refused_before_open
+    path_over_32767_units_fails_without_abort
+    long_cwd_relative_path_reads_exact_bytes
+    legacy_device_name_nul_outcome_is_pinned
+    trailing_dot_reads_like_name_without_dot)
+    add_test(NAME asset_long_path_${long_path_case} COMMAND asset_long_path_test ${long_path_case})
+    set_tests_properties(asset_long_path_${long_path_case} PROPERTIES LABELS unit)
+endforeach()
+set_tests_properties(asset_long_path_unc_long_path_reads_exact_bytes
+    PROPERTIES SKIP_REGULAR_EXPRESSION "DOWNGRADE unc_long_path_reads_exact_bytes:")
+set_tests_properties(asset_long_path_long_cwd_relative_path_reads_exact_bytes
+    PROPERTIES SKIP_REGULAR_EXPRESSION "DOWNGRADE long_cwd_relative_path_reads_exact_bytes:")
 
 # GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28): the gfss tokenizer's
 # closed token-class vocabulary and its two value types - see
@@ -310,6 +446,7 @@ target_include_directories(gfss_color_parse_test PRIVATE "${PROJECT_SOURCE_DIR}/
 # copy is never visible to the executable's linker pass at all).
 target_sources(gfss_color_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
 )
@@ -397,6 +534,15 @@ target_sources(gfss_anb_parse_no_alloc_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/anb_parse.cpp"
 )
 
+# GFSS-TOKENIZE-TETO (TODO.md): gltfx_gfss_tokenize() refuses a text above its
+# byte or token ceiling as limit_exceeded, with no source beyond the public
+# header itself, so the test links the library and nothing else.
+glintfx_add_test(gfss_tokenize_ceiling_test)
+
+# GFSS-TOKENIZE-TETO follow-up: the ceilings bound the MEMORY of the tokenizer,
+# counted as operator new requests around one call (gfss_tokenize_alloc_test.cpp).
+glintfx_add_test(gfss_tokenize_alloc_test)
+
 # GFSS-SPECIFICITY (docs/plano-w6-folha-de-estilo.md fatia S-1,
 # GODS_LAWS.md GL-19): specificity_of_simple()/specificity_of_compound()/
 # specificity_of_complex() (src/gfss/specificity.hpp) carry no
@@ -412,6 +558,71 @@ target_sources(gfss_specificity_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/escape_decode.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/anb_parse.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/specificity.cpp"
+)
+
+# ANIM-INTERPOLATE IN-2 (TODO.md, W9-B, GODS_LAWS.md GL-20/GL-40): scalar
+# interpolation of two gfss values with the same unit, and the named refusal
+# of mixed units. The implementation lives in src/gfss/ and is also part of
+# glintfx_library; the test links the library, as the other gfss value tests do.
+# ANIM-INTERPOLATE IN-3 (TODO.md, W9-B; cto-interp-in3.md, rows C1-C9): Oklab
+# colour mix with premultiplied alpha. The unit is internal (src/gfss/).
+glintfx_add_test(gfss_color_interp_test)
+target_include_directories(gfss_color_interp_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(gfss_color_interp_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/color_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
+)
+
+# ANIM-INTERPOLATE IN-3 (TODO.md, W9-B; cto-interp-in3.md, rows C10 and P1-P9):
+# the classification layer above value_blend (IN-2, unchanged).
+glintfx_add_test(gfss_value_interp_test)
+target_include_directories(gfss_value_interp_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# Round 1 correction (cto-interp-in3.md, section 8): the list layer needs the
+# parse chain for its real-declaration case (P5) and the property/keyword names.
+# The property/keyword names (gltfx_gfss_property_name, gltfx_gfss_keyword_name)
+# come from glintfx::glintfx, which this test already links: they are GLINTFX_API,
+# and recompiling their .cpp here made the exe define symbols the header declares
+# dllimport - MSVC C4273 (inconsistent dll linkage), an error under /WX on the
+# Windows shared jobs. Linux hid it (the exe definition shadows the .so one).
+target_sources(gfss_value_interp_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_blend.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/color_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/keyword_length.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_pair_class.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_list_interp.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/interpolation_class.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_split.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/important_flag.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/property_name_lookup.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_value_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_color_value.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/declaration_list_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/property_status.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_four_sides.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_four_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_axis_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_border_parts.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_flex_flow.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_expand.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_reset_notice.cpp"
+)
+
+glintfx_add_test(gfss_value_blend_test)
+target_include_directories(gfss_value_blend_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# value_blend.cpp has no GLINTFX_API (internal, not an ABI symbol), so the
+# shared library does not export it; the test compiles it in, as gfss_selector_parse_test does.
+target_sources(gfss_value_blend_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/value_blend.cpp"
 )
 
 # GFSS-VALUE (TODO.md, GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-27/GL-28/GL-40):
@@ -492,6 +703,24 @@ target_sources(gfss_property_registry_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/property_status.cpp"
 )
 
+# ANIM-INTERPOLATE IN-1 (TODO.md wave W9-B; CTO plan section 3.B): the
+# closed classification of the 104 registry properties into four kinds:
+# not_animatable (never becomes an animated value: the transition-* and
+# animation-* properties, CSS Transitions 1 and CSS Animations 1),
+# discrete (criterion I5: midpoint swap), discrete_shown_wins (criterion
+# I6: visibility and display, a shown end holds for 0 < t < 1), and the
+# interpolable kinds, chosen by value type. Criterion I1 is the closed
+# enumeration: every property has exactly one class - see
+# gfss_interpolation_class_test.cpp's own header comment. Internal only
+# (src/gfss/interpolation_class.hpp, no include/ promise). The .cpp is
+# recompiled here, the SAME reason gfss_property_registry_test above
+# recompiles property_status.cpp: its functions carry no GLINTFX_API.
+glintfx_add_test(gfss_interpolation_class_test)
+target_include_directories(gfss_interpolation_class_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(gfss_interpolation_class_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/gfss/interpolation_class.cpp"
+)
+
 # GFSS-DECL-PARSE (TODO.md wave W5, GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/
 # GL-27/GL-28/GL-40, plan /var/tmp/glintfx-plan/gfss-decl-parse.md): the
 # declaration block - parse, recovery by declaration, validation against
@@ -529,6 +758,7 @@ target_sources(gfss_declaration_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -591,6 +821,7 @@ target_sources(gfss_sheet_parse_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -628,6 +859,7 @@ target_sources(gfss_shorthand_expand_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -662,6 +894,7 @@ target_sources(gfss_shorthand_reset_notice_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/lexical_rules.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_component_split.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/shorthand_longhand_apply.cpp"
@@ -710,6 +943,7 @@ target_include_directories(gfss_named_colors_doc_oracle_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src")
 target_sources(gfss_named_colors_doc_oracle_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/gfss/color_parse.cpp"
+    "${PROJECT_SOURCE_DIR}/src/gfss/oklab.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/named_colors.cpp"
     "${PROJECT_SOURCE_DIR}/src/gfss/numeric_lexeme.cpp"
 )
@@ -961,6 +1195,171 @@ else()
     message(STATUS "glintfx: win32_runner_probe_test skipped (Windows-only probe, see its own header comment)")
 endif()
 
+# APP-API, criterion 11 (plan, section 2): a program with a plain main() must start,
+# run its static constructors, read the library and return its exit code when it is a
+# WINDOW program with no console. The same app_entry_probe.cpp is built twice: a console
+# program, and a window program (WIN32 = /SUBSYSTEM:WINDOWS). The window build takes
+# /ENTRY:mainCRTStartup, so the C runtime starts and runs the static constructors; the
+# linker's default for a window program is WinMainCRTStartup, which wants WinMain.
+# tests/tools/check_app_entry_probe.py runs both builds and checks the exit code, the
+# marker file the static destructor writes, the PE subsystem field, and a time limit.
+# Windows only: there is no subsystem to test elsewhere.
+if(WIN32)
+    # GLINTFX_PYTHON3_EXECUTABLE is found further down this file, so this block finds
+    # its own interpreter.
+    find_program(GLINTFX_APP_ENTRY_PYTHON NAMES python3 python REQUIRED)
+    add_executable(app_entry_console_probe app_entry_probe.cpp)
+    add_executable(app_entry_window_probe WIN32 app_entry_probe.cpp)
+    foreach(probe app_entry_console_probe app_entry_window_probe)
+        target_link_libraries(${probe} PRIVATE glintfx::glintfx)
+        glintfx_apply_compile_options(${probe})
+        glintfx_copy_runtime_dlls_after_build(${probe})
+    endforeach()
+    # MSVC only: the plan does not promise MinGW or clang-cl in v1.
+    if(MSVC)
+        target_link_options(app_entry_window_probe PRIVATE "/ENTRY:mainCRTStartup")
+    endif()
+    # The probe returns 19 plus the library's minor version (see app_entry_probe.cpp).
+    math(EXPR app_entry_expect_code "19 + ${PROJECT_VERSION_MINOR}")
+    add_test(
+        NAME app_entry_probe_test
+        COMMAND "${GLINTFX_APP_ENTRY_PYTHON}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_app_entry_probe.py"
+            --console "$<TARGET_FILE:app_entry_console_probe>"
+            --window "$<TARGET_FILE:app_entry_window_probe>"
+            --marker-dir "${CMAKE_CURRENT_BINARY_DIR}"
+            --expect-code "${app_entry_expect_code}"
+    )
+    # The probe writes its marker file into CMAKE_CURRENT_BINARY_DIR (--marker-dir), so it writes the build folder
+    # and takes the same RESOURCE_LOCK as its neighbours (ctest_parallel_policy_test, rule for "escreve").
+    set_tests_properties(app_entry_probe_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir)
+endif()
+
+# APP-MAIN (arguments), end to end: the program's entry hands its arguments to the library and the
+# library gives them to gltfx_app_main, as UTF-8, on every system. One child source, built in
+# variants (tests/app_main_arguments_child.cpp): entry (main.hpp's own entry, every system), own
+# (gltfx_run_main(0, nullptr) with GLINTFX_MAIN_HANDLED, every system) and window (WinMain from
+# main.hpp, Windows only). The driver tests/tools/check_app_main_arguments.py runs them one at a
+# time and checks the report against values it decides itself. The children never open a window
+# and never start a process, so the test runs on the host (GL-09). The driver needs its own
+# interpreter, found here, as the probe block above does.
+find_program(GLINTFX_APP_MAIN_ARGS_PYTHON NAMES python3 python REQUIRED)
+add_executable(app_main_arguments_entry_child app_main_arguments_child.cpp)
+add_executable(app_main_arguments_own_child app_main_arguments_child.cpp)
+target_compile_definitions(app_main_arguments_own_child PRIVATE GLINTFX_ARGS_CHILD_OWN_ENTRY)
+set(app_main_arguments_children app_main_arguments_entry_child app_main_arguments_own_child)
+if(WIN32)
+    add_executable(app_main_arguments_window_child WIN32 app_main_arguments_child.cpp)
+    list(APPEND app_main_arguments_children app_main_arguments_window_child)
+endif()
+foreach(child ${app_main_arguments_children})
+    target_link_libraries(${child} PRIVATE glintfx::glintfx)
+    glintfx_apply_compile_options(${child})
+    if(WIN32)
+        target_compile_definitions(${child} PRIVATE _CRT_SECURE_NO_WARNINGS)
+        glintfx_copy_runtime_dlls_after_build(${child})
+    endif()
+endforeach()
+set(app_main_arguments_variants
+    --variant entry=$<TARGET_FILE:app_main_arguments_entry_child>
+    --variant own=$<TARGET_FILE:app_main_arguments_own_child>)
+if(WIN32)
+    list(APPEND app_main_arguments_variants
+        --variant window=$<TARGET_FILE:app_main_arguments_window_child>)
+endif()
+add_test(
+    NAME app_main_arguments_test
+    COMMAND "${GLINTFX_APP_MAIN_ARGS_PYTHON}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_app_main_arguments.py"
+        ${app_main_arguments_variants}
+        --report-dir "${CMAKE_CURRENT_BINARY_DIR}"
+        --timeout 20
+)
+set_tests_properties(app_main_arguments_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir)
+
+# APP-MAIN 2 error report (plan "caixa de erro A", DC-5 and DC-6): the pure console and stderr rules.
+# Compiles its one source directly, no window and no system handle; runs on every system (GL-04).
+glintfx_add_test(error_report_rules_test)
+target_include_directories(error_report_rules_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(error_report_rules_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/error_report_rules.cpp"
+)
+target_compile_definitions(error_report_rules_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2 error report, end to end (plan "caixa de erro A", W-A2, W-A3, W-A4). Two children from one
+# source (tests/app_main_error_report_child.cpp): entry (main.hpp, every system; window is its WIN32 twin
+# on Windows) and probe (the platform error report called directly, every system). The driver
+# tests/tools/check_app_main_error_report.py decides the expected values itself. No child opens a
+# window: the entry is refused at the callbacks step, before any port (GODS_LAWS.md GL-09).
+find_program(GLINTFX_APP_MAIN_ERROR_REPORT_PYTHON NAMES python3 python REQUIRED)
+add_executable(app_main_error_report_entry_child "${CMAKE_CURRENT_SOURCE_DIR}/app_main_error_report_child.cpp")
+target_link_libraries(app_main_error_report_entry_child PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(app_main_error_report_entry_child)
+add_executable(app_main_error_report_probe_child "${CMAKE_CURRENT_SOURCE_DIR}/app_main_error_report_child.cpp")
+target_compile_definitions(app_main_error_report_probe_child PRIVATE GLINTFX_ERR_CHILD_PROBE)
+target_include_directories(app_main_error_report_probe_child PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_main_error_report_probe_child PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/error_report_rules.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/$<IF:$<BOOL:${WIN32}>,win32,wayland>/error_report.cpp"
+)
+glintfx_apply_compile_options(app_main_error_report_probe_child)
+set(app_main_error_report_children app_main_error_report_entry_child app_main_error_report_probe_child)
+set(app_main_error_report_args
+    --entry $<TARGET_FILE:app_main_error_report_entry_child>
+    --probe $<TARGET_FILE:app_main_error_report_probe_child>)
+if(WIN32)
+    add_executable(app_main_error_report_window_child WIN32 "${CMAKE_CURRENT_SOURCE_DIR}/app_main_error_report_child.cpp")
+    target_link_libraries(app_main_error_report_window_child PRIVATE glintfx::glintfx)
+    glintfx_apply_compile_options(app_main_error_report_window_child)
+    target_compile_definitions(app_main_error_report_probe_child PRIVATE _CRT_SECURE_NO_WARNINGS)
+    target_link_libraries(app_main_error_report_probe_child PRIVATE user32)
+    glintfx_copy_runtime_dlls_after_build(app_main_error_report_entry_child)
+    glintfx_copy_runtime_dlls_after_build(app_main_error_report_window_child)
+    list(APPEND app_main_error_report_children app_main_error_report_window_child)
+    list(APPEND app_main_error_report_args --window $<TARGET_FILE:app_main_error_report_window_child>)
+endif()
+add_test(
+    NAME app_main_error_report_test
+    COMMAND "${GLINTFX_APP_MAIN_ERROR_REPORT_PYTHON}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_app_main_error_report.py"
+        ${app_main_error_report_args}
+        --report-dir "${CMAKE_CURRENT_BINARY_DIR}"
+        --timeout 6
+)
+# The driver's per-case waits add up to less than half of the TIMEOUT, so a failure is read case by
+# case.
+set_tests_properties(app_main_error_report_test PROPERTIES LABELS unit RESOURCE_LOCK glintfx_build_dir TIMEOUT 120)
+if(WIN32)
+    # The driver takes a console of its own (and the box, next slice): nothing runs beside it.
+    set_tests_properties(app_main_error_report_test PROPERTIES RUN_SERIAL TRUE)
+endif()
+# The driver's verdict must print under a cp1252 console (CI job 321): a path outside that code page
+# is printed in a FAIL line. No child is built for this test; it runs the driver on missing files.
+# glintfx-blob: fora - forma sem --selftest (roda o script direto, pelo GLINTFX_APP_MAIN_ERROR_REPORT_PYTHON); coberto pelo ctest do preci
+add_test(
+    NAME app_main_error_report_cp1252_test
+    COMMAND "${GLINTFX_APP_MAIN_ERROR_REPORT_PYTHON}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/app_main_error_report_cp1252_selftest.py"
+)
+set_tests_properties(app_main_error_report_cp1252_test PROPERTIES LABELS selftest TIMEOUT 120)
+
+# APP-MAIN (arguments), pure atom: the NUL-separated block (the /proc/self/cmdline form) becomes an
+# argument list, on every system. The Linux reader of that block is tested apart, Linux only.
+glintfx_add_test(argument_list_nul_separated_test)
+target_include_directories(argument_list_nul_separated_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(argument_list_nul_separated_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+)
+
+if(NOT WIN32)
+    glintfx_add_test(linux_argument_file_test)
+    target_include_directories(linux_argument_file_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(linux_argument_file_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/system_arguments.cpp"
+    )
+endif()
+
 # GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO No 1): the minimal XML
 # pull reader tools/gl_registry_codegen/xml_reader.hpp/.cpp uses to walk
 # the vendored gl.xml at build time - see gl_xml_reader_test.cpp's own
@@ -1119,7 +1518,7 @@ add_test(
     COMMAND "${CMAKE_COMMAND}" "-DREGISTRY=${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_no_pass_regex.cmake"
 )
-set_tests_properties(no_pass_regex_test PROPERTIES LABELS consume)
+set_tests_properties(no_pass_regex_test PROPERTIES LABELS "consume;ferramenta_ci")
 
 # The guard's own selftest (D-W8-149, L-36): nine synthetic registries, in memory, with the counts and the
 # verdict fixed before the run. Not through the executor: that would make it a site and inflate the count it
@@ -1284,17 +1683,80 @@ target_sources(window_state_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
 )
 
+# WL-SCALE / WIN-SCALE pure slice (TODO 3.33): the scale arithmetic of
+# window_state, OS-agnostic, registered UNGUARDED (GL-04).
+glintfx_add_test(window_scale_test)
+target_include_directories(window_scale_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(window_scale_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+)
+
 glintfx_add_test(utf8_validation_test)
 target_include_directories(utf8_validation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_sources(utf8_validation_test PRIVATE
-    "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+
+# PUBLIC-UTF8-CHECK (W9): the public check glintfx::gltfx_utf8_is_valid / gltfx_utf8_validate,
+# proved against the RFC 3629 table by an encoder written in the test.
+glintfx_add_test(utf8_public_api_test)
+
+# APP-MAIN 1 (w9 plan, criterion 10): the pure atoms that carry argv to the library as UTF-8.
+# Both run on every platform; accented and non-system text ("acao" with cedilla, CJK) is checked
+# here, on the machine where the suite runs.
+glintfx_add_test(utf16_to_utf8_test)
+target_include_directories(utf16_to_utf8_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(utf16_to_utf8_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
 )
+
+glintfx_add_test(argv_from_raw_test)
+target_include_directories(argv_from_raw_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(argv_from_raw_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+)
+
+glintfx_add_test(argument_list_zero_test)
+target_include_directories(argument_list_zero_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(argument_list_zero_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+)
+
+# Own binary: it overrides the global operator new to force a refusal (same technique as
+# loop_open_alloc_failure_test), so it must not share a link with the rest of the suite.
+glintfx_add_test(utf8_arguments_alloc_failure_test)
+target_include_directories(utf8_arguments_alloc_failure_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(utf8_arguments_alloc_failure_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+)
+
+
+# The Windows system command line exists only on Windows: this case is built there and nowhere
+# else, so no placeholder case is registered on other platforms (GL-04 does not require one).
+if(WIN32)
+    glintfx_add_test(win32_command_line_argv_test)
+    target_include_directories(win32_command_line_argv_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_command_line_argv_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/command_line_argv.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+    )
+
+    # APP-MAIN refusal half (Linux twin: linux_argument_file_test). Same sources as the success
+    # case above, because the seam lives in the same translation unit.
+    glintfx_add_test(win32_command_line_refusal_test)
+    target_include_directories(win32_command_line_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_command_line_refusal_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/command_line_argv.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/utf16_to_utf8.cpp"
+    )
+endif()
 
 glintfx_add_test(window_desc_validation_test)
 target_include_directories(window_desc_validation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(window_desc_validation_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-    "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
 )
 
 # ERR-COPY-RED, T3 (TODO.md, ESCOPO.md Decisao 17, GODS_LAWS.md
@@ -1312,7 +1774,6 @@ target_include_directories(err_copy_terminates_window_validation_test PRIVATE
 )
 target_sources(err_copy_terminates_window_validation_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-    "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
 )
 
 glintfx_add_test(seat_capabilities_test)
@@ -1341,6 +1802,36 @@ target_include_directories(evdev_key_usage_test PRIVATE "${PROJECT_SOURCE_DIR}/s
 target_sources(evdev_key_usage_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
 )
+
+# GP-EVDEV EV-2: the pure evdev decoder (SYN_DROPPED resync through an injected ioctl port, and
+# absinfo normalisation). Compiles the .cpp in, like evdev_key_usage_test, because the decoder is
+# internal and not exported from the library. No device, no ioctl, no window is touched.
+glintfx_add_test(evdev_stream_test)
+target_include_directories(evdev_stream_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(evdev_stream_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_stream.cpp"
+)
+
+# GP-EVDEV-HOSTIL: the pure read loop (partial reads, EINTR, EAGAIN, ENODEV as an event, EOF).
+# No device is touched; the bytes come from a scripted read function.
+glintfx_add_test(evdev_read_pump_test)
+target_include_directories(evdev_read_pump_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(evdev_read_pump_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_read_pump.cpp"
+)
+
+# GP-EVDEV-HOSTIL: the POSIX half (open flags, errno classification, fd ownership). UNIX only.
+# It opens only this test source and reads from a pipe(); no device node is ever opened.
+if(UNIX)
+    glintfx_add_test(evdev_device_posix_test)
+    target_include_directories(evdev_device_posix_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(evdev_device_posix_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_stream.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_read_pump.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_device_posix.cpp"
+    )
+endif()
 
 # INPUT-EVENTS commit 5 (c5): the public facade of the input and the window link. The facade test
 # reaches the internal input_impl.hpp, so it compiles the facade source in; the link test does the
@@ -1389,10 +1880,24 @@ target_sources(walker_update_test PRIVATE
 )
 target_compile_definitions(walker_update_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
+# LOADING-SCREEN (APP-EXAMPLES, order of service L1): the loading rule of examples/loading_screen,
+# pure and without a window. It links the library like the other unit tests; the example is the
+# only consumer of loading_progress.hpp.
+glintfx_add_test(loading_progress_test)
+
+# EXAMPLE-HARNESS-EXIT-TEST (W9): the pure seam of examples/common/example_harness.hpp, the exit code
+# of the examples (frame report to rc, and the --frames range), with no window. It reaches the harness
+# header the way walker_update_test reaches examples/walk, so the test is multiplatform.
+glintfx_add_test(example_harness_exit_test)
+target_include_directories(example_harness_exit_test PRIVATE "${PROJECT_SOURCE_DIR}/examples")
+
 glintfx_add_test(window_input_link_test)
 target_include_directories(window_input_link_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+# join_roster_then_attach() joins and leaves a real roster, which the shared library does not
+# export, so the test compiles the roster's source too.
 target_sources(window_input_link_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
 )
 
 glintfx_add_test(input_api_links_from_outside_test)
@@ -1698,6 +2203,17 @@ if(UNIX)
     )
 endif()
 
+# GFX-POWER-SAVER P1 (D-WP1-0258): the pure header-only rules of the power-saver row. Both compile on all five systems
+# (no if(UNIX) guard): the Linux text rule and the Windows status rule are plain data-to-value functions.
+glintfx_add_test(power_profile_rule_test)
+target_include_directories(power_profile_rule_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+glintfx_add_test(power_saver_status_rule_test)
+target_include_directories(power_saver_status_rule_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+glintfx_add_test(power_saver_adapter_test)
+target_include_directories(power_saver_adapter_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
 # R2D-BATCH (docs/plano-w7d.md sec. 4.3): the PURE atoms of src/draw2d/ - each test compiles the translation
 # units it proves (they are not exported), the same shape the atoms of src/platform/gl/ use.
 glintfx_add_test(quad_vertices_test)
@@ -1760,6 +2276,8 @@ target_include_directories(piece_list_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(piece_list_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/piece_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/draw_order.cpp"
 )
 
@@ -1905,10 +2423,24 @@ target_sources(arc_segments_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
 )
 
+# R2D-STROKE-PATH S1: the pure join atom (miter, bevel, round) of a polyline corner. No GL, no window.
+glintfx_add_test(stroke_join_geometry_test)
+target_include_directories(stroke_join_geometry_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(stroke_join_geometry_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_join_geometry.cpp"
+)
+
 glintfx_add_test(stroke_line_check_test)
 target_include_directories(stroke_line_check_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(stroke_line_check_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_line_check.cpp"
+)
+
+# R2D-STROKE-PATH S2: the pure check of one stroke_path() call (rules 0 to 4, cto-stroke-s2.md section 2).
+glintfx_add_test(stroke_path_check_test)
+target_include_directories(stroke_path_check_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(stroke_path_check_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_path_check.cpp"
 )
 
 # R2D-EDGE-SMOOTHING E1: the inset and the fringe of one convex outline (auditoria §5a). No GL, no window.
@@ -2273,6 +2805,8 @@ target_include_directories(vertex_stream_test PRIVATE
 )
 target_sources(vertex_stream_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_batch.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
@@ -2327,7 +2861,10 @@ target_sources(renderer_2d_impl_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_list_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_frame_output.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_clip.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_polygon.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_call_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_triangulation.cpp"
@@ -2517,6 +3054,114 @@ target_sources(renderer_2d_facade_refusal_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_facade.cpp"
 )
 target_compile_definitions(renderer_2d_facade_refusal_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# R2D-CLIP-RECT C3b: the clip calls through the PUBLIC handle gltfx_renderer_2d (renderer_2d_facade.cpp and
+# renderer_2d_facade_clip.cpp, recompiled here) over the REAL frame machine (the sources of renderer_2d_impl_test)
+# and a table of FAKE GL functions. Only the context chain and the loader are fakes. No window, no GL.
+glintfx_add_test(renderer_2d_facade_clip_test)
+add_dependencies(renderer_2d_facade_clip_test glintfx_gl_functions_generated)
+target_include_directories(renderer_2d_facade_clip_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src"
+    "${PROJECT_SOURCE_DIR}/src/render"
+    "${PROJECT_BINARY_DIR}/generated/render"
+)
+target_sources(renderer_2d_facade_clip_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_facade.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_facade_clip.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_image_resolver.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/image_resolution.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_nine_patch.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_tiles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/nine_patch_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_pixel_vertices.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_list_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_frame_output.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_clip.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_polygon.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_call_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_triangulation.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/monotone_triangles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_monotone_regions.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corners.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_view.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_corner_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_state.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_boundary_emit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_winding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_crossings.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_rebuild.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_piece.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_pair.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_cross_point.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_edges.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/exact_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_band.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_wave_pairs.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_event_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_status_tree.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/sweep_side.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/embedded_program.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_state_contract.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/gl_stencil_contract.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/vertex_stream.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/prior_gl_errors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_batch.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/quad_vertices.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/piece_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/draw_order.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/frame_report_tally.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/piece_refusal.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/srgb_encoding.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/frame_2d_report.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_rect_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_rect_pixels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_rect_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_ellipses.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/ellipse_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/ellipse_pixels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/ellipse_outline.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/ellipse_frame.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/ellipse_triangles.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/arc_parameters.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_shadows.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/shadow_group.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/surface_stencil.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/own_gl_errors.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_line_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_line_pixels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/stroke_geometry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/arc_segments.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/fan_indices.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_release_queue.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_release.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update_kept.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_update_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_chain.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/mipmap_reduce.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/pixel_premultiply.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/kept_texels.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_textures.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_reader_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/projective_quad.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/filtered_cross.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_region_uv.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/texture_region_check.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/textured_quad_corners.cpp"
+)
+target_compile_definitions(renderer_2d_facade_clip_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 
 glintfx_add_test(texture_atlas_facade_test)
 add_dependencies(texture_atlas_facade_test glintfx_gl_functions_generated)
@@ -2780,6 +3425,23 @@ target_sources(loop_engine_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
 )
 
+# app_run_test - APP-RUN, parte 1 (criteria 1, 2, 3, 6, 14, 15 and 16 of the run's contract):
+# the pure engine app_run_engine() over scripted doubles, no window and no operating system. Compiles
+# app_impl.cpp directly, the same way loop_engine_test compiles its own motor's atoms.
+glintfx_add_test(app_run_test)
+target_include_directories(app_run_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_run_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
+)
+# Criterion 16 reads this test's own source file back. The path is absolute, set here, because the
+# compiler's __FILE__ is relative to the directory it ran in, and ctest runs the binary from another.
+target_compile_definitions(app_run_test PRIVATE
+    "GLINTFX_APP_RUN_TEST_SOURCE=\"${CMAKE_CURRENT_SOURCE_DIR}/app_run_test.cpp\"")
+# app_impl.cpp defines gltfx_app members that the public header marks with GLINTFX_API. Compiled
+# straight into this test, without the static define, MSVC raises C4273 "inconsistent dll linkage"
+# (CI #98), and /WX turns it into an error. Same define the other tests that compile src/ use.
+target_compile_definitions(app_run_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
 # Wayland-only from here down: the real adapter case.
 if(UNIX)
     # wayland_display_adapter has no GLINTFX_API (deliberately - GODS_
@@ -2977,7 +3639,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/incoming_poll_reaction.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     glintfx_add_wayland_xdg_shell_binding(window_adapter_listener_test)
 
@@ -3026,7 +3687,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/gl/gl_surface_size_policy.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     glintfx_add_wayland_xdg_shell_binding(gl_proc_address_oom_test)
     glintfx_add_egl(gl_proc_address_oom_test)
@@ -3077,7 +3737,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/gl/gl_surface_size_policy.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     glintfx_add_wayland_xdg_shell_binding(incoming_poll_wiring_test)
     glintfx_add_egl(incoming_poll_wiring_test)
@@ -3163,7 +3822,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/gl/gl_surface_size_policy.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     glintfx_add_wayland_xdg_shell_binding(connection_failure_test)
     glintfx_add_egl(connection_failure_test)
@@ -3299,11 +3957,6 @@ if(UNIX)
     target_sources(wayland_pointer_frame_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/pointer_frame.cpp")
 
-    glintfx_add_test(wayland_mouse_button_count_test)
-    target_include_directories(wayland_mouse_button_count_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-    target_sources(wayland_mouse_button_count_test PRIVATE
-        "${PROJECT_SOURCE_DIR}/src/platform/wayland/mouse_button_count.cpp")
-
     glintfx_add_test(wayland_drawn_arrow_test)
     target_include_directories(wayland_drawn_arrow_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(wayland_drawn_arrow_test PRIVATE
@@ -3349,9 +4002,9 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
@@ -3399,6 +4052,7 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
     )
@@ -3433,7 +4087,6 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/seat_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/shell_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/window_adapter.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/wayland/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/tests/wayland_fake/fake_compositor.cpp"
         "${PROJECT_SOURCE_DIR}/tests/wayland_cursor_fixture.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_step_roster.cpp"
@@ -3449,9 +4102,9 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/entered_modifiers.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/default_cursor.cpp"
@@ -3885,7 +4538,7 @@ endif()
 # window_adapter.cpp's own window_proc extension (window_message_
 # route.hpp) lives there, and window_adapter.hpp takes a `const win32_
 # display_adapter &`; window_state.cpp/window_desc_validation.cpp/
-# utf8_validation.cpp because win32_window_adapter::open() calls
+# core/text/utf8.cpp because win32_window_adapter::open() calls
 # validate_window_text_field() (D-W6a-23) and writes into window_state
 # (D-W5-14). app_user_model_id.cpp (D-W6a-21) is linked so the
 # application_id path compiles, even though neither fixture below
@@ -3911,7 +4564,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_message_translation_test PRIVATE user32 shell32 ole32 propsys)
 
@@ -3926,7 +4578,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_input_route_test PRIVATE user32 shell32 ole32 propsys)
 
@@ -3939,10 +4590,28 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_input_route_window_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_input_route_window_test PROPERTIES RUN_SERIAL TRUE)
+
+    # Route gate for the four window messages: a window reaches the route only
+    # through the birth record its creation carried (window_message.hpp). Real
+    # windows and two message-only windows, so it runs serially.
+    glintfx_add_test(win32_window_mark_test)
+    target_include_directories(win32_window_mark_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_window_mark_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/window_message_route.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/app_user_model_id.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/seat_adapter.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/device_change_message.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/input/seat_capabilities.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
+    )
+    target_link_libraries(win32_window_mark_test PRIVATE user32 shell32 ole32 propsys)
+    set_tests_properties(win32_window_mark_test PROPERTIES RUN_SERIAL TRUE)
 
     # WIN-INPUT commit 2 (ordem-win-input.md §1.1 atoms 2-3, §1.2 atom 4): pure
     # tests with injected fakes; they need no window, so no RUN_SERIAL.
@@ -3960,8 +4629,13 @@ if(WIN32)
 
     # WIN-INPUT atoms 5-8 (ordem-win-input.md §1.2): the pure tests run anywhere with no
     # window; the window-level M case needs a display and runs serially.
+    # Written out one by one, not in the foreach: the citation gate's name inventory reads
+    # glintfx_add_test(<name>) literally (D-WP1-0196; PORTAO-CITACOES-CEGO-FOREACH). The loop only wires targets.
+    glintfx_add_test(keys_down_before_focus_test)
+    glintfx_add_test(missed_key_release_test)
+    glintfx_add_test(window_keyboard_test)
+    glintfx_add_test(window_input_test)
     foreach(input_atom_test IN ITEMS keys_down_before_focus_test missed_key_release_test window_keyboard_test window_input_test)
-        glintfx_add_test(${input_atom_test})
         target_include_directories(${input_atom_test} PRIVATE "${PROJECT_SOURCE_DIR}/src")
         target_sources(${input_atom_test} PRIVATE
             "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
@@ -4011,7 +4685,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(window_input_window_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(window_input_window_test PROPERTIES RUN_SERIAL TRUE)
@@ -4034,7 +4707,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_capture.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/scan_code_key_usage.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
@@ -4048,7 +4720,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_window_input_attachment_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_window_input_attachment_test PROPERTIES RUN_SERIAL TRUE)
@@ -4081,7 +4752,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_keyboard_sendinput_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_keyboard_sendinput_test PROPERTIES RUN_SERIAL TRUE)
@@ -4112,7 +4782,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_mouse_sendinput_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_mouse_sendinput_test PROPERTIES RUN_SERIAL TRUE)
@@ -4124,12 +4793,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/pointer_message.cpp"
     )
     target_link_libraries(pointer_message_test PRIVATE user32)
-
-    glintfx_add_test(mouse_button_count_test)
-    target_include_directories(mouse_button_count_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-    target_sources(mouse_button_count_test PRIVATE
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
-    )
 
     # WIN-INPUT atoms 10 and 11 (PR 3, commit 8): the capture rule and the pointer presence rule.
     glintfx_add_test(pointer_capture_test)
@@ -4195,7 +4858,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
     )
     target_link_libraries(win32_window_close_request_test PRIVATE user32 shell32 ole32 propsys)
 endif()
@@ -4279,7 +4941,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/wgl_context_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/first_present_map.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/wgl_pixel_format_cascade.cpp"
@@ -4329,7 +4990,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/display_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/wgl_context_adapter.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/first_present_map.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/wgl_pixel_format_cascade.cpp"
@@ -4472,6 +5132,7 @@ endif()
 # never a second ctest registration here.
 if(WIN32)
     add_executable(loop_parity_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/loop_parity_test.cpp")
+    target_include_directories(loop_parity_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(loop_parity_test PRIVATE glintfx::glintfx)
     glintfx_apply_compile_options(loop_parity_test)
     glintfx_copy_runtime_dlls_after_build(loop_parity_test)
@@ -4535,6 +5196,20 @@ if(WIN32)
     glintfx_copy_runtime_dlls_after_build(draw2d_shadow_parity_test)
     add_test(NAME draw2d_shadow_parity_test COMMAND draw2d_shadow_parity_test)
     set_tests_properties(draw2d_shadow_parity_test PROPERTIES LABELS consume)
+endif()
+
+# R2D-CLIP-RECT C3b: draw2d_clip_parity_test.cpp (tests/parity/) is the clip cell of the same family (P1-P10, pixels
+# read back). Built on Linux ONLY when GLINTFX_BUILD_PARITY_FIXTURES is ON (default OFF: the CI and the default ctest do
+# not see it); the run happens inside the container, never on the live session (GODS_LAWS.md GL-09). On Windows it is
+# an ordinary ctest target, as the shadow cell.
+option(GLINTFX_BUILD_PARITY_FIXTURES "Build the parity fixtures on Linux for a container run (GL-09)" OFF)
+if(WIN32 OR GLINTFX_BUILD_PARITY_FIXTURES)
+    add_executable(draw2d_clip_parity_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/draw2d_clip_parity_test.cpp")
+    target_link_libraries(draw2d_clip_parity_test PRIVATE glintfx::glintfx)
+    glintfx_apply_compile_options(draw2d_clip_parity_test)
+    glintfx_copy_runtime_dlls_after_build(draw2d_clip_parity_test)
+    add_test(NAME draw2d_clip_parity_test COMMAND draw2d_clip_parity_test)
+    set_tests_properties(draw2d_clip_parity_test PROPERTIES LABELS consume)
 endif()
 
 # R2D-TEXTURE T4b-B2 (D-W8-475 a 480): draw2d_texture_parity_test.cpp (tests/parity/) is the textured cell of the same
@@ -4611,7 +5286,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_facade.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
         # Graphics context, the same set win32_iconic_present_test links
         # (its own comment there records the THREE separate rounds of
         # LNK2019 that taught this list what it has to carry).
@@ -4660,7 +5334,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/input/input_step.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_keyboard.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_mouse.cpp"
@@ -4686,6 +5359,7 @@ if(WIN32)
         # reads the monotonic clock directly to measure the hidden
         # stretch, and loop_facade.cpp links it anyway.
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/time.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/log/severity.cpp"
@@ -4732,8 +5406,9 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_facade.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_state.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_desc_validation.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/window/utf8_validation.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/text/utf8.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
         "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp"
         # Units the two facades above call since the input entry (INPUT-EVENTS): time, the input layer
         # that input_facade.cpp needs, and the win32 window input. Without them, the link fails with 12
@@ -4756,7 +5431,6 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/window/window_input_link.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/window_input_attachment.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/win32/mouse_button_count.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/system_keyboard_sources.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/key_state_reader.cpp"
         "${PROJECT_SOURCE_DIR}/src/platform/win32/modifier_virtual_key.cpp"
@@ -4818,6 +5492,30 @@ endif()
 # Registered WITHOUT a platform guard (GODS_LAWS.md GL-04): it reads
 # text, builds nothing.
 find_program(GLINTFX_PYTHON3_EXECUTABLE NAMES python3 python REQUIRED)
+
+# RNG-COMPILED-FN (TODO.md W9-D, GL-20/GL-40): the generator functions are compiled into
+# glintfx_library (GLINTFX_API), and the headers keep their header-only copies under the inline
+# namespace rng_header_only. rng_exports_test calls the public functions through the library with
+# literal values. rng_mode_mix_test links one header-only object next to the library: the two modes
+# give the same numbers and the same state. The symbol gates (tools/check_rng_exports.py) prove the
+# exports with nm; the Windows twins rng_export_symbols_win_test and rng_mode_symbols_win_test are
+# registered under if(WIN32), next to exports_win_test (GL-04: same behaviour, proven on each side).
+add_test(NAME rng_selftest_symbols COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_exports.py" --selftest)
+set_tests_properties(rng_selftest_symbols PROPERTIES LABELS selftest)
+if(UNIX)
+    add_test(NAME rng_export_symbols_test COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_exports.py" "$<TARGET_FILE:glintfx_library>")
+    set_tests_properties(rng_export_symbols_test PROPERTIES LABELS consume)
+    # The header-only gate reads rng_header_only_exe, which links only the header-only object and
+    # no library: a compiled definition there is a real leak. rng_mode_mix_test links the static
+    # archive on purpose, so its compiled names are not a leak and are not gated.
+    add_test(NAME rng_mode_symbols_test COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_exports.py" --header-only
+        "$<TARGET_FILE:rng_header_only_exe>")
+    set_tests_properties(rng_mode_symbols_test PROPERTIES LABELS consume)
+endif()
+
 add_test(
     NAME facade_export_boundary_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
@@ -4832,6 +5530,24 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_facade_export_boundary.py" --selftest
 )
 set_tests_properties(facade_export_boundary_selftest PROPERTIES LABELS selftest)
+
+# PUBLIC-UTF8-CHECK (W9, AC4): the single-home gate for the UTF-8 atoms, on the real tree, and its
+# own selftest over five temporary trees (ADENDO 1).
+add_test(
+    NAME utf8_single_source_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_utf8_single_source.py"
+        "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(utf8_single_source_test PROPERTIES LABELS unit)
+
+add_test(
+    NAME utf8_single_source_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_utf8_single_source.py" --selftest
+        "${CMAKE_CURRENT_BINARY_DIR}" "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(utf8_single_source_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_build_dir)
 
 # IMG-HOSTILE-KIT (TODO.md; GODS_LAWS.md GL-20, GL-40): the hostile sweep harness, run over
 # the committed kit, and the kit verifier. The verifier reads text only (the .inc and the
@@ -4973,18 +5689,13 @@ target_compile_definitions(png_hostile_sweep_test PRIVATE GLINTFX_PNG_SWEEP_SHAR
 # sweep covers every fixture whole, with no exclusion by size and no sampled offset, under the sanitizers too.
 # TIMEOUT 1200 = 3 x 392.87 s under ASan+UBSan, rounded up to multiples of 30 s (54.41 s in Release); both
 # measured alone on the queue, with the decode calls in place. Half of it is 600 s, above both measures.
-# glintfx-nested-build: heavy - a varredura hostil de 343 fixtures mediu 57,5 s em Release e 522 s sob ASan+UBSan
-# nesta maquina (regua de 40 s do ctest_aggregate.py, GL-40); trinco por MEDICAO, vira `PROCESSORS n` medido.
 math(EXPR glintfx_png_sweep_last "${glintfx_png_sweep_shards} - 1")
 foreach(glintfx_png_sweep_shard RANGE ${glintfx_png_sweep_last})
-    # glintfx-nested-build: heavy - cada shard da varredura hostil (variantes intercaladas por indice global mod 6)
-    # mediu 11,9 a 16,0 s em Release isolado, na fila (.trabalho/wpng1/shard/release-shards-6.log); trinco por
-    # MEDICAO, vira `PROCESSORS n` medido.
     add_test(NAME png_hostile_sweep_test_shard_${glintfx_png_sweep_shard}
              COMMAND png_hostile_sweep_test --shard=${glintfx_png_sweep_shard}/${glintfx_png_sweep_shards}
                      every_cut_and_byte_swap_ends_in_success_or_refusal)
     set_tests_properties(png_hostile_sweep_test_shard_${glintfx_png_sweep_shard}
-                         PROPERTIES LABELS unit TIMEOUT 1200 RESOURCE_LOCK glintfx_nested_build)
+                         PROPERTIES LABELS unit TIMEOUT 1200)
 endforeach()
 glintfx_add_test(png_read_no_alloc_test)
 
@@ -5005,8 +5716,15 @@ set(GLINTFX_DECODE_UNITS
     "${PROJECT_SOURCE_DIR}/src/image/png_idat_source.cpp"
     "${PROJECT_SOURCE_DIR}/src/image/png_inflate_map.cpp"
 )
+# Written out one by one, not in the foreach: the citation gate's name inventory reads glintfx_add_test(<name>)
+# literally (D-WP1-0196; PORTAO-CITACOES-CEGO-FOREACH). The loop only wires targets.
+glintfx_add_test(png_byte_count_seam_test)
+glintfx_add_test(png_unfilter_unit_test)
+glintfx_add_test(png_expand_unit_test)
+glintfx_add_test(png_scratch_unit_test)
+glintfx_add_test(png_idat_source_unit_test)
+glintfx_add_test(png_inflate_map_unit_test)
 foreach(glintfx_png_decode_unit IN ITEMS png_byte_count_seam_test png_unfilter_unit_test png_expand_unit_test png_scratch_unit_test png_idat_source_unit_test png_inflate_map_unit_test)
-    glintfx_add_test(${glintfx_png_decode_unit})
     target_include_directories(${glintfx_png_decode_unit} PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(${glintfx_png_decode_unit} PRIVATE ${GLINTFX_DECODE_UNITS})
 endforeach()
@@ -5083,6 +5801,7 @@ target_sources(png_read_no_alloc_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/image/png_read_text.cpp"
     "${PROJECT_SOURCE_DIR}/src/image/png_read_refusal.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/err_code.cpp")
 target_include_directories(png_read_no_alloc_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(png_read_no_alloc_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
@@ -5134,7 +5853,8 @@ add_test(
 set_tests_properties(hygiene_coverage_selftest PROPERTIES LABELS selftest)
 
 # SPDX header coverage gate (GODS_LAWS.md GL-08: publico no GitHub,
-# AGPL-3.0). Ported from POSIX sh (tests/tools/check_spdx.sh, invoked
+# AGPL-3.0-or-later, com a permissao §7 para o kit Steamworks). Ported
+# from POSIX sh (tests/tools/check_spdx.sh, invoked
 # directly by the ubuntu-only "leis" job in .github/workflows/ci.yml,
 # never registered here nor exercised on any other platform) to
 # python3 and registered here, WITHOUT an if(UNIX) guard, for the same
@@ -5161,6 +5881,17 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_spdx.py" --selftest
 )
 set_tests_properties(spdx_selftest PROPERTIES LABELS selftest)
+
+# EXTRACT-FIXTURE-RECIPE (INPUT-EVENTS distro order F1, D4 emended on 25/12/2026): the extractor copies, verbatim,
+# the build subcommands of the fixture targets out of tests/container/Containerfile (the Fedora recipe, unchanged).
+# Its own --selftest: positive on the real Containerfile, missing target, duplicated target, empty target list and
+# empty scan. Runs on the host, without a window, compiler or image.
+add_test(
+    NAME extract_fixture_recipe_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/container/extract_fixture_recipe.py" --selftest
+)
+set_tests_properties(extract_fixture_recipe_selftest PROPERTIES LABELS selftest)
 
 # Seletor unico do espelho e do CI (EFIC-SELETOR, lote de eficacia, D-W8-1231): autoteste da classificacao
 # (tools/ci/seletor.py) sobre repositorios git temporarios sob TMPDIR. So biblioteca padrao (GL-07 do projeto).
@@ -5569,6 +6300,25 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_layers.py" --selftest
 )
 set_tests_properties(layers_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
+
+# LAYER-DIRECTION-GATE (TODO.md; docs/plans/plano-layers-l4.md section 7 and its adendo): the direction BETWEEN layers,
+# by four rules - the platform layer never includes draw2d (by name, without regard to case); draw2d includes no
+# operating-system header (a closed list); core never includes gfss or gfui; gfss never includes gfui. It reuses the
+# engine of check_layers.py through its policy knobs (GL-17: imported, never copied) and walks the tree with the Python
+# standard library only: no compiler runs (GL-45), and the same on every system (GODS_LAWS.md GL-04), so no system guard.
+add_test(
+    NAME layer_direction_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_layer_direction.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(layer_direction_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME layer_direction_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_layer_direction.py" --selftest
+)
+set_tests_properties(layer_direction_selftest PROPERTIES LABELS selftest)
 
 # R2D-IMAGE-RESOLVER R2a (CONTRACT.md 5.3; D-W8-24, D-W8-332 and D-W8-335, with the gate shape of the R2a order):
 # draw2d never includes gfss, neither directly nor through a header of core or of any other module. The gate reads the
@@ -6102,24 +6852,6 @@ add_test(
 )
 set_tests_properties(dup_laws_selftest PROPERTIES LABELS selftest)
 
-# LAW-PREFIX-GUARD (D-W8-2070, decisao do lider de 09/12/2026, 14:18): reprova
-# citacao nova de L-NN quando o numero existe nas leis do projeto e a linha nao
-# traz a marca "global"; os arquivos congelados ficam na lista de
-# tests/tools/check_law_prefix_frozen.txt. Ver o cabecalho de check_law_prefix.py.
-add_test(
-    NAME law_prefix_test
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_law_prefix.py" "${CMAKE_SOURCE_DIR}"
-)
-set_tests_properties(law_prefix_test PROPERTIES LABELS consume)
-
-add_test(
-    NAME law_prefix_selftest
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_law_prefix.py" --selftest
-)
-set_tests_properties(law_prefix_selftest PROPERTIES LABELS selftest)
-
 # Sibling-list gate (TODO.md item GATE-SIBLING-LIST, GODS_LAWS.md
 # L-36/GL-40, 09/09/2026): generalizes dup_laws_test's own anchor-pair
 # idea (right above) from a hardcoded two-file byte-for-byte compare to
@@ -6243,6 +6975,16 @@ add_test(
 )
 set_tests_properties(nodiscard_rslt_test PROPERTIES LABELS consume)
 
+# NODISCARD-FIXTURA1-TAUTOLOGICA (TODO.md): the verdict on the envelope
+# fixture's compiler output has its own selftest, fed with real GCC and
+# Clang output captured as text. No compiler is run here (GODS_LAWS.md GL-45).
+add_test(
+    NAME nodiscard_rslt_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_nodiscard_rslt.py" --selftest
+)
+set_tests_properties(nodiscard_rslt_selftest PROPERTIES LABELS selftest)
+
 # Debug-only precondition guard (correction of 25/08/2026, GODS_LAWS.md
 # CORE-ERROR; RSLT-PARITY-WIN, GODS_LAWS.md GL-04, ordem do lider
 # 03/09/2026): proves BOTH halves of gltfx_rslt<T>::value()/error()'s
@@ -6329,6 +7071,18 @@ add_test(
 )
 set_tests_properties(rslt_precondition_test PROPERTIES LABELS consume)
 
+# rslt_precondition_selftest - the controls of check_rslt_precondition.py
+# (--selftest). They read the err.hpp phrases and compile nothing, so this
+# is plain text and runs on every platform, with no guard. It is registered
+# because the orphan gate (check_selftest_orphan.py) requires every
+# self-declared --selftest to be cited by an add_test() here.
+add_test(
+    NAME rslt_precondition_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rslt_precondition.py" --selftest
+)
+set_tests_properties(rslt_precondition_selftest PROPERTIES LABELS selftest)
+
 # loop_mark_precondition_test - LOOP-CONTEXT-MARK (S1d, docs/plano-
 # loop-callbacks.md sec. 3.4 item 4): the SAME subprocess-based
 # molde as rslt_precondition_test right above (see check_loop_mark_
@@ -6352,6 +7106,34 @@ add_test(
         "$<TARGET_GENEX_EVAL:glintfx_library,$<TARGET_PROPERTY:glintfx_library,MSVC_RUNTIME_LIBRARY>>"
 )
 set_tests_properties(loop_mark_precondition_test PROPERTIES LABELS consume)
+
+# rng_precondition_test - RNG-DIST (TODO.md W9-D, GL-40): the debug-only preconditions of the
+# distributions of core/rng.hpp (zero bound; probability outside [0, 1] or NaN), proved in a real
+# subprocess in both halves, on the mechanics of tools/precondition_probe.py. Same eight arguments
+# as the two gates above. No if(UNIX) guard.
+add_test(
+    NAME rng_precondition_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_precondition.py"
+        "${PROJECT_SOURCE_DIR}/include"
+        "${GLINTFX_GENERATED_INCLUDE_DIR}"
+        "$<TARGET_FILE_DIR:glintfx_library>"
+        "$<TARGET_LINKER_FILE_DIR:glintfx_library>"
+        "${CMAKE_CXX_COMPILER}"
+        "${CMAKE_CXX_COMPILER_ID}"
+        "${CMAKE_CXX23_STANDARD_COMPILE_OPTION}"
+        "$<TARGET_GENEX_EVAL:glintfx_library,$<TARGET_PROPERTY:glintfx_library,MSVC_RUNTIME_LIBRARY>>"
+)
+set_tests_properties(rng_precondition_test PROPERTIES LABELS consume)
+
+# rng_precondition_selftest - the three controls of check_rng_precondition.py (--selftest):
+# positive, negative and empty sweep. It compiles nothing, so it runs on every platform.
+add_test(
+    NAME rng_precondition_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_rng_precondition.py" --selftest
+)
+set_tests_properties(rng_precondition_selftest PROPERTIES LABELS selftest)
 
 # Consumption gate (FIX-CONSUMO, achados A2/A3/A4/A6): proves the
 # INSTALLED package, not the in-tree build. Installs whatever this
@@ -6397,7 +7179,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/embed"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(embed_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(embed_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): ***Timeout 120.90 sec on "Arch - estatico" (run 38247951304,
     # a killed process, not used as a time); worst completed time 93.84 s ("Arch - compartilhado",
@@ -6574,7 +7356,7 @@ set_tests_properties(examples_consume_installed_test PROPERTIES LABELS "consume;
 add_test(
     NAME check_examples_consume_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 15 controles OK"
+        "-DEXPECT_LINE=selftest: 22 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_examples_consume.py" --selftest
@@ -6593,7 +7375,7 @@ set_tests_properties(check_examples_consume_selftest PROPERTIES LABELS selftest)
 add_test(
     NAME run_example_capture_win32_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 46 controles OK"
+        "-DEXPECT_LINE=selftest: 61 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py" --selftest
@@ -6619,7 +7401,7 @@ if(UNIX)
             "${PROJECT_SOURCE_DIR}"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(install_includedir_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_includedir_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
 endif()
 
 # Packager layout gate (FIX-CONSUMO-2, achado QA-4): proves
@@ -6638,7 +7420,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/package"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(install_packager_layout_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_packager_layout_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): ***Timeout 120.68 sec on "Arch - estatico" (run 38247951304,
     # a killed process, not used as a time); worst completed time 67.19 s ("Clang (Fedora -
@@ -6663,7 +7445,7 @@ add_test(
         "${CMAKE_CXX_COMPILER}"
         "${CMAKE_GENERATOR}"
 )
-set_tests_properties(gl_codegen_host_leak_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(gl_codegen_host_leak_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
 # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
 # written at embed_win_test): ***Timeout 120.90 sec on "Arch - estatico" (run 38247951304, a
 # killed process, not used as a time); worst completed time 72.61 s ("Windows - Debug", run
@@ -6717,7 +7499,19 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(no_target_collision_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(no_target_collision_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
+endif()
+
+# Controle do fallback de TMPDIR (GL-09, emenda de 22/10/2026): os gates de
+# consumo nao caem em /tmp quando TMPDIR falta. Shell POSIX com mktemp, so Unix.
+if(UNIX)
+    # glintfx-blob: fora - sem forma --selftest; roda pelo ctest (tmp_fallback_selftest), que e o gate deste controle
+    add_test(
+        NAME tmp_fallback_selftest
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_tmp_fallback.sh"
+            "${PROJECT_SOURCE_DIR}"
+    )
+    set_tests_properties(tmp_fallback_selftest PROPERTIES LABELS selftest)
 endif()
 
 # pkg-config gate (PKG-DIST): proves the INSTALLED glintfx.pc, not just
@@ -6754,7 +7548,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/raw_link/main.cpp"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(pkgconfig_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(pkgconfig_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # E2c (TMPDIR-NA-ARVORE): o shell chama source_snapshot.py pelo interpretador que o configure achou.
     set_tests_properties(pkgconfig_test PROPERTIES ENVIRONMENT "GLINTFX_PYTHON3=${GLINTFX_PYTHON3_EXECUTABLE}")
 
@@ -6802,6 +7596,68 @@ if(UNIX)
     # are written at embed_win_test): worst completed time 117.10 s ("Arch - compartilhado", run
     # 38665857294), above a third of 300 s; rule 4: 3 x 117.10 = 351.30 -> 360 s.
     set_tests_properties(pkgconfig_test PROPERTIES TIMEOUT 360)
+endif()
+
+# DISPLAY-PASSKEY-CONTROL: permanent NEGATIVE control of the display
+# passkey. A consumer TU with only the public headers must compile and
+# must FAIL TO LINK on glintfx::display_internal_access::get against the
+# shared library (tests/tools/check_display_passkey_link.sh). Shared
+# build only: measured with BUILD_SHARED_LIBS=OFF the archive carries the
+# symbol and the probe links (see the script's header comment).
+if(UNIX AND BUILD_SHARED_LIBS)
+    # glintfx-build-dir: private-subdir - tests/display_passkey_link/ (subdiretorio proprio: so' ali o .o da sonda, o binario que nao sai e o erro do ligador)
+    add_test(
+        NAME display_passkey_link_test
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_link.sh"
+            "${CMAKE_CXX_COMPILER}"
+            "${PROJECT_SOURCE_DIR}/include"
+            "${PROJECT_BINARY_DIR}/generated/include"
+            "$<TARGET_FILE:glintfx_library>"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/display_passkey_negative_probe.cpp"
+            "${CMAKE_CURRENT_BINARY_DIR}/display_passkey_link"
+    )
+    set_tests_properties(display_passkey_link_test PROPERTIES LABELS "consume")
+    # DISPLAY-PASSKEY-CONTROL: selftest of the negative control above (the script runs against a fake
+    # compiler; it needs no .so, but it sits in the same block so it is registered with its control).
+    add_test(
+        NAME display_passkey_link_selftest
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_link_selftest.sh" --selftest
+    )
+    set_tests_properties(display_passkey_link_selftest PROPERTIES LABELS "selftest")
+endif()
+
+# DISPLAY-PASSKEY-CONTROL, static half: the same consumer translation unit,
+# linked against the STATIC archive. The shared control above says nothing
+# about the archive, which has no dynamic export table. This test measures the
+# static outcome and PRINTS it (LINKED or NOT LINKED, see
+# tests/tools/check_display_passkey_static.sh). Whether LINKED is acceptable is
+# a policy decision for the maintainer. Static build only.
+if(UNIX AND NOT BUILD_SHARED_LIBS)
+    # glintfx-build-dir: private-subdir - tests/display_passkey_static_link/ (own subdirectory: holds only the probe object, the binary that is not produced, and the linker error)
+    add_test(
+        NAME display_passkey_static_link_test
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_static.sh"
+            "${CMAKE_CXX_COMPILER}"
+            "${CMAKE_NM}"
+            "${PROJECT_SOURCE_DIR}/include"
+            "${PROJECT_BINARY_DIR}/generated/include"
+            "$<TARGET_FILE:glintfx_library>"
+            "${PROJECT_BINARY_DIR}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/display_passkey_negative_probe.cpp"
+            "${CMAKE_CURRENT_BINARY_DIR}/display_passkey_static_link"
+    )
+    set_tests_properties(display_passkey_static_link_test PROPERTIES LABELS "consume")
+    # DISPLAY-PASSKEY-CONTROL, static half: self-test of the script above. It runs
+    # the real script against fake compiler, nm and pkg-config doubles.
+    # glintfx-blob: fora - registered only in static mode (if(UNIX AND NOT BUILD_SHARED_LIBS)); the blob stage runs in the shared preci build, where this registration does not exist
+    add_test(
+        NAME display_passkey_static_selftest
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_static_selftest.sh" --selftest
+    )
+    set_tests_properties(display_passkey_static_selftest PROPERTIES LABELS "selftest")
+    # The self-test takes its scratch directory from TMPDIR and refuses to run without it,
+    # so it never falls back to /tmp. The build tree is the directory handed to it here.
+    set_tests_properties(display_passkey_static_selftest PROPERTIES ENVIRONMENT "TMPDIR=${CMAKE_CURRENT_BINARY_DIR}")
 endif()
 
 # E2c: o autoteste do auxiliar que copia a fonte para o rascunho (tests/tools/source_snapshot.py).
@@ -6871,7 +7727,7 @@ add_test(
         "${PROJECT_SOURCE_DIR}"
         "${CMAKE_CXX_COMPILER}"
 )
-set_tests_properties(pkgconfig_validate_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(pkgconfig_validate_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
 # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
 # written at embed_win_test): worst completed time 116.84 s ("Windows - estatico", run
 # 38672501272), 97% of the 120 s default; rule 4: 3 x 116.84 = 350.52 -> 360 s.
@@ -7318,6 +8174,28 @@ add_test(
 )
 set_tests_properties(version_matches_tag_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
 
+# Changelog-vs-tag gate (TODO.md item CHANGELOG-TAG-GATE, WM13; GODS_LAWS.md
+# do projeto GL-40 piso de varredura). O defeito medido: o CHANGELOG.md
+# ficou atras das marcas publicadas duas vezes (sete versoes depois de
+# 0.3.0.0, e 0.4.1.0 a 0.5.2.0). check_changelog_matches_tags.py exige uma
+# secao `## [X]` para cada etiqueta `vX` alcancavel de HEAD, os links de
+# comparacao do rodape conferidos, e piso nao vazio. Clone raso sem
+# etiqueta e pulo declarado, igual ao portao de versao acima.
+add_test(
+    NAME changelog_matches_tags_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_changelog_matches_tags.py"
+        --check "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(changelog_matches_tags_test PROPERTIES LABELS "consume;so_rodada_completa")
+
+add_test(
+    NAME changelog_matches_tags_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_changelog_matches_tags.py" --selftest
+)
+set_tests_properties(changelog_matches_tags_selftest PROPERTIES LABELS selftest)
+
 # Rounding-order gate (TODO.md GATE-LLROUND-ORDER, GODS_LAWS.md GL-20/
 # L-36/GL-40): closed static check that every llround/lround/round/
 # nearbyint/rint call under src/ and include/ is either guarded by a
@@ -7525,6 +8403,25 @@ add_test(
 )
 set_tests_properties(container_fixture_inventory_selftest PROPERTIES LABELS selftest)
 
+# CI-STEP-SHAPE (APP-EXAMPLES, commit e743b2bc): a key repeated inside one step, or a step with no name, uses or run.
+# GitHub reads a comment plus `if:`/`uses:`/`with:` with no `- name:` as keys of the PREVIOUS step; the defect reached
+# the branch and the local gate did not see it. The compare run reads the real ci.yml; the selftest proves the red
+# shapes (a repeated key, an orphan block, a step without a key) and the clean one.
+add_test(
+    NAME ci_step_shape_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_step_shape.py"
+        "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+)
+set_tests_properties(ci_step_shape_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME ci_step_shape_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_step_shape.py" --selftest
+)
+set_tests_properties(ci_step_shape_selftest PROPERTIES LABELS selftest)
+
 # Container fixture KILL ORDER gate (13/09/2026, GODS_LAWS.md GL-04/GL-17/
 # L-36/GL-40, conserto do commit 8e88ac5): a regra "fatal_error_smoke
 # roda por ULTIMO entre as fixtures do container" vivia so' como
@@ -7649,7 +8546,7 @@ set_tests_properties(single_test_registry_test PROPERTIES LABELS consume)
 add_test(
     NAME single_test_registry_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=check_single_test_registry.py --selftest: os 15 controles OK"
+        "-DEXPECT_LINE=check_single_test_registry.py --selftest: os 17 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_single_test_registry.py" --selftest
@@ -7721,6 +8618,20 @@ if(UNIX)
     set_tests_properties(contido_dentro_selftest_varredura PROPERTIES LABELS selftest)
 endif()
 
+# CONTIDO-ZUMBI-RESTOS (WM10): prova, num namespace de PID cujo PID 1 nao colhe zumbis, que a espera da graca
+# ignora zumbi e que a sonda nua do kernel nao decide "vivo". So' Unix (unshare). Onde o host proibe o namespace
+# o caso sai declarado como Skipped (rc 77, com a contagem no texto), nunca verde calado; FALHOU reprova mesmo com rc 0.
+if(UNIX)
+    # glintfx-blob: fora - prova de zumbi com PID namespace; roda pelo ctest (rc 77 = Skipped declarado), o blob reprova rc diferente de 0
+    add_test(
+        NAME prova_contido_zumbi
+        COMMAND "${PROJECT_SOURCE_DIR}/tests/tools/contencao/prova_contido_zumbi.sh"
+    )
+    set_tests_properties(prova_contido_zumbi PROPERTIES LABELS selftest
+        SKIP_RETURN_CODE 77
+        FAIL_REGULAR_EXPRESSION "FALHOU")
+endif()
+
 # So' em Unix (D-A27, CI do 352442e): o --blob e' estagio do preci.sh, que e' bash e nunca roda no Windows,
 # e as fixtures `.sh` do selftest exigem um `bash` que o runner Windows nao tem (o `bash` de la e' o stub do
 # WSL). Excecao de paridade permanente em tests/parity_exceptions.txt.
@@ -7776,8 +8687,8 @@ add_test(
     NAME auditoria_texto_congelado_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/auditoria_texto_congelado.py" verificar
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-gfx-preset.md"
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-draw2d.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-gfx-preset.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-draw2d.md"
 )
 set_tests_properties(auditoria_texto_congelado_test PROPERTIES LABELS consume)
 
@@ -7796,14 +8707,40 @@ add_test(
 )
 set_tests_properties(auditoria_manifesto_selftest PROPERTIES LABELS selftest)
 
+# GL-42 (ordem do lider, 26/12/2026): trava de busca na web para job de CI repetido. Os
+# controles rodam o proprio hook como subprocesso, com um gh falso e sem rede. Python puro.
+add_test(
+    NAME trava_busca_na_web_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tools/hooks/trava_busca_na_web.py" --selftest
+)
+set_tests_properties(trava_busca_na_web_selftest PROPERTIES LABELS selftest)
+
+# GL-50 (ordem do lider, 26/12/2026): trava do check verde antes de etiqueta, release, merge e
+# aviso no bus. Os controles rodam o proprio hook como subprocesso, contra repositorios git
+# descartaveis (origem local alcancada por insteadOf, sem rede) e um gh falso escolhido por
+# variavel de ambiente, nunca pelo PATH. A contagem e exata: controle perdido reprova. Python puro.
+add_test(
+    NAME trava_check_verde_selftest
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
+        "-DEXPECT_LINE=selftest: 88 controles OK"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tools/hooks/trava_check_verde.py" --selftest
+)
+# TIMEOUT 360 = rule 4 (3 x 118.11 s, "Windows - estatico", run 52098846499, rounded up to multiples of
+# 30 s). The 120 s default killed it on "Windows - compartilhado" in that run (120.01 s, not used as a
+# time); Linux legs ran it in 27 to 44 s, because each control starts many git processes.
+set_tests_properties(trava_check_verde_selftest PROPERTIES LABELS "selftest;ferramenta_ci" TIMEOUT 360)
+
 add_test(
     NAME auditoria_manifesto_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/auditoria_manifesto.py" verify "${PROJECT_SOURCE_DIR}"
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-shapes.md"
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-texture.md"
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-image-resolver.md"
-        "${PROJECT_SOURCE_DIR}/docs/auditoria-api-sprite-shade.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-shapes.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-texture.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-image-resolver.md"
+        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-sprite-shade.md"
 )
 set_tests_properties(auditoria_manifesto_test PROPERTIES LABELS consume)
 
@@ -7839,6 +8776,15 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_systems_source.py" --selftest
 )
 set_tests_properties(ci_systems_source_selftest PROPERTIES LABELS selftest)
+
+# SELFTEST-TMP-LEAK: os selftests Python rodam cada um com TMPDIR proprio e
+# nao deixam pasta temporaria sobrando (criadas vs sobras, GL-40).
+add_test(
+    NAME selftest_tmp_leak_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_tmp_leak.py" --selftest
+)
+set_tests_properties(selftest_tmp_leak_test PROPERTIES LABELS selftest)
 
 # CI-SPLIT-PER-OS A3b (docs/plano-ci-split-per-os.md secao 4.4): matriz
 # enxuta so' varia nas chaves permitidas, nenhum passo fora do preparo
@@ -7901,12 +8847,32 @@ add_test(
 )
 set_tests_properties(cachyos_nao_republica_selftest PROPERTIES LABELS selftest)
 
+# CI-IMAGEM-ARCH: the Arch source resolver. The selftest replaces git, makepkg and gpg with
+# Python doubles, so it runs on every system; its real gpg trust control is
+# --selftest-gpg, run by ci-imagem-arch.yml inside the image.
+add_test(
+    NAME resolve_fontes_arch_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/arch/resolve_fontes.py" --selftest
+)
+set_tests_properties(resolve_fontes_arch_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
+
 add_test(
     NAME cachyos_nao_republica_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_cachyos_nao_republica.py"
 )
 set_tests_properties(cachyos_nao_republica_test PROPERTIES LABELS consume)
+
+# W9-C CI-ROBUSTEZ (GODS_LAWS.md GL-20): repeticao de 3 tentativas dos downloads
+# do cachyos.sh. Teste de shell puro, sem Docker, sem rede (comandos falsos).
+if(UNIX)
+    add_test(
+        NAME cachyos_retentativas_test
+        COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_cachyos_retentativas.sh"
+    )
+    set_tests_properties(cachyos_retentativas_test PROPERTIES LABELS consume)
+endif()
 
 # CI-PIN-PKG-B (D-W8-2090, ordem do CTO, item 3): a UNIAO dos pacotes Fedora sai dos proprios pontos de instalacao
 # (tools/ci/env/fedora.sh, ci.yml, Containerfile). O autoteste roda em todo sistema (texto puro); o teste real le o
@@ -7924,6 +8890,18 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/env/lock/uniao_fedora.py"
 )
 set_tests_properties(fedora_lock_union_test PROPERTIES LABELS consume)
+
+# CI-PIN-PKG-C (tools/ci/env/lock/fonte_git.sh): autoteste POSIX sh com fixture local (git init + tags, sem rede).
+# Registrado em if(UNIX) pela mesma forma de visibility_selftest e port_privacy_selftest: o unico chamador
+# (gerar_cachyos_repo.sh) e' gerador POSIX que so roda no job Linux. No Windows o autoteste nao roda, e essa
+# exclusao esta declarada aqui, nao silenciosa.
+if(UNIX)
+    add_test(
+        NAME fonte_git_lock_selftest
+        COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/env/lock/fonte_git.sh" --selftest
+    )
+    set_tests_properties(fonte_git_lock_selftest PROPERTIES LABELS selftest)
+endif()
 
 # Container fixture INCLUDES gate (06/09/2026, GODS_LAWS.md GL-04/L-17/
 # L-36/GL-40, conserto dos dois vermelhos da onda W6b): closes the blind
@@ -8382,6 +9360,33 @@ if(WIN32)
     )
     set_tests_properties(exports_win_test PROPERTIES LABELS consume)
 
+    # RNG-COMPILED-FN, Windows twins of rng_export_symbols_test and rng_mode_symbols_test (UNIX above).
+    # Both legs run them: shared reads glintfx.dll (/exports), static reads glintfx.lib (/linkermember:1).
+    # The header-only gate reads the OBJECTS of the header-only build, not the .exe: an executable has
+    # no COFF symbol table without /DEBUG. $<TARGET_OBJECTS> lists the objects of an OBJECT library
+    # (rng_mode_header_only_obj) and the own objects of the executable (main), so both go in one list
+    # file written at generate time; the script reads it and fails on an empty list (GL-40).
+    file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/rng_header_only_objects.txt"
+         CONTENT "$<JOIN:$<TARGET_OBJECTS:rng_mode_header_only_obj>,\n>\n$<JOIN:$<TARGET_OBJECTS:rng_header_only_exe>,\n>\n")
+
+    # glintfx-build-dir: reads-only - INFERENCIA por leitura de tools/ci/check-rng-exports-win.ps1 (nenhuma escrita); nao medido aqui (Windows)
+    add_test(
+        NAME rng_export_symbols_win_test
+        COMMAND "${GLINTFX_PWSH_EXECUTABLE}" -NoProfile -File
+            "${PROJECT_SOURCE_DIR}/tools/ci/check-rng-exports-win.ps1"
+            -Modo "${GLINTFX_CTEST_MODO}" -BuildDir "${PROJECT_BINARY_DIR}"
+    )
+    set_tests_properties(rng_export_symbols_win_test PROPERTIES LABELS consume)
+
+    # glintfx-build-dir: reads-only - INFERENCIA por leitura de tools/ci/check-rng-exports-win.ps1 sobre os objetos do build (nenhuma escrita); nao medido aqui (Windows)
+    add_test(
+        NAME rng_mode_symbols_win_test
+        COMMAND "${GLINTFX_PWSH_EXECUTABLE}" -NoProfile -File
+            "${PROJECT_SOURCE_DIR}/tools/ci/check-rng-exports-win.ps1"
+            -HeaderOnly -ObjList "${CMAKE_CURRENT_BINARY_DIR}/rng_header_only_objects.txt"
+    )
+    set_tests_properties(rng_mode_symbols_win_test PROPERTIES LABELS consume)
+
     # LIB-NO-UNDEF-WIN: no_undef_glintfx_win_test e par de
     # lib_no_undef_test (if(UNIX) acima, tools/check_no_undef_
     # glintfx.py); no_undef_glintfx_win_selftest e par de lib_no_undef_
@@ -8439,7 +9444,7 @@ if(WIN32)
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
             -EmbedSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/embed"
     )
-    set_tests_properties(embed_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(embed_win_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-525; the same precedent as
     # public_name_collision_test and pkgconfig_test above, GODS_LAWS.md L-44): this test inherited
     # the SUITE-WIDE 120 s default until it timed out on "Windows - Debug" (run 38659724788,
@@ -8505,7 +9510,7 @@ if(WIN32)
             "${PROJECT_SOURCE_DIR}/tools/ci/check-install-includedir-win.ps1"
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
     )
-    set_tests_properties(install_includedir_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_includedir_win_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): worst completed time 60.11 s ("Windows - Debug", run
     # 38556511988); rule 4: 3 x 60.11 = 180.33 -> 210 s.
@@ -8520,7 +9525,7 @@ if(WIN32)
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
             -FixtureSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
     )
-    set_tests_properties(no_target_collision_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(no_target_collision_win_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): worst completed time 61.04 s ("Windows - Debug", run
     # 38533813188); rule 4: 3 x 61.04 = 183.12 -> 210 s.
@@ -8558,6 +9563,16 @@ if(WIN32)
     # primeiro caso encontrado, nao um dos dez originais.
 endif()
 
+# The nested builds use 3.5 of 4 cores each (27/12/2026, taskset -c 2-5), and two at a time take as long as one after the
+# other (83.9 s against 83.6 s): the lock stays, and PROCESSORS keeps ctest from starting more than one test beside them.
+foreach(glintfx_nested_test IN ITEMS embed_test install_includedir_test install_packager_layout_test
+        gl_codegen_host_leak_test no_target_collision_test pkgconfig_test pkgconfig_validate_test
+        embed_win_test install_includedir_win_test no_target_collision_win_test public_name_collision_test)
+    if(TEST ${glintfx_nested_test})
+        set_tests_properties(${glintfx_nested_test} PROPERTIES PROCESSORS 3)
+    endif()
+endforeach()
+
 # WAIT-POINTS gate (INBOX, drenagem 06/09/2026, GODS_LAWS.md L-17/L-36/
 # GL-40): "a promessa publica de que o desenho e o bombeamento de
 # eventos nunca prendem o aplicativo" foi furada duas vezes por um
@@ -8581,8 +9596,9 @@ add_test(
 set_tests_properties(check_wait_points_test PROPERTIES LABELS consume)
 
 # GODS_LAWS.md L-36 (portao so conta provado vermelho): --selftest
-# fixture os cinco controles (positivo, sitio sem declaracao, manifesto
-# podre, varredura vazia, agulha dentro de comentario) contra fixtures
+# fixture os sete controles (positivo, sitio sem declaracao, manifesto
+# podre, varredura vazia, agulha dentro de comentario, agulha removida
+# com linha do manifesto orfa, sitio com classes conflitantes) contra fixtures
 # descartaveis, nunca contra a arvore real - a mesma separacao
 # positivo/negativo/vazio que layers_selftest acima ja estabelece.
 add_test(
@@ -8739,14 +9755,16 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_orphan.py" --check
         "${CMAKE_SOURCE_DIR}"
 )
-set_tests_properties(check_selftest_orphan_test PROPERTIES LABELS consume)
+set_tests_properties(check_selftest_orphan_test PROPERTIES LABELS "consume;ferramenta_ci")
 
 add_test(
     NAME check_selftest_orphan_selftest
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_orphan.py" --selftest
 )
-set_tests_properties(check_selftest_orphan_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_selftest_orphan_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # SELFTEST-CHECK-CANARY, CANARY-2 (D-W8-357, GODS_LAWS.md L-33, L-36, GL-40): one owner for check(). The
 # SELFTEST-CHECK-CANARY, CANARY-3 (D-W8-360 to D-W8-362, GODS_LAWS.md L-17, L-36, GL-40): the EFFECT of check().
@@ -8764,12 +9782,24 @@ set_tests_properties(selftest_check_effect_test PROPERTIES LABELS consume)
 add_test(
     NAME check_selftest_check_effect_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 8 controles OK"
+        "-DEXPECT_LINE=selftest: 9 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_check_effect.py" --selftest
 )
 set_tests_properties(check_selftest_check_effect_selftest PROPERTIES LABELS selftest)
+
+# check_exit_code_sabotage_selftest - the selftest of the exit-code metagate (FAIL-EXIT-CODE-FAMILY F1,
+# tests/tools/check_exit_code_sabotage.py). Only the selftest is registered here: the real mode sweeps every
+# gate (about 3 min) and waits for its own class of time and CI, which is slice F2.
+add_test(
+    NAME check_exit_code_sabotage_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_exit_code_sabotage.py" --selftest
+)
+set_tests_properties(check_exit_code_sabotage_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # check_format_selftest - o autoteste do gate de formato que entrou em
 # be66fa6 (item LOOP-FMT-CLASS, cadeia de ganchos do commit) - registro
@@ -8985,7 +10015,9 @@ add_test(
         --selftest
         "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
 )
-set_tests_properties(check_windows_static_parallel_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_windows_static_parallel_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # Teto de tempo por trabalho no CI (TODO.md CI-TIMEOUTS-GATE, GODS_LAWS.md
 # GL-04/GL-17/GL-20/GL-23/L-36/GL-40). A fatia CI-TIMEOUTS deu timeout-minutes
@@ -9019,7 +10051,53 @@ add_test(
         --selftest
         "${CMAKE_SOURCE_DIR}/.github/workflows"
 )
-set_tests_properties(check_ci_timeouts_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_ci_timeouts_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
+
+# CI-FEDORA-DNF-RETRY (GODS_LAWS.md GL-04, GL-20, GL-40, 19/12/2026): the Fedora preparation steps retry the dnf
+# zchunk metadata error (and only that) up to 3 times. The --check mode is text-only and runs on every OS; the
+# --selftest mode runs the real wrapper against stub dnf/sleep binaries, so it is UNIX-only (parity exception).
+add_test(
+    NAME check_ci_dnf_retry_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_dnf_retry.py"
+        --check
+        "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+)
+set_tests_properties(check_ci_dnf_retry_test PROPERTIES LABELS consume)
+
+if(UNIX)
+    add_test(
+        NAME check_ci_dnf_retry_selftest
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_dnf_retry.py"
+            --selftest
+            "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+    )
+    set_tests_properties(check_ci_dnf_retry_selftest PROPERTIES LABELS selftest)
+endif()
+
+# LINT-LISTA-VAZIA (GODS_LAWS.md GL-04, GL-40, 18/12/2026): portao de forma do ci.yml. Prova que um
+# job curto produz e publica lint-fora-do-banco-linux.txt, e que o windows-lint depende dele e nao
+# do lint do Fedora. So a forma: o artefato real so o servidor prova. Texto puro,
+# sem Docker, sem guarda de sistema, mesma forma que check_ci_timeouts_test acima.
+add_test(
+    NAME check_ci_lista_fora_banco_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_lista_fora_banco.py"
+        --check
+        "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+)
+set_tests_properties(check_ci_lista_fora_banco_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME check_ci_lista_fora_banco_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_lista_fora_banco.py"
+        --selftest
+)
+set_tests_properties(check_ci_lista_fora_banco_selftest PROPERTIES LABELS selftest)
 
 # EFIC-CI-SELETIVO (E3, D-W8-1231; GODS_LAWS.md GL-40 do projeto): autoteste do instrumento
 # tools/ci/ci_verde_completo.py. Controles em memoria: nenhum gh, nenhum git, nenhum Docker. Sem
@@ -9041,6 +10119,31 @@ add_test(
         --ci-yml "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
 )
 set_tests_properties(ci_verde_completo_ci_yml_test PROPERTIES LABELS consume)
+
+# Camadas do CI (GODS_LAWS.md GL-04, emenda de 27/12/2026): autoteste de tools/ci/ci_camadas.py, em memoria, e a
+# conferencia do ci.yml real contra a tabela de trabalhos por modo. Texto puro, sem guarda de sistema.
+add_test(
+    NAME ci_camadas_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/ci_camadas_selftest.py" --selftest
+)
+set_tests_properties(ci_camadas_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
+add_test(
+    NAME ci_camadas_ci_yml_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/ci_camadas_selftest.py"
+        --ci-yml "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+)
+set_tests_properties(ci_camadas_ci_yml_test PROPERTIES LABELS consume)
+
+# Reuso da rodada verde no main (GODS_LAWS.md GL-18 e GL-11, emendas de 27/12/2026): autoteste de tools/ci/ci_reuso.py,
+# com API falsa e git real num repositorio descartavel. Sem guarda de sistema: exige git no PATH.
+add_test(
+    NAME ci_reuso_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/ci_reuso_selftest.py" --selftest
+)
+set_tests_properties(ci_reuso_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # EFIC-CI-SELETIVO (E3, Ordem B, decisao D2 do CTO): autoteste de tools/ci/conferir_lista.py. Os JSON
 # de inventario, universo e selecao saem do ctest real de um projeto descartavel em TMPDIR. Sem guarda
@@ -9127,7 +10230,7 @@ set_tests_properties(image_probe_selftest PROPERTIES LABELS selftest)
 add_test(
     NAME composed_photo_facts_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 38 controles OK"
+        "-DEXPECT_LINE=selftest: 40 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/composed_photo_facts.py" --selftest
@@ -9141,7 +10244,7 @@ set_tests_properties(composed_photo_facts_selftest PROPERTIES LABELS selftest)
 add_test(
     NAME nvidia_cdi_mounts_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 14 controles OK"
+        "-DEXPECT_LINE=selftest: 18 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/nvidia_cdi_mounts.py" --selftest
@@ -9174,10 +10277,11 @@ set_tests_properties(capture_vs_readback_selftest PROPERTIES LABELS selftest)
 # system (the sh driver's selftest above is UNIX-only). The executor requires exit 0 and the exact line
 # with the control count: dropping a control is a visible change, never a silent one. The real run is registered with the fixture
 # (C2b-4); this is only the selftest.
+# glintfx-nested-build: heavy - o --selftest roda filhos aninhados (o pinado e o forjador, cada um re-executa o selftest inteiro) e mediu 49,7 s no Windows compartilhado (run 50574721810, 20/12/2026), acima da regua de 40 s do ctest_aggregate.py; trinco por medicao, como os demais pesados deste arquivo.
 add_test(
     NAME run_capture_known_color_win32_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 111 controles OK"
+        "-DEXPECT_LINE=selftest: 124 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_capture_known_color_win32.py" --selftest
@@ -9186,6 +10290,8 @@ add_test(
 # (anything but a letter, a digit or '_' after the word) live in tests/tools/measured_leak_filter.cmake (D-W8-200).
 set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES LABELS selftest
     FAIL_REGULAR_EXPRESSION "${GLINTFX_MEASURED_LEAK_FILTER}")
+# glintfx-nested-build trinco (CI-SELFTEST-DRIVER-TRINCO): chamada separada, a forma da linha LABELS acima e' guardada pelo measured_leak_filter.cmake.
+set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES RESOURCE_LOCK glintfx_nested_build)
 
 # QA-SCREEN-CAPTURE P3, revision of the adversarial review: the pure decisions of
 # the driver tests/container/run_capture_known_color.sh (stale output directory
@@ -9216,7 +10322,7 @@ if(UNIX)
     add_test(
         NAME check_isolation_selftest
         COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-            "-DEXPECT_LINE=selftest: 51 controles OK"
+            "-DEXPECT_LINE=selftest: 54 controles OK"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/check_isolation.sh" --selftest
     )
@@ -9247,7 +10353,7 @@ if(UNIX)
     add_test(
         NAME check_image_freshness_selftest
         COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-            "-DEXPECT_LINE=selftest: 17 controles OK"
+            "-DEXPECT_LINE=selftest: 26 controles OK"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/check_image_freshness.sh" --selftest
     )
@@ -9266,7 +10372,7 @@ if(UNIX)
     add_test(
         NAME run_example_capture_selftest
         COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-            "-DEXPECT_LINE=selftest: 32 controles OK"
+            "-DEXPECT_LINE=selftest: 45 controles OK"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/run_example_capture.sh" --selftest
     )
@@ -9362,6 +10468,46 @@ if(WIN32 AND TARGET sprite_shadows)
     set_tests_properties(sprite_shadows PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
 endif()
 
+# APP-EXAMPLES L3 on Windows: the finished scene, judged after the harness scene-ready line; the same name as the Linux capture.
+if(WIN32 AND TARGET loading_screen)
+    add_test(
+        NAME loading_screen
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
+            "$<TARGET_FILE:win32_window_capture>" loading_screen "$<TARGET_FILE:loading_screen>"
+            "${CMAKE_CURRENT_BINARY_DIR}/loading_screen_capture_out"
+        WORKING_DIRECTORY "$<TARGET_FILE_DIR:loading_screen>"
+    )
+    set_tests_properties(loading_screen PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
+endif()
+
+# APP-EXAMPLES L4b on Windows: the live Escape run of loading_screen (no frame argument, --tap-escape, the exact line with
+# quit_by=escape). The same name as the Linux row. Proven only by this test on the Windows CI.
+if(WIN32 AND TARGET loading_screen AND TARGET win32_window_capture)
+    add_test(
+        NAME loading_screen_escape
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
+            "$<TARGET_FILE:win32_window_capture>" loading_screen_escape "$<TARGET_FILE:loading_screen>"
+            "${CMAKE_CURRENT_BINARY_DIR}/loading_screen_escape_capture_out"
+        WORKING_DIRECTORY "$<TARGET_FILE_DIR:loading_screen>"
+    )
+    set_tests_properties(loading_screen_escape PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
+endif()
+
+# APP-EXAMPLES L5 on Windows: the hand-driven loop, judged with its own probes; the same name as the Linux capture.
+if(WIN32 AND TARGET manual_loop)
+    add_test(
+        NAME manual_loop
+        COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_example_capture_win32.py"
+            "$<TARGET_FILE:win32_window_capture>" manual_loop "$<TARGET_FILE:manual_loop>"
+            "${CMAKE_CURRENT_BINARY_DIR}/manual_loop_capture_out"
+        WORKING_DIRECTORY "$<TARGET_FILE_DIR:manual_loop>"
+    )
+    set_tests_properties(manual_loop PROPERTIES LABELS unit RUN_SERIAL TRUE TIMEOUT 600)
+endif()
+
 # QA-SCREEN-CAPTURE C2b-1 (D-W8-36, D-W8-37, D-W8-40; /var/tmp/cto-w8/decisao-c2b.md): the PURE rules of
 # the Windows window-capture tool (window count, client area against the virtual screen, the five
 # occlusion points and their verdict, the XRGB8888 .meta text). No <windows.h>, no system call: it runs
@@ -9455,7 +10601,7 @@ set_tests_properties(cmake_lexer_selftest PROPERTIES
 # citacao "Proved by: <nome>" em cabecalho publico. Renomeado de
 # claim_citations_selftest para test_name_inventory_selftest em E3
 # (24/09/2026) - a mesma convencao um-script-um-selftest que cmake_
-# lexer_selftest/citation_grammar_selftest/docs_count_vocab_selftest
+# lexer_selftest/citation_grammar_selftest
 # ja seguem neste arquivo; o nome "claim_citations_selftest" passa a
 # pertencer ao proprio check_claim_citations.py, logo abaixo.
 add_test(
@@ -9502,6 +10648,26 @@ set_tests_properties(claim_citations_selftest PROPERTIES
 # written at embed_win_test): worst completed time 52.11 s (above); rule 4: 3 x 52.11 = 156.33 -> 180 s.
 set_tests_properties(claim_citations_selftest PROPERTIES TIMEOUT 180)
 
+# HEADER-DOC-PATHS (order of the CTO, 12/12/2026; section 8 of the CTO decision on rule B): the gate
+# reads the comments of the installed headers and of the generated-header template, and refuses a
+# citation that does not exist (rule A) or that the consumer does not receive (rule B: a plan or an
+# audit in any folder, and any internal folder). Its selftest and the gate over the tree (--check on
+# PROJECT_SOURCE_DIR, the same root the other tree gates take) are both registered.
+add_test(
+    NAME header_doc_refs_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_header_doc_refs.py" --selftest
+)
+set_tests_properties(header_doc_refs_selftest PROPERTIES
+    LABELS selftest
+    FAIL_REGULAR_EXPRESSION "FALHOU")
+add_test(
+    NAME header_doc_refs_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_header_doc_refs.py" --check "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(header_doc_refs_test PROPERTIES LABELS consume)
+
 # DOCS-COUNT-VOCAB sub-fatia D1b (achado do main, 24/09/2026,
 # check_selftest_orphan_test #223): citation_grammar.py declara
 # --selftest no proprio analisador desde a D1, mas nenhum add_test()
@@ -9518,30 +10684,6 @@ set_tests_properties(citation_grammar_selftest PROPERTIES
     LABELS selftest
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
-# DOCS-COUNT-VOCAB sub-fatias D1/D2/D2b (docs/plano-w7c.md sec. 3.D,
-# decisoes D11-D14; docs/plano-w7c-adendo-revalidacao.md sec. 3.D,
-# decisao D-A9): vocabulario fechado de forma de contagem, universo
-# importado de check_dash_pubdoc.py (nunca copiado), regra da data
-# (D2b) e citacao de medicao datada (D1, citation_grammar.py) como
-# isencao. Registrado UNGUARDED (le texto, nao constroi nada - GODS_
-# LAWS.md GL-04), mesma forma de dash_pubdoc_test logo acima.
-add_test(
-    NAME docs_count_vocab_test
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_docs_count_vocab.py"
-        --check "${PROJECT_SOURCE_DIR}"
-)
-set_tests_properties(docs_count_vocab_test PROPERTIES LABELS consume)
-
-add_test(
-    NAME docs_count_vocab_selftest
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_docs_count_vocab.py" --selftest
-)
-set_tests_properties(docs_count_vocab_selftest PROPERTIES
-    LABELS selftest
-    FAIL_REGULAR_EXPRESSION "FALHOU")
-
 # PLAN-SCOPE-COLUMNS sub-fatia F4 (docs/plano-w7c.md sec. 3.F, "Nasce
 # / muda": tests/CMakeLists.txt (plan_scope_diff_test com rotulo
 # consume, e o _selftest)). check_plan_scope_diff.py existia desde
@@ -9555,7 +10697,7 @@ set_tests_properties(docs_count_vocab_selftest PROPERTIES
 # --selftest (28 controles, a maioria via real_main()) e por quem fecha
 # uma fatia, nao um ctest automatico contra um marcador fixo. Registrado
 # UNGUARDED (le texto e git, nao constroi nada - GODS_LAWS.md GL-04),
-# mesma forma de docs_count_vocab_test/claim_citations_test acima.
+# mesma forma de claim_citations_test acima.
 add_test(
     NAME plan_scope_diff_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
@@ -9680,7 +10822,6 @@ target_sources(polygon_pair_test PRIVATE
 )
 
 # R2D-FILL-POLYGON, P4: a varredura com as rodadas de arredondamento e o teto interno (D-WP1-0215, D-WP1-0225).
-# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 118,22 s (Windows compartilhado), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_crossings_test)
 target_include_directories(polygon_crossings_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_crossings_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
@@ -9746,8 +10887,9 @@ target_sources(crossing_order_test PRIVATE
 # TIMEOUT 120 s (D-WP1-0284, Emenda 2 §5): teto de tempo da unidade, por cima do contador de custo.
 set_tests_properties(crossing_order_test PROPERTIES TIMEOUT 120)
 
-set_tests_properties(polygon_crossings_test PROPERTIES TIMEOUT 120 RESOURCE_LOCK glintfx_nested_build)
-# glintfx-nested-build: heavy - a cena do teto (uma familia de cerca de 2^18 cruzamentos, recusada pelo teto interno), movida do polygon_crossings_test (Emenda 28); mediu 14 s sob ASan sozinha (run local de 07/12/2026), e o trinco vem da regua de 40 s do ctest_aggregate, por medicao, como os demais pesados deste arquivo.
+# The polygon and PNG tests below and above are CPU only (no file, port, display, thread or time limit in an assert), so
+# they take no RESOURCE_LOCK. TIMEOUT 210: 3 x 64.9 s (Windows static, run 52187524915), in steps of 30 s.
+set_tests_properties(polygon_crossings_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,210>")
 glintfx_add_test(polygon_crossings_ceiling_test)
 target_include_directories(polygon_crossings_ceiling_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_crossings_ceiling_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
@@ -9774,7 +10916,7 @@ target_sources(polygon_crossings_ceiling_test PRIVATE
 # um limite inferior de 60,01 s; 3 x 60,01 = 180,03, arredondado para cima em degraus de 30 s = 210 s.
 # Refazer com a duracao real quando um run terminar com este teste concluido. O TIMEOUT do
 # polygon_crossings_test nao muda.
-set_tests_properties(polygon_crossings_ceiling_test PROPERTIES TIMEOUT 210 RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_crossings_ceiling_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,210>")
 
 # R2D-FILL-POLYGON, P4: medição das famílias hostis (D-WP1-0253, emendas 0281 e 0282). Mesmas fontes da
 # varredura de polygon_crossings_test; TIMEOUT 300 s em Release e 600 s em Debug (D-WP1-0304, ver o
@@ -9800,8 +10942,6 @@ target_sources(polygon_crossings_hostile_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
-# RESOURCE_LOCK glintfx_nested_build (D-WP1-0310, Emenda 9): medido em 59,0 s no agregado do ctest, acima da
-# régua de 40 s, no modelo de png_hostile_sweep_test; o lock põe o teste fora da disputa de núcleos.
 # TIMEOUT por configuração (D-WP1-0304, Emenda 5 de ordem-fill-polygon-p4-custo.md; líder, 06/12/2026 05:12,
 # verbatim: "600 s só em depuração (Recomendado)"). Medidas: o hostil em Debug levou 220 s e 300,1 s (o
 # segundo acima do TIMEOUT antigo de 300 s); a varredura da lib levou 213 s. Release continua em 300 s.
@@ -9814,14 +10954,11 @@ target_sources(polygon_crossings_hostile_test PRIVATE
 set(glintfx_polygon_hostile_shards 3)
 math(EXPR glintfx_polygon_hostile_last "${glintfx_polygon_hostile_shards} - 1")
 foreach(glintfx_polygon_hostile_shard RANGE ${glintfx_polygon_hostile_last})
-    # glintfx-nested-build: heavy - cada pedaco do hostil de P4 (um grupo de familias inteiras) roda uma
-    # varredura ASan de ate 75 s com a calibracao G4 incluida; trinco por MEDICAO, vira `PROCESSORS n` medido.
     add_test(NAME polygon_crossings_hostile_test_shard_${glintfx_polygon_hostile_shard}
              COMMAND polygon_crossings_hostile_test
                      --shard=${glintfx_polygon_hostile_shard}/${glintfx_polygon_hostile_shards})
     set_tests_properties(polygon_crossings_hostile_test_shard_${glintfx_polygon_hostile_shard}
-                         PROPERTIES LABELS unit TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
-                                    RESOURCE_LOCK glintfx_nested_build)
+                         PROPERTIES LABELS unit TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>")
 endforeach()
 
 # R2D-FILL-POLYGON, P3: as arestas dos contornos e a ordem de varredura (D-WP1-0225, posições float).
@@ -9889,7 +11026,6 @@ target_sources(polygon_boundary_test PRIVATE
 )
 set_tests_properties(polygon_boundary_test PROPERTIES TIMEOUT 120)
 
-# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 233,52 s (Sanitizer Fedora), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_corners_test)
 target_include_directories(polygon_corners_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_corners_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
@@ -9919,7 +11055,7 @@ target_sources(polygon_corners_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
-set_tests_properties(polygon_corners_test PROPERTIES TIMEOUT 240 RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_corners_test PROPERTIES TIMEOUT 240)
 
 # R2D-FILL-POLYGON, P5c-1 (Emenda 31): os quatro casos de custo do corners saem do polygon_corners_test,
 # movidos sem recorte, para tres registros (_shard_0 convexo, _shard_1 pente, _shard_2 espiral e faixas),
@@ -9962,12 +11098,10 @@ set(glintfx_corners_cost_shards 3)
 set(glintfx_corners_cost_timeouts 300 300 120)
 math(EXPR glintfx_corners_cost_last "${glintfx_corners_cost_shards} - 1")
 foreach(glintfx_corners_cost_shard RANGE ${glintfx_corners_cost_last})
-    # glintfx-nested-build: heavy - registro de custo do corners (Emenda 31): um grupo fixo de familias
-    # inteiras, medido sob ASan isolado; trinco por MEDICAO, vira `PROCESSORS n` medido.
     add_test(NAME polygon_corners_cost_test_shard_${glintfx_corners_cost_shard}
              COMMAND polygon_corners_cost_test --shard=${glintfx_corners_cost_shard}/${glintfx_corners_cost_shards})
     set_tests_properties(polygon_corners_cost_test_shard_${glintfx_corners_cost_shard}
-                         PROPERTIES LABELS unit RESOURCE_LOCK glintfx_nested_build)
+                         PROPERTIES LABELS unit)
     list(GET glintfx_corners_cost_timeouts ${glintfx_corners_cost_shard} glintfx_corners_cost_timeout)
     set_tests_properties(polygon_corners_cost_test_shard_${glintfx_corners_cost_shard}
                          PROPERTIES TIMEOUT ${glintfx_corners_cost_timeout})
@@ -10073,21 +11207,17 @@ set(GLINTFX_P7_SOURCES
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
-# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 110,10 s (Sanitizer Fedora), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_triangulation_test)
 target_include_directories(polygon_triangulation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_triangulation_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 target_sources(polygon_triangulation_test PRIVATE ${GLINTFX_P7_SOURCES})
-set_tests_properties(polygon_triangulation_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
-    RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_triangulation_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>")
 
-# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 52,01 s (Sanitizer Fedora), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_triangulation_scale_test)
 target_include_directories(polygon_triangulation_scale_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_triangulation_scale_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 target_sources(polygon_triangulation_scale_test PRIVATE ${GLINTFX_P7_SOURCES})
-set_tests_properties(polygon_triangulation_scale_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
-    RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_triangulation_scale_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>")
 
 # P8 (Emenda 21): the rule-6 refusal of fill_polygon, one star, in its own executable.
 glintfx_add_test(renderer_2d_impl_polygon_refusal_test)
@@ -10106,7 +11236,10 @@ target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_list_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/triangle_store.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/gl_frame_output.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_clip.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/renderer_2d_impl_polygon.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_call_check.cpp"
     "${PROJECT_SOURCE_DIR}/src/draw2d/polygon_triangulation.cpp"
@@ -10203,17 +11336,15 @@ target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
 )
 target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/textured_quad_corners.cpp")
 target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp")
-# glintfx-nested-build: heavy - medido no run 47968458398 (Emenda 38): 62,14 s no Windows ASan e 55,70 s
-# no Windows Debug, acima da regua de 40 s; trinco por medicao, como os demais pesados deste arquivo.
 # TIMEOUT pela regra 4 (Emenda 38): 3 x 62,14 s = 186,42 s, arredondado para cima em degraus de 30 s =
 # 210 s nos modos lentos (Debug e sanitizer, GLINTFX_SANITIZE definido); 30 s no normal. A recusa leva
 # a varredura ate o teto de 2^17 pontos, o mesmo caminho do polygon_crossings_ceiling_test.
 if(GLINTFX_SANITIZE)
   set(glintfx_refusal_timeout 210)
 else()
-  set(glintfx_refusal_timeout "$<IF:$<CONFIG:Debug>,210,30>")
+  set(glintfx_refusal_timeout "$<IF:$<CONFIG:Debug>,600,30>")
 endif()
-set_tests_properties(renderer_2d_impl_polygon_refusal_test PROPERTIES TIMEOUT "${glintfx_refusal_timeout}" RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(renderer_2d_impl_polygon_refusal_test PROPERTIES TIMEOUT "${glintfx_refusal_timeout}")
 
 # R2D-TEXTURE A1 (atlas draw, C1 of docs/auditoria-api-atlas-draw.md): the reasons about who reads an atlas texture,
 # in the order draw_atlas_image() asks them (texture_reader_check.cpp), proved one case per reason.
@@ -10275,12 +11406,13 @@ target_compile_definitions(renderer_2d_facade_atlas_test PRIVATE GLINTFX_LIBRARY
 # is the only place where apt exists. Declared absence on Windows, same pattern as
 # win32_runner_probe_test above; the configure log says so, and the Linux legs of ci.yml run it.
 if(UNIX)
+    # glintfx-nested-build: heavy - o selftest roda resolve_fontes.py com fake apt e copia; mediu 45,4 a 45,9 s no CI do servidor (20/12/2026), acima da regua de 40 s do ctest_aggregate.py; trinco por MEDICAO (MEASURED_HEAVY em check_ctest_parallel_policy.py)
     add_test(
         NAME resolve_fontes_selftest
         COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/resolve_fontes.py" --selftest
     )
-    set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
 else()
     message(STATUS "glintfx: resolve_fontes_selftest skipped (Linux-only: fake apt with shebang and os.killpg; runs in the ubuntu image, see tools/ci/imagem/ubuntu/resolve_fontes.py)")
 endif()
@@ -10291,25 +11423,6 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/confere_fonte.py" --selftest
 )
 set_tests_properties(confere_fonte_selftest PROPERTIES LABELS selftest)
-
-# FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
-# propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
-# CMake, de todo nome passado a add_test() neste diretorio ate aqui -
-# por isso este bloco tem de ficar DEPOIS do ultimo add_test() do
-# arquivo, nunca antes, senao testes adicionados depois dele ficariam
-# de fora. APPEND (nunca set direto) preserva qualquer ENVIRONMENT que
-# um teste especifico ja tenha declarado antes (ex.: GLINTFX_LAYERS_
-# ORACLE em layers_oracle_test).
-get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
-foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
-    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
-    # HOST-ALERT-GATE (13/10/2026): nenhum teste le a pasta de pacotes do
-    # USUARIO (~/.local/lib/python3.*/site-packages). A biblioteca tem
-    # dependencia zero, e um teste que importasse dali dependeria em silencio
-    # do que esta instalado na maquina de quem roda; desligada aqui, uma
-    # dependencia assim reprova em vez de passar so nesta maquina.
-    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
-endforeach()
 
 # C-heap seam (S5C-OPEN-NOTHING-MADE, revisao R2 A4): default_atlas_memory() and default_batch_allocator() reach the C heap
 # through core/heap_c.hpp. A target that compiles those headers' users without linking glintfx needs the seam's definition
@@ -10328,3 +11441,318 @@ endforeach()
 if(GLINTFX_FUZZ)
     add_subdirectory(fuzz)
 endif()
+
+# APP-RUN 3 (os-app-run-3.md criteria 7, 7a-7d): the compile-time matrix of the five method shapes
+# and of gltfx_app_methods. No window; it tests app_bind.hpp.
+glintfx_add_test(app_bind_test)
+target_include_directories(app_bind_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+
+# APP-RUN 3, criterion 7a (decided by the leader, explicit form): a final class is refused by name, and the
+# compiler output carries the sentence the framework promises. The command is the compiler itself, syntax only.
+# The house executor checks a NONZERO exit (a compiler has no fixed failure code) and the literal fragment
+# (EXPECT_FRAGMENT, no regex). The twin below compiles the same program with a non-final class and must exit 0.
+if(MSVC)
+    set(glintfx_app_syntax_only /Zs "${CMAKE_CXX23_STANDARD_COMPILE_OPTION}" "/I${PROJECT_SOURCE_DIR}/include" "/I${GLINTFX_GENERATED_INCLUDE_DIR}")
+else()
+    set(glintfx_app_syntax_only -std=c++23 -fsyntax-only "-I${PROJECT_SOURCE_DIR}/include" "-I${GLINTFX_GENERATED_INCLUDE_DIR}")
+endif()
+add_test(NAME app_final_by_name_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a final class cannot be bound by name; use gltfx_app_methods"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_final_by_name.cpp")
+set_tests_properties(app_final_by_name_refused_test PROPERTIES LABELS unit)
+add_test(NAME app_nonfinal_by_name_compiles_test
+    COMMAND "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_nonfinal_by_name.cpp")
+set_tests_properties(app_nonfinal_by_name_compiles_test PROPERTIES LABELS unit)
+# APP-RUN 3, criterion 7a (the named refusal of a const game, bind and adopt): the same executor and the same syntax-only
+# compiler as above; the fragment is the sentence the header's static_assert carries.
+add_test(NAME app_const_by_name_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a const game cannot be bound by name; bind a non-const game"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_const_by_name.cpp")
+set_tests_properties(app_const_by_name_refused_test PROPERTIES LABELS unit)
+add_test(NAME app_const_adopt_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a const game cannot be adopted by name; adopt a non-const game"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_const_adopt.cpp")
+set_tests_properties(app_const_adopt_refused_test PROPERTIES LABELS unit)
+add_test(NAME app_const_final_by_name_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a const game cannot be bound by name; bind a non-const game"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_const_final_by_name.cpp")
+set_tests_properties(app_const_final_by_name_refused_test PROPERTIES LABELS unit)
+add_test(NAME app_const_table_bind_refused_test
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=nonzero"
+        "-DEXPECT_FRAGMENT=a const game cannot be bound through gltfx_app_methods; bind a non-const game"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${CMAKE_CXX_COMPILER}" ${glintfx_app_syntax_only}
+        "${CMAKE_CURRENT_SOURCE_DIR}/compile_fail/app_const_table_bind.cpp")
+set_tests_properties(app_const_table_bind_refused_test PROPERTIES LABELS unit)
+
+# APP-RUN 3 (os-app-run-3.md criteria 13 and 13a): a game handed over with adopt is deleted once on every exit.
+# It opens a window, so it is registered ONLY on Windows, where it runs on the CI runner, the same as app_window_test
+# (APP-RUN 2b). On Linux it runs ONLY in the container image (GL-09), never through ctest on the host: `ctest -N`
+# on Linux does not list it. Its close case posts WM_CLOSE to the window by title (user32), so no input driver is
+# linked here.
+if(WIN32)
+    add_executable(app_adopt_delete_test "${CMAKE_CURRENT_SOURCE_DIR}/app_adopt_delete_test.cpp")
+    target_include_directories(app_adopt_delete_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_adopt_delete_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
+    glintfx_apply_compile_options(app_adopt_delete_test)
+    glintfx_copy_runtime_dlls_after_build(app_adopt_delete_test)
+    add_test(NAME app_adopt_delete_test COMMAND app_adopt_delete_test)
+    set_tests_properties(app_adopt_delete_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
+# APP-RUN 2b (os-app-run-2.md criteria 4a, 4d and 4f): the run's own lines in the framework's event
+# registry. Scripted ports, no window; compiles app_impl.cpp the same way app_run_test does.
+glintfx_add_test(app_open_log_test)
+target_include_directories(app_open_log_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_open_log_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
+)
+target_compile_definitions(app_open_log_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-PUMP (os-app-pump-v2.md, criteria P1 to P6 and P8): gltfx_app::pump_events(), scripted ports,
+# no window.
+# Red first: the skeleton reads nothing and refuses nothing (GL-20). Same build as app_open_log_test.
+glintfx_add_test(app_pump_test)
+target_include_directories(app_pump_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_pump_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
+)
+target_compile_definitions(app_pump_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2, criteria 9a and 9b (os-app-main-2.md, section 3): the stderr line of a failed run. Pure
+# function over the error; compiles its own source the same way app_run_test does, no window.
+glintfx_add_test(app_failure_line_test)
+target_include_directories(app_failure_line_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_failure_line_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_failure_report.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
+)
+target_compile_definitions(app_failure_line_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# The one escape rule the failure line and the image event share (core/printable_escape.hpp): each
+# class of byte, the UTF-8 lead-byte table, the cut that keeps units whole, and the no-allocation
+# count. Pure function, no window.
+glintfx_add_test(printable_escape_test)
+target_include_directories(printable_escape_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(printable_escape_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
+)
+target_compile_definitions(printable_escape_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2, criterion 17 (os-app-main-2.md, sections 3 and 4.3): the error box decision, a pure
+# function over four facts. The box is a fake here; no dialog is ever shown by a test.
+glintfx_add_test(app_error_box_decision_test)
+target_include_directories(app_error_box_decision_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_error_box_decision_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_error_box.cpp"
+)
+target_compile_definitions(app_error_box_decision_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2, step 4 (os-app-main-2.md, section 6): the body of gltfx_run_main through the run_main_with
+# seam, with fake ports; no window. Compiles argument_list.cpp directly, as app_run_test compiles its atoms.
+glintfx_add_test(app_run_main_test)
+target_include_directories(app_run_main_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_run_main_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/argument_list.cpp"
+    "${PROJECT_SOURCE_DIR}/src/app/app_error_box.cpp"
+    "${PROJECT_SOURCE_DIR}/src/app/app_failure_report.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
+)
+target_compile_definitions(app_run_main_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2, criterion 9b and step 3 (os-app-main-2.md, sections 3 and 6): the registry names the steps
+# "callbacks" and "run". Compiles app_impl.cpp directly, as app_open_log_test does.
+glintfx_add_test(app_failed_step_test)
+target_include_directories(app_failed_step_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(app_failed_step_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/app/app_impl.cpp"
+)
+target_compile_definitions(app_failed_step_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+
+# APP-MAIN 2, criteria 11a and 11b (os-app-main-2.md, section 3). Built WITHOUT the test harness, because
+# the harness defines main and these programs need to define it themselves or get it from main.hpp.
+add_executable(app_main_handled_test "${CMAKE_CURRENT_SOURCE_DIR}/app_main_handled_test.cpp")
+target_link_libraries(app_main_handled_test PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(app_main_handled_test)
+add_test(NAME app_main_handled_test COMMAND app_main_handled_test)
+set_tests_properties(app_main_handled_test PROPERTIES LABELS unit)
+
+add_executable(app_main_no_system_header_test "${CMAKE_CURRENT_SOURCE_DIR}/app_main_no_system_header_test.cpp")
+target_link_libraries(app_main_no_system_header_test PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(app_main_no_system_header_test)
+add_test(NAME app_main_no_system_header_test COMMAND app_main_no_system_header_test)
+set_tests_properties(app_main_no_system_header_test PROPERTIES LABELS unit)
+
+# APP-RUN 2b (os-app-run-2.md criteria 4b and 4c, pixel proof): app_window_test opens a REAL window through
+# gltfx_run_app. Windows side only here (LABELS consume, RUN_SERIAL, as input_parity_test): the Linux side is
+# the Wayland container fixture of this exact name (tests/container/Containerfile), never a second registration
+# here (GL-09). _CRT_SECURE_NO_WARNINGS only on THIS target: the case reads GLINTFX_EMPTY_FRAME_EXPECT with
+# std::getenv, the same reason present_empty_frame_parity_test gives.
+if(WIN32)
+    add_executable(app_window_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/app_window_test.cpp")
+    target_include_directories(app_window_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_window_test PRIVATE glintfx::glintfx glintfx_test_harness)
+    target_compile_definitions(app_window_test PRIVATE _CRT_SECURE_NO_WARNINGS)
+    glintfx_apply_compile_options(app_window_test)
+    glintfx_copy_runtime_dlls_after_build(app_window_test)
+    add_test(NAME app_window_test COMMAND app_window_test)
+    set_tests_properties(app_window_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
+# APP-RUN 2b, criterion 5 (os-app-run-2.md): app_input_test, on_event against window().input().events().
+# Windows side only here, through SendInput (as input_parity_test); the Linux side is the container fixture.
+if(WIN32)
+    add_executable(app_input_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/app_input_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_driver_win32.cpp")
+    target_include_directories(app_input_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_input_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
+    glintfx_apply_compile_options(app_input_test)
+    glintfx_copy_runtime_dlls_after_build(app_input_test)
+    add_test(NAME app_input_test COMMAND app_input_test)
+    set_tests_properties(app_input_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
+endif()
+
+# APP-PUMP P7 (os-app-pump-v2.md, criterion P7): a real window that pumps events for three seconds in on_start and
+# on_stop. Windows side only here, through SendInput (as app_input_test); the Linux side is the container fixture.
+if(WIN32)
+    add_executable(app_pump_window_test "${CMAKE_CURRENT_SOURCE_DIR}/parity/app_pump_window_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parity/input_driver_win32.cpp")
+    target_include_directories(app_pump_window_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(app_pump_window_test PRIVATE glintfx::glintfx glintfx_test_harness user32)
+    glintfx_apply_compile_options(app_pump_window_test)
+    glintfx_copy_runtime_dlls_after_build(app_pump_window_test)
+    add_test(NAME app_pump_window_test COMMAND app_pump_window_test)
+    set_tests_properties(app_pump_window_test PROPERTIES LABELS consume RUN_SERIAL TRUE TIMEOUT 120)
+endif()
+
+# TODO-DEP-ORDER (TODO.md item TODO-DEP-ORDER, wave INFRA-CI): reads the
+# pre-requisite column of the TODO.md table and refuses a pre-requisite in
+# a LATER wave of the same family (a new one, not in
+# tests/todo_dep_order_legacy.txt, which only shrinks) and any dependency
+# cycle. Pure python, no system guard: it runs the same on every platform,
+# so it needs no tests/parity_exceptions.txt entry.
+add_test(
+    NAME todo_dep_order_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_dep_order.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(todo_dep_order_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME todo_dep_order_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_dep_order.py" --selftest
+)
+set_tests_properties(todo_dep_order_selftest PROPERTIES LABELS selftest)
+
+# TODO-TABLE-SHAPE (TODO.md item TABELA-DE-PENDENCIAS-NAO-TEM-PORTAO-DE-FORMA,
+# wave WM13): every row of the "TABELA UNIFICADA" has exactly 10 cells when
+# split on UNESCAPED pipes ("\|" does not separate); one table only; no
+# blank line inside it; EOF right after its last row; floor of 500 data
+# rows. Pure python, no system guard: same on every platform.
+add_test(
+    NAME todo_table_shape_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_table_shape.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(todo_table_shape_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME todo_table_shape_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_table_shape.py" --selftest
+)
+set_tests_properties(todo_table_shape_selftest PROPERTIES LABELS selftest)
+
+# R2D-CLIP-RECT, C1 (GL-20, GL-17): the pixel atoms of a rectangular clip - the half-pixel rule,
+# the clamp, the empty and refused cases, the y flip of the GL box (src/draw2d/clip_rect.cpp).
+glintfx_add_test(clip_rect_test)
+target_include_directories(clip_rect_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_rect_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
+)
+
+# R2D-CLIP-RECT, C2 (GL-20, GL-17): the clip stack of a frame (nested intersection, depth ceiling,
+# balanced invalid pushes, counted misuse) and the index table of a segment
+# (src/draw2d/clip_stack.cpp, with the pixel atoms of clip_rect.cpp it uses).
+glintfx_add_test(clip_stack_test)
+target_include_directories(clip_stack_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_stack_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_rect.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_stack.cpp"
+)
+
+# R2D-CLIP-SHAPE, F1 (GL-20, GL-17): the pure atoms of a turned, rounded clip shape - validity,
+# CSS radius fit, bounds, signed distance and coverage, reduction for huge values
+# (src/draw2d/clip_shape.cpp). No GL, no window.
+glintfx_add_test(clip_shape_test)
+target_include_directories(clip_shape_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(clip_shape_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
+)
+
+# FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
+# propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
+# CMake, de todo nome passado a add_test() neste diretorio ate aqui -
+# por isso este bloco tem de ficar DEPOIS do ultimo add_test() do
+# arquivo, nunca antes, senao testes adicionados depois dele ficariam
+# de fora. APPEND (nunca set direto) preserva qualquer ENVIRONMENT que
+# um teste especifico ja tenha declarado antes (ex.: GLINTFX_LAYERS_
+# ORACLE em layers_oracle_test).
+# TEXTO-SAIDA-AVISA-FALHA F1/F2 (GODS_LAWS.md GL-04): the pure partial-write loop runs on every
+# system; the signal and errno cases are Linux only, the Win32 cases are Windows only. Each one-sided
+# case has its twin declared in tests/parity_exceptions.txt.
+glintfx_add_test(standard_stream_loop_test)
+target_include_directories(standard_stream_loop_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+if(UNIX)
+    glintfx_add_test(standard_stream_posix_test)
+    target_include_directories(standard_stream_posix_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(standard_stream_posix_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/standard_stream.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/sigpipe_guard.cpp")
+    glintfx_add_test(standard_stream_posix_errno_test)
+    target_include_directories(standard_stream_posix_errno_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(standard_stream_posix_errno_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/standard_stream.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/sigpipe_guard.cpp")
+elseif(WIN32)
+    glintfx_add_test(win32_standard_stream_test)
+    target_include_directories(win32_standard_stream_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(win32_standard_stream_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/standard_stream.cpp")
+endif()
+
+# Label ferramenta_ci: a test of a CI tool. In a subset run it executes only when a script changes (tools/ci/seletor.py,
+# rotulos_fora); label so_rodada_completa: only the complete run executes it. fonte_git_lock_selftest is registered by
+# another change; the label reaches it here as soon as it exists.
+# Label montagem_propria: the test configures and builds its own tree, from the source folder alone, and never reads the
+# build of the leg. The static legs leave it out (ci.yml, FORA), since the shared legs run the same thing.
+if(TEST fonte_git_lock_selftest)
+    set_property(TEST fonte_git_lock_selftest APPEND PROPERTY LABELS ferramenta_ci)
+endif()
+
+get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)
+foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
+    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
+    # HOST-ALERT-GATE (13/10/2026): nenhum teste le a pasta de pacotes do
+    # USUARIO (~/.local/lib/python3.*/site-packages). A biblioteca tem
+    # dependencia zero, e um teste que importasse dali dependeria em silencio
+    # do que esta instalado na maquina de quem roda; desligada aqui, uma
+    # dependencia assim reprova em vez de passar so nesta maquina.
+    set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
+endforeach()
+

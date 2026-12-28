@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # check_no_target_collision.sh - proves an embedding consumer can name
 # its OWN CMake target `glintfx` (the bare name glintfx's own internal
 # library target used to have) without colliding with it (FIX-CONSUMO-2,
@@ -31,9 +32,17 @@ require_args() {
 }
 
 make_scratch_workdir() {
-    mktemp -d "${TMPDIR:-/tmp}/glintfx-collision-XXXXXX"
+    # GL-09 (emenda de 22/10/2026): nunca /tmp. Sem TMPDIR, a pasta vai para
+    # o .trabalho da raiz principal, o mesmo lugar que o preci.sh usa; sem git,
+    # para o .trabalho da propria fonte.
+    if [ -z "${TMPDIR:-}" ]; then
+        _common="$(git -C "$glintfx_src" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" \
+            || _common="$glintfx_src/.git"
+        TMPDIR="$(dirname "$_common")/.trabalho/tmp"
+        mkdir -p "$TMPDIR"
+    fi
+    mktemp -d "$TMPDIR/glintfx-collision-XXXXXX"
 }
-
 configure_fixture() {
     fixture_src="$1"
     fixture_build="$2"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // sweep_side_test.cpp - R2D-FILL-POLYGON, P4 (D-WP1-0284, Emenda 2, E6 to E8). The side of a sweep
 // point against a segment, the order of the segments through that point, and the two comparators of
 // the status tree. Every answer is checked against an oracle in whole 64-bit integers, for

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // polygon_triangulation_test - R2D-FILL-POLYGON, P7 (Emenda 19, Emenda 20), the first executable:
 // the cases by hand, the hostile floats, the family of D-WP1-0225, the armed memory, the refusal
 // and the three random families with their anchors. The scale family is the second executable

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstdint>
 
-// draw2d/texture_2d_desc.hpp - R2D-TEXTURE. What the
+// draw2d/texture_2d_desc.hpp. What the
 // texture is sampled with, decided when the texture is created.
 //
 // APPEND-ONLY (GODS_LAWS.md GL-26, the same growth rule as

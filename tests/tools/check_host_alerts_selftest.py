@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # check_host_alerts_selftest.py - HOST-ALERT-GATE: o vermelho e o verde do
 # portao (check_host_alerts.py) SO sobre registros de exemplo do diario
 # (tests/tools/fixtures/host_alerts/), escritos a mao a partir dos registros
 # REAIS de 13/10/2026 (o AVC c400,c612 e de outro projeto; os core dumps de
 # `sh -c 'kill -SEGV $$'` sao os do exec_fixture.sh --selftest de antes). A
-# prova nao gera alerta nenhum na mesa do lider (GL-09, L-50). Uma TABELA
+# prova nao gera alerta nenhum na mesa do lider (GL-09, L-50 global). Uma TABELA
 # FECHADA de celulas, cada veredito escrito da regra do cabecalho do portao,
 # nunca lido da saida dele. Imprime celulas e falhas, sempre (GL-40).
 #
@@ -230,10 +231,26 @@ OUR_AVC = {"MESSAGE": "avc:  denied { write } for pid=42 comm=\"sh\" "
 CEILING_FORMAT = "{{.HostConfig.PidsLimit}} {{.HostConfig.Memory}} {{.HostConfig.MemorySwap}}"
 CEILING = "128 2147483648 2147483648"
 CEILING_ARGS = ["--pids-limit", "128", "--memory", "2147483648", "--memory-swap", "2147483648"]
-SCENE = {"leaf": "", "dump_ts": "", "host_rc": 0, "create_rc": 0, "label": "system_u:system_r:container_t:" + OURS,
+SCENE = {"leaf": "", "dump_ts": "", "host_rc": 0, "create_rc": 0, "start_rc": 0, "start_err": "",
+         "label": "system_u:system_r:container_t:" + OURS,
          "ceiling": CEILING,
          "extra_mount": "", "raise": {}, "after": {}, "our_dump": False,
          "window": {"_TRANSPORT=audit": [AUDIT_BPF], "_TRANSPORT=kernel": [KERNEL_VETH]}}
+
+
+# ENTRYPOINT of tests/container/Containerfile: the image runs it, and its argv is the CMD unless
+# the create line overrides it with --entrypoint before the image.
+COMPOSITOR_ENTRYPOINT = "/usr/local/bin/run_compositor.sh"
+COMPOSITOR_USAGE = "usage: run_compositor.sh <socket-name>\n"
+
+
+def effective_argv(create_argv):
+    """The argv docker runs in the container: the entrypoint (--entrypoint before the image, if
+    any, else the image's own) plus what comes after the image."""
+    image = create_argv.index(gate.HOUSE_IMAGE)
+    before = create_argv[:image]
+    entry = [before[before.index("--entrypoint") + 1]] if "--entrypoint" in before else [COMPOSITOR_ENTRYPOINT]
+    return entry + create_argv[image + 1:]
 
 
 class FakeHost:
@@ -245,6 +262,7 @@ class FakeHost:
         self.repo, self.scene = str(repo), {**SCENE, **scene}
         self.calls, self.marker, self.unit = [], "", ""
         self.argvs = []
+        self.refused = False
 
     def __call__(self, argv, check=False, **_):
         self.calls.append(argv[0])
@@ -255,7 +273,10 @@ class FakeHost:
         rc, out = self.answer(argv)
         if check and rc != 0:
             raise subprocess.CalledProcessError(rc, argv)
-        return types.SimpleNamespace(returncode=rc, stdout=out, stderr="")
+        err = ""
+        if argv[:2] == ["docker", "start"]:
+            err = COMPOSITOR_USAGE if self.refused else self.scene["start_err"]
+        return types.SimpleNamespace(returncode=rc, stdout=out, stderr=err)
 
     def answer(self, argv):
         if argv[0] == "systemd-run" and "--unit" in argv:
@@ -272,6 +293,12 @@ class FakeHost:
     def docker(self, args):
         if args[0] == "create":
             return self.scene["create_rc"], CONTAINER + "\n"
+        if args[0] == "start":
+            created = [a for a in self.argvs if a[:2] == ["docker", "create"]][-1]
+            if effective_argv(created)[0] == COMPOSITOR_ENTRYPOINT:
+                self.refused = True  # the image's own ENTRYPOINT: usage, rc 1, nothing runs
+                return 1, ""
+            return self.scene["start_rc"], ""
         if args[0] == "inspect" and args[2] == CEILING_FORMAT:
             return 0, self.scene["ceiling"] + "\n"
         if args[0] == "inspect" and args[2] == "{{.ProcessLabel}}":
@@ -372,6 +399,26 @@ def measure_cells():
             lambda: measured(extra_mount="/home/lider")[0] == 1)),
         ("55 o conteiner da casa nao sobe: reprova com a razao, sem traceback", safe(
             lambda: (lambda r: r[0] == 1 and "nao subiu" in r[1])(measured(create_rc=125)))),
+        # HOUSE-RC (ALERT-GATE-RC-CALADO, D-W8-1174): um fork recusado sob o teto faz o selftest
+        # dentro do conteiner sair com rc diferente de 0, e a causa vai ao stderr do `docker start -a`.
+        # Antes, o portao so imprimia o rc e passava (rc 0 na medicao); agora reprova, com a causa.
+        ("67 o conteiner da casa sai rc 2 com o fork recusado: reprova, e a causa aparece", safe(
+            lambda: (lambda r: r[0] == 1 and "rc=2" in r[1]
+                     and "Resource temporarily unavailable" in r[1])(measured(
+                         start_rc=2, start_err="fork: Resource temporarily unavailable\n")))),
+        # ALERT-GATE-RC-CALADO, cobertura (mutantes m4 a m6): rc negativo (sinal) reprova; o stderr
+        # None nao quebra; com rc diferente de 0, o docker rm da casa e chamado.
+        ("68 rc -9 (sinal) do conteiner da casa: reprova, com o rc impresso", safe(
+            lambda: (lambda r: r[0] == 1 and "rc=-9" in r[1])(measured(start_rc=-9)))),
+        ("69 rc 137 do conteiner da casa: reprova, com o rc impresso", safe(
+            lambda: (lambda r: r[0] == 1 and "rc=137" in r[1])(measured(start_rc=137)))),
+        ("70 stderr None com rc 2: reprova sem AttributeError", safe(
+            lambda: (lambda r: r[0] == 1 and "rc=2" in r[1])(measured(start_rc=2, start_err=None)))),
+        ("71 stderr None com rc 0: passa sem AttributeError", safe(
+            lambda: measured(start_err=None)[0] == 0)),
+        ("72 rc 2 da casa: o docker rm -f do conteiner e chamado no caminho de erro", safe(
+            lambda: (lambda r: r[0] == 1 and any(a[:3] == ["docker", "rm", "-f"]
+                                                 for a in r[2].argvs))(measured(start_rc=2)))),
     ] + ceiling_cells()
 
 
@@ -488,7 +535,7 @@ def cells():
          printed_counts(avcs, dumps, OURS, OWN_SCOPE, "abc") == [
              "avc: lidos=3 nossos=1 alheios=1 nao_atribuiveis=1",
              "coredump: lidos=3 nossos=1 alheios=2"]),
-    ] + fix1_cells() + fix2_cells() + measure_cells() + live_cells() + container_cells() + heranca_cells()
+    ] + fix1_cells() + fix2_cells() + measure_cells() + live_cells() + container_cells() + heranca_cells() + host_alert_json_cells() + house_entrypoint_cells()
 
 
 
@@ -584,6 +631,52 @@ def _heranca_cells():
     return cells_out
 
 
+def house_entrypoint_cells():
+    """The house container runs its own command, not the image's ENTRYPOINT (run_compositor.sh,
+    which takes `sh -c` as a socket name and exits with usage): the create line overrides the
+    entrypoint with `--entrypoint sh` right before the image, and the argv after the image is
+    `-c ...` alone, so the effective argv is `sh -c ...`."""
+    def entrypoint_neutralized(result):
+        rc, _, host = result
+        created = [a for a in host.argvs if a[:2] == ["docker", "create"]]
+        if rc != 0 or len(created) != 1:
+            return False
+        argv = created[0]
+        image = argv.index(gate.HOUSE_IMAGE)
+        return (argv[image - 2:image] == ["--entrypoint", "sh"] and argv[image + 1:image + 2] == ["-c"]
+                and effective_argv(argv)[:2] == ["sh", "-c"])
+
+    return [
+        ("73 conteiner da casa: --entrypoint sh antes da imagem, e o argv efetivo e sh -c ...", safe(
+            lambda: entrypoint_neutralized(measured()))),
+    ]
+
+
+def host_alert_json_cells():
+    """HOST-ALERT-JSON: a saida do journalctl que nao e JSON reprova (None), sem traceback; e o
+    core_pattern ilegivel presume o pipe do systemd-coredump, e a medicao segue exigida."""
+    def unreadable_pattern_facts():
+        # core_pattern como diretorio: read_text() sai com IsADirectoryError (um OSError), sem
+        # depender de permissao de arquivo. Sem SELinux: o medir vem so do pipe presumido, nao do AVC.
+        root = fake_root(None, PIPE)
+        try:
+            pattern = root / "proc/sys/kernel/core_pattern"
+            pattern.unlink()
+            pattern.mkdir()
+            return quiet(lambda: gate.host_facts(root, READABLE, ""))
+        finally:
+            shutil.rmtree(root)
+
+    return [
+        ("J1 journalctl que sai 0 com saida nao-JSON: None, reprova sem traceback", safe(
+            lambda: quiet(lambda: gate.journal(["x"], FakeRun({"journalctl": (0, "nao-json")})))
+            is None)),
+        ("J2 core_pattern ilegivel: presume o pipe e mede (medir), sem traceback", safe(
+            lambda: (lambda f: f.core_pipe_to_systemd is True
+                     and gate.plan(f)[0] == "medir")(unreadable_pattern_facts()))),
+    ]
+
+
 def main(argv: list[str]) -> int:
     if argv[1:] != ["--selftest"]:
         print("uso: check_host_alerts_selftest.py --selftest")
@@ -593,7 +686,9 @@ def main(argv: list[str]) -> int:
     for name in failed:
         print(f"check_host_alerts_selftest: FALHOU a celula {name}")
     print(f"check_host_alerts_selftest: celulas={len(table)} falhas={len(failed)}")
-    if len(table) < 66:
+    # The floor is the whole table: a cell dropped from cells() fails here, not only a broken
+    # sweep. Raise it with every new cell.
+    if len(table) < 82:
         print("check_host_alerts_selftest: menos celulas que o piso (varredura quebrada)")
         return 1
     return 1 if failed else 0

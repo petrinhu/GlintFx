@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "gl_registry_codegen/xml_reader.hpp"
 
 // GL-LOADER (TODO.md, GODS_LAWS.md GL-07 EXCECAO No 1, GL-17): each

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 // tests/wayland_fake/fake_compositor.hpp - WL-REAL-PORTS-UNIT-PROOF (R1): a Wayland compositor

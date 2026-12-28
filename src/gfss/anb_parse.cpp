@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include "anb_parse.hpp"
 
 #include <array>
@@ -102,8 +103,9 @@
 // NEVER-ALLOCATING substitute fed one token at a time by tokenizer.
 // hpp's own gltfx_gfss_next_token() - the EXPORTED, non-allocating
 // primitive gltfx_gfss_tokenize() itself is only a convenience layer
-// over (that header's own comment on why THAT convenience wrapper is
-// not noexcept, and why the primitive underneath it already is).
+// over (since GFSS-TOKENIZE-TETO it is noexcept too, and it returns a
+// gltfx_gfss_token_list instead of a std::vector; this file still avoids
+// it, because the anb path must never allocate at match time).
 // Every helper below that used to take `const std::vector<gltfx_gfss_
 // token> &tokens` still takes a `token_vector` - the alias now names
 // anb_token_stream instead of std::vector, so none of those helpers'

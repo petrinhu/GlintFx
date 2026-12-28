@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -66,14 +67,14 @@ struct expected_option_row {
 // THE STABILITY/CORRECTNESS TABLE - see this file's own header comment
 // for why it is its own, independently-typed set of rows rather than a
 // read of the internal table.
-constexpr std::array<expected_option_row, 9> k_expected_table{{
+constexpr std::array<expected_option_row, 10> k_expected_table{{
 #include "gfx_option_registry_test_table.inc"
 }};
 
 } // namespace
 
 GLINTFX_TEST(gltfx_gfx_option_registry_count_equals_the_rows_of_the_expected_table) {
-    GLINTFX_CHECK_EQ(gltfx_gfx_option_count(), static_cast<std::size_t>(9));
+    GLINTFX_CHECK_EQ(gltfx_gfx_option_count(), static_cast<std::size_t>(10));
     GLINTFX_CHECK_EQ(k_expected_table.size(), gltfx_gfx_option_count());
     std::println(
         "gltfx_gfx_option_registry_count_equals_the_rows_of_the_expected_table: {} option(s)",
@@ -181,10 +182,10 @@ GLINTFX_TEST(gltfx_gfx_option_degrades_to_read_only_never_open_only_for_an_unkno
     GLINTFX_CHECK(out_of_range_index.when == gltfx_gfx_option_when::read_only);
     GLINTFX_CHECK(out_of_range_index.name.empty());
 
-    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: simulates a value a
-    // NEWER glintfx produced that this build's table has never heard of - the same pattern
-    // gfss_property_registry_test.cpp's own out-of-range case already uses.
+    // Simulates a value a NEWER glintfx produced that this build's table has never heard of -
+    // the same pattern gfss_property_registry_test.cpp's own out-of-range case already uses.
     const auto out_of_range_id =
+        // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: id of a NEWER build
         static_cast<gltfx_gfx_option>(static_cast<std::uint16_t>(gltfx_gfx_option_count()) + 1000);
     const gltfx_gfx_option_info unknown_id = gltfx_gfx_option_describe(out_of_range_id);
     GLINTFX_CHECK(unknown_id.when == gltfx_gfx_option_when::read_only);

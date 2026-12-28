@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # draw2d_include_selftest.py - the controls of the draw2d direction gate's selftest (CONTRACT.md 5.3). Seventeen
 # controls in four groups; each one fixes its verdict before the run, and each refusal control checks the exit code

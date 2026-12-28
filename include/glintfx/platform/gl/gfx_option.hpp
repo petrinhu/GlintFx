@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #include <cstddef>
@@ -8,12 +9,10 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/export.hpp>
 
-// platform/gl/gfx_option.hpp - C-OPT (docs/plano-w6b-placa-e-laco.md
-// fatia 2a, D-W6b-16/17, GODS_LAWS.md GL-19/GL-26): the MECHANISM the
-// leader's own three orders of 06/09/2026 resolve into - "quero o
-// maior numero possivel de opcoes graficas" against "biblioteca para
-// distribuicao, promessa minima" (this project's own LEI ZERO). The
-// two never had to fight: what freezes here, forever, is the SHAPE of
+// platform/gl/gfx_option.hpp - C-OPT (decisions D-W6b-16/17, GODS_LAWS.md GL-19/GL-26): the
+// MECHANISM the leader's own three orders of 06/09/2026 resolve into - "quero o maior numero
+// possivel de opcoes graficas" against "biblioteca para distribuicao, promessa minima" (this
+// project's own LEI ZERO). The two never had to fight: what freezes here, forever, is the SHAPE of
 // asking for an option and of asking whether one exists; the OPTIONS
 // THEMSELVES are rows of an APPEND-ONLY table (gfx_option_registry.hpp,
 // this fatia) that grows without ever touching this header again.
@@ -26,7 +25,7 @@
 //   1. gltfx_gfx_option - the id. std::uint16_t, ONE explicit numeric
 //      value per enumerator, NEVER reordered, NEVER reused once
 //      shipped (the same append-only contract gltfx_err_code already
-//      carries, GODS_LAWS.md GL-26). tests/tools/check_gfx_option_ids.py
+//      carries, GODS_LAWS.md GL-26). `gfx_option_ids_test`
 //      is the CI gate that reproves a reorder or a reused number - see
 //      that script's own header for the ledger it keeps once the first
 //      option is ever retired.
@@ -57,11 +56,10 @@
 // register, alongside a C++ identifier and a sheet spelling):
 // gltfx_gfx_option_info::name is exactly the string a consumer's own
 // saved settings file is expected to write and read back - "vsync",
-// "frame_rate_cap", and so on (docs/plano-w6b-placa-e-laco.md sec.
-// 11.2's own "nome (dado, GL-26)" column). Once an option ships, this
-// string never changes meaning; a name retired for one reason is never
-// handed to a different option later (the same discipline gltfx_err_
-// code's own enumerator names already carry).
+// "frame_rate_cap", and so on (each name is data, frozen by GODS_LAWS.md GL-26). Once an option
+// ships, this string never changes meaning; a name retired for one reason is never handed to a
+// different option later (the same discipline gltfx_err_ code's own enumerator names already
+// carry).
 //
 // gltfx_gfx_option_by_name() IS FALLIBLE ON PURPOSE (docs/api-
 // conventions.md R1): a consumer's saved settings file can carry a
@@ -82,13 +80,12 @@
 // exception across this boundary.
 //
 // gltfx_gfx_option_describe() IS NOT NAMED gltfx_gfx_option_info()
-// (CTO correction, docs/plano-w6b-placa-e-laco.md, team-lead briefing
-// of 06/09/2026): a free FUNCTION and the STRUCT gltfx_gfx_option_info
+// (CTO correction of 06/09/2026): a free FUNCTION and the STRUCT gltfx_gfx_option_info
 // sharing one identifier would make the function HIDE the type in
 // C++'s own unqualified name lookup - every consumer wanting to name
 // the struct itself (a return type, a local variable) would have to
 // write `struct gltfx_gfx_option_info` to get past the function, and
-// tests/tools/check_public_name_collision.py's own function-vs-type
+// `public_name_collision_test`'s own function-vs-type
 // extraction reads exactly this shape as a name worth flagging. The
 // TYPE keeps the name the plan's own decision table names it by
 // (gltfx_gfx_option_info); the FUNCTION that returns one by id is
@@ -98,7 +95,7 @@
 namespace glintfx {
 
 // APPEND-ONLY, FOREVER (item 1 above). The ids below are in the SAME
-// order as their numeric values - tests/tools/check_gfx_option_ids.py
+// order as their numeric values - `gfx_option_ids_test`
 // reproves a build where this enum's own declaration order stops
 // matching its own numeric values. std::uint16_t is deliberately wider
 // than today's members need (clang-tidy's own performance-enum-
@@ -117,11 +114,19 @@ enum class gltfx_gfx_option : std::uint16_t { // NOLINT(performance-enum-size) r
     preset = 5,
     auto_choice_reason = 6,
     power_source = 7,
-    // GFX-PRESET (docs/auditoria-api-gfx-preset.md, P0): `choice`,
+    // GFX-PRESET: `choice`,
     // `read_only`. The preset this library would suggest RIGHT NOW,
     // computed at the moment it is read - see the "SUGGESTED PRESET"
     // block below this enum for the full contract.
     suggested_preset = 8,
+    // GFX-POWER-SAVER (D-WP1-0257): `choice`,
+    // `read_only`. Whether the operating system reports energy saving as on.
+    // On Linux that is the name of the platform profile, which a user or a
+    // power daemon sets. On Windows it is the battery saver flag, which the
+    // system may turn on by itself when the battery runs low. Only what the
+    // system reports: a request made some other way is not seen here (see
+    // the limit below the constants).
+    power_saver = 9,
 };
 
 // ============================================================
@@ -157,6 +162,11 @@ inline constexpr std::int64_t k_gltfx_auto_choice_reason_software_renderer = 2;
 inline constexpr std::int64_t k_gltfx_auto_choice_reason_shared_gpu = 3;
 inline constexpr std::int64_t k_gltfx_auto_choice_reason_dedicated_gpu = 4;
 inline constexpr std::int64_t k_gltfx_auto_choice_reason_unknown_gpu = 5;
+// GFX-POWER-SAVER (D-WP1-0257,
+// D-WP1-0286): the suggestion is power_saving because option(power_saver)
+// reads `on` and the machine is not on battery (option(power_source) reads
+// `mains` or `unknown`). On battery the reason stays on_battery.
+inline constexpr std::int64_t k_gltfx_auto_choice_reason_power_saver_requested = 6;
 
 // `power_source` (id 7, `read_only`): what the operating system reports
 // about where the machine's power comes from. `unknown` is a
@@ -167,6 +177,23 @@ inline constexpr std::int64_t k_gltfx_auto_choice_reason_unknown_gpu = 5;
 inline constexpr std::int64_t k_gltfx_power_source_unknown = 0;
 inline constexpr std::int64_t k_gltfx_power_source_mains = 1;
 inline constexpr std::int64_t k_gltfx_power_source_battery = 2;
+
+// `power_saver` (id 9, `read_only`): unknown = 0 when the system does not
+// report it (Linux with no platform profile, Windows with a failed call);
+// off = 1 and on = 2 when it does. On Linux, the `low-power` and `quiet`
+// profiles read `on`; `cool`, `balanced`, `balanced-performance` and
+// `performance` read `off`; `custom` and any other text read `unknown`. On
+// Windows, the battery saver flag of GetSystemPowerStatus: 1 reads `on`, 0
+// reads `off`.
+// LIMIT: this row reads only what the system reports, not the user's intent.
+// On Linux it reads the name of the platform profile, so a request applied
+// only through the CPU energy preference, or recorded in the platform
+// profile as `balanced`, is not seen as `on`. On Windows, `on` can come from
+// the battery saver turning itself on at low charge, with no request from
+// the user. This row promises nothing about how the system reads the request.
+inline constexpr std::int64_t k_gltfx_power_saver_unknown = 0;
+inline constexpr std::int64_t k_gltfx_power_saver_off = 1;
+inline constexpr std::int64_t k_gltfx_power_saver_on = 2;
 
 // `vsync` (id 0, `live`): the numbers of the option, wherever it is
 // spoken: the value a preset row carries for it (as
@@ -271,15 +298,16 @@ gltfx_gfx_option_by_name(std::string_view name) noexcept;
 // SUGGESTED PRESET - A SUGGESTION HANDED OVER, NEVER LIBRARY STATE
 // ============================================================
 //
-// The leader's order of 06/09/2026 (ESCOPO.md): the automatic choice
+// The leader's order of 06/09/2026 (scope record): the automatic choice
 // only HANDS OVER the best values for the consumer to use on their
 // own side; it locks nothing. What that means, rule by rule:
 //
 //   1. READING NEVER WRITES. option(suggested_preset) and
 //      option(auto_choice_reason) compute the suggestion at the moment
-//      they are called, from two facts the system reports (the kind of
-//      GPU this context runs on, and option(power_source)). Reading
-//      them changes no option and no label.
+//      they are called, from three facts the system reports (the kind
+//      of GPU this context runs on, option(power_source) and
+//      option(power_saver)). Reading any of these rows changes no
+//      option and no label.
 //      Proved by: gl_context_parity_test (every row read before and
 //      after asking twice: identical, on a real context).
 //   2. APPLYING IS ALWAYS YOUR REQUEST. set_option({preset, P}) with a

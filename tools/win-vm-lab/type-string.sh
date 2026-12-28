@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 # Digita uma string no convidado via 'virsh send-key', um caractere por vez.
 # So caracteres comuns de linha de comando (letras, numeros, espaco, alguns
 # simbolos). Uso: type-string.sh <dominio> "texto a digitar"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 //
 // mat3.cpp - the once-per-frame build of the matrix that reaches the
 // graphics card. READ include/glintfx/core/mat3.hpp FIRST: the storage

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // tests/parity/input_walk_test.cpp - the walk example's walker, driven by real keys of the system:
 // both keys held move the square down and right, and a diagonal is never faster than a straight
 // line. The walker is the lesson's own header (examples/walk/walker.hpp), not a copy of it.

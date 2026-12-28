@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
 #if defined(_WIN32)
@@ -32,9 +33,6 @@ using selected_window_input = window_input;
 
 // Disconnects the window: the adapter gets the empty route, so the system no longer reaches it.
 void detach_window_input(glintfx::display_impl &, selected_window_adapter &adapter) noexcept;
-
-// The number of mouse buttons the system reports, asked at each call.
-[[nodiscard]] gltfx_rslt<std::uint32_t> system_mouse_button_count() noexcept;
 
 } // namespace glintfx::platform
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # rerun_guard.py - CI-SPLIT-PER-OS A4 (docs/plano-ci-split-per-os.md secao
 # 4.5 e D-A4): "no maximo uma reexecucao" e "so' falha de infraestrutura"
@@ -26,6 +27,8 @@
 # falharam em preparo, ele falha em "teste" na tentativa 1 sem culpa propria
 # (ex.: parity). Na tentativa 2 ele segue se pelo menos um OUTRO job falhou e
 # TODOS os outros falharam em preparo; qualquer outra falha de teste reprova.
+# Os outros jobs derivados nao contam, nem a favor nem contra: ficam vermelhos
+# pela mesma queda (run 52295123212: parity e final, um recusando o outro).
 #
 # O nome do job da tentativa atual vem de GET /actions/jobs/<check_run_id>
 # (RERUN_CHECK_RUN_ID = ${{ job.check_run_id }}), e a tentativa 1 de GET
@@ -44,6 +47,7 @@
 import datetime
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -54,9 +58,20 @@ FIXTURES = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
     "tests", "tools", "fixtures", "rerun_guard",
 )
+# The `name:` of the ci.yml jobs with RERUN_DERIVADO: "1". The selftest compares this list with the ci.yml.
+DERIVADOS = (
+    "Paridade Linux x Windows (PARITY-GATE, GODS_LAWS.md GL-04)",
+    "Windows - Lint (clang-tidy sobre src/)",
+    "Final (confere o modo da rodada)",
+)
 
 
 # --- decisao pura (sem rede) -------------------------------------------
+
+
+def e_derivado(nome, derivados=DERIVADOS):
+    """A `${{ ... }}` in the name (matrix) matches any text."""
+    return any(re.fullmatch(".*".join(re.escape(t) for t in re.split(r"\$\{\{.*?\}\}", d)), nome) for d in derivados)
 
 
 def job_name_from_response(job_json):
@@ -73,17 +88,40 @@ def find_job(attempt1_jobs, name):
 
 def classify_failure(job):
     """(fase, passo) da falha do job da tentativa 1: fase e' 'prep', 'teste'
-    ou 'desconhecida'."""
+    ou 'desconhecida'. Regra (RERUN-GUARD-CANCELLED-PREP, decisao do lider de
+    19/12/2026):
+    1. passo ate' o marco de preparo com conclusao 'failure' OU 'cancelled' ->
+       'prep'. Cancelado no preparo permite 1 reexecucao, inclusive o
+       cancelamento manual: a API do GitHub nao distingue timeout de
+       cancelamento manual, e isso e' aceito. Falha de passo `if: always()`
+       depois do marco e' cascata e nao muda a fase.
+    2. sem passo de preparo decisivo, falha de passo DEPOIS do marco -> 'teste'
+       (falha de teste nao se reexecuta).
+    3. so' cancelado depois do marco -> 'desconhecida': quem decide e' o
+       fail-fast (_fail_fast, chamado por decide()).
+    """
     steps = job.get("steps") or []
     marker = next((s for s in steps if s.get("name") == PREP_MARKER), None)
     if marker is None:
         return "desconhecida", f"job sem o passo marco {PREP_MARKER!r} (nao da' para separar preparo de teste)"
-    failed = sorted((s for s in steps if s.get("conclusion") == "failure"), key=lambda s: s.get("number", 0))
-    if not failed:
-        return "desconhecida", f"job com conclusao {job.get('conclusion')!r} e nenhum passo com falha"
-    first = failed[0]
-    fase = "prep" if first.get("number", 0) <= marker.get("number", 0) else "teste"
-    return fase, first.get("name", "?")
+    marco = marker.get("number", 0)
+    decisivos = sorted(
+        (s for s in steps if s.get("conclusion") in ("failure", "cancelled")),
+        key=lambda s: s.get("number", 0),
+    )
+    if not decisivos:
+        return "desconhecida", f"job com conclusao {job.get('conclusion')!r} e nenhum passo com falha ou cancelado"
+    antes = [s for s in decisivos if s.get("number", 0) <= marco]
+    if antes:
+        return "prep", antes[0].get("name", "?")
+    falhas = [s for s in decisivos if s.get("conclusion") == "failure"]
+    if falhas:
+        return "teste", falhas[0].get("name", "?")
+    primeiro = decisivos[0]
+    return "desconhecida", (
+        f"cancelado depois do marco no passo {primeiro.get('name', '?')!r}: "
+        f"so' o fail-fast de um vizinho de preparo permite (_fail_fast)"
+    )
 
 
 def _quando(job, campo):
@@ -172,6 +210,8 @@ def decide(attempt, attempt1_jobs, job_name, derivado=False):
     job = find_job(attempt1_jobs, job_name)
     if job is None:
         return False, f"job {job_name!r} nao encontrado na tentativa 1 - nao se reexecuta sem saber por que falhou"
+    # The other derived jobs are no evidence, for or against: their failure repeats the one of the legs.
+    attempt1_jobs = [j for j in attempt1_jobs if j is job or not e_derivado(j.get("name") or "")]
     if job.get("conclusion") in ("success", "skipped"):
         return True, f"job {job_name!r} nao falhou na tentativa 1 ({job.get('conclusion')})"
     fase, passo = classify_failure(job)
@@ -335,6 +375,9 @@ def selftest_main():
         decide(2, _mut_prep_failure(real, "Windows - Lint", so_a_primeira=True)["jobs"], lint_win)[0]))
     controles.extend(_selftest_derivado(real))
     controles.extend(_selftest_fail_fast())
+    controles.extend(_selftest_cancelado_preparo())
+    controles.extend(_selftest_cancelado_preparo_sem_vizinho())
+    controles.extend(_selftest_outro_derivado())
     controles.extend(_selftest_run_guard(real, lint_win))
     if not all(controles):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
@@ -480,15 +523,15 @@ def _selftest_derivado(real):
         if passo["name"] == "Instalar toolchain":
             passo["conclusion"] = "failure"
     _jobs_named(base, "Fedora (primario) - compartilhado")["conclusion"] = "failure"
-    outra_teste = json.loads(json.dumps(base))  # + a perna windows-lint com a falha de TESTE REAL de volta
-    real_lint = _jobs_named(real, "Windows - Lint")
-    outra_teste["jobs"] = [real_lint if j["name"] == real_lint["name"] else j for j in outra_teste["jobs"]]
+    outra_teste = json.loads(json.dumps(base))  # + a perna Windows Sanitizer com a falha de TESTE REAL de volta
+    real_win = _jobs_named(real, "Windows - Sanitizer")
+    outra_teste["jobs"] = [real_win if j["name"] == real_win["name"] else j for j in outra_teste["jobs"]]
     so_parity = _mut_test_failure(curado, "Paridade", "Separar e unir inventarios por sistema")
     _selftest_derivado.cenario = (base, parity)
     return [
         _check("I1: derivado + so' pernas com falha de PREPARO segue",
                decide(2, base["jobs"], parity, derivado=True)[0]),
-        _check("I1: derivado + outra perna com falha de TESTE (windows-lint real) reprova",
+        _check("I1: derivado + outra perna com falha de TESTE (Windows Sanitizer, real) reprova",
                not decide(2, outra_teste["jobs"], parity, derivado=True)[0]),
         _check("I1: derivado, sozinho a falhar em teste (nenhuma outra falha) reprova",
                not decide(2, so_parity["jobs"], parity, derivado=True)[0]),
@@ -553,6 +596,183 @@ def _selftest_run_guard(real, lint_win):
         _check("run_guard: tentativa 2 sem repositorio/job no ambiente rc=1", rc2s == 1),
         _check("run_guard: GITHUB_RUN_ATTEMPT nao numerico rc=1", rcbad == 1),
     ]
+
+
+CANC_FIXTURE = "run50441296408_attempt1_cancelado_preparo.json"
+CANC_ALVO = "Clang (Fedora - segundo compilador, compartilhado)"
+CANC_FALHA = "Clang (Fedora - segundo compilador, estatico)"
+
+
+def _mut_nenhuma_falha(data):
+    """MUTACAO do arquivo real: nenhum job nem passo falha em lugar nenhum (o
+    cancelado fica 'cancelled' sem falha de preparo vizinha e sem cascata)."""
+    novo = json.loads(json.dumps(data))
+    for job in novo["jobs"]:
+        if job["conclusion"] == "failure":
+            job["conclusion"] = "success"
+        for passo in job["steps"]:
+            if passo["conclusion"] == "failure":
+                passo["conclusion"] = "success"
+    return novo
+
+
+def _selftest_cancelado_preparo():
+    """F2 (19/12/2026, PR #151, run 50441296408, tentativa 1, `gh api`, fixtura
+    recortada do real): o job cancelado pelo fail-fast NO PREPARO ('Instalar
+    toolchain' cancelado) tem um passo DEPOIS do marco, 'Relatorio do oraculo'
+    (if: always()), que roda sem o snapshot e falha - cascata do cancelamento,
+    nao falha de teste. Decisao do lider de 19/12/2026: cancelado no preparo
+    permite (infraestrutura), e a cascata depois do marco nao vira teste.
+    Os negativos de teste sao MUTACOES do arquivo real, marcadas."""
+    real = _load(CANC_FIXTURE)
+    jobs = real["jobs"]
+    permite, msg = decide(2, jobs, CANC_ALVO)
+    controles = [
+        _check("F2 REAL: cancelado no preparo, falha de cascata depois do marco (oraculo, always()), permite",
+               permite, msg),
+        _check("F2 REAL: a mensagem diz INFRAESTRUTURA e nomeia o passo de preparo cancelado, nao um passo de teste",
+               "INFRAESTRUTURA" in msg and "Instalar toolchain" in msg and "TESTE" not in msg, msg),
+        _check("F2 REAL: tentativa 3 continua reprovando, mesmo com a assinatura",
+               not decide(3, jobs, CANC_ALVO)[0]),
+        _check("F2 REAL: o mesmo cenario como job derivado (RERUN_DERIVADO=1) tambem permite",
+               decide(2, jobs, CANC_ALVO, derivado=True)[0]),
+    ]
+    p, m = decide(2, _mut_nenhuma_falha(real)["jobs"], CANC_ALVO)
+    controles.append(_check("F2 (decisao do lider de 19/12/2026): cancelamento manual no preparo, sem falha nenhuma no run, permite",
+                            p and "INFRAESTRUTURA" in m, m))
+    falha_estatico = _mut_nenhuma_falha(real)
+    _jobs_named(falha_estatico, CANC_FALHA)["conclusion"] = "failure"
+    _jobs_named(falha_estatico, CANC_FALHA)["steps"][3]["conclusion"] = "failure"
+    p, m = decide(2, falha_estatico["jobs"], CANC_ALVO)
+    controles.append(_check("F2 controle: com a falha de preparo do estatico de volta, o mesmo cancelado volta a permitir",
+                            p, m))
+    antes = json.loads(json.dumps(real))
+    _jobs_named(antes, CANC_ALVO)["completed_at"] = "2026-12-19T04:58:05Z"
+    p, m = decide(2, antes["jobs"], CANC_ALVO)
+    controles.append(_check("F2 controle (c): cancelado no preparo permite mesmo concluindo antes do vizinho (a ordem so' vale depois do marco)",
+                            p and "INFRAESTRUTURA" in m, m))
+    teste = json.loads(json.dumps(real))
+    _jobs_named(teste, CANC_FALHA)["steps"][3]["conclusion"] = "success"
+    for passo in _jobs_named(teste, CANC_FALHA)["steps"]:
+        if passo["number"] == 20:
+            passo["conclusion"] = "failure"
+    _jobs_named(teste, CANC_FALHA)["conclusion"] = "failure"
+    p, m = decide(2, teste["jobs"], CANC_ALVO)
+    controles.append(_check("F2 controle (b): o vizinho falhou em TESTE (passo 20), mas o cancelado e' de preparo: permite (a falha do vizinho nao e' deste job)",
+                            p and "INFRAESTRUTURA" in m, m))
+    cancel_teste = json.loads(json.dumps(real))
+    for passo in _jobs_named(cancel_teste, CANC_ALVO)["steps"]:
+        if passo["number"] == 5:
+            passo["conclusion"] = "success"
+        if passo["number"] == 16:
+            passo["conclusion"] = "cancelled"
+    p, m = decide(2, cancel_teste["jobs"], CANC_ALVO)
+    controles.append(_check("F2 MUTACAO (GL-47): cancelado DEPOIS do marco (no build) com falha de teste nao vira cascata: reprova como TESTE",
+                            (not p) and "TESTE" in m, m))
+    proprio = json.loads(json.dumps(real))
+    _jobs_named(proprio, CANC_ALVO)["steps"][3]["conclusion"] = "failure"
+    p, m = decide(2, proprio["jobs"], CANC_ALVO)
+    controles.append(_check("F2 controle: falha PROPRIA de preparo do cancelado (passo 4) segue como INFRAESTRUTURA",
+                            p and "INFRAESTRUTURA" in m, m))
+    return controles
+
+
+SEM_VIZINHO_FIXTURE = "run37832462804_attempt1_cancelado_preparo_sem_vizinho.json"
+SEM_VIZINHO_ALVO = "Gitleaks (scan de segredo)"
+
+
+def _selftest_cancelado_preparo_sem_vizinho():
+    """F3 (RERUN-GUARD-CANCELLED-PREP, D-W8-108, run 37832462804, tentativa 1,
+    `gh api`, resposta real sem edicao): o job cancelado no PREPARO ('Instalar
+    gitleaks' cancelado) sem nenhum job falho no run. Pela regra nova, o primeiro
+    passo com conclusao failure OU cancelled decide a fase: cancelado no preparo
+    permite; cancelado depois do marco reprova; nenhum passo falho/cancelado
+    reprova. A falha de TESTE segue recusada. Os negativos sao MUTACOES marcadas."""
+    real = _load(SEM_VIZINHO_FIXTURE)
+    jobs = real["jobs"]
+    permite, msg = decide(2, jobs, SEM_VIZINHO_ALVO)
+    controles = [
+        _check("F3 REAL: cancelado no preparo (Instalar gitleaks), sem falha no run, permite",
+               permite, msg),
+        _check("F3 REAL: a mensagem nomeia o passo de preparo cancelado, como INFRAESTRUTURA",
+               "Instalar gitleaks" in msg and "INFRAESTRUTURA" in msg, msg),
+        _check("F3 REAL: tentativa 3 continua reprovando, mesmo com o cancelado de preparo",
+               not decide(3, jobs, SEM_VIZINHO_ALVO)[0]),
+    ]
+    depois = json.loads(json.dumps(real))
+    alvo = _jobs_named(depois, SEM_VIZINHO_ALVO)
+    for passo in alvo["steps"]:
+        if passo["number"] in (3, 5):
+            passo["conclusion"] = "success"
+        if passo["number"] == 6:
+            passo["conclusion"] = "cancelled"
+    p, m = decide(2, depois["jobs"], SEM_VIZINHO_ALVO)
+    controles.append(_check("F3 MUTACAO (GL-47): cancelado DEPOIS do marco (gitleaks detect), sem assinatura do fail-fast, reprova, citando (a)",
+                            (not p) and "(a)" in m, m))
+    falha_teste = json.loads(json.dumps(depois))
+    _jobs_named(falha_teste, SEM_VIZINHO_ALVO)["conclusion"] = "failure"
+    for passo in _jobs_named(falha_teste, SEM_VIZINHO_ALVO)["steps"]:
+        if passo["number"] == 6:
+            passo["conclusion"] = "failure"
+    p, m = decide(2, falha_teste["jobs"], SEM_VIZINHO_ALVO)
+    controles.append(_check("F3 MUTACAO: falha de TESTE no passo gitleaks detect (nao cancelado) reprova, sem reexecucao",
+                            (not p) and "TESTE" in m, m))
+    nada = json.loads(json.dumps(real))
+    alvo = _jobs_named(nada, SEM_VIZINHO_ALVO)
+    alvo["conclusion"] = "cancelled"
+    for passo in alvo["steps"]:
+        if passo["conclusion"] in ("cancelled", "skipped", "failure"):
+            passo["conclusion"] = "success"
+    p, m = decide(2, nada["jobs"], SEM_VIZINHO_ALVO)
+    controles.append(_check("F3 MUTACAO: job cancelado sem nenhuma falha no run reprova, citando (a)",
+                            (not p) and "(a)" in m, m))
+    return controles
+
+
+DERIVADOS_FIXTURE = "run52295123212_attempt1_derivados.json"
+_JOB_DO_CI_RE = re.compile(r"(?ms)^  [\w-]+:\n(.*?)(?=^  \S|\Z)")
+
+
+def _nomes_derivados_do_ci():
+    """The `name:` of each ci.yml job whose guard step carries RERUN_DERIVADO: "1"."""
+    raiz = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    with open(os.path.join(raiz, ".github", "workflows", "ci.yml"), "r", encoding="utf-8") as handle:
+        texto = handle.read()
+    blocos = [b for b in _JOB_DO_CI_RE.findall(texto[texto.index("\njobs:\n"):]) if re.search(r'(?m)^ +RERUN_DERIVADO: "1"$', b)]
+    return [re.search(r"(?m)^    name: (.+)$", b).group(1).strip() for b in blocos]
+
+
+def _selftest_outro_derivado():
+    """F4 (28/12/2026, run 52295123212, tentativa 1, `gh api`, recorte real): o Arch caiu no preparo, e o parity e o
+    final, os dois derivados, falharam por causa dele. A falha de um nao e' prova contra o outro."""
+    real = _load(DERIVADOS_FIXTURE)
+    parity, final = (_jobs_named(real, p)["name"] for p in ("Paridade", "Final"))
+    dois = [(parity, "parity"), (final, "final")]
+    arch_teste = json.loads(json.dumps(real))
+    _jobs_named(arch_teste, "Arch")["steps"][2]["conclusion"] = "success"  # Instalar toolchain; sobram as falhas depois do marco
+    sem_arch = json.loads(json.dumps(real))
+    sem_arch["jobs"].remove(_jobs_named(sem_arch, "Arch"))
+    cancelado = _mut_passo_de_teste_cancelado(_cancel(real, "Ubuntu"), "Ubuntu")
+    _jobs_named(cancelado, "Ubuntu")["steps"][-1]["conclusion"] = "cancelled"
+    controles = []
+    for nome, curto in dois:
+        p, m = decide(2, real["jobs"], nome, derivado=True)
+        controles.append(_check(f"F4 REAL: {curto}, com o Arch caido no preparo e o outro derivado vermelho, permite", p, m))
+        controles.append(_check(f"F4 REAL: {curto}, tentativa 3 reprova", not decide(3, real["jobs"], nome, derivado=True)[0]))
+        p, m = decide(2, arch_teste["jobs"], nome, derivado=True)
+        controles.append(_check(f"F4 MUTACAO: {curto}, com o Arch vermelho em TESTE, reprova, citando (b) e o Arch", (not p) and "(b) o job 'Arch" in m, m))
+        p, m = decide(2, sem_arch["jobs"], nome, derivado=True)
+        controles.append(_check(f"F4 MUTACAO: {curto}, so' derivados vermelhos, reprova, citando (a)", (not p) and "(a)" in m, m))
+    ubuntu = _jobs_named(cancelado, "Ubuntu")["name"]
+    p, m = decide(2, cancelado["jobs"], ubuntu)
+    controles.append(_check("F4 MUTACAO: perna cancelada pelo fail-fast do Arch, com os derivados vermelhos, permite", p, m))
+    do_ci = _nomes_derivados_do_ci()
+    controles.append(_check("F4: DERIVADOS e' a lista de jobs com RERUN_DERIVADO no ci.yml",
+                            bool(do_ci) and sorted(do_ci) == sorted(DERIVADOS), f"ci.yml {do_ci}, DERIVADOS {DERIVADOS}"))
+    controles.append(_check("F4: nome com matriz casa por perna, e so' o nome inteiro casa",
+                            e_derivado("X - parte 1/2", ("X - parte ${{ matrix.parte }}",)) and not e_derivado("Y X - parte 1/2", ("X - parte ${{ matrix.parte }}",))
+                            and not e_derivado(ubuntu) and e_derivado(parity)))
+    return controles
 
 
 def main():

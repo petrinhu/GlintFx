@@ -34,7 +34,6 @@
 
 import argparse
 import contextlib
-import gzip
 import hashlib
 import io
 import os
@@ -129,6 +128,26 @@ ESPELHOS_ARQUIVO = (
 ARQUIVO_GITLAB = re.compile(r"^https://[^?#]+/-/archive/[^?#]+/([^/?#]+)\.tar\.gz$")
 
 
+# The rebuild reads a file that just missed its signed sum: untrusted bytes, so bounded.
+TETO_TAR = 512 * 1024 * 1024
+
+
+def descomprimir(arquivo):
+    """The content of a single-member gzip file, at most TETO_TAR bytes; ValueError otherwise."""
+    fluxo, saida = zlib.decompressobj(wbits=31), bytearray()
+    with open(arquivo, "rb") as f:
+        while not fluxo.eof:
+            bloco = f.read(1 << 20)
+            if not bloco:
+                raise ValueError("truncated gzip")
+            saida += fluxo.decompress(bloco, TETO_TAR + 1 - len(saida))
+            if len(saida) > TETO_TAR:
+                raise ValueError("archive larger than the cap")
+        if fluxo.unused_data or f.read(1):
+            raise ValueError("data after the gzip member")
+    return saida
+
+
 def renomear_topo(tar, novo_de):
     """The bytes of a `git archive` tar with its top folder renamed, header by header, the way
     git writes them (ustar name and prefix). `novo_de(old, commit)` gives the new name.
@@ -136,8 +155,12 @@ def renomear_topo(tar, novo_de):
     saida, i, antigo, novo, commit = bytearray(), 0, None, None, ""
     while i + 512 <= len(tar) and tar[i:i + 512] != bytes(512):
         cab = bytearray(tar[i:i + 512])
-        tamanho = int(cab[124:136].rstrip(b"\0 ") or b"0", 8)
-        fim = i + 512 + (tamanho + 511) // 512 * 512
+        campo = bytes(cab[124:136]).rstrip(b"\0 ")
+        if not re.fullmatch(rb"[0-7]*", campo):  # int() would take a sign: -512 never advances
+            raise ValueError("size field is not octal")
+        fim = i + 512 + (int(campo or b"0", 8) + 511) // 512 * 512
+        if fim > len(tar):
+            raise ValueError("size past the end of the archive")
         corpo = tar[i + 512:fim]
         tipo = bytes(cab[156:157])
         if tipo == b"g":  # global pax header: its comment is the commit id
@@ -370,8 +393,8 @@ class Pacote:
                     return f"{base}-{commit}" if com_commit else base
 
                 try:
-                    tar.write_bytes(renomear_topo(gzip.decompress(arquivo.read_bytes()), nome_novo))
-                except (ValueError, OSError, EOFError, zlib.error):
+                    tar.write_bytes(renomear_topo(descomprimir(arquivo), nome_novo))
+                except (ValueError, OSError, zlib.error):
                     continue  # not such an archive: the sum failure stands
                 # GNU gzip, not zlib: the signed sum is over the compressed bytes
                 rc = self.rodar(["gzip", "-c", "-n", "-6", str(tar)], saida=str(novo))[0]
@@ -1030,6 +1053,42 @@ def _controle_arquivo_gitlab(fixado, servido, url=_URL_ARQUIVO, outro_conteudo=F
                 and f"{url} (top folder of the archive renamed)" in texto)
 
 
+def _tar_com_tamanho(campo):
+    """One ustar file header whose size field is `campo`, then the two end blocks."""
+    cab = bytearray(512)
+    cab[:6], cab[156:157] = b"a-v1/f", b"0"
+    cab[124:124 + len(campo)] = campo
+    return bytes(cab) + bytes(1024)
+
+
+def _controle_tamanho_recusado(campo):
+    try:
+        renomear_topo(_tar_com_tamanho(campo), lambda antigo, commit: "a-v1")
+    except ValueError:
+        return True
+    return False
+
+
+def _controle_arquivo_hostil_nao_derruba_a_copia():
+    """A served archive with a negative size: a FALHA line in the manifest, not a dead run."""
+    dados = subprocess.run(["gzip", "-cn"], input=_tar_com_tamanho(b"-1000"), capture_output=True,
+                           check=True, timeout=60).stdout
+    soma = _soma(b"signed")
+    c = _cenario(srcinfo=_srcinfo([_URL_ARQUIVO], [soma]), baixados={"a-v1.tar.gz": dados},
+                 confere_soma={"a-v1.tar.gz": soma})
+    return _espera(c, falha="validity check")
+
+
+def _controle_teto_de_descompressao():
+    """An archive that opens past the cap is not rebuilt: the checksum failure stands."""
+    antes = globals().get("TETO_TAR")
+    globals()["TETO_TAR"] = 1024
+    try:
+        return _controle_arquivo_gitlab("curto", "longo", aceita=False)
+    finally:
+        globals()["TETO_TAR"] = antes
+
+
 def _controle_libedit_no_debian(conteudo, aceita):
     """thrysoee.dk is down: Debian keeps the same tarball under its own file name."""
     url = "https://thrysoee.dk/editline//libedit-20260512-3.1.tar.gz"
@@ -1175,6 +1234,11 @@ def _controles():
         *[(f"download failure of {repo} has its official second address",
            lambda repo=repo: ESPELHOS.get(f"https://git.savannah.gnu.org/git/{repo}.git")
            == f"https://github.com/coreutils/{repo}.git") for repo in ("coreutils", "gnulib")],
+        ("tar header with a size of -1000 is refused", lambda: _controle_tamanho_recusado(b"-1000")),
+        ("tar header with a size of -7 is refused", lambda: _controle_tamanho_recusado(b"-7")),
+        ("tar header with a size past the end is refused", lambda: _controle_tamanho_recusado(b"77777777")),
+        ("a hostile archive is a FALHA, not a dead run", _controle_arquivo_hostil_nao_derruba_a_copia),
+        ("an archive over the decompression cap is not rebuilt", _controle_teto_de_descompressao),
         ("libedit download failure falls back to Debian's copy",
          lambda: _controle_libedit_no_debian(b"libedit", True)),
         ("another content from Debian fails", lambda: _controle_libedit_no_debian(b"other", False)),

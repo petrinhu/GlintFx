@@ -26,5 +26,11 @@ O rótulo `ci-completo` fecha a fatia: na cabeça atual ele roda Fedora e CachyO
 
 The 28/12 amendment now states, in GL-04 and GL-18, that the law checks have no separate step: they are ordinary tests, all of them in the full run and, elsewhere, the ones the selection picks. The older sentences stay as history, superseded by the dated amendment, so no law in force requires the removed job. `GODS_LAWS.md` differs from `ef0c7303` only by what came from `main` and by the amendment lines. The merge of `origin/main` is purely mechanical. The first-round results for (b), (d) and the rest of (a) stand. The `ci-completo` label closes the slice: at the current head it runs Fedora and CachyOS in full and compiles on Windows; Ubuntu, Arch and full Windows run on the push to `main` or when the part is closed. This review does not replace those runs.
 
+## Conferência da marcação de status, além das duas rodadas
+
+Autorizada pelo líder em 28/12/2026, por `AskUserQuestion`, verbatim "Autorizo (Recomendado)", repassada pelo orquestrador: olhar só a marcação de status que entrou depois do veredito anterior e atualizar o parecer. Entre `d190b0d1` e `4867463a` há um único commit, que muda só a célula de status da linha `NOLINT-INERTE` do `TODO.md`. A célula confere: a execução `52344091715`, da cabeça `d190b0d1`, terminou verde no PR #412, e o resto do texto repete o que já estava julgado. Os portões de forma da tabela, de ordem de dependência e de fechamento de onda passam. A marcação é `✅ Concluído` depois do CI verde do ramo; a mescla no `main` segue pendente. Nada mais foi julgado de novo.
+
+Status-cell check beyond the two rounds, authorized by the leader on 28/12/2026 (verbatim "Autorizo (Recomendado)"), relayed by the orchestrator. The only change between `d190b0d1` and `4867463a` is the status cell of the `NOLINT-INERTE` row; its claim of a green run `52344091715` on `d190b0d1` holds, and the table gates pass. Nothing else was judged again.
+
 Veredito: APROVADO
-Commit revisado: 563dfbf5cbffccbf017507e55e99ed057f229e58
+Commit revisado: 4867463a5506b6230299a7619e22d542e7d249dc

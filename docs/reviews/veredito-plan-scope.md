@@ -1,6 +1,8 @@
 # Veredito: revisão GL-12 do PR 409, limite do `--compare` do escopo de plano
 
-Commit revisado: fe1db6d1cae86a1064921c7b3d096dbc7e2a22a4
+Commit revisado: 18956176d21dd2b46496ccd690a6b007bdb466b0
+
+Conferência da resolução de conflito com o `main` `da80f20c` (28/12/2026), só ela, sem reabrir o conteúdo: as linhas do `TODO.md` e o registro de decisões dos dois lados estão inteiros, nenhuma linha nem estado se perdeu; depois do merge, só a célula de Status de `PLAN-SCOPE-COLUMNS` mudou, porque dizia que o limite ainda estava por entregar.
 
 Veredito: APROVADO
 

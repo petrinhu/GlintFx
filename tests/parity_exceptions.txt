@@ -1218,3 +1218,10 @@ draw2d_clip_parity_test|ubuntu|R2D-CLIP-RECT C3b (cto-clip-c3.md sec. 6): fixtur
 standard_stream_posix_test|windows|cano fechado (win32_closed_read_end_returns_broken_pipe) e entrega de carga maior que o buffer (win32_pipe_delivers_a_payload_larger_than_the_buffer_intact) ja cobertos do lado Windows; os casos de SIGPIPE (disposicao, mascara, pendencia) sao POSIX por natureza, sem analogo no Win32|TEXTO-SAIDA-AVISA-FALHA|PROVA-PARCIAL=win32_standard_stream_test
 standard_stream_posix_errno_test|windows|mapeamento de codigo do Win32 (win32_mapping_sends_broken_pipe_codes_to_broken_pipe, win32_mapping_sends_disk_full_codes_to_no_space) cobre a parte de mapeamento; EINTR e o syscall falso de write(2) sao POSIX por natureza, sem analogo no Win32|TEXTO-SAIDA-AVISA-FALHA|PROVA-PARCIAL=win32_standard_stream_test
 win32_standard_stream_test|linux|cano fechado, entrega de bytes e descritor invalido cobertos por standard_stream_posix_test (invalid_descriptor_returns_io_failure_with_ebadf); os codigos Win32 ERROR_NO_DATA, ERROR_DISK_FULL e ERROR_INVALID_HANDLE sao do Windows por natureza|TEXTO-SAIDA-AVISA-FALHA|PROVA-PARCIAL=standard_stream_posix_test
+
+# fonte_git_lock_selftest (tests/CMakeLists.txt, dentro de if(UNIX), CI-PIN-PKG-C): autoteste POSIX sh do
+# buscador de fonte git (tools/ci/env/lock/fonte_git.sh), com fixture local. O unico chamador do buscador e'
+# tools/ci/env/lock/gerar_cachyos_repo.sh, gerador do repositorio CachyOS que roda so no job Linux
+# (ci.yml, runs-on ubuntu-24.04). Sem chamador Windows, o autoteste do buscador nao tem o que provar la.
+# Lacuna permanente por desenho, declarada aqui e nao silenciosa.
+fonte_git_lock_selftest|windows|nenhum|SEM-PENDENCIA

@@ -4127,3 +4127,16 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Pergunta (06:42:29), verbatim:** *"CachyOS: publiquei nada ainda. O pacote cachyos-hooks não tem arquivo de licença no repositório dele; só a receita diz GPL 3 ou posterior. O que faço?"*
 - **Resposta (06:44:02), verbatim:** *"Publicar"*. Fora da opção recomendada, que era *"Ouvir o jurídico (Recomendado)"*. Descrição da opção escolhida: *"Aceito a declaração da receita como licença e publico com a ressalva escrita."*
 - **O que fica decidido:** publicar o código-fonte do `cachyos-hooks`, um dos quatro da D-WP1-0633, com a ressalva escrita. A licença vem só da receita (GPL 3 ou posterior), e o repositório dele não tem arquivo de licença. Relato do main; este registro não confirma a publicação.
+
+## 28/12/2026 | Os ramos de ondas futuras são terminados agora, e o PR #350 sai da guarda para a W11 (D-WP1-0636) | ordem do líder, relatada pelo main
+
+- **Fonte:** a ordem de serviço do main a um agente `backend-engineer`, em 28/12/2026. Este registro não leu a fala do líder no transcript: não há verbatim nem hora conferidos.
+- **Autor:** agente `backend-engineer`, ramo `w9c-keymap-lex-tokens-2812`.
+
+### D-WP1-0636 - Terminar agora os ramos de ondas futuras
+
+- **O que fica decidido:** os ramos de trabalho de ondas futuras são terminados agora. No caso do PR #350 (o leitor em itens do texto do mapa de teclado), isto substitui a decisão de 24/12/2026, ~07:25, *"Guardar (Recomendado)"* para a onda W11.
+- **O que entra por aqui:** só o leitor em itens, no item `KEYMAP-LEX-TOKENS` do `TODO.md`. O restante da leitura do mapa de teclado continua pendente.
+- **O PR #350:** continua aberto; o conteúdo dele é reaplicado num ramo novo, com os cinco defeitos conhecidos consertados.
+- **O número:** a D-WP1-0635 está no PR #421, ainda aberto.
+

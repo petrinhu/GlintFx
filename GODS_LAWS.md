@@ -1689,6 +1689,6 @@ Contexto: o main despachou agentes de uso geral (`general-purpose`), e o líder 
 
 **O que a trava não pega:** agentes abertos por scripts de Workflow, por skills que rodam no próprio processo e por outra sessão do Claude Code. Só as chamadas `Agent` e `Task` da sessão que registra o hook em `.claude/settings.local.json` são vistas.
 
-**Origem:** ordem do líder, dada nesta sessão; o texto acima não acrescenta condição que ele não tenha dito.
+**Origem:** a ordem do líder é o verbatim citado acima. Os detalhes a seguir foram decididos pelo agente que redigiu a lei: recusar `fork` e chamada sem tipo, exigir um nome depois de `bigtech:`, recusar entrada ilegível, o matcher, os limites declarados e as linhas "Contexto" e "Liga a". O líder confirmou o texto com esta correção em 28/12/2026.
 
 **Liga a:** `GL-34` (quem executa a fatia é agente especialista) e `GL-12` (agente especialista para produto).

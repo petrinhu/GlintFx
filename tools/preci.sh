@@ -656,6 +656,19 @@ stage_build() {
     cmake --build "$BUILD_DIR"
 }
 
+# The CI lint does not compile the tree: the `linux` job builds the same sources with the same GCC and -Werror, in every
+# run. clang-tidy needs only the generated sources, asked to Ninja, so a new generator joins by itself.
+stage_build_lint() {
+    if [ -z "$LINT_PARTE" ]; then
+        stage_build
+        return
+    fi
+    mapfile -t _bl_gerados < <(ninja -C "$BUILD_DIR" -t targets rule CUSTOM_COMMAND | grep -E '\.(h|hpp|c|cpp)$' | grep -v '^/')
+    [ "${#_bl_gerados[@]}" -gt 0 ] || fail "fontes geradas: nenhuma no build.ninja (GODS_LAWS.md GL-40)"
+    echo "fontes geradas: ${_bl_gerados[*]}"
+    cmake --build "$BUILD_DIR" --target "${_bl_gerados[@]}"
+}
+
 # PRECI-CLANG-BUILD (stage 3b): the local mirror of the CI `clang` job
 # (.github/workflows/ci.yml, "Clang (Fedora - segundo compilador, ...)").
 # The CI builds the whole tree twice with clang++ and -DGLINTFX_WERROR=ON,
@@ -973,9 +986,21 @@ tidy_sobre_files() {
 tidy_sobre_files_em() {
     tidy_classifica_em "$1"
     [ "$gate_rc" -eq 0 ] || return 0
+    rodar=("${IN_BANK[@]}")
+    esperados="${#EXACT_IN[@]}"
+    if [ -n "$LINT_PARTE" ]; then
+        tidy_prova_divisao "${EXACT_IN[@]}"
+        mapfile -t rodar < <(tidy_da_parte "$LINT_PARTE" "${EXACT_IN[@]}")
+        esperados="${#rodar[@]}"
+        echo "clang-tidy: parte $LINT_PARTE de 2: $esperados de ${#EXACT_IN[@]} arquivo(s) do banco"
+        if [ "$esperados" -eq 0 ]; then
+            echo "4: clang-tidy PULADO (lista de 1 arquivo, toda na parte 1)"
+            return 0
+        fi
+    fi
     tidy_log="$build_dir_em/preci-tidy-run.log"
     rc_tidy=0
-    run_tidy_batch "$build_dir_em" "$PRECI_JOBS" "${IN_BANK[@]}" >"$tidy_log" 2>&1 || rc_tidy=$?
+    run_tidy_batch "$build_dir_em" "$PRECI_JOBS" "${rodar[@]}" >"$tidy_log" 2>&1 || rc_tidy=$?
     cat "$tidy_log"
 
     # analisados vem do proprio run-clang-tidy (cabecalho), nunca de uma
@@ -983,8 +1008,49 @@ tidy_sobre_files_em() {
     analisados="$(tidy_conta_analisados "$tidy_log")"
     [ -n "$analisados" ] || fail "estagio clang-tidy recusado: run-clang-tidy nao imprimiu a contagem 'Running clang-tidy in ... for N files' - analisados desconhecido, nao presumido (GODS_LAWS.md GL-40)"
     echo "clang-tidy: encontrados=${#FILES[@]} no_banco=${#EXACT_IN[@]} analisados=$analisados fora_do_banco=$(( ${#FILES[@]} - ${#EXACT_IN[@]} ))"
-    [ "$analisados" = "${#EXACT_IN[@]}" ] || fail "estagio clang-tidy recusado: analisados=$analisados != no_banco=${#EXACT_IN[@]} (o run-clang-tidy analisou conjunto diferente do banco de compilacao - GODS_LAWS.md L-36)"
+    [ "$analisados" = "$esperados" ] || fail "estagio clang-tidy recusado: analisados=$analisados != no_banco=$esperados (o run-clang-tidy analisou conjunto diferente do banco de compilacao - GODS_LAWS.md L-36)"
     return "$rc_tidy"
+}
+
+# The CI lint runs in two parallel jobs, and PRECI_LINT_PARTE (1/2 or 2/2) says which one this is. Part 1 runs every
+# stage and the odd files of clang-tidy; part 2 only the even files. The local run is always whole, so it refuses a part.
+LINT_PARTE=""
+lint_parte_ler() {
+    case "${PRECI_LINT_PARTE:-}" in
+        "") LINT_PARTE=""; return 0 ;;
+        1/2|2/2) LINT_PARTE="${PRECI_LINT_PARTE%/2}" ;;
+        *) fail "PRECI_LINT_PARTE invalida: '$PRECI_LINT_PARTE' (use 1/2 ou 2/2)" ;;
+    esac
+    [ -n "${GITHUB_ACTIONS:-}" ] || fail "PRECI_LINT_PARTE so' vale no CI: o lint local roda inteiro"
+}
+
+# Runs the stage in $1 in the whole lint and in part 1.
+na_parte_1() {
+    if [ "$LINT_PARTE" = 2 ]; then
+        echo "PULADO (parte 2 do lint do CI: $1 roda na parte 1)"
+        return 0
+    fi
+    "$1"
+}
+
+tidy_da_parte() {
+    _tp_parte="$1"; shift
+    _tp_i=0
+    for _tp_f in "$@"; do
+        _tp_i=$((_tp_i + 1))
+        [ $(( (_tp_i - 1) % 2 + 1 )) -ne "$_tp_parte" ] || printf '%s\n' "$_tp_f"
+    done
+}
+
+# Both parts together are the whole list, no file twice, and no part is empty when there are two files or more.
+tidy_prova_divisao() {
+    [ "$#" -gt 0 ] || fail "divisao do clang-tidy recusada: 0 arquivo(s) no banco (GODS_LAWS.md GL-40)"
+    _td_1="$(tidy_da_parte 1 "$@")"
+    _td_2="$(tidy_da_parte 2 "$@")"
+    [ -n "$_td_1" ] || fail "divisao do clang-tidy recusada: parte 1 de 2 vazia"
+    [ -n "$_td_2" ] || [ "$#" -eq 1 ] || fail "divisao do clang-tidy recusada: parte 2 de 2 vazia"
+    [ "$(printf '%s\n' "$_td_1" ${_td_2:+"$_td_2"} | LC_ALL=C sort)" = "$(printf '%s\n' "$@" | LC_ALL=C sort)" ] \
+        || fail "divisao do clang-tidy recusada: a uniao das partes nao e' a lista de $# arquivo(s)"
 }
 
 # Classifies FILES against the compile database of $1, prints the report and publishes the list handed to the Windows
@@ -2147,6 +2213,54 @@ run_selftest_negative_control() {
 # continuam reprovando; "um dentro, um fora" roda como antes.
 tidy_banco_fixture() {
     sed "s#__FIXTURES__#$FIXTURES_DIR#g" "$1" > "$2"
+}
+
+# The CI lint runs in two jobs (PRECI_LINT_PARTE): the real stage, with a fake clang-tidy, over a bank of three files.
+run_selftest_lint_partes_control() {
+    log "selftest: lint do CI em duas partes (a uniao e' a lista inteira; arquivo perdido, parte vazia e parte invalida reprovam)"
+    _lp_dir="$(mktemp -d "${TMPDIR}/glintfx-preci-lint-partes.XXXXXX")" || fail "controle lint em partes: mktemp falhou"
+    printf '[{"directory":"/","file":"%s/a.cpp"},{"directory":"/","file":"%s/b.cpp"},{"directory":"/","file":"%s/c.cpp"}]' \
+        "$_lp_dir" "$_lp_dir" "$_lp_dir" > "$_lp_dir/compile_commands.json"
+    _lp_rodar() { # parte, arquivos: the names that reach clang-tidy
+        (
+            GITHUB_ACTIONS=true; PRECI_LINT_PARTE="$1"; shift
+            FILES=(); for _lp_f in "$@"; do FILES+=("$_lp_dir/$_lp_f.cpp"); done
+            run_tidy_batch() { shift 2; echo "Running clang-tidy in 1 threads for $# files out of 3 in compilation database ..."; for _lp_f in "$@"; do echo "RODOU $(basename "$_lp_f" .cpp)"; done; }
+            lint_parte_ler
+            "${_lp_sabota:-true}"
+            tidy_sobre_files_em "$_lp_dir"
+        ) 2>&1
+    }
+    _lp_perde() { tidy_da_parte() { [ "$1" = 2 ] || echo "$3"; [ "$1" = 1 ] || echo "$4"; }; }
+    _lp_junta() { tidy_da_parte() { [ "$1" = 2 ] || { shift 2; printf '%s\n' "$@"; }; }; }
+    _lp_ran=0
+    while IFS='|' read -r _lp_parte _lp_arqs _lp_sabota _lp_rc_esperado _lp_espera; do
+        _lp_rc=0
+        # shellcheck disable=SC2086 # the file names are the words of the field
+        _lp_out="$(_lp_rodar "$_lp_parte" $_lp_arqs)" || _lp_rc=$?
+        _lp_rodou="$(printf '%s\n' "$_lp_out" | sed -n 's/^RODOU //p' | tr '\n' ' ')"
+        if [ "$_lp_rc" -ne "$_lp_rc_esperado" ] || { [ "$_lp_rc" -eq 0 ] && [ "$_lp_rodou" != "$_lp_espera" ]; } \
+            || { [ "$_lp_rc" -ne 0 ] && [[ "$_lp_out" != *"$_lp_espera"* ]]; }; then
+            printf '%s\n' "$_lp_out" >&2
+            fail "controle lint em partes FALHOU: parte '$_lp_parte' com '$_lp_arqs' ($_lp_sabota): rc=$_lp_rc, rodou '$_lp_rodou', esperado $_lp_rc_esperado '$_lp_espera'"
+        fi
+        _lp_ran=$((_lp_ran + 1))
+    done <<'CASOS_EOF'
+|a b c||0|a b c 
+1/2|a b c||0|a c 
+2/2|a b c||0|b 
+1/2|a||0|a 
+2/2|a||0|
+1/2|a b c|_lp_perde|1|a uniao das partes nao e' a lista
+1/2|a b c|_lp_junta|1|parte 2 de 2 vazia
+3/2|a b c||1|PRECI_LINT_PARTE invalida
+CASOS_EOF
+    [ "$_lp_ran" -eq 8 ] || fail "controle lint em partes FALHOU: $_lp_ran de 8 casos rodaram"
+    if (unset GITHUB_ACTIONS; PRECI_LINT_PARTE=1/2; lint_parte_ler) > /dev/null 2>&1; then
+        fail "controle lint em partes FALHOU: a maquina local aceitou meio lint"
+    fi
+    rm -rf "$_lp_dir"
+    echo "selftest: lint em partes OK ($_lp_ran casos e a recusa fora do CI)"
 }
 
 run_selftest_tidy_gate_control() {
@@ -4009,6 +4123,7 @@ run_selftest() {
     run_selftest_negative_control
     run_selftest_empty_scan_control
     run_selftest_tidy_gate_control
+    run_selftest_lint_partes_control
     run_selftest_rootdir_cd_failure_control
     run_selftest_ctest_count_controls
     run_selftest_untracked_guard_controls
@@ -4038,13 +4153,13 @@ run_selftest() {
 # --- pipelines ---
 
 run_lint_only() {
-    timed_stage "1: clang-format" stage_format
+    timed_stage "1: clang-format" na_parte_1 stage_format
     timed_stage "2: configure (-Werror)" stage_configure
-    timed_stage "3: build" stage_build
+    timed_stage "3: build" stage_build_lint
     timed_stage "4: clang-tidy" stage_tidy
-    timed_stage "5: cppcheck" stage_cppcheck
-    timed_stage "5b: justificativa de NOLINT" stage_nolint_justification
-    timed_stage "5d: noexcept-alloc (NOEXCEPT-ALLOC-B8)" stage_noexcept_alloc
+    timed_stage "5: cppcheck" na_parte_1 stage_cppcheck
+    timed_stage "5b: justificativa de NOLINT" na_parte_1 stage_nolint_justification
+    timed_stage "5d: noexcept-alloc (NOEXCEPT-ALLOC-B8)" na_parte_1 stage_noexcept_alloc
     report_stage_times
     echo "preci.sh --lint-only: VERDE"
 }
@@ -4661,6 +4776,10 @@ PY_BLOB
 }
 
 changed_build() {
+    if [ -n "$LINT_PARTE" ]; then
+        stage_build_lint
+        return
+    fi
     if [ "$CHG_PRECISA_BUILD" != "sim" ]; then
         echo "3: build PULADO (seletor: nenhum alvo compilado selecionado)"
         return 0
@@ -4748,30 +4867,30 @@ changed_ctest() {
 }
 
 run_lint_completo() {
-    timed_stage "1: clang-format" stage_format
+    timed_stage "1: clang-format" na_parte_1 stage_format
     timed_stage "2: configure (-Werror)" stage_configure
-    timed_stage "3: build" stage_build
+    timed_stage "3: build" stage_build_lint
     timed_stage "4: clang-tidy" stage_tidy
-    timed_stage "5: cppcheck" stage_cppcheck
-    timed_stage "5b: justificativa de NOLINT" stage_nolint_justification
+    timed_stage "5: cppcheck" na_parte_1 stage_cppcheck
+    timed_stage "5b: justificativa de NOLINT" na_parte_1 stage_nolint_justification
     timed_stage "5c: gitleaks (sempre)" changed_gitleaks
-    timed_stage "5d: noexcept-alloc (NOEXCEPT-ALLOC-B8)" stage_noexcept_alloc
+    timed_stage "5d: noexcept-alloc (NOEXCEPT-ALLOC-B8)" na_parte_1 stage_noexcept_alloc
     report_stage_times
     echo "preci.sh --lint-only --since: VERDE (modo completo)"
 }
 
 run_mudancas_subconjunto() {
-    timed_stage "1: clang-format (so os .cpp/.hpp tocados)" changed_format
+    timed_stage "1: clang-format (so os .cpp/.hpp tocados)" na_parte_1 changed_format
     timed_stage "1b: sintaxe PowerShell (so os .ps1 tocados)" changed_ps
     timed_stage "2: configure (-Werror) com a File API, e seletor (resolver)" changed_configure
     timed_stage "2b: autotestes Python do indice (so' se algum selecionado)" changed_blob
     timed_stage "3: build (so' se o seletor disser que precisa)" changed_build
     timed_stage "3b: build com Clang (so' se mudou C++)" changed_clang
     timed_stage "4: clang-tidy (lista do seletor)" changed_tidy
-    timed_stage "5: cppcheck (lista do seletor)" changed_cppcheck
-    timed_stage "5b: justificativa de NOLINT (lista do seletor)" changed_nolint
+    timed_stage "5: cppcheck (lista do seletor)" na_parte_1 changed_cppcheck
+    timed_stage "5b: justificativa de NOLINT (lista do seletor)" na_parte_1 changed_nolint
     timed_stage "5c: gitleaks (sempre)" changed_gitleaks
-    timed_stage "5d: noexcept-alloc (so' se mudou a biblioteca)" changed_noexcept
+    timed_stage "5d: noexcept-alloc (so' se mudou a biblioteca)" na_parte_1 changed_noexcept
     timed_stage "6: ctest (so' os testes selecionados, --tests-from-file)" changed_ctest
     report_stage_times
     echo "preci.sh --changed: VERDE (modo subconjunto, $CHG_TESTES_N teste(s))"
@@ -4856,6 +4975,7 @@ main() {
         case "$mode" in
             "") STAGE_TIMES_MODO="completo" ;;
             --lint-only)
+                lint_parte_ler
                 if [ -n "$since" ]; then STAGE_TIMES_MODO="lint-changed"; else STAGE_TIMES_MODO="lint-only"; fi
                 ;;
             *) STAGE_TIMES_MODO="${mode#--}" ;;

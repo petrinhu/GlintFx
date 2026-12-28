@@ -110,6 +110,11 @@ def _casos_conferir():
     return casos
 
 
+# Work split between jobs: without both halves in the ci.yml, one half would run nowhere (GL-40).
+TRECHOS_DAS_DIVISOES = {
+    "lint": ['parte: ["1/2", "2/2"]', "PRECI_LINT_PARTE: ${{ matrix.parte }}"],
+}
+
 _JOB_RE = re.compile(r"^  ([a-z][\w-]*):\s*$")
 
 
@@ -144,6 +149,9 @@ def problemas_do_ci_yml(texto):
         condicao = next((l for l in trabalhos[job] if l.startswith("    if:")), "")
         if "inputs.modo != 'completo'" not in condicao or "||" in condicao:
             problemas.append(f"o `if:` de {job} nao fica so' no disparo parcial")
+    for job, trechos in TRECHOS_DAS_DIVISOES.items():
+        linhas = [l.strip() for l in trabalhos.get(job, [])]
+        problemas += [f"divisao: {job} sem a linha `{trecho}`" for trecho in trechos if trecho not in linhas]
     corpo = "\n".join(trabalhos.get("final", []))
     achado = re.search(r"^    needs:\s*\[([^\]]*)\]", corpo, re.MULTILINE)
     depende = {n.strip() for n in achado.group(1).split(",")} if achado else set()
@@ -163,6 +171,7 @@ def _ci_yml_minimo():
         if job in cc.SO_NO_PARCIAL:
             partes.append("inputs.modo != 'completo'")
         linhas += [f"  {job}:", "    if: " + (" || ".join(partes) or "true"), "    steps:"]
+        linhas += [f"      {trecho}" for trecho in TRECHOS_DAS_DIVISOES.get(job, [])]
     return "\n".join(linhas + ["  final:", f"    needs: [{', '.join(sorted(cc.CONHECIDOS))}]", "    steps:"])
 
 
@@ -179,6 +188,7 @@ def _casos_ci_yml():
         ("gerador de volta no disparo completo", bom.replace("  fedora-lock:\n    if: inputs.modo != 'completo'",
                                                             "  fedora-lock:\n    if: (inputs.modo == 'completo' || inputs.job == 'fedora-lock')"),
          "fedora-lock nao fica so' no disparo parcial"),
+        ("lint sem a parte 2", bom.replace('["1/2", "2/2"]', '["1/2"]'), "divisao: lint sem a linha `parte:"),
         ("final sem um trabalho", bom.replace("cachyos-repo-gerar, clang", "clang"), "diferenca ['cachyos-repo-gerar']"),
     ]
 

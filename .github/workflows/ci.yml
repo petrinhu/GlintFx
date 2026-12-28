@@ -2846,11 +2846,17 @@ jobs:
         run: docker rm -f glintfx-wltest-clean-arch || true
 
   lint:
-    name: Lint (Fedora - clang-format, clang-tidy, cppcheck)
+    name: Lint (Fedora - clang-format, clang-tidy, cppcheck) - parte ${{ matrix.parte }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.camada1 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
+    # O clang-tidy vai metade em cada parte, e a parte 1 roda o resto do lint. preci.sh prova que a união das partes é a
+    # lista inteira; ci_camadas_selftest.py --ci-yml cobra as duas partes aqui.
+    strategy:
+      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && !contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}
+      matrix:
+        parte: ["1/2", "2/2"]
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
     steps:
@@ -2941,8 +2947,9 @@ jobs:
       - name: Portao de manifesto Fedora-clang (CI-PIN-PKG-B)
         run: python3 tests/tools/check_wave_manifest.py --slug fedora-clang
 
-      # Antes do --lint-only, que configura e compila a árvore: o selftest com defeito falha rápido.
+      # Antes do --lint-only: o selftest com defeito falha rápido.
       - name: preci.sh --selftest
+        if: ${{ matrix.parte == '1/2' }}
         run: |
           set -eux
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -2950,12 +2957,14 @@ jobs:
 
       # GODS_LAWS.md GL-23 portao 3 (analise estatica). Mesma logica de
       # estagio que tools/preci.sh roda localmente (TESTES.md T15.2) -
-      # format, configure -Werror, build, clang-tidy, cppcheck, NOLINT.
+      # format, configure, clang-tidy, cppcheck, NOLINT. Aqui só as fontes geradas são
+      # construídas: o job `linux` já compila a mesma árvore com o mesmo GCC e -Werror.
       - name: preci.sh --lint-only
         id: build
         env:
           MODO: ${{ needs.mudancas.outputs.modo }}
           BASE: ${{ needs.mudancas.outputs.base }}
+          PRECI_LINT_PARTE: ${{ matrix.parte }}
         run: |
           set -eux
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -2973,18 +2982,12 @@ jobs:
 
       # PARITY-LINT-INV (GL-04, GL-40): `preci_selftest` só se registra com clang-format, clang-tidy e cppcheck
       # presentes, e só este job tem os três: ele publica o próprio inventário para o `parity`.
-      - name: Build para o inventario de paridade (lint)
-        if: ${{ !cancelled() }}
-        run: |
-          export CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)"
-          cmake --build build-preci
-
       - name: Inventario de paridade (lint)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.parte == '1/2' }}
         run: ctest --test-dir build-preci -N > parity_inventory.txt
 
       - name: Publicar inventario de paridade (lint)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.parte == '1/2' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: parity-inv-fedora-lint

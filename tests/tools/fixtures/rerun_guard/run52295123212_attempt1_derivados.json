@@ -1,0 +1,419 @@
+{
+ "_derivacao": "Recorte REAL de `gh api repos/petrinhu/GlintFx/actions/runs/52295123212/attempts/1/jobs` (PR #417, 28/12/2026): so cinco jobs; no Arch, no Ubuntu e no lint do Windows, so os passos 1, 2, o preparo e os que falharam. Nomes, ids, horarios e conclusoes sem edicao. Sem tokens, sem campos de runner.",
+ "total_count": 5,
+ "jobs": [
+  {
+   "id": 161728147826,
+   "name": "Arch - compartilhado",
+   "conclusion": "failure",
+   "started_at": "2026-12-28T12:29:33Z",
+   "completed_at": "2026-12-28T12:30:18Z",
+   "steps": [
+    {
+     "number": 1,
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T12:29:34Z",
+     "completed_at": "2026-12-28T12:29:36Z"
+    },
+    {
+     "number": 2,
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T12:29:36Z",
+     "completed_at": "2026-12-28T12:29:42Z"
+    },
+    {
+     "number": 4,
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "failure",
+     "started_at": "2026-12-28T12:29:44Z",
+     "completed_at": "2026-12-28T12:30:10Z"
+    },
+    {
+     "number": 11,
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-28T12:30:10Z",
+     "completed_at": "2026-12-28T12:30:10Z"
+    },
+    {
+     "number": 22,
+     "name": "Inventario de paridade (compartilhado)",
+     "status": "completed",
+     "conclusion": "failure",
+     "started_at": "2026-12-28T12:30:10Z",
+     "completed_at": "2026-12-28T12:30:10Z"
+    },
+    {
+     "number": 23,
+     "name": "Propriedades dos testes (json-v1, compartilhado)",
+     "status": "completed",
+     "conclusion": "failure",
+     "started_at": "2026-12-28T12:30:10Z",
+     "completed_at": "2026-12-28T12:30:10Z"
+    },
+    {
+     "number": 24,
+     "name": "Inventario do agregado (compartilhado)",
+     "status": "completed",
+     "conclusion": "failure",
+     "started_at": "2026-12-28T12:30:10Z",
+     "completed_at": "2026-12-28T12:30:10Z"
+    },
+    {
+     "number": 25,
+     "name": "Resultado agregado (compartilhado)",
+     "status": "completed",
+     "conclusion": "failure",
+     "started_at": "2026-12-28T12:30:10Z",
+     "completed_at": "2026-12-28T12:30:10Z"
+    },
+    {
+     "number": 29,
+     "name": "Coleta MEASURED (compartilhado)",
+     "status": "completed",
+     "conclusion": "failure",
+     "started_at": "2026-12-28T12:30:12Z",
+     "completed_at": "2026-12-28T12:30:12Z"
+    },
+    {
+     "number": 31,
+     "name": "Relatorio do oraculo de camadas (compartilhado)",
+     "status": "completed",
+     "conclusion": "failure",
+     "started_at": "2026-12-28T12:30:12Z",
+     "completed_at": "2026-12-28T12:30:12Z"
+    }
+   ]
+  },
+  {
+   "id": 161728147831,
+   "name": "Ubuntu - compartilhado",
+   "conclusion": "success",
+   "started_at": "2026-12-28T12:29:33Z",
+   "completed_at": "2026-12-28T12:46:44Z",
+   "steps": [
+    {
+     "number": 1,
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T12:29:34Z",
+     "completed_at": "2026-12-28T12:29:35Z"
+    },
+    {
+     "number": 2,
+     "name": "Initialize containers",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T12:29:35Z",
+     "completed_at": "2026-12-28T12:29:56Z"
+    },
+    {
+     "number": 4,
+     "name": "Instalar toolchain",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T12:29:57Z",
+     "completed_at": "2026-12-28T12:29:58Z"
+    },
+    {
+     "number": 11,
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T12:30:04Z",
+     "completed_at": "2026-12-28T12:30:04Z"
+    }
+   ]
+  },
+  {
+   "id": 161728727874,
+   "name": "Windows - Lint (clang-tidy sobre src/)",
+   "conclusion": "success",
+   "started_at": "2026-12-28T12:30:35Z",
+   "completed_at": "2026-12-28T12:46:58Z",
+   "steps": [
+    {
+     "number": 1,
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T12:30:36Z",
+     "completed_at": "2026-12-28T12:30:37Z"
+    },
+    {
+     "number": 2,
+     "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T12:30:37Z",
+     "completed_at": "2026-12-28T12:30:44Z"
+    },
+    {
+     "number": 8,
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T12:31:37Z",
+     "completed_at": "2026-12-28T12:31:38Z"
+    }
+   ]
+  },
+  {
+   "id": 161746045231,
+   "name": "Paridade Linux x Windows (PARITY-GATE, GODS_LAWS.md GL-04)",
+   "conclusion": "failure",
+   "started_at": "2026-12-28T13:02:37Z",
+   "completed_at": "2026-12-28T13:02:45Z",
+   "steps": [
+    {
+     "number": 1,
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T13:02:38Z",
+     "completed_at": "2026-12-28T13:02:39Z"
+    },
+    {
+     "number": 2,
+     "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T13:02:40Z",
+     "completed_at": "2026-12-28T13:02:42Z"
+    },
+    {
+     "number": 3,
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T13:02:42Z",
+     "completed_at": "2026-12-28T13:02:42Z"
+    },
+    {
+     "number": 4,
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T13:02:42Z",
+     "completed_at": "2026-12-28T13:02:42Z"
+    },
+    {
+     "number": 5,
+     "name": "Pedido so de texto - paridade sem comparacao",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-28T13:02:42Z",
+     "completed_at": "2026-12-28T13:02:42Z"
+    },
+    {
+     "number": 6,
+     "name": "Baixar inventarios da rodada reaproveitada",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-28T13:02:42Z",
+     "completed_at": "2026-12-28T13:02:42Z"
+    },
+    {
+     "number": 7,
+     "name": "Tirar da origem os inventarios da camada 2",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-28T13:02:42Z",
+     "completed_at": "2026-12-28T13:02:42Z"
+    },
+    {
+     "number": 8,
+     "name": "Baixar inventarios (todos os sistemas)",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T13:02:42Z",
+     "completed_at": "2026-12-28T13:02:43Z"
+    },
+    {
+     "number": 9,
+     "name": "Separar e unir inventarios por sistema",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T13:02:43Z",
+     "completed_at": "2026-12-28T13:02:43Z"
+    },
+    {
+     "number": 10,
+     "name": "check_test_parity.py --compare",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T13:02:43Z",
+     "completed_at": "2026-12-28T13:02:43Z"
+    },
+    {
+     "number": 11,
+     "name": "check_test_parity.py --per-system",
+     "status": "completed",
+     "conclusion": "failure",
+     "started_at": "2026-12-28T13:02:43Z",
+     "completed_at": "2026-12-28T13:02:43Z"
+    },
+    {
+     "number": 12,
+     "name": "Baixar MEASURED da rodada reaproveitada",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-28T13:02:43Z",
+     "completed_at": "2026-12-28T13:02:43Z"
+    },
+    {
+     "number": 13,
+     "name": "Tirar da origem os MEASURED da camada 2",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-28T13:02:43Z",
+     "completed_at": "2026-12-28T13:02:43Z"
+    },
+    {
+     "number": 14,
+     "name": "Baixar MEASURED (todos os sistemas)",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-28T13:02:43Z",
+     "completed_at": "2026-12-28T13:02:43Z"
+    },
+    {
+     "number": 15,
+     "name": "Separar MEASURED por sistema",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-28T13:02:43Z",
+     "completed_at": "2026-12-28T13:02:43Z"
+    },
+    {
+     "number": 16,
+     "name": "check_measured_parity.py --compare",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-28T13:02:43Z",
+     "completed_at": "2026-12-28T13:02:43Z"
+    },
+    {
+     "number": 17,
+     "name": "check_measured_parity.py --per-system",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-28T13:02:43Z",
+     "completed_at": "2026-12-28T13:02:43Z"
+    },
+    {
+     "number": 34,
+     "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T13:02:43Z",
+     "completed_at": "2026-12-28T13:02:43Z"
+    },
+    {
+     "number": 35,
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T13:02:43Z",
+     "completed_at": "2026-12-28T13:02:43Z"
+    }
+   ]
+  },
+  {
+   "id": 161746147195,
+   "name": "Final (confere o modo da rodada)",
+   "conclusion": "failure",
+   "started_at": "2026-12-28T13:02:48Z",
+   "completed_at": "2026-12-28T13:02:54Z",
+   "steps": [
+    {
+     "number": 1,
+     "name": "Set up job",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T13:02:49Z",
+     "completed_at": "2026-12-28T13:02:49Z"
+    },
+    {
+     "number": 2,
+     "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T13:02:49Z",
+     "completed_at": "2026-12-28T13:02:51Z"
+    },
+    {
+     "number": 3,
+     "name": "Guarda de reexecucao (rerun_guard)",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T13:02:51Z",
+     "completed_at": "2026-12-28T13:02:52Z"
+    },
+    {
+     "number": 4,
+     "name": "Preparo concluido",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T13:02:52Z",
+     "completed_at": "2026-12-28T13:02:52Z"
+    },
+    {
+     "number": 5,
+     "name": "Conferir o modo da rodada",
+     "status": "completed",
+     "conclusion": "failure",
+     "started_at": "2026-12-28T13:02:52Z",
+     "completed_at": "2026-12-28T13:02:52Z"
+    },
+    {
+     "number": 6,
+     "name": "Preparar as marcas das camadas verdes",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-28T13:02:52Z",
+     "completed_at": "2026-12-28T13:02:52Z"
+    },
+    {
+     "number": 7,
+     "name": "Subir a marca da camada 1",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-28T13:02:52Z",
+     "completed_at": "2026-12-28T13:02:52Z"
+    },
+    {
+     "number": 8,
+     "name": "Subir a marca da camada 2",
+     "status": "completed",
+     "conclusion": "skipped",
+     "started_at": "2026-12-28T13:02:52Z",
+     "completed_at": "2026-12-28T13:02:52Z"
+    },
+    {
+     "number": 16,
+     "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T13:02:52Z",
+     "completed_at": "2026-12-28T13:02:52Z"
+    },
+    {
+     "number": 17,
+     "name": "Complete job",
+     "status": "completed",
+     "conclusion": "success",
+     "started_at": "2026-12-28T13:02:52Z",
+     "completed_at": "2026-12-28T13:02:52Z"
+    }
+   ]
+  }
+ ]
+}

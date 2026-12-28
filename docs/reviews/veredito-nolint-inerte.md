@@ -1,28 +1,30 @@
-# Revisão do que entrou depois de `fd397051`, PR 412
+# Revisão do que entrou depois de `fd397051`, PR 412, segunda e última rodada
 
-Revisão independente, por agente que não é o autor, só do que é novo desde o commit aprovado `fd397051`. Critérios escritos antes pelo orquestrador e aplicados como dados: (a) remoção do job "Gate das leis": todo portão que o job rodava segue como `ctest` nos sistemas que a GL-04 exige, nenhum check obrigatório nem lei cita o job, nenhum controle enfraquecido; (b) o portão de NOLINT depois da mescla automática de `tools/preci.sh`, com os controles ainda reprovando as fixtures inertes; (c) `GODS_LAWS.md` idêntico ao de `ef0c7303`; (d) linhas do `TODO.md` e as duas renomeações.
+Revisão independente, por agente que não é o autor (GL-12, no máximo duas rodadas), sobre os critérios escritos antes pelo orquestrador: (a) remoção do job "Gate das leis": todo portão que o job rodava segue como `ctest` nos sistemas que a GL-04 exige, nenhum check obrigatório nem lei cita o job, nenhum controle enfraquecido; (b) o portão de NOLINT depois da mescla automática de `tools/preci.sh`, com os controles ainda reprovando as fixtures inertes; (c) `GODS_LAWS.md` idêntico ao de `ef0c7303`; (d) linhas do `TODO.md` e as duas renomeações. A primeira rodada reprovou só pela frase de (a) sobre lei. Esta rodada julga apenas o que entrou depois dela: a emenda de lei do líder e a mescla do `origin/main`.
 
-Independent review, by an agent that is not the author, of what is new since the approved `fd397051`, against criteria written beforehand: (a) removal of the "Gate das leis" job: every gate it ran still runs as `ctest` on the systems GL-04 requires, no required check or law cites the job, no control weakened; (b) the NOLINT gate after the automatic merge of `tools/preci.sh`; (c) `GODS_LAWS.md` identical to `ef0c7303`; (d) the `TODO.md` rows and the two renames.
+Second and last GL-12 round, by an agent that is not the author. The first round rejected only the clause of (a) about laws citing the removed job. This round judges only what landed since: the leader's amendment and the merge of `origin/main`.
 
-## Resultado por critério
+## O que é novo
 
-| Critério | Evidência | Resultado |
+| Item | Evidência | Resultado |
 |---|---|---|
-| (a) Portões seguem como `ctest` nos sistemas | O job, em `fd397051`, só fazia o checkout, a guarda de reexecução e um `echo`. Os portões que já foram dele (`x11`, `spdx`, `vendor_purity`, `dup_laws`, `public_name_collision`, cada um com o seu autoteste) saem `Passed` no log da execução `52097518114` de `fd397051`, em Fedora, CachyOS, Arch, Ubuntu e Windows. A remoção não tira nada que era executado. | Cumprido |
-| (a) Nenhum check obrigatório cita o job | A única regra do `main` no GitHub pede pull request e proíbe apagar e reescrever; não há check obrigatório. | Cumprido |
-| (a) Nenhuma lei cita o job | `GODS_LAWS.md` cita o job em dois lugares. Na GL-04 (desdobramento do item de 11/12/2026): "A busca de segredo e o portão das leis rodam como sempre." Na GL-18 (emenda de 26/11/2026): "A busca de segredo e o portão das leis rodam sempre, em todo modo." As duas frases põem lado a lado os trabalhos `gitleaks` e "Gate das leis", os mesmos que `tools/ci/ci_camadas.py` marcava como `SEMPRE`. Com a remoção, a lei passa a mandar rodar um trabalho que não existe. A mensagem do commit `598da210` afirma que nenhuma lei o nomeia; isso não confere. | **Não cumprido** |
-| (a) Nenhum controle enfraquecido | As tabelas de `check_ci_timeouts.py`, `ci_camadas.py` e dos dois autotestes só perderam o job removido. O autoteste da regra de verde completo ganhou `clang` no lugar do job retirado. O texto do capítulo alterado em `docs/manuals/AUDITORIAS.md` confere com o `ci.yml`. | Cumprido |
-| (b) Portão de NOLINT depois da mescla | Os controles de NOLINT do `--selftest`, o piso de varredura vazia e a exclusão das fixtures passam na cabeça do ramo; as fixtures inertes dão rc 1. Com o `preci.sh` do `origin/main`, as mesmas fixtures dão rc 0. A árvore real passa. O estágio continua na parte do lint do CI que também roda o `--selftest`. | Cumprido |
-| (c) `GODS_LAWS.md` igual ao de `ef0c7303` | O objeto do arquivo na cabeça é o mesmo de `ef0c7303`. | Cumprido |
-| (d) Linhas do `TODO.md` e renomeações | Os portões de forma da tabela, de ordem de dependência e de fechamento de onda passam. O arquivo do bus citado existe. A linha `TEXT-VARIABLES` entra como `⏳ Pendente`, sem nota e sem onda, e `NOLINT-INERTE` fica em 🔍. As duas renomeações são puras, sem mudança de conteúdo, e tiram do padrão `veredito-*.md` registros que não cobrem a cabeça. | Cumprido |
+| (a) Nenhuma lei cita o job | A emenda de 28/12/2026 entrou na GL-04 e na GL-18, logo depois das frases antigas sobre o "portão das leis": a conferência das leis não tem mais etapa separada, são testes comuns, todos na rodada completa e, nas demais, os que a seleção escolher. O texto confere com o da pergunta que o líder aprovou, repassada pelo orquestrador. As frases antigas ficam no arquivo como histórico, superadas pela emenda datada; nenhuma lei em vigor manda rodar o job. | Cumprido |
+| (c) `GODS_LAWS.md` | O arquivo na cabeça difere de `ef0c7303` só pelo que veio do `main` e pelas linhas da emenda. | Cumprido |
+| Mescla do `origin/main` (PR 413) | A árvore do commit de mescla é a mesma que o `git merge-tree` dos dois pais produz: nada foi mudado à mão. O que veio do `main` já tem o seu próprio veredito e não foi julgado de novo. | Cumprido |
 
-## O que falta para aprovar
+## O que vale da primeira rodada
 
-Só o terceiro item de (a). O texto de lei só muda por ordem do líder (LEI DAS LEIS). Caminhos possíveis: o líder emendar as duas frases para dizer que os portões das leis rodam pelo `ctest`, sem trabalho próprio no CI; ou o job voltar.
+A mescla e a emenda não tocam `tools/preci.sh`, `ci.yml`, as tabelas de CI nem o `TODO.md`. Ficam valendo:
+
+- (a), o resto: o job só fazia checkout, guarda de reexecução e um `echo`; os portões que já foram dele passam como `ctest` em Fedora, CachyOS, Arch, Ubuntu e Windows na execução `52097518114`; não há check obrigatório no `main`; nenhum controle enfraquecido.
+- (b): os controles de NOLINT passam, as fixtures inertes reprovam, e com o portão antigo passavam.
+- (d): as linhas do `TODO.md` e as duas renomeações estão corretas.
+
+A prova de cada sistema na cabeça atual é a rodada completa do CI, pedida pelo rótulo `ci-completo`; esta revisão não a substitui.
 
 ## English
 
-Everything passes except one clause of (a): no law may cite the removed job, and `GODS_LAWS.md` still does, in GL-04 and in GL-18 ("the secret scan and the laws gate always run"). The job itself executed no gate any more; the gates that once lived in it pass as `ctest` on Fedora, CachyOS, Arch, Ubuntu and Windows in the `fd397051` run; no ruleset requires it; the NOLINT controls still refuse the inert fixtures; `GODS_LAWS.md` matches `ef0c7303`; the `TODO.md` rows and both renames are sound. To approve: the leader amends both law sentences, or the job comes back.
+The 28/12 amendment now states, in GL-04 and GL-18, that the law checks have no separate step: they are ordinary tests, all of them in the full run and, elsewhere, the ones the selection picks. The older sentences stay as history, superseded by the dated amendment, so no law in force requires the removed job. `GODS_LAWS.md` differs from `ef0c7303` only by what came from `main` and by the amendment lines. The merge of `origin/main` is purely mechanical. The first-round results for (b), (d) and the rest of (a) stand. The proof on every system at the current head is the full CI run requested by the `ci-completo` label; this review does not replace it.
 
-Veredito: REPROVADO
-Commit revisado: 9a4d104a41f2a44b262d7541255f977e70c14bce
+Veredito: APROVADO
+Commit revisado: 563dfbf5cbffccbf017507e55e99ed057f229e58

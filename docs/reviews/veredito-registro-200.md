@@ -1,6 +1,8 @@
 # Veredito: revisão do PR 428, registro do fechamento do PR 200 (D-WP1-0635)
 
-Commit revisado: 860a47f38f7aec813e5e04e438d33141c9502718
+Commit revisado: 67804dfd515142650c8808f37ee2c699c889e8c8
+
+Conferência da resolução de conflito com o `main` `da80f20c` (28/12/2026), só ela, sem reabrir o conteúdo: as linhas do `TODO.md` e o registro de decisões dos dois lados estão inteiros; em `CONTAINER-BUILD-PER-FIXTURE-LAYERS` ficou o `⏳ Pendente` do ramo, no lugar da nota do `main` que ainda dava o PR 200 como aberto.
 
 Veredito: APROVADO
 

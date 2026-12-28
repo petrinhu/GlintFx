@@ -21,4 +21,6 @@ std::expected<std::size_t, int> read_chunk_posix(int fd, std::byte *dst, std::si
     }
 }
 
+bool is_terminal_posix(int fd) noexcept { return ::isatty(fd) == 1; }
+
 } // namespace glintfx::platform

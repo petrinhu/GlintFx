@@ -18,11 +18,13 @@
 #include <csignal>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <fcntl.h>
 #include <fstream>
 #include <iterator>
 #include <span>
 #include <string>
+#include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
 #include <utility>
@@ -230,4 +232,41 @@ GLINTFX_TEST(zero_ceiling_means_the_default_and_small_input_passes) {
     const auto result = read_through_pipe(input, k_pipe_chunk_bytes, 0);
     GLINTFX_CHECK(result.has_value());
     GLINTFX_CHECK(result.has_value() && *result == input);
+}
+
+// F3: descriptor 0 closed (`0<&-`) is an error value, EBADF, not an abort. The read runs in a
+// forked child that closes its own descriptor 0 and reports through its exit code; the test process
+// itself never loses its stdin.
+GLINTFX_TEST(closed_stdin_descriptor_reports_ebadf_in_child) {
+    const pid_t pid = ::fork();
+    GLINTFX_CHECK(pid >= 0);
+    if (pid == 0) {
+        ::close(0);
+        const auto result = glintfx::platform::read_fd_to_end(0, k_pipe_chunk_bytes);
+        ::_exit(!result.has_value() && result.error() == EBADF ? 0 : 1);
+    }
+    int status = 0;
+    GLINTFX_CHECK(::waitpid(pid, &status, 0) == pid);
+    GLINTFX_CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+}
+
+// F3 (D2, decided by the leader on 25/12/2026: refuse with an error): a terminal as input is
+// refused at once with ENOTTY and no bytes. The test opens a pseudo-terminal and writes Ctrl-D
+// first, so an unrefused read would return end of input immediately and fail the assertion instead
+// of waiting.
+GLINTFX_TEST(terminal_input_is_refused_without_reading) {
+    const int master_fd = ::posix_openpt(O_RDWR | O_NOCTTY);
+    GLINTFX_CHECK(master_fd >= 0);
+    fd_guard master(master_fd);
+    GLINTFX_CHECK(::grantpt(master.get()) == 0);
+    GLINTFX_CHECK(::unlockpt(master.get()) == 0);
+    const char *slave_name = ::ptsname(master.get());
+    GLINTFX_CHECK(slave_name != nullptr);
+    fd_guard slave(slave_name != nullptr ? ::open(slave_name, O_RDWR | O_NOCTTY) : -1);
+    GLINTFX_CHECK(slave.get() >= 0);
+    const std::byte ctrl_d{0x04};
+    GLINTFX_CHECK(::write(master.get(), &ctrl_d, 1) == 1);
+    const auto result = glintfx::platform::read_fd_to_end(slave.get(), k_pipe_chunk_bytes);
+    GLINTFX_CHECK(!result.has_value());
+    GLINTFX_CHECK(!result.has_value() && result.error() == ENOTTY);
 }

@@ -3851,6 +3851,15 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Onde entrou:** linha `RNG-DIST-COMPLETE`, ramo `w9c-rng-completo-2612`.
 - Autor: agente `backend-engineer`, implementador, a pedido do main.
 
+### 26/12/2026, ~21:15 (hora relatada pelo main) | Sorteio dado por concluído, diretiva inerte reprova e função interna da janela no modo estático | decisões do líder, por AskUserQuestion
+
+- Fonte: as respostas do líder, repassadas pelo main. Quem registra não leu o transcript.
+- **Sorteio:** à pergunta sobre fechar o sorteio usado só pelo cabeçalho, resposta, verbatim, *"ja respondi isso e vc já concluiu até a parte publica"*. Fecha `RNG-SO-CABECALHO`.
+- **Sorteio, depois:** o líder mandou revisar, verbatim *"entao revise"*. `RNG-API-REVIEW` e `RNG-DIST`, que depende só dela, seguem abertas até a revisão do `rng.hpp` inteiro terminar.
+- **Sorteio, complemento do líder, repassado pelo main:** verbatim *"esta concluida pois vc mandou a mensagem para o jogo pelo bus"*. O sorteio foi anunciado ao jogo como pronto, na versão 0.18.0.0.
+- **Diretiva inerte:** resposta, verbatim, *"Aprovar (Recomendado)"*. O portão passa a reprovar. Linha `NOLINT-INERTE`, parcial até o portão existir.
+- **Função interna da janela no modo estático:** resposta, verbatim, *"Aceitar e avisar (Recomendado)"*. O aviso entra no cabeçalho. Linha `DISPLAY-PASSKEY-CONTROL`.
+
 ## 26/12/2026, por volta das 09:00 | Imagem do Arch publicada nesta onda: revogação da proibição de republicar (D-WP1-0014) e exceções à GL-04 e à GL-32, só para essa imagem | decisão do líder, por AskUserQuestion
 
 ### D-WP1-0611 - A imagem do Arch (CI-IMAGEM-ARCH) entra nesta onda, com a cópia das fontes pública, como a do Ubuntu

@@ -112,6 +112,7 @@ POSIX_ONLY = [case_nonblocking_pipe_with_a_slow_writer, case_terminal_is_refused
 
 def main(argv):
     probe, work = argv[1], argv[2]
+    os.makedirs(work, exist_ok=True)
     cases = ALL_SYSTEMS + (POSIX_ONLY if os.name == "posix" else [])
     failures = 0
     for case in cases:

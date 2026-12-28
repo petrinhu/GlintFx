@@ -11730,9 +11730,10 @@ add_executable(stdin_bytes_probe "${CMAKE_CURRENT_SOURCE_DIR}/stdin_bytes_probe.
 target_link_libraries(stdin_bytes_probe PRIVATE glintfx::glintfx)
 glintfx_apply_compile_options(stdin_bytes_probe)
 glintfx_copy_runtime_dlls_after_build(stdin_bytes_probe)
+# glintfx-build-dir: private-subdir - tests/stdin_bytes_child/ (o script cria o arquivo de entrada so' ali)
 add_test(NAME stdin_bytes_child_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/stdin_bytes_child_test.py"
-        "$<TARGET_FILE:stdin_bytes_probe>" "${CMAKE_CURRENT_BINARY_DIR}")
+        "$<TARGET_FILE:stdin_bytes_probe>" "${CMAKE_CURRENT_BINARY_DIR}/stdin_bytes_child")
 set_tests_properties(stdin_bytes_child_test PROPERTIES LABELS unit TIMEOUT 120)
 
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a

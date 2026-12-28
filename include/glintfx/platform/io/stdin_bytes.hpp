@@ -51,7 +51,7 @@ namespace detail {
 // Where the library hands each piece of input. False when the piece cannot be kept.
 using stdin_append_fn = bool (*)(void *context, const std::byte *data, std::size_t size) noexcept;
 
-// Exported by the library (src/platform/stdin/stdin_bytes.cpp). Reads the standard input to its
+// Exported by the library. Reads the standard input to its
 // end, giving each piece to append, at most ceiling bytes in all.
 [[nodiscard]] GLINTFX_API gltfx_rslt<void>
 read_stdin_pieces(std::uint64_t ceiling, stdin_append_fn append, void *context) noexcept;
@@ -60,8 +60,8 @@ read_stdin_pieces(std::uint64_t ceiling, stdin_append_fn append, void *context) 
 [[nodiscard]] inline bool append_to_bytes(void *context, const std::byte *data,
                                           std::size_t size) noexcept {
     try {
-        auto *bytes = static_cast<std::vector<std::byte> *>(context);
-        bytes->insert(bytes->end(), data, data + size);
+        auto *contents = static_cast<std::vector<std::byte> *>(context);
+        contents->insert(contents->end(), data, data + size);
     } catch (...) {
         return false;
     }
@@ -70,12 +70,12 @@ read_stdin_pieces(std::uint64_t ceiling, stdin_append_fn append, void *context) 
 
 // The collecting step. It may throw when the allocator refuses.
 [[nodiscard]] inline gltfx_rslt<std::vector<std::byte>> collect_stdin_bytes(std::uint64_t ceiling) {
-    std::vector<std::byte> bytes;
-    const gltfx_rslt<void> read = read_stdin_pieces(ceiling, &append_to_bytes, &bytes);
+    std::vector<std::byte> contents;
+    const gltfx_rslt<void> read = read_stdin_pieces(ceiling, &append_to_bytes, &contents);
     if (read.has_error()) {
         return gltfx_rslt<std::vector<std::byte>>::err(read.err());
     }
-    return gltfx_rslt<std::vector<std::byte>>::ok(std::move(bytes));
+    return gltfx_rslt<std::vector<std::byte>>::ok(std::move(contents));
 }
 
 } // namespace detail

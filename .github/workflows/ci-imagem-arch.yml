@@ -148,6 +148,22 @@ jobs:
             echo "CONTROLE negativo (conteudo): FALHOU (rc $rc)"; falhas=1
           fi
 
+          # Integridade: a lista gravada sem a primeira linha deixa um pacote instalado
+          # que ela nao cita; a guarda 3 confere os dois sentidos e tem de reprovar.
+          docker run --rm candidata:local cat /etc/glintfx-ci/pacman-arch.txt > lista-real.txt
+          sed '1d' lista-real.txt > lista-curta.txt
+          if [ ! -s lista-curta.txt ] || cmp -s lista-real.txt lista-curta.txt; then
+            echo "CONTROLE negativo (integridade): FALHOU (a lista nao foi encurtada, GL-40)"; falhas=1
+          fi
+          rc=0
+          roda "$PWD" integridade.log -v "$PWD/lista-curta.txt":/etc/glintfx-ci/pacman-arch.txt:ro || rc=$?
+          cat integridade.log
+          if [ "$rc" -ne 0 ] && grep -q 'FALHOU: guarda de integridade' integridade.log; then
+            echo "CONTROLE negativo (integridade): OK (rc $rc)"
+          else
+            echo "CONTROLE negativo (integridade): FALHOU (rc $rc)"; falhas=1
+          fi
+
           printf 'ONDA_STAMP=\nBASE=\nDOCKERFILE_SHA=\n' > marca-vazia.env
           rc=0
           roda "$PWD" vazio.log -v "$PWD/marca-vazia.env":/etc/glintfx-ci/arch-pronta.env:ro || rc=$?

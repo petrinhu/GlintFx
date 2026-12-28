@@ -93,11 +93,16 @@ struct display_impl;
 // it" was FALSE. This struct's own out-of-line get() is what actually
 // makes that promise true (see window_facade.cpp's own header comment
 // for the negative-compile proof against THIS version).
+// Proved by: display_passkey_link_test.
 //
 // display_impl itself stays exactly as opaque to a consumer as before
 // (still only forward-declared here, never defined in a public
 // header) - display_facade.cpp and window_facade.cpp (both under
 // the internal facades) share its real definition, in an internal header.
+//
+// INTERNAL, not for consumers: it may change or disappear without notice. The shared library does
+// not export it (display_passkey_link_test); a static build can link to it
+// (display_passkey_static_link_test prints the outcome).
 struct display_internal_access {
     [[nodiscard]] static display_impl *get(class gltfx_display &display) noexcept;
 };

@@ -10075,9 +10075,9 @@ if(UNIX)
     set_tests_properties(check_ci_dnf_retry_selftest PROPERTIES LABELS selftest)
 endif()
 
-# LINT-LISTA-VAZIA (GODS_LAWS.md GL-04, GL-40, 18/12/2026): portao de forma do ci.yml. Prova que o
-# job lint grava lint-fora-do-banco-linux.txt (lista vazia guardada) antes da publicacao, sob
-# steps.build.outcome == 'success'. So a forma: o artefato real so o servidor prova. Texto puro,
+# LINT-LISTA-VAZIA (GODS_LAWS.md GL-04, GL-40, 18/12/2026): portao de forma do ci.yml. Prova que um
+# job curto produz e publica lint-fora-do-banco-linux.txt, e que o windows-lint depende dele e nao
+# do lint do Fedora. So a forma: o artefato real so o servidor prova. Texto puro,
 # sem Docker, sem guarda de sistema, mesma forma que check_ci_timeouts_test acima.
 add_test(
     NAME check_ci_lista_fora_banco_test

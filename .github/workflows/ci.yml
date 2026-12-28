@@ -2956,8 +2956,6 @@ jobs:
         env:
           MODO: ${{ needs.mudancas.outputs.modo }}
           BASE: ${{ needs.mudancas.outputs.base }}
-          # LINT-WIN-UNIVERSO (12/12/2026): arquivos que este job nao analisa e entrega ao lint Windows.
-          PRECI_LISTA_FORA_DO_BANCO: ${{ github.workspace }}/lint-fora-do-banco-linux.txt
         run: |
           set -eux
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -2972,29 +2970,6 @@ jobs:
           else
             tools/preci.sh --lint-only
           fi
-
-      # LINT-LISTA-VAZIA (18/12/2026): o estagio clang-tidy so roda quando a mudanca tem
-      # arquivo C++; sem ele o preci nao grava a lista e o upload nao cria o artefato.
-      # Se o lint Linux passou, este passo grava a lista vazia (sem truncar uma ja gravada).
-      # Se o lint falhou antes, o passo nao roda e o artefato fica ausente: o windows-lint reprova.
-      - name: Garantir a lista entregue ao lint Windows (vazia se nada foi entregue)
-        if: ${{ steps.build.outcome == 'success' }}
-        run: |
-          codigo=0
-          [ -f lint-fora-do-banco-linux.txt ] || : > lint-fora-do-banco-linux.txt || codigo=$?
-          exit "$codigo"
-
-      # LINT-WIN-UNIVERSO (12/12/2026): publica os arquivos que o clang-tidy Linux
-      # entregou ao lint Windows (lista vazia quando nenhum, garantida pelo passo acima
-      # quando o lint Linux passou). O job windows-lint le
-      # este artefato e reprova o arquivo que nao estiver no banco Windows, pelo nome.
-      - name: Publicar a lista entregue ao lint Windows
-        if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: lint-fora-do-banco-linux
-          path: lint-fora-do-banco-linux.txt
-          if-no-files-found: warn
 
       # PARITY-LINT-INV (GL-04, GL-40): `preci_selftest` só se registra com clang-format, clang-tidy e cppcheck
       # presentes, e só este job tem os três: ele publica o próprio inventário para o `parity`.
@@ -3058,11 +3033,10 @@ jobs:
     name: Windows - Lint (clang-tidy sobre src/)
     runs-on: windows-2025-vs2026
     timeout-minutes: 65  # classe `estatica_windows` - ver o bloco de classes logo abaixo de `jobs:`
-    # LINT-WIN-UNIVERSO (12/12/2026): `lint` entra no needs para o artefato da lista
-    # entregue existir. `always()` mantem o job rodando se o lint Linux falhar (antes
-    # os dois eram independentes); sem a lista, o job reprova, nunca presume vazia.
+    # LINT-WIN-UNIVERSO: `gl-codegen-host-cross` publica a lista entregue em poucos minutos; o lint do Fedora não é
+    # esperado. `always()`: roda mesmo se aquele job falhar; sem a lista, reprova, nunca presume vazia.
     if: ${{ always() && (github.ref_type != 'tag' && needs.mudancas.outputs.camada2 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
-    needs: [mudancas, lint]
+    needs: [mudancas, gl-codegen-host-cross]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -3257,7 +3231,7 @@ jobs:
           # wrapper do passo pwsh, que sai com ele (a mesma armadilha de G5). Saida explicita com 0.
           exit 0
 
-      # LINT-WIN-UNIVERSO (12/12/2026): a lista que o job `lint` (Fedora) publica com
+      # LINT-WIN-UNIVERSO (12/12/2026): a lista que o job `gl-codegen-host-cross` publica com
       # os arquivos que so o clang-tidy Windows analisa. Sem o artefato, o passo
       # seguinte reprova (nunca presume lista vazia).
       # Camada 1 reaproveitada (tools/ci/ci_reuso.py): a lista vem da rodada de origem.
@@ -3312,12 +3286,12 @@ jobs:
           Write-Host "Encontrados $($arquivos.Count) arquivo(s) rastreado(s) em src/."
 
           # LINT-WIN-UNIVERSO (12/12/2026, decisao do CTO): o universo do lint Windows e
-          # src/*.cpp MAIS SO os arquivos que o job lint (Fedora) entregou pelo artefato,
+          # src/*.cpp MAIS SO os arquivos que o Fedora entregou pelo artefato,
           # isto e, os que o Linux nao analisa. Nunca tests/ inteiro. Sem o artefato,
           # reprova; nunca presume lista vazia.
           $listaEntregue = Join-Path $env:RUNNER_TEMP 'lint-linux\lint-fora-do-banco-linux.txt'
           if (-not (Test-Path -LiteralPath $listaEntregue)) {
-            Write-Error "FALHOU: artefato lint-fora-do-banco-linux ausente em $listaEntregue - o job lint (Fedora) nao publicou a lista; o lint Windows nao sabe o que lhe cabe (GL-40)"
+            Write-Error "FALHOU: artefato lint-fora-do-banco-linux ausente em $listaEntregue - o job gl-codegen-host-cross nao publicou a lista; o lint Windows nao sabe o que lhe cabe (GL-40)"
             exit 1
           }
           $entregueLinux = @(Get-Content -LiteralPath $listaEntregue | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
@@ -3659,6 +3633,23 @@ jobs:
       # CI-PIN-PKG-B (D-WP1-0024, D3): portao de manifesto Fedora nesta perna, depois do marco prep (G3).
       - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
         run: python3 tests/tools/check_wave_manifest.py --slug fedora
+
+      # LINT-WIN-UNIVERSO (GL-40): só o configure, para o lint do Windows não esperar o do Fedora. A lista vazia quer
+      # dizer "nada entregue"; a ausente reprova aqui e no windows-lint.
+      - name: Lista de arquivos entregue ao lint Windows
+        env:
+          PRECI_LISTA_FORA_DO_BANCO: ${{ github.workspace }}/lint-fora-do-banco-linux.txt
+        run: |
+          set -eux
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          tools/preci.sh --lista-lint-windows
+
+      - name: Publicar a lista entregue ao lint Windows
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lint-fora-do-banco-linux
+          path: lint-fora-do-banco-linux.txt
+          if-no-files-found: error
 
       - name: check_gl_codegen_host_cross.sh (Ninja)
         id: build

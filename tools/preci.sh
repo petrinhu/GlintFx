@@ -37,6 +37,9 @@
 #                                     build + clang-tidy + cppcheck +
 #                                     NOLINT justification only (what
 #                                     the CI `lint` job runs).
+#   tools/preci.sh --lista-lint-windows   guard, configure, and the list of files that only
+#                                     the Windows lint compiles, written to
+#                                     PRECI_LISTA_FORA_DO_BANCO (CI: read by windows-lint).
 #   tools/preci.sh --sanitizer-only  guard, then the sanitizer stage
 #                                     only (what the CI `sanitizer` job
 #                                     runs).
@@ -968,6 +971,25 @@ tidy_sobre_files() {
 # neste script, por isso o --selftest chama esta forma contra um diretorio
 # temporario com um compile_commands.json de fixture.
 tidy_sobre_files_em() {
+    tidy_classifica_em "$1"
+    [ "$gate_rc" -eq 0 ] || return 0
+    tidy_log="$build_dir_em/preci-tidy-run.log"
+    rc_tidy=0
+    run_tidy_batch "$build_dir_em" "$PRECI_JOBS" "${IN_BANK[@]}" >"$tidy_log" 2>&1 || rc_tidy=$?
+    cat "$tidy_log"
+
+    # analisados vem do proprio run-clang-tidy (cabecalho), nunca de uma
+    # segunda contagem nossa. Sem cabecalho, o numero nao e presumido.
+    analisados="$(tidy_conta_analisados "$tidy_log")"
+    [ -n "$analisados" ] || fail "estagio clang-tidy recusado: run-clang-tidy nao imprimiu a contagem 'Running clang-tidy in ... for N files' - analisados desconhecido, nao presumido (GODS_LAWS.md GL-40)"
+    echo "clang-tidy: encontrados=${#FILES[@]} no_banco=${#EXACT_IN[@]} analisados=$analisados fora_do_banco=$(( ${#FILES[@]} - ${#EXACT_IN[@]} ))"
+    [ "$analisados" = "${#EXACT_IN[@]}" ] || fail "estagio clang-tidy recusado: analisados=$analisados != no_banco=${#EXACT_IN[@]} (o run-clang-tidy analisou conjunto diferente do banco de compilacao - GODS_LAWS.md L-36)"
+    return "$rc_tidy"
+}
+
+# Classifies FILES against the compile database of $1, prints the report and publishes the list handed to the Windows
+# lint. Leaves gate_rc (0 run, 3 all handed over), IN_BANK and EXACT_IN; refuses everything else.
+tidy_classifica_em() {
     build_dir_em="$1"
     compile_db="$build_dir_em/compile_commands.json"
     [ -f "$compile_db" ] || fail "estagio clang-tidy recusado: $compile_db ausente (configure nao rodou ainda)"
@@ -996,18 +1018,6 @@ tidy_sobre_files_em() {
 
     # Pelo menos um arquivo no banco: a lista entregue ao Windows fica vazia.
     publica_lista_fora_do_banco
-    tidy_log="$build_dir_em/preci-tidy-run.log"
-    rc_tidy=0
-    run_tidy_batch "$build_dir_em" "$PRECI_JOBS" "${IN_BANK[@]}" >"$tidy_log" 2>&1 || rc_tidy=$?
-    cat "$tidy_log"
-
-    # analisados vem do proprio run-clang-tidy (cabecalho), nunca de uma
-    # segunda contagem nossa. Sem cabecalho, o numero nao e presumido.
-    analisados="$(tidy_conta_analisados "$tidy_log")"
-    [ -n "$analisados" ] || fail "estagio clang-tidy recusado: run-clang-tidy nao imprimiu a contagem 'Running clang-tidy in ... for N files' - analisados desconhecido, nao presumido (GODS_LAWS.md GL-40)"
-    echo "clang-tidy: encontrados=${#FILES[@]} no_banco=${#EXACT_IN[@]} analisados=$analisados fora_do_banco=$(( ${#FILES[@]} - ${#EXACT_IN[@]} ))"
-    [ "$analisados" = "${#EXACT_IN[@]}" ] || fail "estagio clang-tidy recusado: analisados=$analisados != no_banco=${#EXACT_IN[@]} (o run-clang-tidy analisou conjunto diferente do banco de compilacao - GODS_LAWS.md L-36)"
-    return "$rc_tidy"
 }
 
 # The two batch calls of stages 4 and 5, with the degree as an explicit
@@ -4039,6 +4049,21 @@ run_lint_only() {
     echo "preci.sh --lint-only: VERDE"
 }
 
+stage_lista_lint_windows() {
+    [ -n "${PRECI_LISTA_FORA_DO_BANCO:-}" ] || fail "lista do lint Windows recusada: PRECI_LISTA_FORA_DO_BANCO vazio"
+    enumerate_tracked_cpp
+    tidy_classifica_em "$BUILD_DIR"
+    [ -f "$PRECI_LISTA_FORA_DO_BANCO" ] || fail "lista do lint Windows nao foi gravada"
+    echo "lista do lint Windows: $(wc -l < "$PRECI_LISTA_FORA_DO_BANCO") arquivo(s) em $PRECI_LISTA_FORA_DO_BANCO"
+}
+
+run_lista_lint_windows_only() {
+    timed_stage "2: configure (-Werror)" stage_configure
+    timed_stage "4: lista entregue ao lint Windows" stage_lista_lint_windows
+    report_stage_times
+    echo "preci.sh --lista-lint-windows: VERDE"
+}
+
 run_sanitizer_only() {
     timed_stage "7: sanitizer (ASan/UBSan)" stage_sanitizer
     report_stage_times
@@ -4785,14 +4810,14 @@ run_mudancas() {
     esac
 }
 
-_USAGE="uso: preci.sh [--fast|--lint-only [--since <rev>]|--changed [--since <rev>]|--sanitizer-only|--clang-only|--debug-only|--ps-syntax-only|--blob-only|--win32-link-only [--strict]|--container-link-only|--selftest]"
+_USAGE="uso: preci.sh [--fast|--lint-only [--since <rev>]|--changed [--since <rev>]|--lista-lint-windows|--sanitizer-only|--clang-only|--debug-only|--ps-syntax-only|--blob-only|--win32-link-only [--strict]|--container-link-only|--selftest]"
 
 main() {
     mode="${1:-}"
     extra="${2:-}"
     since=""
     case "$mode" in
-        ""|--fast|--lint-only|--sanitizer-only|--clang-only|--debug-only|--ps-syntax-only|--blob-only|--win32-link-only|--container-link-only|--changed|--selftest) ;;
+        ""|--fast|--lint-only|--lista-lint-windows|--sanitizer-only|--clang-only|--debug-only|--ps-syntax-only|--blob-only|--win32-link-only|--container-link-only|--changed|--selftest) ;;
         *) fail "$_USAGE" ;;
     esac
     # EFIC-PRECI: --since <rev> so' vale em --changed e em --lint-only, e so' como
@@ -4855,6 +4880,9 @@ main() {
             else
                 run_lint_only
             fi
+            ;;
+        --lista-lint-windows)
+            run_lista_lint_windows_only
             ;;
         --sanitizer-only)
             run_sanitizer_only

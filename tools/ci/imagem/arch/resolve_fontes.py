@@ -105,7 +105,6 @@ def projeto_de(pkgbase):
     return re.sub(r"([a-zA-Z0-9]+)\+([a-zA-Z]+)", r"\1-\2", pkgbase).replace("+", "plus")
 
 
-# Official second address of a plain file (URL prefix). gmplib.org refuses the CI runners.
 # makepkg reads --config instead of /etc/makepkg.conf: the image's own file, then every curl agent
 # gets a connect cap, a minimum speed and a total cap. A stalled host fails in minutes, not in the
 # ~50 min the job lost before. The sums and signatures are still checked; only the wait shrinks.
@@ -117,9 +116,14 @@ MAKEPKG_CONF_FALHA_RAPIDA = (
 # git over HTTP: abort a transfer below 1000 B/s for 60 s (the same stall rule as curl).
 GIT_FALHA_RAPIDA = {"GIT_HTTP_LOW_SPEED_LIMIT": "1000", "GIT_HTTP_LOW_SPEED_TIME": "60"}
 
-ESPELHOS_ARQUIVO = {
-    "https://gmplib.org/download/gmp/": "https://ftp.gnu.org/gnu/gmp/",
-}
+# Second address of a plain file, (URL pattern, replacement). The signed sum decides what is
+# accepted. gmplib.org refuses the CI runners. libedit: Debian's copy, under Debian's file name
+# (leader's approval of 28/12/2026).
+ESPELHOS_ARQUIVO = (
+    (r"^https://gmplib\.org/download/gmp/(.+)$", r"https://ftp.gnu.org/gnu/gmp/\1"),
+    (r"^https://thrysoee\.dk/editline/+libedit-(\d+)-([\d.]+)\.tar\.gz$",
+     r"https://deb.debian.org/debian/pool/main/libe/libedit/libedit_\2-\1.orig.tar.gz"),
+)
 
 
 ARQUIVO_GITLAB = re.compile(r"^https://[^?#]+/-/archive/[^?#]+/([^/?#]+)\.tar\.gz$")
@@ -343,10 +347,10 @@ class Pacote:
         """makepkg keeps a file already in SRCDEST, and still checks its sums."""
         for f in fontes:
             destino = self.srcdest / f.nome
-            for velho, novo in ESPELHOS_ARQUIVO.items():
-                if f.url.startswith(velho) and not destino.is_file():
+            for padrao, novo in ESPELHOS_ARQUIVO:
+                if re.match(padrao, f.url) and not destino.is_file():
                     self.rodar(["curl", "--fail", "--location", "--silent", "--show-error", "--proto", "=https",
-                                "--max-time", "600", "-o", str(destino), novo + f.url[len(velho):]])
+                                "--max-time", "600", "-o", str(destino), re.sub(padrao, novo, f.url)])
 
     def refazer_arquivos(self, fontes):
         """For each GitLab archive that misses its signed sum: the two names GitLab gives the top
@@ -1026,6 +1030,17 @@ def _controle_arquivo_gitlab(fixado, servido, url=_URL_ARQUIVO, outro_conteudo=F
                 and f"{url} (top folder of the archive renamed)" in texto)
 
 
+def _controle_libedit_no_debian(conteudo, aceita):
+    """thrysoee.dk is down: Debian keeps the same tarball under its own file name."""
+    url = "https://thrysoee.dk/editline//libedit-20260512-3.1.tar.gz"
+    debian = "https://deb.debian.org/debian/pool/main/libe/libedit/libedit_3.1-20260512.orig.tar.gz"
+    c = _cenario(srcinfo=_srcinfo([url], [_soma(b"libedit")]), baixados={},
+                 so_curl=["libedit-20260512-3.1.tar.gz"], espelho={debian: conteudo})
+    if aceita:
+        return _espera(c, ["OK_SOMA"])
+    return _espera(c, falha="libedit-20260512-3.1.tar.gz")
+
+
 def _controle_curl_falha_rapida():
     """makepkg runs with a config that sources the image's makepkg.conf and caps curl's stalls."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -1160,6 +1175,9 @@ def _controles():
         *[(f"download failure of {repo} has its official second address",
            lambda repo=repo: ESPELHOS.get(f"https://git.savannah.gnu.org/git/{repo}.git")
            == f"https://github.com/coreutils/{repo}.git") for repo in ("coreutils", "gnulib")],
+        ("libedit download failure falls back to Debian's copy",
+         lambda: _controle_libedit_no_debian(b"libedit", True)),
+        ("another content from Debian fails", lambda: _controle_libedit_no_debian(b"other", False)),
         ("makepkg runs with the fail-fast curl config", _controle_curl_falha_rapida),
         ("git over HTTP runs with the low-speed limits", _controle_git_falha_rapida),
         ("packages resolve in parallel and keep input order", _controle_paralelo_sem_bloqueio_e_em_ordem),

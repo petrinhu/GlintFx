@@ -203,8 +203,18 @@ GLINTFX_TEST(unterminated_block_comment_reports_its_start) {
     }
 }
 
-GLINTFX_TEST(hash_is_not_a_keymap_character_and_is_reported_where_it_stands) {
-    drained d = drain("a #");
+GLINTFX_TEST(hash_starts_a_comment_that_runs_to_the_end_of_the_line) {
+    const drained d = drain("a # \" <\nb #no newline");
+    GLINTFX_CHECK(!d.error.has_value());
+    GLINTFX_CHECK(d.tokens.size() == 3); // a, b, end_of_input
+    if (d.tokens.size() == 3) {
+        GLINTFX_CHECK(d.tokens[1].text == "b");
+        GLINTFX_CHECK(d.tokens[1].line == 2 && d.tokens[1].column == 1);
+    }
+}
+
+GLINTFX_TEST(a_byte_outside_the_format_is_reported_where_it_stands) {
+    const drained d = drain("a @");
     GLINTFX_CHECK(d.error.has_value());
     if (d.error) {
         GLINTFX_CHECK(d.error->kind == lex_error_kind::invalid_character);
@@ -221,11 +231,83 @@ GLINTFX_TEST(unterminated_keycode_name_reports_the_angle_bracket) {
     }
 }
 
-GLINTFX_TEST(empty_keycode_name_is_an_error) {
-    drained d = drain("<>");
+GLINTFX_TEST(empty_keycode_name_is_a_token_with_empty_text) {
+    const drained d = drain("<>");
+    GLINTFX_CHECK(!d.error.has_value());
+    GLINTFX_CHECK(d.tokens.size() == 2); // <>, end_of_input
+    if (d.tokens.size() == 2) {
+        GLINTFX_CHECK(d.tokens[0].kind == token_kind::keycode_name);
+        GLINTFX_CHECK(d.tokens[0].text.empty());
+    }
+}
+
+GLINTFX_TEST(keycode_name_accepts_every_printable_character_but_the_closing_bracket) {
+    const drained volume = drain("<VOL+> <VOL->");
+    GLINTFX_CHECK(!volume.error.has_value());
+    GLINTFX_CHECK(volume.tokens.size() == 3);
+    if (volume.tokens.size() == 3) {
+        GLINTFX_CHECK(volume.tokens[0].text == "VOL+");
+        GLINTFX_CHECK(volume.tokens[1].text == "VOL-");
+    }
+    std::size_t accepted = 0;
+    for (char c = '!'; c <= '~'; ++c) {
+        if (c == '>') {
+            continue;
+        }
+        const char source[] = {'<', c, '>'};
+        const drained d = drain(std::string_view(source, sizeof source));
+        accepted += !d.error && d.tokens.size() == 2 && d.tokens[0].text == std::string_view(&c, 1);
+    }
+    GLINTFX_CHECK(accepted == 93); // 94 printable ASCII characters minus '>'
+}
+
+GLINTFX_TEST(a_final_nul_ends_the_input) {
+    using namespace std::string_view_literals;
+    for (const std::string_view source : {"a\0"sv, "a # c\0"sv, "a // c\0"sv}) {
+        const drained d = drain(source);
+        GLINTFX_CHECK(!d.error.has_value());
+        GLINTFX_CHECK(d.tokens.size() == 2); // a, end_of_input
+    }
+}
+
+GLINTFX_TEST(a_nul_before_the_last_byte_is_still_an_error) {
+    using namespace std::string_view_literals;
+    for (const std::string_view source : {"a\0b"sv, "a\0\0"sv}) {
+        const drained d = drain(source);
+        GLINTFX_CHECK(d.error.has_value());
+        if (d.error) {
+            GLINTFX_CHECK(d.error->kind == lex_error_kind::invalid_character);
+            GLINTFX_CHECK(d.error->column == 2);
+        }
+    }
+}
+
+GLINTFX_TEST(escaped_quote_does_not_close_the_string) {
+    const drained d = drain("\"a\\\"b\" \"c\\\\\" d");
+    GLINTFX_CHECK(!d.error.has_value());
+    GLINTFX_CHECK(d.tokens.size() == 4); // "a\"b", "c\\", d, end_of_input
+    if (d.tokens.size() == 4) {
+        GLINTFX_CHECK(d.tokens[0].text == "a\\\"b"); // bytes as written, not decoded
+        GLINTFX_CHECK(d.tokens[1].text == "c\\\\");
+        GLINTFX_CHECK(d.tokens[2].text == "d");
+    }
+}
+
+GLINTFX_TEST(trailing_backslash_leaves_the_string_unterminated) {
+    for (const std::string_view source : {"\"abc\\", "\"abc\\\""}) {
+        const drained d = drain(source);
+        GLINTFX_CHECK(d.error.has_value());
+        if (d.error) {
+            GLINTFX_CHECK(d.error->kind == lex_error_kind::unterminated_string);
+        }
+    }
+}
+
+GLINTFX_TEST(backslash_does_not_carry_a_string_across_a_line_break) {
+    const drained d = drain("\"a\\\nb\"");
     GLINTFX_CHECK(d.error.has_value());
     if (d.error) {
-        GLINTFX_CHECK(d.error->kind == lex_error_kind::empty_keycode_name);
+        GLINTFX_CHECK(d.error->kind == lex_error_kind::string_line_break);
     }
 }
 
@@ -254,7 +336,7 @@ GLINTFX_TEST(malformed_numbers_are_errors_at_their_start) {
 }
 
 GLINTFX_TEST(error_is_sticky_and_the_stream_is_not_resumed) {
-    lexer lx("# a");
+    lexer lx("@ a");
     auto first = lx.next();
     auto second = lx.next();
     GLINTFX_CHECK(!first && first.error().kind == lex_error_kind::invalid_character);
@@ -262,7 +344,7 @@ GLINTFX_TEST(error_is_sticky_and_the_stream_is_not_resumed) {
 }
 
 GLINTFX_TEST(tokens_before_an_error_are_all_delivered) {
-    const drained d = drain("a b #");
+    const drained d = drain("a b @");
     GLINTFX_CHECK(d.tokens.size() == 2);
     GLINTFX_CHECK(d.error.has_value());
 }

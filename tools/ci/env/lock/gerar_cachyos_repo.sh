@@ -11,7 +11,8 @@
 #   2. os 35 pacotes de core, extra e multilib NAO saem daqui para publicacao:
 #      o lock grava nome, versao, sha256 e origem, e cada sha256 e provado no
 #      Arch Linux Archive (ALA) antes de o lock ser escrito;
-#   3. os pacotes de origem cachyos (hoje mesa e python) saem com o fonte exato:
+#   3. os pacotes de origem cachyos revisados (hoje archlinux-keyring, cachyos-hooks, mesa, python, xz e zstd) saem com o fonte exato;
+#      mesa e' a unica excecao nomeada: sai byte a byte sem a receita exata (ver SOURCES.md):
 #      a pasta da receita no commit cujo PKGBUILD tem o pkgbuild_sha256sum do
 #      .BUILDINFO, as fontes conferidas contra o .SRCINFO, as licencas e os
 #      binarios com .sig.
@@ -33,6 +34,7 @@
 
 set -eu
 
+. "$(dirname "$0")/fonte_git.sh"
 env_dir="${1:?gerar_cachyos_repo: falta a pasta com cachyos.sh}"
 saida="${2:?gerar_cachyos_repo: falta a pasta de saida}"
 testes="${3:?gerar_cachyos_repo: falta a pasta tests/tools}"
@@ -136,6 +138,24 @@ n_cachyos=$(awk '$1 == "cachyos"' "$itens" | wc -l)
 n_arch=$(awk '$1 != "cachyos"' "$itens" | wc -l)
 echo "gerar_cachyos_repo: $n_arquivos arquivo(s): $n_arch de core/extra/multilib, $n_cachyos de cachyos"
 [ "$n_cachyos" -ge 1 ] || fail "piso: nenhum pacote cachyos no fecho (GL-40)"
+# Publicacao fechada no conjunto revisado (SOURCES.md e licencas escritos a mao, um bloco por pacote).
+# Conjunto revisado em 27/12 pelo lider (licenca conferida no upstream, ver SOURCES.md):
+# archlinux-keyring (GPL-3.0-or-later), cachyos-hooks (GPL-3.0-or-later, so pela receita: sem LICENSE no
+# upstream, decisao do lider 27/12 "Publicar", ressalva em SOURCES.md), mesa, python, xz (0BSD/GPL/LGPL) e
+# zstd (BSD-3-Clause OR GPL-2.0). Um pacote cachyos fora do conjunto revisado nunca entra no artifact calado.
+cachyos_revisados="archlinux-keyring cachyos-hooks mesa python xz zstd"
+cachyos_bases="$(awk '$1 == "cachyos" { print $7 }' "$itens" | sort -u | tr '\n' ' ')"
+pendentes=""
+for base in $cachyos_bases; do
+    case " $cachyos_revisados " in
+        *" $base "*) ;;
+        *) pendentes="$pendentes $base" ;;
+    esac
+done
+[ -z "$pendentes" ] \
+    || fail "decisao pendente: pkgbase(s) cachyos fora do conjunto revisado [$cachyos_revisados]:$pendentes ; publicar exige decisao do lider (GL-40)"
+[ "$cachyos_bases" = "archlinux-keyring cachyos-hooks mesa python xz zstd " ] \
+    || fail "decisao pendente: o [cachyos] da lista de hoje traz [${cachyos_bases}], diferente do conjunto revisado [$cachyos_revisados] (GL-40)"
 [ "$n_arch" -ge 1 ] || fail "piso: nenhum pacote do Arch no fecho (GL-40)"
 
 # ---------------------------------------------------------------------------
@@ -189,7 +209,8 @@ n_lock=$(grep -cv '^#' "$lock" || true)
 # ---------------------------------------------------------------------------
 pkgb="$trab/pkgbuilds"
 rm -rf "$pkgb"
-git clone -q --filter=blob:none --no-checkout https://github.com/CachyOS/CachyOS-PKGBUILDS.git "$pkgb" \
+# Clone inteiro (13 MB): a busca le o PKGBUILD de todas as pastas, e com blob:none cada um seria um pedido de rede.
+git clone -q --no-checkout https://github.com/CachyOS/CachyOS-PKGBUILDS.git "$pkgb" \
     || fail "nao clonou CachyOS-PKGBUILDS (GL-40)"
 
 stage="$trab/stage"
@@ -201,23 +222,36 @@ commits="$trab/commits.txt"
 : >"$commits"
 
 awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkgbase caminho; do
-    # Pasta da receita no HEAD: <categoria>/<pkgbase>/PKGBUILD, exatamente uma.
-    pk_path="$(git -C "$pkgb" ls-tree -r --name-only HEAD \
-        | awk -v b="$pkgbase" '{ n = split($0, p, "/"); if (n >= 2 && p[n] == "PKGBUILD" && p[n - 1] == b) print }')"
-    [ "$(printf '%s\n' "$pk_path" | grep -c .)" -eq 1 ] \
-        || fail "receita de $pkgbase: esperava 1 PKGBUILD, achei $(printf '%s\n' "$pk_path" | grep -c .) (GL-40)"
-    dir="$(dirname "$pk_path")"
+    # Pastas do HEAD que declaram o pacote (fonte_git.sh); o nome da pasta pode ser outro (zstd/zstd-pgo).
+    pastas="$(receita_pastas "$pkgb" "$pkgbase" "$nome")"
+    [ -n "$pastas" ] || fail "receita de $pkgbase: nenhuma pasta com PKGBUILD que o declare (GL-40)"
+    pastas_txt="$(printf '%s\n' "$pastas" | paste -sd, -)"
 
-    # Commit cujo PKGBUILD tem o pkgbuild_sha256sum do binario (provado por hash, nao por versao).
-    achado=""
-    for c in $(git -C "$pkgb" log -n 500 --format=%H -- "$dir"); do
-        h="$(git -C "$pkgb" show "$c:$dir/PKGBUILD" 2>/dev/null | sha256sum | awk '{ print $1 }')"
-        if [ "$h" = "$bsha" ]; then
-            achado="$c"
-            break
+    # Commit e pasta cujo PKGBUILD tem o pkgbuild_sha256sum do binario (provado por hash, nao por versao).
+    # shellcheck disable=SC2086 # uma pasta por argumento
+    achado="$(receita_por_sha "$pkgb" "$bsha" $pastas)"
+    dir="${achado#* }"
+    achado="${achado%% *}"
+    if [ -z "$achado" ]; then
+        # Excecao nomeada (lider 27/12, parecer do CLO): so o mesa, sem receita exata. A prova do binario
+        # e o sha do PKGBUILD no .BUILDINFO (acima); a licenca vem do proprio pacote. Qualquer outro pkgbase reprova.
+        [ "$pkgbase" = mesa ] || fail "nenhum commit dos ultimos 500 de cada pasta [$pastas_txt] tem o PKGBUILD de $nome (sha $bsha) (GL-40)"
+        lics_campo="$(bsdtar -xOf "$caminho" .PKGINFO | sed -n 's/^license = //p')"
+        if printf '%s\n' "$lics_campo" | grep -Eq '(^|[^A-Za-z-])(L|A)?GPL'; then
+            fail "mesa: campo license do pacote traz GPL ($(printf '%s\n' "$lics_campo" | paste -sd'|' -)); parar e reportar (GL-40)"
         fi
-    done
-    [ -n "$achado" ] || fail "nenhum commit dos ultimos 500 de $dir tem o PKGBUILD de $nome (sha $bsha) (GL-40)"
+        mkdir -p "$stage/fonte/$pkgbase" "$stage/licencas/$pkgbase/binario"
+        printf '%s\n' "$bsha" >"$stage/fonte/$pkgbase/SEM_RECEITA"
+        bsdtar -xf "$caminho" -C "$stage/licencas/$pkgbase/binario" 'usr/share/licenses/*' 2>/dev/null || true
+        bsdtar -tf "$caminho" >"$stage/licencas/$pkgbase/conteudo-binario.txt"
+        cp "$caminho" "$stage/binarios/$arq"
+        cp "$caminho.sig" "$stage/binarios/$arq.sig"
+        lics="$(printf '%s\n' "$lics_campo" | paste -sd'|' -)"
+        printf '%s %s %s %s %s %s %s\n' "$nome" "$pkgbase" "$versao" "$repo" "$sha" "$bsha" "${lics:-desconhecida}" >>"$manifesto"
+        printf '%s %s %s\n' "$pkgbase" "sem-receita" "$pastas_txt" >>"$commits"
+        echo "gerar_cachyos_repo: $pkgbase: sem receita exata (excecao nomeada); binario, licencas e .BUILDINFO conferidos"
+        continue
+    fi
 
     # O .SRCINFO daquele commit tem de dar a mesma versao do binario (epoch:pkgver-pkgrel).
     srcinfo="$(git -C "$pkgb" show "$achado:$dir/.SRCINFO")" || fail "sem .SRCINFO em $dir@$achado (GL-40)"
@@ -232,7 +266,7 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
     fonte_dir="$trab/fonte-$pkgbase"
     rm -rf "$fonte_dir"
     mkdir -p "$fonte_dir"
-    git -C "$pkgb" archive "$achado" "$dir" | tar -x -C "$fonte_dir" \
+    git -C "$pkgb" archive "$achado" -- "$dir" | tar -x -C "$fonte_dir" \
         || fail "git archive falhou para $dir@$achado (GL-40)"
     rec="$fonte_dir/$dir"
     [ -s "$rec/PKGBUILD" ] || fail "receita extraida sem PKGBUILD: $dir (GL-40)"
@@ -275,7 +309,8 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
         b2sums) cmdsoma=b2sum ;;
         *) fail "$pkgbase: familia de soma desconhecida: $familia (GL-40)" ;;
     esac
-    sed '1d' "$trab/pares-$pkgbase.txt" >"$trab/pares2-$pkgbase.txt"
+    sed '1d' "$trab/pares-$pkgbase.txt" >"$trab/pares1-$pkgbase.txt"
+    fontes_sem_assinatura "$trab/pares1-$pkgbase.txt" >"$trab/pares2-$pkgbase.txt"
     npares=$(grep -c . "$trab/pares2-$pkgbase.txt")
     [ "$npares" -ge 1 ] || fail "$pkgbase: .SRCINFO sem nenhuma fonte (GL-40)"
     grep -q 'SKIP' "$trab/pares2-$pkgbase.txt" && fail "$pkgbase: fonte com soma SKIP, nao ha prova de integridade (GL-40)"
@@ -289,14 +324,25 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
             *"::"*) nome_arq="${entrada%%::*}"; url="${entrada#*::}" ;;
             *"://"*) url="$entrada"; nome_arq="${entrada##*/}" ;;
         esac
+        alvo="$tarballs/$nome_arq"
         if [ -n "$url" ]; then
-            curl -fsSL --retry 5 --retry-delay 5 -o "$tarballs/$nome_arq" "$url" \
-                || fail "fonte $nome_arq nao baixou de $url (GL-40)"
+            case "$url" in
+                git+*)
+                    # Fonte git (ex.: archlinux-keyring, 27/12): o sha256 e' do `git archive` do ref.
+                    alvo="$tarballs/$nome_arq.tar"
+                    fonte_git_arquivo "$url" "$alvo" "$trab/git-$pkgbase" \
+                        || fail "fonte $nome_arq nao baixou de $url (GL-40)"
+                    ;;
+                *)
+                    curl -fsSL --retry 5 --retry-delay 5 -o "$alvo" -- "$url" \
+                        || fail "fonte $nome_arq nao baixou de $url (GL-40)"
+                    ;;
+            esac
         else
             [ -s "$rec/$nome_arq" ] || fail "fonte local ausente na receita: $nome_arq (GL-40)"
-            cp "$rec/$nome_arq" "$tarballs/$nome_arq"
+            cp "$rec/$nome_arq" "$alvo"
         fi
-        h="$($cmdsoma "$tarballs/$nome_arq" | awk '{ print $1 }')"
+        h="$($cmdsoma "$alvo" | awk '{ print $1 }')"
         [ "$h" = "$soma" ] || fail "$familia de $nome_arq diverge do .SRCINFO ($h != $soma) (GL-40)"
     done <"$trab/pares2-$pkgbase.txt"
     echo "gerar_cachyos_repo: $pkgbase: $npares fonte(s) conferida(s) contra o .SRCINFO ($familia)"
@@ -312,13 +358,23 @@ awk '$1 == "cachyos"' "$itens" | while read -r repo nome versao arq sha bsha pkg
         xtmp="$trab/xtar-$pkgbase-$(basename "$t")"
         rm -rf "$xtmp"
         mkdir -p "$xtmp"
-        bsdtar -xf "$t" -C "$xtmp" '*/licenses/*' '*/LICENSE*' '*/COPYING*' 2>/dev/null || true
+        # O tar de fonte git nao tem pasta raiz: sem os dois ultimos padroes, a licenca dele nao sai.
+        bsdtar -xf "$t" -C "$xtmp" '*/licenses/*' '*/LICENSE*' '*/COPYING*' 'LICENSE*' 'COPYING*' 2>/dev/null || true
         if [ -n "$(find "$xtmp" -type f | head -1)" ]; then
             mkdir -p "$lic/fonte/$(basename "$t")"
             cp -a "$xtmp/." "$lic/fonte/$(basename "$t")/"
         fi
     done
     bsdtar -xf "$caminho" -C "$lic/binario" 'usr/share/licenses/*' 2>/dev/null || true
+    # Vinculo absoluto (xz: COPYING -> /usr/share/doc/xz/COPYING) sairia quebrado, e o portao recusa extrair:
+    # no lugar dele vai o texto apontado, lido do mesmo pacote.
+    find "$lic/binario" -type l | while IFS= read -r vinculo; do
+        apontado="$(readlink "$vinculo")"
+        case "$apontado" in /*) ;; *) continue ;; esac
+        rm -f "$vinculo"
+        bsdtar -xOf "$caminho" -- "${apontado#/}" >"$vinculo" && [ -s "$vinculo" ] \
+            || fail "$pkgbase: licenca $apontado nao esta no pacote (GL-40)"
+    done
 
     # Fonte exato para o artifact: a receita daquele commit, mais as fontes conferidas.
     fonte_out="$stage/fonte/$pkgbase"
@@ -356,20 +412,25 @@ done
 {
     echo "# SOURCES.md - artifact cachyos-repo-onda (CI-PIN-PKG-C, D-WP1-0014)"
     echo
-    echo "Este artifact traz dois pacotes do repositorio [cachyos] que o CI usa na onda: mesa e python."
+    echo "Este artifact traz seis pacotes do repositorio [cachyos] que o CI usa na onda: archlinux-keyring, cachyos-hooks, mesa, python, xz e zstd."
+    echo "mesa: o binario e' publicado byte a byte, como esta no CachyOS. A receita exata deste build (PKGBUILD com o sha256 do .BUILDINFO) NAO e' publicada pelo CachyOS; o fonte de referencia e' a tag upstream da versao publicada mais a receita do master do CachyOS, que nao e' a exata e nao e' exigida pela licenca. Os textos de licenca do pacote vao em licencas/mesa/binario/ e a lista de arquivos em licencas/mesa/conteudo-binario.txt."
     echo "Os demais pacotes da onda (core, extra e multilib) NAO estao aqui; sao baixados do Arch Linux Archive (archive.archlinux.org) pelo sha256 gravado em cachyos.lock, e nao sao redistribuidos por este artifact."
     echo
     echo "## Ressalvas de licenca (parecer do CLO, secao 7.4)"
     echo
-    echo "> pode conter material GPL-2.0 (uapi) e um módulo ligado a GPL-3.0 (\`gdbm\`); o fonte correspondente está neste artifact"
+    echo "> pode conter material GPL-2.0 (uapi) e um módulo ligado a GPL-3.0 (\`gdbm\`); o fonte correspondente está neste artifact, exceto o do mesa, cuja receita exata não é publicada pelo CachyOS e não é exigida pela licença do mesa (ver a nota do mesa)"
     echo
-    echo "- mesa: a etiqueta MIT AND BSD-3-Clause AND SGI-B-2.0 nao cobre tudo o que o fonte traz. A pasta licencas/mesa/fonte/ traz textos GPL-1.0-or-later e GPL-2.0-only, e cabecalhos uapi do kernel marcados com GPL."
+    echo "- mesa: a etiqueta MIT AND BSD-3-Clause AND SGI-B-2.0 nao cobre tudo. Os textos GPL-1.0-or-later e GPL-2.0-only e os cabecalhos uapi marcados com GPL vem do fonte do Mesa, nao do binario. O que o pacote traz esta em licencas/mesa/binario/ e na lista licencas/mesa/conteudo-binario.txt; o gate reprova se o campo license do pacote trouxer GPL."
     echo "- python: PSF-2.0 nao exige distribuir o fonte. O pacote depende de gdbm, GPL-3.0-or-later; o modulo _gdbm pode estar ligado a essa biblioteca. O fonte correspondente esta em fonte/python/."
+    echo "- archlinux-keyring: GPL-3.0-or-later. O PKGBUILD do CachyOS e o .SRCINFO do Arch declaram GPL-3.0-or-later; o LICENSE do upstream (github.com/archlinux/archlinux-keyring, espelho de snapshot 2023) e GPL-3.0. Fonte: tag 20261204 do gitlab.archlinux.org, conferida por sha256 contra o .SRCINFO. Ressalva: a assinatura da tag (?signed) NAO e' conferida pelo caminho git do gerador (fonte_git.sh); a soma prova o conteudo, nao a autoria."
+    echo "- xz: liblzma 0BSD; xz, xzdec, lzmadec e lzmainfo 0BSD (getopt_long, quando o sistema nao tem, LGPL-2.1-or-later); xzgrep, xzdiff, xzless e xzmore GPL-2.0-or-later. Fonte: COPYING da tag v5.8.5 (github.com/tukaani-project/xz). O PKGBUILD do CachyOS declara GPL LGPL custom, rotulo mais vago que o COPYING."
+    echo "- cachyos-hooks: GPL-3.0-or-later, SEM arquivo de licenca no upstream (github.com/CachyOS/cachyos-hooks nao traz LICENSE nem COPYING; a arvore inteira foi conferida). A unica declaracao de licenca e a receita do CachyOS (PKGBUILD, license=GPL-3.0-or-later). Publicado por decisao do lider em 27/12, com essa ressalva: a licenca e a declarada pelo empacotador, nao concedida pelos autores do codigo. O fonte e o do commit da receita em fonte/cachyos-hooks/."
+    echo "- zstd: BSD-3-Clause OR GPL-2.0 (dupla licenca; a tag v1.6.0 do upstream, github.com/facebook/zstd, diz 'dual-licensed under BSD OR GPLv2'). O PKGBUILD do CachyOS declara BSD-3-Clause e GPL-2.0-only; o pacote pode ser usado sob qualquer uma das duas."
     echo
     echo "## Conteudo"
     echo
-    echo "- binarios/: os .pkg.tar.zst de mesa e python, com as assinaturas .sig."
-    echo "- fonte/<pkgbase>/: a receita (PKGBUILD, .SRCINFO, patches) no commit exato, mais tarballs/ com as fontes conferidas por sha256 contra o .SRCINFO. O commit fica em fonte/<pkgbase>/COMMIT."
+    echo "- binarios/: os .pkg.tar.zst dos seis pacotes revisados, com as assinaturas .sig."
+    echo "- fonte/<pkgbase>/: a receita (PKGBUILD, .SRCINFO, patches) no commit exato, mais tarballs/ com as fontes conferidas por soma contra o .SRCINFO. Assinatura destacada (.sig) que a receita traz sem soma nao e' incluida. O commit fica em fonte/<pkgbase>/COMMIT."
     echo "- licencas/<pkgbase>/fonte/ e licencas/<pkgbase>/binario/: textos de licenca tirados das fontes e do pacote."
     echo "- manifesto.txt: pkgname pkgbase versao origem sha256(binario) sha256(PKGBUILD) licenca."
     echo "- cachyos.lock: lock de toda a onda, com a origem e o sha256 de cada pacote."

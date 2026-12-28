@@ -27,6 +27,8 @@
 # falharam em preparo, ele falha em "teste" na tentativa 1 sem culpa propria
 # (ex.: parity). Na tentativa 2 ele segue se pelo menos um OUTRO job falhou e
 # TODOS os outros falharam em preparo; qualquer outra falha de teste reprova.
+# Os outros jobs derivados nao contam, nem a favor nem contra: ficam vermelhos
+# pela mesma queda (run 52295123212: parity e final, um recusando o outro).
 #
 # O nome do job da tentativa atual vem de GET /actions/jobs/<check_run_id>
 # (RERUN_CHECK_RUN_ID = ${{ job.check_run_id }}), e a tentativa 1 de GET
@@ -45,6 +47,7 @@
 import datetime
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -55,9 +58,20 @@ FIXTURES = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
     "tests", "tools", "fixtures", "rerun_guard",
 )
+# The `name:` of the ci.yml jobs with RERUN_DERIVADO: "1". The selftest compares this list with the ci.yml.
+DERIVADOS = (
+    "Paridade Linux x Windows (PARITY-GATE, GODS_LAWS.md GL-04)",
+    "Windows - Lint (clang-tidy sobre src/)",
+    "Final (confere o modo da rodada)",
+)
 
 
 # --- decisao pura (sem rede) -------------------------------------------
+
+
+def e_derivado(nome, derivados=DERIVADOS):
+    """A `${{ ... }}` in the name (matrix) matches any text."""
+    return any(re.fullmatch(".*".join(re.escape(t) for t in re.split(r"\$\{\{.*?\}\}", d)), nome) for d in derivados)
 
 
 def job_name_from_response(job_json):
@@ -196,6 +210,8 @@ def decide(attempt, attempt1_jobs, job_name, derivado=False):
     job = find_job(attempt1_jobs, job_name)
     if job is None:
         return False, f"job {job_name!r} nao encontrado na tentativa 1 - nao se reexecuta sem saber por que falhou"
+    # The other derived jobs are no evidence, for or against: their failure repeats the one of the legs.
+    attempt1_jobs = [j for j in attempt1_jobs if j is job or not e_derivado(j.get("name") or "")]
     if job.get("conclusion") in ("success", "skipped"):
         return True, f"job {job_name!r} nao falhou na tentativa 1 ({job.get('conclusion')})"
     fase, passo = classify_failure(job)
@@ -361,6 +377,7 @@ def selftest_main():
     controles.extend(_selftest_fail_fast())
     controles.extend(_selftest_cancelado_preparo())
     controles.extend(_selftest_cancelado_preparo_sem_vizinho())
+    controles.extend(_selftest_outro_derivado())
     controles.extend(_selftest_run_guard(real, lint_win))
     if not all(controles):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
@@ -506,15 +523,15 @@ def _selftest_derivado(real):
         if passo["name"] == "Instalar toolchain":
             passo["conclusion"] = "failure"
     _jobs_named(base, "Fedora (primario) - compartilhado")["conclusion"] = "failure"
-    outra_teste = json.loads(json.dumps(base))  # + a perna windows-lint com a falha de TESTE REAL de volta
-    real_lint = _jobs_named(real, "Windows - Lint")
-    outra_teste["jobs"] = [real_lint if j["name"] == real_lint["name"] else j for j in outra_teste["jobs"]]
+    outra_teste = json.loads(json.dumps(base))  # + a perna Windows Sanitizer com a falha de TESTE REAL de volta
+    real_win = _jobs_named(real, "Windows - Sanitizer")
+    outra_teste["jobs"] = [real_win if j["name"] == real_win["name"] else j for j in outra_teste["jobs"]]
     so_parity = _mut_test_failure(curado, "Paridade", "Separar e unir inventarios por sistema")
     _selftest_derivado.cenario = (base, parity)
     return [
         _check("I1: derivado + so' pernas com falha de PREPARO segue",
                decide(2, base["jobs"], parity, derivado=True)[0]),
-        _check("I1: derivado + outra perna com falha de TESTE (windows-lint real) reprova",
+        _check("I1: derivado + outra perna com falha de TESTE (Windows Sanitizer, real) reprova",
                not decide(2, outra_teste["jobs"], parity, derivado=True)[0]),
         _check("I1: derivado, sozinho a falhar em teste (nenhuma outra falha) reprova",
                not decide(2, so_parity["jobs"], parity, derivado=True)[0]),
@@ -709,6 +726,52 @@ def _selftest_cancelado_preparo_sem_vizinho():
     p, m = decide(2, nada["jobs"], SEM_VIZINHO_ALVO)
     controles.append(_check("F3 MUTACAO: job cancelado sem nenhuma falha no run reprova, citando (a)",
                             (not p) and "(a)" in m, m))
+    return controles
+
+
+DERIVADOS_FIXTURE = "run52295123212_attempt1_derivados.json"
+_JOB_DO_CI_RE = re.compile(r"(?ms)^  [\w-]+:\n(.*?)(?=^  \S|\Z)")
+
+
+def _nomes_derivados_do_ci():
+    """The `name:` of each ci.yml job whose guard step carries RERUN_DERIVADO: "1"."""
+    raiz = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    with open(os.path.join(raiz, ".github", "workflows", "ci.yml"), "r", encoding="utf-8") as handle:
+        texto = handle.read()
+    blocos = [b for b in _JOB_DO_CI_RE.findall(texto[texto.index("\njobs:\n"):]) if re.search(r'(?m)^ +RERUN_DERIVADO: "1"$', b)]
+    return [re.search(r"(?m)^    name: (.+)$", b).group(1).strip() for b in blocos]
+
+
+def _selftest_outro_derivado():
+    """F4 (28/12/2026, run 52295123212, tentativa 1, `gh api`, recorte real): o Arch caiu no preparo, e o parity e o
+    final, os dois derivados, falharam por causa dele. A falha de um nao e' prova contra o outro."""
+    real = _load(DERIVADOS_FIXTURE)
+    parity, final = (_jobs_named(real, p)["name"] for p in ("Paridade", "Final"))
+    dois = [(parity, "parity"), (final, "final")]
+    arch_teste = json.loads(json.dumps(real))
+    _jobs_named(arch_teste, "Arch")["steps"][2]["conclusion"] = "success"  # Instalar toolchain; sobram as falhas depois do marco
+    sem_arch = json.loads(json.dumps(real))
+    sem_arch["jobs"].remove(_jobs_named(sem_arch, "Arch"))
+    cancelado = _mut_passo_de_teste_cancelado(_cancel(real, "Ubuntu"), "Ubuntu")
+    _jobs_named(cancelado, "Ubuntu")["steps"][-1]["conclusion"] = "cancelled"
+    controles = []
+    for nome, curto in dois:
+        p, m = decide(2, real["jobs"], nome, derivado=True)
+        controles.append(_check(f"F4 REAL: {curto}, com o Arch caido no preparo e o outro derivado vermelho, permite", p, m))
+        controles.append(_check(f"F4 REAL: {curto}, tentativa 3 reprova", not decide(3, real["jobs"], nome, derivado=True)[0]))
+        p, m = decide(2, arch_teste["jobs"], nome, derivado=True)
+        controles.append(_check(f"F4 MUTACAO: {curto}, com o Arch vermelho em TESTE, reprova, citando (b) e o Arch", (not p) and "(b) o job 'Arch" in m, m))
+        p, m = decide(2, sem_arch["jobs"], nome, derivado=True)
+        controles.append(_check(f"F4 MUTACAO: {curto}, so' derivados vermelhos, reprova, citando (a)", (not p) and "(a)" in m, m))
+    ubuntu = _jobs_named(cancelado, "Ubuntu")["name"]
+    p, m = decide(2, cancelado["jobs"], ubuntu)
+    controles.append(_check("F4 MUTACAO: perna cancelada pelo fail-fast do Arch, com os derivados vermelhos, permite", p, m))
+    do_ci = _nomes_derivados_do_ci()
+    controles.append(_check("F4: DERIVADOS e' a lista de jobs com RERUN_DERIVADO no ci.yml",
+                            bool(do_ci) and sorted(do_ci) == sorted(DERIVADOS), f"ci.yml {do_ci}, DERIVADOS {DERIVADOS}"))
+    controles.append(_check("F4: nome com matriz casa por perna, e so' o nome inteiro casa",
+                            e_derivado("X - parte 1/2", ("X - parte ${{ matrix.parte }}",)) and not e_derivado("Y X - parte 1/2", ("X - parte ${{ matrix.parte }}",))
+                            and not e_derivado(ubuntu) and e_derivado(parity)))
     return controles
 
 

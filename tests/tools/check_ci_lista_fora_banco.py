@@ -4,21 +4,14 @@
 #
 # check_ci_lista_fora_banco.py - LINT-LISTA-VAZIA (GODS_LAWS.md GL-04, GL-20, GL-40).
 #
-# WHAT WAS MISSING: the job `lint` (Fedora) publishes the artifact
-# lint-fora-do-banco-linux only when tools/preci.sh reaches the clang-tidy
-# stage. In a subset run where no C++ file changed, that stage is skipped,
-# the file is never written, upload-artifact (if-no-files-found: warn)
-# uploads nothing, and windows-lint fails with "artifact not found" on every
-# such PR. The Windows side then cannot tell "nothing delivered" from
-# "Linux did not run".
+# windows-lint analyses the files that no Linux target compiles. The list comes from the artifact
+# lint-fora-do-banco-linux, produced by a short job (configure only), so that windows-lint does not wait for the
+# Fedora lint.
 #
-# WHAT THIS CHECK PROVES: the structure of .github/workflows/ci.yml. Inside
-# the job `lint`, between the step `id: build` and the step that publishes
-# the list, a step creates lint-fora-do-banco-linux.txt when
-# steps.build.outcome == 'success', guarded by `[ -f ... ] ||` so an existing
-# list is never truncated. The behaviour of the artifact upload itself is
-# proven only by the server (GL-04): this gate proves the shape, not the
-# artifact.
+# WHAT THIS CHECK PROVES, in the text of .github/workflows/ci.yml: the short job runs
+# `tools/preci.sh --lista-lint-windows` with PRECI_LISTA_FORA_DO_BANCO before the step that publishes the list; a
+# missing file fails that step (if-no-files-found: error); no step creates the file by hand (an empty list is never
+# presumed); windows-lint needs the short job and not `lint`. The upload itself is proven only by the server (GL-04).
 #
 # Usage:
 #   check_ci_lista_fora_banco.py --check <path/to/ci.yml>
@@ -32,16 +25,14 @@ import re
 import sys
 import tempfile
 
-JOB = "lint"
-BUILD_ID_RE = re.compile(r"(?m)^\s+id:\s*build\s*$")
+JOB = "gl-codegen-host-cross"
+READER = "windows-lint"
 PUBLISH_NAME = "name: Publicar a lista entregue ao lint Windows"
 FILE_NAME = "lint-fora-do-banco-linux.txt"
-OK_CONDITION_RE = re.compile(
-    r"(?m)^\s*(?:-\s+)?if:\s*(?:\$\{\{\s*)?steps\.build\.outcome == 'success'"
-)
-GUARDED_CREATE_RE = re.compile(
-    r"\[\s*-f\s+\S*" + re.escape(FILE_NAME) + r"\s*\]\s*\|\|\s*(?::\s*>|touch\s)"
-)
+PRODUCE_RE = re.compile(r"(?m)^\s*(?:run: )?tools/preci\.sh --lista-lint-windows$")
+ENV_RE = re.compile(r"(?m)^\s+PRECI_LISTA_FORA_DO_BANCO: \S.*" + re.escape(FILE_NAME) + r"$")
+BY_HAND_RE = re.compile(r"(?m)^(?!\s*#).*(?::\s*>+|touch|echo\b.*>|New-Item\b.*)\s*\S*" + re.escape(FILE_NAME))
+NEEDS_RE = re.compile(r"(?m)^    needs:\s*\[?([^\]\n]*)\]?\s*$")
 JOB_HEADER_RE = re.compile(r"^  [A-Za-z0-9_-]+:\s*$")
 STEP_START_RE = re.compile(r"^      - ")
 
@@ -78,16 +69,6 @@ def split_steps(block):
     return ["\n".join(step) for step in steps]
 
 
-def creates_guarded_list(step_text):
-    for line in step_text.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("#"):
-            continue
-        if GUARDED_CREATE_RE.search(stripped):
-            return True
-    return False
-
-
 def check_text(text):
     """Return (problems, step_count) for the ci.yml text."""
     block = job_lines(text, JOB)
@@ -97,23 +78,18 @@ def check_text(text):
     publish = [i for i, step in enumerate(steps) if PUBLISH_NAME in step]
     if not publish:
         return [f"passo '{PUBLISH_NAME}' ausente no job {JOB} (piso)"], len(steps)
-    publish_index = publish[0]
-    build = [i for i, step in enumerate(steps) if BUILD_ID_RE.search(step)]
-    if not build or build[0] >= publish_index:
-        return ["passo `id: build` ausente ou depois da publicacao"], len(steps)
-    build_index = build[0]
-    ensured = [
-        i
-        for i in range(build_index + 1, publish_index)
-        if OK_CONDITION_RE.search(steps[i]) and creates_guarded_list(steps[i])
-    ]
-    if not ensured:
-        return [
-            f"nenhum passo entre build e publicacao cria {FILE_NAME} "
-            "com `[ -f ... ] || : >` sob steps.build.outcome == 'success'; "
-            "sem o arquivo o windows-lint nao distingue 'nada entregue' de 'Linux nao rodou'"
-        ], len(steps)
-    return [], len(steps)
+    problems = []
+    if not any(PRODUCE_RE.search(step) and ENV_RE.search(step) for step in steps[:publish[0]]):
+        problems.append("nenhum passo antes da publicacao roda tools/preci.sh --lista-lint-windows com PRECI_LISTA_FORA_DO_BANCO")
+    if not re.search(r"(?m)^\s+if-no-files-found: error$", steps[publish[0]]):
+        problems.append("a publicacao nao reprova lista ausente (if-no-files-found: error)")
+    if BY_HAND_RE.search(text):
+        problems.append(f"um passo cria {FILE_NAME} a mao: lista vazia presumida")
+    needs = NEEDS_RE.search("\n".join(job_lines(text, READER) or []))
+    names = {name.strip() for name in needs.group(1).split(",")} if needs else set()
+    if JOB not in names or "lint" in names:
+        problems.append(f"{READER} tem de depender de {JOB}, e nao de lint: needs={sorted(names)}")
+    return problems, len(steps)
 
 
 SYNTH_HEAD = (
@@ -131,38 +107,26 @@ SYNTH_TAIL = (
     "      - name: p\n"
     "        run: echo p\n"
 )
-SYNTH_BUILD = (
-    "      - name: preci.sh --lint-only\n"
-    "        id: build\n"
+SYNTH_PRODUCE = (
+    "      - name: lista\n"
+    "        env:\n"
+    "          PRECI_LISTA_FORA_DO_BANCO: ${{ github.workspace }}/lint-fora-do-banco-linux.txt\n"
     "        run: |\n"
-    "          tools/preci.sh --lint-only\n"
-)
-SYNTH_ENSURE_OK = (
-    "      - name: garantir lista\n"
-    "        if: ${{ steps.build.outcome == 'success' }}\n"
-    "        run: |\n"
-    "          [ -f lint-fora-do-banco-linux.txt ] || : > lint-fora-do-banco-linux.txt\n"
-)
-SYNTH_ENSURE_NO_IF = (
-    "      - name: garantir lista\n"
-    "        run: |\n"
-    "          [ -f lint-fora-do-banco-linux.txt ] || : > lint-fora-do-banco-linux.txt\n"
-)
-SYNTH_ENSURE_NO_GUARD = (
-    "      - name: garantir lista\n"
-    "        if: ${{ steps.build.outcome == 'success' }}\n"
-    "        run: |\n"
-    "          : > lint-fora-do-banco-linux.txt\n"
+    "          tools/preci.sh --lista-lint-windows\n"
 )
 SYNTH_PUBLISH = (
     "      - " + PUBLISH_NAME + "\n"
-    "        if: ${{ always() }}\n"
     "        uses: actions/upload-artifact@v7\n"
+    "        with:\n"
+    "          path: lint-fora-do-banco-linux.txt\n"
+    "          if-no-files-found: error\n"
 )
+SYNTH_BY_HAND = "      - name: a mao\n        run: |\n          [ -f lint-fora-do-banco-linux.txt ] || : > lint-fora-do-banco-linux.txt\n"
 
 
-def synth_doc(*steps):
-    return SYNTH_HEAD + "  lint:\n    runs-on: ubuntu-latest\n    steps:\n" + "".join(steps) + SYNTH_TAIL
+def synth_doc(*steps, needs="[mudancas, gl-codegen-host-cross]"):
+    return (SYNTH_HEAD + f"  {JOB}:\n    runs-on: ubuntu-latest\n    steps:\n" + "".join(steps)
+            + f"  {READER}:\n    needs: {needs}\n    steps:\n      - name: w\n        run: echo w\n" + SYNTH_TAIL)
 
 
 def selftest():
@@ -170,12 +134,15 @@ def selftest():
     _selftest_entry_guard_control()
     _SELFTEST_RAN = True
     cases = [
-        ("positivo: passo guardado sob sucesso entre build e publicacao", synth_doc(SYNTH_BUILD, SYNTH_ENSURE_OK, SYNTH_PUBLISH), True),
-        ("negativo: sem passo que garanta o arquivo", synth_doc(SYNTH_BUILD, SYNTH_PUBLISH), False),
-        ("negativo: passo sem condicao de sucesso do build", synth_doc(SYNTH_BUILD, SYNTH_ENSURE_NO_IF, SYNTH_PUBLISH), False),
-        ("negativo: passo sem guarda -f (trunca lista gravada)", synth_doc(SYNTH_BUILD, SYNTH_ENSURE_NO_GUARD, SYNTH_PUBLISH), False),
-        ("negativo: sem o passo de publicar (piso)", synth_doc(SYNTH_BUILD, SYNTH_ENSURE_OK), False),
-        ("negativo: passo garantidor antes do build", synth_doc(SYNTH_ENSURE_OK, SYNTH_BUILD, SYNTH_PUBLISH), False),
+        ("positivo: lista produzida, publicada com erro se faltar, leitor sem o lint", synth_doc(SYNTH_PRODUCE, SYNTH_PUBLISH), True),
+        ("negativo: ninguem produz a lista", synth_doc(SYNTH_PUBLISH), False),
+        ("negativo: lista produzida depois da publicacao", synth_doc(SYNTH_PUBLISH, SYNTH_PRODUCE), False),
+        ("negativo: produtor sem o caminho da lista", synth_doc(SYNTH_PRODUCE.replace("PRECI_LISTA_FORA_DO_BANCO", "OUTRA"), SYNTH_PUBLISH), False),
+        ("negativo: publicacao so' avisa", synth_doc(SYNTH_PRODUCE, SYNTH_PUBLISH.replace("found: error", "found: warn")), False),
+        ("negativo: lista vazia criada a mao", synth_doc(SYNTH_PRODUCE, SYNTH_BY_HAND, SYNTH_PUBLISH), False),
+        ("negativo: sem o passo de publicar (piso)", synth_doc(SYNTH_PRODUCE), False),
+        ("negativo: leitor espera o lint", synth_doc(SYNTH_PRODUCE, SYNTH_PUBLISH, needs="[mudancas, lint, gl-codegen-host-cross]"), False),
+        ("negativo: leitor nao espera o produtor", synth_doc(SYNTH_PRODUCE, SYNTH_PUBLISH, needs="mudancas"), False),
     ]
     falhas = 0
     for nome, doc, esperado_ok in cases:
@@ -190,14 +157,14 @@ def selftest():
     with tempfile.TemporaryDirectory() as folder:
         path = os.path.join(folder, "ci.yml")
         with open(path, "w", encoding="utf-8") as handle:
-            handle.write(synth_doc(SYNTH_BUILD, SYNTH_PUBLISH))
+            handle.write(synth_doc(SYNTH_PUBLISH))
         with contextlib.redirect_stdout(io.StringIO()):
             rc = check_file(path)
     if rc != 1:
         falhas += 1
-        print(f"AUTOTESTE FALHOU: check_file sobre arquivo sem passo garantidor deu rc {rc}, esperado 1")
+        print(f"AUTOTESTE FALHOU: check_file sobre arquivo sem produtor deu rc {rc}, esperado 1")
     else:
-        print("autoteste ok: check_file reprova arquivo sem passo garantidor (rc 1)")
+        print("autoteste ok: check_file reprova arquivo sem produtor (rc 1)")
     if falhas:
         print(f"CHECK-CI-LISTA-FORA-BANCO SELFTEST: REPROVA ({falhas} caso(s))")
         return 1

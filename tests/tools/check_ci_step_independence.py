@@ -143,6 +143,33 @@ def _step_display_name(rest_of_first_line):
     return m.group("name") if m else rest_of_first_line
 
 
+_STEPS_ANCHOR_RE = re.compile(r"^    steps: &(\w+)\s*$")
+_STEPS_ALIAS_RE = re.compile(r"^    steps: \*(\w+)\s*$")
+
+
+def expand_step_aliases(ci_yml_text):
+    """Troca `steps: *nome` pelos passos do job que declara `steps: &nome` (ancora YAML), para que o segundo job
+    seja conferido como o primeiro. Um alias sem ancora antes dele reprova, como no YAML."""
+    anchored, current, out = {}, None, []
+    for line in ci_yml_text.splitlines():
+        anchor, alias = _STEPS_ANCHOR_RE.match(line), _STEPS_ALIAS_RE.match(line)
+        if anchor:
+            current = anchored.setdefault(anchor.group(1), [])
+            line = "    steps:"
+        elif alias:
+            if alias.group(1) not in anchored:
+                fail(f"`steps: *{alias.group(1)}` sem a ancora `steps: &{alias.group(1)}` antes dele")
+            out += ["    steps:", *anchored[alias.group(1)]]
+            current = None
+            continue
+        elif _JOB_HEADER_RE.match(line):
+            current = None
+        elif current is not None:
+            current.append(line)
+        out.append(line)
+    return "\n".join(out)
+
+
 def split_steps(job_block_text):
     """Retorna [(nome, texto_do_passo), ...] - texto_do_passo inclui a
     propria linha inicial ('- name: ...' ou '- uses: ...' etc.) ate' a
@@ -1156,7 +1183,7 @@ def cmake_floor_source_errors(scripts):
 
 def real_main(args):
     ci_yml_path, job_name = _parse_real_main_args(args)
-    ci_yml_text = _read_file(ci_yml_path)
+    ci_yml_text = expand_step_aliases(_read_file(ci_yml_path))
     job_names = _resolve_job_names(ci_yml_text, ci_yml_path, job_name)
     scripts = _load_scripts(ci_yml_path)
 
@@ -1450,6 +1477,22 @@ def selftest_no_test_steps_reproves():
         print(f"selftest: job sem passo de teste nenhum nao reprovou (codigo {exit_code!r}): {output}", file=sys.stderr)
         return False
     print("selftest: PISO-SEM-TESTES OK (0 passo de teste reprova, GODS_LAWS.md GL-40)")
+    return True
+
+
+# `steps: *nome` (ancora YAML): o job com o alias e' conferido com os passos do job da ancora, e um passo ruim la'
+# reprova nos dois. Alias sem ancora reprova.
+def selftest_step_alias_is_expanded():
+    com_alias = _FIXTURE_CI_YML.replace("    steps:\n", "    steps: &passos\n", 1) + (
+        "\n  segundo:\n    container: fedora:latest\n    steps: *passos\n")
+    ruim = com_alias.replace("        if: ${{ !cancelled() && steps.build.outcome == 'success' }}\n", "", 1)
+    ok_code, ok_out = _run_real_main_capturing(com_alias, job_name="segundo")
+    bad_code, bad_out = _run_real_main_capturing(ruim, job_name="segundo")
+    no_anchor, _ = _run_real_main_capturing(com_alias.replace("&passos", "&outros"), job_name="segundo")
+    if ok_code not in (0, None) or bad_code != 1 or no_anchor != 1:
+        print(f"selftest: ALIAS-DE-PASSOS FALHOU ({ok_code}, {bad_code}, {no_anchor}): {ok_out}{bad_out}", file=sys.stderr)
+        return False
+    print("selftest: ALIAS-DE-PASSOS OK (alias conferido com os passos da ancora; passo ruim e ancora ausente reprovam)")
     return True
 
 
@@ -2747,6 +2790,7 @@ def selftest_main():
         selftest_empty_job_reproves(),
         selftest_no_test_steps_reproves(),
         selftest_job_not_found_reproves(),
+        selftest_step_alias_is_expanded(),
         selftest_scoped_to_named_job(),
         selftest_publish_always_in_other_job_reproves(),
         selftest_step_without_name_is_recognized(),

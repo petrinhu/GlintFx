@@ -3882,3 +3882,248 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Decisão técnica do agente, a rever por quem revisa o PR:** 7 pkgbases (`e2fsprogs`, `libgcrypt`, `libnghttp3`, `libxcb`, `procps-ng`, `shadow`, `xcb-proto`) passam sem a PGP do upstream, porque a chave não está no repositório de empacotamento. A PGP continua sendo pedida ao `makepkg` (nada de `--skippgpcheck`); o conteúdo só é aceito com soma forte do `PKGBUILD` de tag assinada, e o `RESUMO.md` nomeia cada um. `cmake` e `gdbm` usam o endereço oficial secundário quando o primeiro falha.
 - **Licença (texto na imagem):** três lacunas nomeadas em `confere_fonte.py` (`e2fsprogs` MIT, `libassuan` FSFULLR, `licenses` LicenseRef-None), impressas a cada construção.
 - **Autor:** agente `devops-sre`, a pedido do main. Ramo `w9c-imagem-arch-2612`.
+
+## 26/12/2026, após a run 52025714114 cancelada | Imagem do Arch: a cópia das fontes estoura o limite do job | decisão do CTO (autopiloto), classe R, a ratificar
+
+### D-WP1-0613 - Fonte que trava: falhar rápido em vez de esperar, resolver em paralelo, e não subir o limite do job
+
+- **Quem decidiu:** o CTO (C-level, modo autopiloto), por ordem repassada pelo main. Classe R: a ratificar pelo líder antes de mesclar; este ramo não mescla.
+- **Medido (FATO, run 52025714114, `ci-imagem-arch` em `ebcc54d4`):** o job foi cancelado após 150 min na etapa de cópia. Ele copiou 81 de 158 pkgbases. Dois pacotes consumiram ~98 min: `libdrm` (`dri.freedesktop.org`) levou 3127 s até a falha e `libpciaccess` (`xorg.freedesktop.org`) ficou ~47 min sem saída. Nos logs, a causa é `curl: (28) Failed to connect ... after 136260 ms`: o runner não completa o TCP connect a esses hosts. O `makepkg` roda 5 vezes (`ESPERAS` + 1) e o curl interno tenta 4 vezes, cada tentativa esperando ~136 s. O limite de 1800 s por comando nunca disparou (nenhuma linha `rc 124`), porque cada `makepkg` acaba antes.
+- **Por que não só subir o limite:** o custo por host morto é ~52 min por pacote, sem teto. Dois hosts mortos já passam de 150 min.
+- **Decisão (o que foi implementado neste ramo):**
+  1. Falha rápida no curl: `makepkg --config` com o `/etc/makepkg.conf` da imagem e `DLAGENTS` com `--connect-timeout 30 --speed-limit 1000 --speed-time 60 --max-time 1200`. Não altera checksum nem assinatura.
+  2. Falha rápida no git sobre HTTP: `GIT_HTTP_LOW_SPEED_LIMIT=1000` e `GIT_HTTP_LOW_SPEED_TIME=60`.
+  3. Resolução em paralelo: `--paralelo` padrão 3 (limite de clones anônimos do GitLab, `ESPERAS`), com a saída na ordem da lista, para o manifesto não depender do tempo.
+- **Ainda não feito (pendente, não decidido aqui):**
+  - (b) espelho de conteúdo idêntico para `dri`, `xorg` e `gmplib` (`ESPELHOS_ARQUIVO`, conferido pela soma do `.SRCINFO` assinado). Não foi achado espelho verificado de conteúdo idêntico; o `gitlab.freedesktop.org` gera tarball diferente do de distribuição.
+  - (c) fragmentação em matriz de 6 a 8 shards com junção que falha sem `always()`. É mudança de workflow maior que a correção mínima.
+  - (d) cache entre execuções: fica para depois.
+- **Fontes:** https://lists.buildroot.org/pipermail/buildroot/2016-April/159261.html ; https://docs.yoctoproject.org/dev-manual/efficiently-fetching-sources.html ; https://docs.github.com/en/actions/reference/limits ; `man makepkg` (`--config`, `MAKEPKG_CONF`): https://man.archlinux.org/man/makepkg.8
+- **Porta de mão única:** não. Reverter é remover as linhas; não altera publicação nem visibilidade.
+- **Custo de reverter:** baixo (código, ramo).
+- **Não mexe em:** `timeout-minutes: 150`, `check_ci_timeouts.py`, a trava `--conferir` e o aviso de licença. Nenhum portão foi afrouxado.
+- **Autor:** agente `devops-sre`, ramo `w9c-arch-tempo-2612`.
+- **Ratificada pelo líder em 28/12/2026, por `AskUserQuestion`** (repasse do main; a hora da resposta não veio no repasse; registro feito às 14:17, hora do `date`). Pergunta, como repassada: *"A imagem do Arch precisa de um sim seu. A cópia dos fontes estourava o limite de 150 minutos porque dois servidores não respondiam. O diretor técnico fez o programa desistir logo de um download travado e baixar três pacotes por vez, sem aumentar o limite nem relaxar conferência; depois disso levou 24 minutos, com os 158 pacotes. Aprova?"* Resposta, verbatim: *"Aprovo (Recomendado)"*. A pergunta trata da correção de tempo desta entrada; o modo imagem pronta do `arch.sh` não foi perguntado.
+
+## 24/12/2026, 07:36 (hora da resposta no transcript) | A checagem de caminhos citados nos cabeçalhos entrou no PR #297 junto com código, e o item pedia só comentários: fecha com a exceção registrada (D-WP1-0614) | decisão do líder, por AskUserQuestion, na opção recomendada
+
+- **Fonte:** o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. A pergunta saiu às 07:31 (10:31:24 UTC), num bloco de quatro, e a resposta chegou às 07:36 (10:36:02 UTC). Registro feito em 27/12/2026, às 00:40 (hora do `date`).
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`.
+
+### D-WP1-0614 - O código que o PR #297 trouxe junto com a checagem fica aceito como exceção ao critério de só comentário
+
+- **Pergunta ("Escopo"), verbatim:** *"A checagem de caminhos citados na documentação entrou junto com outro PR, e o item pedia um PR só de comentários. Como fechar?"*
+- **Resposta, verbatim:** *"Aceitar (Recomendado)"*, com a descrição *"Fecha o item e registra a exceção."*
+- **Recusadas:** *"Separar"* (*"Tira a checagem do ramo principal e a traz de volta num PR próprio."*) e *"Deixar aberto"* (*"O item continua em conferência."*).
+- **O que fica decidido:** o item da linha `HEADER-DOC-PATHS` fecha, e fica registrada a exceção ao critério de pronto dela, que pede um diff sem linha de código. A exceção cobre o código que o PR #297 trouxe junto com a checagem: `tests/CMakeLists.txt`, com 11 linhas a mais e 4 a menos, e `tests/tools/check_header_doc_refs.py`, com 51 a mais e 2 a menos (contagem de `gh pr view 297 --json files`). A checagem fica no `main`, como está.
+- **A ligação com o PR #297 (INFERÊNCIA deste registro, GL-27):** o texto da pergunta não cita o PR nem a linha. A ligação vem de dois textos da sessão: o relato de um agente às 06:34 (09:34:51 UTC), que parou sem abrir proposta e deu ao líder, como primeira opção, aceitar o escopo do #297 e fechar registrando a exceção; e o repasse do main às 08:10 (11:10:03 UTC), que põe a linha `HEADER-DOC-PATHS` ao lado de *"Aceitar (Recomendado)"*. O PR #297, mesclado em 23/12/2026 às 05:33, não tem comentário nem revisão no GitHub.
+- **O 10:36 que circula para esta resposta é a hora UTC (FATO):** a linha `HEADER-DOC-PATHS` do `TODO.md` no `main` registra esta mesma resposta duas vezes, uma como "~07:30-08:10" e outra como "~10:36 ("Aceitar")", e a entrada de 24/12/2026 ~11:51 deste registro diz "Exceção de HEADER-DOC-PATHS aceita às 10:36". O transcript não tem outra resposta com "Aceitar" entre 07:00 e 11:59 de 24/12. O rótulo escolhido é *"Aceitar (Recomendado)"*.
+- **O caminho do portão (FATO):** a linha do `TODO.md` cita `tools/check_header_doc_refs.py`; no PR #297, o arquivo é `tests/tools/check_header_doc_refs.py`.
+- **O que este registro não faz:** não muda o `TODO.md`. A linha diz que o Status segue em verificação até a exceção ser escrita "no arquivo de exceções"; esta entrada a escreve no registro de decisões. Mudar o Status cabe a quem mexe na tabela.
+
+## 26/12/2026, 23:51 (hora da resposta no transcript) | A prova do laço refeita no servidor, a revisão só do ponto do nome longo, o conferidor dos planos antigos fechado com limite e a imagem de teste do PR #200 na manutenção (D-WP1-0615 a D-WP1-0618) | decisões do líder, por AskUserQuestion, todas na opção recomendada
+
+- **Fonte:** o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. As quatro perguntas saíram juntas às 23:49 (02:49:11 UTC de 27/12; o texto de cada uma traz o carimbo 23:49:03) e foram respondidas às 23:51 (02:51:50 UTC). Registro feito em 27/12/2026, às 00:40 (hora do `date`).
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`.
+
+### D-WP1-0615 - A prova de que o laço recusa abrir sem janela ou sem tela é refeita no servidor, por um agente que não escreveu o teste
+
+- **Pergunta ("Laço"), verbatim:** *"[26/12/26 - 23:49:03] Petrus, o Sábio: o teste que prova que o programa recusa abrir o laço sem janela ou sem tela foi visto falhar uma vez, em 24/12, mas o registro dessa prova se perdeu do disco. Refazer?"*
+- **Resposta, verbatim:** *"Refazer no servidor (Recomendado)"*, com a descrição *"Um agente que não escreveu o teste, em ramos descartáveis, sem mesclar. Cerca de 1 h"*.
+- **Recusadas:** *"Aceitar a nota"* (*"Vale o registro escrito de 24/12 e o item fecha"*) e *"Deixar para depois"* (*"Vai para a onda de manutenção"*).
+- **O que fica decidido:** a prova de que o teste falha quando a checagem falta, vista uma vez em 24/12 e perdida do disco, é refeita no servidor, por um agente que não escreveu o teste, em ramos descartáveis que não se mesclam. A nota escrita em 24/12 não fecha o item.
+- **Linha:** `LOOP-OPEN-VALIDATION-GAP`. A pergunta não a nomeia; os commits dos ramos de prova, abaixo, a citam.
+- **Depois da resposta (FATO, lido no remoto às 00:23 de 27/12):** os ramos `mut/loop-open-1`, `mut/loop-open-2` e `mut/loop-open-3` estão no remoto, com um mutante cada, marcado no título do commit como descartável e para não mesclar. Os commits são de 27/12, às 00:00 e às 00:01. Este registro não conferiu o resultado do servidor sobre eles.
+
+### D-WP1-0616 - A leitura de arquivo com nome longo, mesclada sem nova revisão depois da prova juntada, é revisada só nesse ponto, por outro agente
+
+- **Pergunta ("Nome longo"), verbatim:** *"[26/12/26 - 23:49:03] Petrus, o Sábio: a leitura de arquivo com nome longo foi mesclada depois de uma revisão que só pedia a prova de que os testes falhavam antes. A prova foi juntada, mas ninguém revisou de novo. O que fazer?"*
+- **Resposta, verbatim:** *"Revisar só esse ponto (Recomendado)"*, com a descrição *"Outro agente revisa agora; se reprovar, conserto em proposta nova. 30 a 60 min"*.
+- **Recusadas:** *"Aceitar como está"* (*"A mescla fica ratificada sem nova revisão"*) e *"Revisão completa"* (*"Revisão pesada de tudo, 2 a 3 h"*).
+- **O que fica decidido:** outro agente revisa agora só a prova juntada depois da revisão. Se ela reprovar, o conserto vai numa proposta nova. A mescla não fica ratificada sem essa revisão.
+- **Linha:** `FILE-UTF8`, entregue pelo PR #372. A pergunta não a nomeia; o documento da revisão, abaixo, cita esta resposta e a linha.
+- **Depois da resposta (FATO, lido às 00:40 de 27/12):** a revisão saiu no commit `c7988b08`, de 26/12 às 23:56, no ramo `w9c-revisao-utf8-2612`, que é o PR #402, aberto, com "(REPROVADO)" no título. O documento `docs/reviews/revisao-file-utf8-prova-vermelha.md` desse ramo dá a esta resposta a hora 23:49, que é a da pergunta. Este registro não conferiu o conteúdo da revisão.
+
+### D-WP1-0617 - O conferidor que compara o que cada plano prometeu com o que foi entregue fecha com limite: a comparação roda quando uma fatia fecha, e o teste automático confere só o formato
+
+- **Pergunta ("Planos"), verbatim:** *"[26/12/26 - 23:49:03] Petrus, o Sábio: o conferidor que compara o que cada plano prometeu com o que foi entregue reprova 91 de 145 linhas dos planos antigos, porque os arquivos mudaram de lugar depois. O que fazer?"*
+- **Resposta, verbatim:** *"Fechar com limite (Recomendado)"*, com a descrição *"A comparação roda quando uma fatia fecha; o teste automático só confere o formato. Cerca de 15 min"*.
+- **Recusadas:** *"Criar lista das 91"* (*"Portão novo que confere tudo, menos a lista. 3 a 4 h"*) e *"Consertar os planos"* (*"Reescreve 11 documentos antigos. Cerca de 1 dia"*).
+- **O que fica decidido:** o item fecha com um limite declarado. A comparação entre o prometido e o entregue roda quando uma fatia fecha, e o teste automático confere só o formato. Pelas opções recusadas, os 11 planos antigos não são reescritos, e as 91 linhas não viram lista de exceção.
+- **Linha (INFERÊNCIA pelo assunto e pelos números; a pergunta não a nomeia):** `PLAN-SCOPE-COLUMNS`, cujo texto no `main` diz "91 de 145 linhas reprovam no `--compare`", sobre o `tests/tools/check_plan_scope_diff.py`.
+
+### D-WP1-0618 - A mudança que faz a imagem de teste recompilar só o que mudou é atualizada, testada de novo e mesclada na onda de manutenção
+
+- **Pergunta ("Compilar"), verbatim:** *"[26/12/26 - 23:49:03] Petrus, o Sábio: a mudança que faz a imagem de teste recompilar só o que mudou (hoje são 4 min por compilação) está pronta há 4 dias, mas ficou muito atrás do main. O que fazer?"*
+- **Resposta, verbatim:** *"Na manutenção (Recomendado)"*, com a descrição *"Atualiza, testa de novo e mescla na onda de manutenção"*.
+- **Recusadas:** *"Mesclar agora"* (*"Abre exceção às regras de imagem fixa e de ordem das fatias"*) e *"Fechar a proposta"* (*"Fica para depois da 1.0"*).
+- **O que fica decidido:** a proposta é atualizada com o `main`, testada de novo e mesclada na onda de manutenção, sem exceção às regras de imagem fixa e de ordem das fatias. Leitura deste registro, e não do líder: essas regras são a GL-04 (imagem e ferramentas do CI fixas na onda) e a GL-32 (ordem das fatias). A pergunta não diz qual onda de manutenção.
+- **PR e linha (INFERÊNCIA; a pergunta não os nomeia):** o pedido do main a este registro nomeia o PR #200, ramo `w9c-layers-split-2012`, aberto desde 20/12/2026; pelo assunto, a linha é `CONTAINER-BUILD-PER-FIXTURE-LAYERS`.
+
+## 26/12/2026, 23:52 (hora da resposta no transcript) | O check verde passa a exigir também a revisão terminada, e os avisos da placa de vídeo são investigados só por leitura (D-WP1-0619 e D-WP1-0620) | decisões do líder, por AskUserQuestion, as duas na opção recomendada
+
+- **Fonte:** o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. As duas perguntas saíram às 23:52 (02:52:12 UTC de 27/12; o texto traz o carimbo 23:52:06) e foram respondidas no mesmo minuto (02:52:58 UTC). Registro feito em 27/12/2026, às 00:40 (hora do `date`).
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`.
+
+### D-WP1-0619 - Para liberar qualquer coisa do framework, a trava do check verde exige o teste do servidor verde e também a revisão terminada
+
+- **Pergunta ("Check verde"), verbatim:** *"[26/12/26 - 23:52:06] Grande Orador: quando você diz "check verde" para liberar algo do framework, a trava deve exigir só o teste do servidor verde, ou também a revisão terminada? Hoje ela confere só o teste."*
+- **Resposta, verbatim:** *"Teste e revisão (Recomendado)"*, com a descrição *"Nada se libera com revisão pendente; foi o erro do aviso das 21:20"*.
+- **Recusada:** *"Só o teste"* (*"Fica como a trava está hoje"*).
+- **O que fica decidido:** nada do framework se libera para uso com revisão pendente. A trava do check verde passa a exigir, além do teste do servidor verde, a revisão terminada.
+- **Onde está a trava (FATO, lido às 00:40 de 27/12):** a trava e a lei dela, a GL-50, estão no PR #401, ramo `w9c-trava-verde-2612`, aberto e fora do `main`. O texto do PR lista, entre o que a trava não pega, "revisão não terminada, porque ela só lê o CI". A mudança que esta resposta pede não está feita, e este registro não a faz.
+- **O aviso das 21:20:** pelo texto da GL-50 no PR #401, foi o aviso ao `gusworld` que deu a revisão da API do sorteio como fechada antes de a revisão completa terminar; a correção saiu às 21:40.
+
+### D-WP1-0620 - Os cinco eventos da placa de vídeo que deixaram o vigia de travamentos vermelho são investigados só por leitura
+
+- **Pergunta ("Placa"), verbatim:** *"[26/12/26 - 23:52:06] Grande Orador: o vigia de travamentos ficou vermelho com cinco eventos da placa de vídeo sem programa identificado. Investigar?"*
+- **Resposta, verbatim:** *"Investigar só lendo (Recomendado)"*, com a descrição *"Um diretor técnico lê os registros e propõe; não usa a placa nem muda nada"*.
+- **Recusada:** *"Deixar para depois"* (*"Fica anotado e nada é feito agora"*).
+- **O que fica decidido:** um diretor técnico lê os registros e propõe, sem usar a placa e sem mudar nada.
+- **O que a leitura achou** veio na pergunta das 00:03, na entrada seguinte.
+
+## 27/12/2026, 00:11 (hora da resposta no transcript) | Avisos da placa de vídeo: a brecha se fecha no atalho do Brave, e o vigia de travamentos continua vermelho (D-WP1-0621 e D-WP1-0622) | decisões do líder, por AskUserQuestion; uma fora da opção recomendada
+
+- **Fonte:** o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. As duas perguntas saíram às 00:03 (03:03:02 UTC; o texto traz o carimbo 00:02:57) e foram respondidas às 00:11 (03:11:37 UTC). Registro feito em 27/12/2026, às 00:40 (hora do `date`).
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`.
+- **As duas tratam da máquina do líder, e não do framework:** o texto da primeira diz que a leitura não achou ligação dos avisos com o GlintFx.
+
+### D-WP1-0621 - A brecha pela qual o Brave acorda a placa NVIDIA se fecha no atalho `brave-igpu` do líder
+
+- **Pergunta ("Brave"), verbatim:** *"[27/12/26 - 00:02:57] Rei do Universo: os cinco avisos da placa de vídeo eram de falta de memória, sem travamento, e não achei ligação com o GlintFx. A causa provável é o Brave acordando a placa NVIDIA por um caminho que o seu atalho brave-igpu não fecha. Fecho essa brecha no atalho?"*
+- **Resposta, verbatim:** *"Fechar no atalho (Recomendado)"*, com a descrição *"Altera só o seu arquivo ~/.local/bin/brave-igpu, com cópia de segurança; vale na próxima abertura do Brave"*.
+- **Recusada:** *"Deixar como está"* (*"Os avisos continuam, cerca de um por dia, sem efeito percebido"*).
+- **O que fica decidido:** a brecha se fecha só no arquivo `~/.local/bin/brave-igpu`, com cópia de segurança, e passa a valer na próxima abertura do Brave.
+- **Relato, não conferido aqui:** o que a leitura achou (cinco avisos de falta de memória, sem travamento) e a causa provável vêm do texto da pergunta. Este registro não conferiu se o atalho já foi alterado.
+
+### D-WP1-0622 - O vigia de travamentos continua vermelho para todo aviso de memória da placa de vídeo
+
+- **Pergunta ("Vigia"), verbatim:** *"[27/12/26 - 00:02:57] Rei do Universo: o vigia de travamentos fica vermelho por esses avisos soltos de memória. Pedaço à sessão de configurações para gravá-los com hora e tratá-los como informação quando nada cair?"* O "Pedaço" está assim no texto da pergunta.
+- **Resposta, verbatim:** *"Manter vermelho"*, com a descrição *"Todo aviso de memória continua em vermelho"*. É fora da opção recomendada.
+- **Recusada:** *"Pedir o ajuste (Recomendado)"* (*"Vermelho fica só para falha da placa ou programa que caiu"*).
+- **O que fica decidido:** o vigia segue vermelho para todo aviso de memória da placa de vídeo, e nenhum pedido de ajuste vai à sessão de configurações.
+
+## 27/12/2026, 04:02 (hora do registro, pelo `date`) | Fatos da madrugada de 27/12: a trava do check verde já exige a revisão no `main` e hoje recusa o próprio topo; a revisão do PR #409 reprovou; os mutantes do FILE-UTF8 rodaram no servidor; as recusas nos PRs #405 e #409 | registro do agente, a pedido do main; nada foi decidido aqui
+
+- **Fonte:** git e GitHub, lidos entre 03:49 e 04:02 de 27/12/2026 (hora do `date`), com as horas do GitHub convertidas de UTC para -03. O que só o main relatou vem marcado como relato.
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`.
+- Este registro só leu: não mudou o `TODO.md`, a trava nem os ramos citados.
+
+### Correção da D-WP1-0619: a exigência da revisão terminada está feita e no `main`
+
+- A D-WP1-0619, no item "Onde está a trava", lido às 00:40, diz que a trava está no PR #401, aberto e fora do `main`, e que a mudança pedida pelo líder não está feita. As duas coisas deixaram de valer às 03:00. A entrada original fica como está.
+- FATO: o PR #407 (ramo `w9c-trava-revisao-2712`) foi mesclado às 03:00:53 como `a6dd9a9c`, que às 04:02 seguia como topo do `main`. O PR #401 aparece como mesclado às 03:00:55, e o topo dele, `628e83a4`, é ancestral do `a6dd9a9c`.
+- FATO, lido no `tools/hooks/trava_check_verde.py` do `a6dd9a9c`: a liberação de um commit do `main` (`main_green`) e a mescla de um PR (`pr_reasons`) chamam, além da conferência do CI, a da revisão (`review_reason`).
+
+### A trava do `main` recusa hoje a revisão do próprio topo; o conserto está rascunhado, sem commit, e a decisão é do líder
+
+- FATO, pela leitura do código no `a6dd9a9c`: a conferência da revisão lê todo `docs/reviews/veredito-*.md` da árvore do commit, e não só o da mudança. Cada um precisa ter `Veredito: APROVADO`, uma só linha `Commit revisado`, com um commit ancestral do liberado, e nada mudado fora de `docs/reviews/` desde esse commit.
+- FATO, medido com as expressões da própria trava, sem executá-la: a árvore do `a6dd9a9c` tem um só veredito, `docs/reviews/veredito-trava-check-verde-rodada-2.md`, e ele traz duas linhas `Commit revisado`, as linhas 3 e 55, ambas com o `21bf902b`. A regra pede uma só, e essa conferência vem antes da do ancestral e da do que mudou. Pela leitura do código, a revisão do próprio `a6dd9a9c` não passa.
+- INFERÊNCIA deste registro: enquanto esse arquivo estiver assim na árvore, toda marca e release do `main` e toda mescla de ramo que traga o `main` atual são recusadas. Com a linha duplicada consertada, a regra da árvore inteira ainda recusaria toda mudança fora de `docs/reviews/` feita depois do `21bf902b`. Nenhuma mescla, marca ou release foi tentada para provar isso.
+- FATO: o conserto está rascunhado em `tools/hooks/trava_check_verde.py`, na cópia de trabalho `.trabalho/w9/conserto-trava-2712`, ramo `w9c-conserto-trava-2712`, que não está no remoto. Não tem commit: 39 linhas a mais e 11 a menos, gravadas às 03:09. Pela leitura, ele passa a contar só os vereditos que a própria mudança acrescenta ou altera, e mantém a regra da linha única. Assim, ainda recusaria o `a6dd9a9c`.
+- Relato do main, não conferido aqui: o rascunho não foi testado, parou depois de uma recusa de permissão, e a decisão é do líder.
+
+### A revisão do PR #409 reprovou
+
+- FATO: o veredito está no commit `a104a4a2`, das 03:19, no ramo `w9c-revisao-plan-2712`, que está no remoto e não tem PR. O arquivo `docs/reviews/veredito-plan-scope.md` dá a rodada 1 (GL-12) como `REPROVADO`, sobre o `9b47fbe8`, topo do PR #409 (ramo `w9c-plan-scope-2712`, linha `PLAN-SCOPE-COLUMNS`, aberto). O veredito liga o PR à resposta *"Fechar com limite (Recomendado)"*, da D-WP1-0617.
+- Os três motivos, pelo veredito, são de texto que afirma mais do que o código prova: a frase *"O `--compare` roda no fechamento de cada fatia"* afirma um processo que nada aplica; a explicação da falha do Gitleaks no `preci.sh --changed` contradiz o histórico; e o controle `selftest_scope_limit_is_declared` prova que o texto está lá, e não o limite.
+- Próximo passo, pelo veredito: corrigir os três pontos no ramo do PR e voltar à rodada 2, que confere só eles e o selftest.
+
+### Os mutantes do FILE-UTF8 no servidor: o 1 reprovou só no caso previsto; o 2 passou no Windows, e o teste dele não percebe a exclusão retirada
+
+- Previsão escrita antes, no acompanhamento do PR #405 (`e45743e2`, em `docs/reviews/revisao-file-utf8-prova-vermelha.md`): o mutante 1, da lacuna G3, devia reprovar `device_namespace_spellings_are_refused_before_open` na linha 469 (`invalid_argument`); o mutante 2, da lacuna G2, devia reprovar `legacy_device_name_nul_outcome_is_pinned` na linha 559. Para o 2, o texto diz: *"Se sair `err:3:0` de novo, o teste não depende da exclusão, e isso vira achado."*
+- **Mutante 1**, run `52050180172`, disparada à mão às 00:23 no ramo `mut/utf8-1` (topo `fcb2c003`, que tira a recusa de namespace de dispositivo de `check_path_encoding`). FATO dos logs: nos quatro jobs de teste do Windows que reprovaram (compartilhado, estático, ASan e Debug), o único teste falho foi o previsto, o #62 do ctest, na linha 469: 1 de 654, 1 de 654, 1 de 397 e 1 de 629. Os outros cinco jobs vermelhos não têm teste falho: o lock do Fedora, o repositório do CachyOS e o Gitleaks, que também falharam na run do mutante 2; o Arch estático, no download dos pacotes; e a paridade, que acusou testes faltando no Arch.
+- **Mutante 2**, run `52050183486`, disparada à mão às 00:23 no ramo `mut/utf8-2` (topo `0a2a7778`, que desliga a exclusão de nome legado de dispositivo em `src/platform/asset/file_win.cpp`). FATO: todos os jobs do Windows terminaram verdes, e nos logs do compartilhado e do estático o #65, `legacy_device_name_nul_outcome_is_pinned`, passou, com 654 de 654. A run ficou vermelha só no lock do Fedora, no repositório do CachyOS e no Gitleaks.
+- Conclusão, pelo critério escrito antes: no Windows, o teste fixado não percebe que a exclusão de nome legado foi retirada, isto é, é cego para esse mutante. A lacuna G2 não fecha com ele.
+- Onde se leu: os logs do mutante 1, nas cópias de `.trabalho/w9/mut-utf8-1/`, que têm os ids dos jobs da run; os do mutante 2, pela API do GitHub, entre 03:49 e 04:01.
+
+### As recusas nos PRs #405 e #409 não foram contornadas
+
+- Relato do main, não conferido aqui: houve recusa de commit ou de envio de agente nos ramos dos dois PRs, e nenhuma foi contornada.
+- FATO, PR #405 (ramo `w9c-utf8-conserto-2612`, rascunho, aberto): o PR não mudou desde que foi aberto, às 00:24, e o topo segue `e45743e2`. A cópia de trabalho `.trabalho/w9/utf8-conserto-2612` guarda, sem commit, uma mudança em `tests/asset_long_path_test.cpp`, com 11 linhas a mais e 2 a menos, gravada às 01:58.
+- FATO, PR #409 (ramo `w9c-plan-scope-2712`, aberto): o PR não mudou desde que foi aberto, às 02:06, e o topo segue `9b47fbe8`. O commit `23794294`, das 02:07, que só mexe em `docs/manuals/AUDITORIAS.md`, está no ramo local, um à frente do remoto, e nenhuma referência do remoto aponta para ele.
+- FATO, sem conclusão: o `e45743e2`, das 00:21, diz que o gancho da L-78 global recusou o envio e que os mutantes não foram empurrados. Às 00:23 os dois ramos dos mutantes já estavam no remoto, com as runs disparadas, e às 00:24 o ramo do PR #405 também, com o PR aberto. O git não mostra quem os enviou.
+- FATO deste registro: entre 03:49 e 04:01, a trava GL-50 barrou uma leitura da API do GitHub cujo endereço era montado na hora. A leitura não foi refeita por outro caminho, e a ausência do `23794294` no remoto foi medida só pelo `git ls-remote`.
+
+## 27/12/2026, por volta de 06:33 a 06:45 (relato do main) | Apagar os ramos já mesclados, a mudança da lei GL-50 e a trava nova, o CachyOS e o registro da tabela de tarefas (D-WP1-0623 a D-WP1-0634) | decisões do líder, por AskUserQuestion, na opção recomendada, salvo onde o texto diz outra coisa
+
+- **Fonte:** relato do main, que repassou as respostas do líder entre 06:33 e 06:45 de 27/12/2026 (hora -03). Registro feito em 27/12/2026, às 06:47 (hora do `date`).
+- **Corrigido em 28/12/2026, às 15:21 (hora do `date`), antes da mesclagem, pela rodada 1 de revisão do PR 406 (`docs/reviews/veredito-registro.md`):** as entradas D-WP1-0623, 0625, 0629 a 0634 foram conferidas contra o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. As perguntas saíram em quatro blocos, às 06:33:28, 06:36:45, 06:38:49 e 06:42:29, e as respostas chegaram às 06:35:39, 06:38:28, 06:41:55 e 06:44:02. As perguntas que antes constavam como não disponíveis agora estão escritas, verbatim. Foram corrigidas a D-WP1-0625, a 0630, a 0632 e a 0633, que diziam outra coisa que o decidido.
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`, PR 406.
+- **Este registro não muda nenhuma lei:** `GODS_LAWS.md` e a GL-50 ficam como estão. A redação da lei, se for alterada, é tarefa do líder.
+
+### D-WP1-0623 - Apagar os quatro ramos já mesclados
+
+- **Pergunta (06:33:28), verbatim:** *"Apago os 4 ramos do GitHub cujo conteúdo já está todo no main (drain-inbox, revisao-rng, trava-revisao e trava-verde)?"*. A mesma pergunta saiu antes, às 06:32:36, e não chegou ao líder: o gancho da sessão a recusou porque o modo autônomo marcava o líder como dormindo.
+- **Resposta, verbatim:** *"Apagar os 4 (Recomendado)"*.
+- **O que fica decidido:** apagar os quatro ramos já mesclados. Relato do main: a ação já foi feita. Este registro não conferiu a remoção.
+
+### D-WP1-0624 - Mudança da lei GL-50: a trava passa a conferir só a revisão da mudança que entra
+
+- **Pergunta, verbatim:** *"Aprova a mudança da lei GL-50: a trava passa a conferir só a revisão da mudança que está entrando, e as revisões antigas deixam de contar? (Contra: defeito que só aparece na soma de duas mudanças fica por conta dos testes do servidor.)"*
+- **Resposta, verbatim:** *"Aprovo (Recomendado)"*.
+- **O que fica decidido:** o líder aprova a mudança. Relato do main: o líder faz ele mesmo a mesclagem, e não o agente.
+- **Ponto contra, escrito na pergunta:** o defeito que só aparece na soma de duas mudanças fica por conta dos testes do servidor.
+
+### D-WP1-0625 - Quem desbloqueia a trava: a questão vai a `@configs`
+
+- **Perguntas (06:33:28), verbatim:** *"A trava GL-50 recusa hoje toda mesclagem de código. Mudo a lei para que ela confira só a revisão da mudança que está entrando, e não as revisões antigas?"* (opções: *"Mudar a lei (Recomendado)"*, *"Manter como está"*, *"Outra regra"*) e *"Como destravar o main para o conserto da trava entrar?"* (opções: *"Eu mesclo (Recomendado)"*, *"Arquivar o registro"*).
+- **Respostas do líder (06:35:39), em texto livre, fora das opções, verbatim:** à primeira, *"mande o problema e a opcao um para @configs"*; à segunda, *"pergunte a @configs quem faz"*. A "opção um" da primeira pergunta é *"Mudar a lei (Recomendado)"*.
+- **Resposta de `@configs`, repassada pelo main:** GlintFx implementa, e o líder mescla. Essa resposta não é do líder. Só o trecho "o líder mescla" é ordem dele, por D-WP1-0624.
+- **O que fica decidido:** quem faz a mudança da trava é o GlintFx. A mesclagem fica com o líder.
+
+### D-WP1-0626 - Trava nova: se o `main` avança sem conflito, a mudança entra sem nova revisão
+
+- **Pergunta, verbatim:** *"Na trava nova: se o main avançar com outras mudanças depois de uma revisão, sem conflito, a mudança pode entrar sem nova revisão (com os testes do servidor verdes)?"*
+- **Resposta, verbatim:** *"Entra (Recomendado)"*.
+- **O que fica decidido:** o `main` avançar com outras mudanças, sem conflito, não exige nova revisão, desde que os testes do servidor estejam verdes.
+
+### D-WP1-0627 - Trava nova: proposta que só acrescenta registros de revisão não precisa de revisão
+
+- **Pergunta, verbatim:** *"Na trava nova: uma proposta que só acrescenta registros de revisão, sem nenhum código, precisa ela mesma de revisão?"*
+- **Resposta, verbatim:** *"Não precisa (Recomendado)"*.
+- **O que fica decidido:** uma proposta que só acrescenta registros de revisão, sem código, não precisa de revisão própria.
+
+### D-WP1-0628 - Trava nova: ao marcar uma versão, todas as mesclagens desde a anterior são conferidas
+
+- **Pergunta, verbatim:** *"Na trava nova: ao marcar uma versão, confiro todas as mesclagens desde a versão anterior, ou só a última?"*
+- **Resposta, verbatim:** *"Todas (Recomendado)"*.
+- **O que fica decidido:** ao marcar uma versão, a conferência cobre todas as mesclagens desde a versão anterior, e não só a última.
+
+### D-WP1-0629 - Quatro testes de caminho longo, pré-verdes, aceitos como guardas
+
+- **Pergunta (06:36:45), verbatim:** *"Na leitura de arquivo com nome longo, quatro testes já passavam antes do conserto (arquivo que não existe, duas grafias especiais do Windows e nome grande demais). Aceito como testes de guarda?"*
+- **Resposta, verbatim:** *"Aceitar (Recomendado)"*.
+- **O que fica decidido:** os quatro testes de caminho longo que já passavam antes do conserto ficam como guardas aceitas. Relato do main; este registro não reabriu os testes.
+
+### D-WP1-0630 - O autoteste novo do baixador de fontes roda só no Linux, e a falta dele no Windows fica aceita
+
+- **Pergunta (06:36:45), verbatim:** *"Um autoteste novo do baixador de fontes roda só no Linux, porque quem usa o baixador só roda no Linux. Aceito que ele falte no Windows?"* Descrição da opção recomendada: *"A falta fica declarada e contada; o baixador não é usado no Windows."*
+- **Resposta (06:38:28), verbatim:** *"Aceitar (Recomendado)"*.
+- **O que fica decidido:** o autoteste existe e roda no Linux. O que fica aceito é ele faltar no Windows, com a falta declarada e contada, porque o baixador de fontes não é usado no Windows.
+
+### D-WP1-0631 - PR 373: refazer
+
+- **Pergunta (06:36:45), verbatim:** *"A queda intermitente do teste da roda do mouse no Windows voltou em 26/12, e a proposta antiga (373) foi reprovada 3 vezes. O que faço com ela?"* Descrição da opção recomendada: *"Fecho a 373 como superada e abro uma nova a partir do main de hoje, só com o diagnóstico que separa a causa."*
+- **Resposta, verbatim:** *"Refazer (Recomendado)"*.
+- **O que fica decidido:** o PR 373 é refeito. Este registro não verificou o estado do PR.
+
+### D-WP1-0632 - Registro da tabela de tarefas (PR 399): o item das supressões fica como terminado
+
+- **Primeira pergunta, por AskUserQuestion (06:36:45), verbatim:** *"Uma atualização da tabela de tarefas (proposta 399) cita um item parcial e a lei nova barrou. Ela conta como proposta sem fatia?"*
+- **Resposta do líder (06:38:28), em texto livre no campo da resposta, fora das opções, verbatim:** *"isso estaria correto? está pronto ou não?"*
+- **Segunda pergunta, por AskUserQuestion (06:38:49), verbatim:** *"A tabela de tarefas (proposta 399) está certa ao marcar o item das supressões como parcial. Uma atualização assim, que só registra a situação, pode entrar?"*
+- **Resposta (06:41:55), verbatim:** *"Terminar o item (Recomendado)"*. Descrição da opção: *"Implemento a regra que você já aprovou; com o item concluido, a 399 entra sem precisar de exceção."*
+- **O que fica decidido:** o item NOLINT-INERTE é terminado, e não só registrado como parcial. Relato do main.
+
+### D-WP1-0633 - CachyOS: conferir a licença e republicar o código-fonte de quatro pacotes
+
+- **Pergunta (06:33:28), verbatim:** *"A rotina do CachyOS precisa republicar o código-fonte de 4 pacotes (archlinux-keyring, cachyos-hooks, xz e zstd). Posso publicar?"* Descrição da opção recomendada: *"Confiro a licença dos quatro e publico as fontes com as notas. Se alguma licença impedir, volto a você antes."*
+- **Resposta (06:35:39), verbatim:** *"Conferir e publicar (Recomendado)"*.
+- **O que fica decidido:** conferir a licença de `archlinux-keyring`, `cachyos-hooks`, `xz` e `zstd` e republicar o código-fonte dos quatro, com as notas. Se alguma licença impedir, a questão volta ao líder antes. Não é autorização para publicar um pacote do CachyOS. Publicação é ação irreversível (GL-11). Este registro não confirma que a publicação foi feita.
+
+### D-WP1-0634 - CachyOS: pacote `cachyos-hooks` sem arquivo de licença no repositório dele
+
+- **Pergunta (06:42:29), verbatim:** *"CachyOS: publiquei nada ainda. O pacote cachyos-hooks não tem arquivo de licença no repositório dele; só a receita diz GPL 3 ou posterior. O que faço?"*
+- **Resposta (06:44:02), verbatim:** *"Publicar"*. Fora da opção recomendada, que era *"Ouvir o jurídico (Recomendado)"*. Descrição da opção escolhida: *"Aceito a declaração da receita como licença e publico com a ressalva escrita."*
+- **O que fica decidido:** publicar o código-fonte do `cachyos-hooks`, um dos quatro da D-WP1-0633, com a ressalva escrita. A licença vem só da receita (GPL 3 ou posterior), e o repositório dele não tem arquivo de licença. Relato do main; este registro não confirma a publicação.

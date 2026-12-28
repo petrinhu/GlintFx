@@ -218,7 +218,7 @@ story:
   what the fix above corrects; see "Where this is tested" below for
   how it is proven closed.)
 
-**More gates protect Windows consumption on every push**,
+**More gates protect Windows consumption on every code change that reaches `main`**,
 independent of pkg-config, mirroring what
 `tests/tools/check_pkgconfig.sh`/`check_pkgconfig_validate.py` prove
 for the pkg-config path on Unix (see "Where this is tested" below):
@@ -577,7 +577,7 @@ problem, exactly as it does everywhere else.
 
 ## Supported `CMAKE_INSTALL_LIBDIR` / `CMAKE_INSTALL_INCLUDEDIR` layouts
 
-All of the following are tested, on every push, against a real
+All of the following are tested in CI against a real
 install-then-resolve-via-pkg-config round trip (see "Where this is
 tested" below for exactly which platforms):
 
@@ -736,9 +736,8 @@ automated regression test, not just prose:
   crossings (both absolute, both relative) must configure exactly as
   they did before this check existed.
 
-All three run on every push to `main` and on every pull request,
-across the project's Linux CI jobs - Fedora, Ubuntu, Arch, and
-CachyOS. They rely on a real, hand-written shell round trip against
+All three run on every code change that reaches `main`, across the
+project's Linux CI jobs - Fedora, Ubuntu, Arch, and CachyOS. They rely on a real, hand-written shell round trip against
 `pkg-config`/`pkgconf`, so they stay Linux-only by construction (`sh`,
 not PowerShell); this is a property of how these three scripts are
 written, not a claim that pkg-config itself is unsupported anywhere
@@ -757,7 +756,7 @@ Windows gates (`check-consume.ps1`, `check-embed.ps1`) already
 exercise. `tools/ci/diagnose-win-pkgconfig.ps1` (also covered in
 "Packaging on Windows" above) is the third piece: a permanent,
 judgment-free diagnostic that runs a closed matrix against a live
-fixture on every push, so the next real question about pkg-config on
+fixture in every full Windows run, so the next real question about pkg-config on
 Windows is a log read, not a guess.
 
 If you hit a packaging layout this document does not cover, these

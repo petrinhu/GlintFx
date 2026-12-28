@@ -253,3 +253,27 @@ GLINTFX_TEST(refused_append_reports_out_of_memory) {
     GLINTFX_CHECK(!status.has_value() &&
                   status.error().category == stdin_read_category::out_of_memory);
 }
+
+// A standard input in non-blocking mode (the parent process left the pipe in PIPE_NOWAIT) is still
+// read to its end: "no data yet" is not a failure. The writer waits before its first byte and
+// between pieces, so the reader meets an empty pipe.
+GLINTFX_TEST(nonblocking_pipe_with_a_slow_writer_is_read_to_the_end) {
+    HANDLE read_raw = nullptr;
+    HANDLE write_raw = nullptr;
+    GLINTFX_CHECK(CreatePipe(&read_raw, &write_raw, nullptr, 0) != 0);
+    handle_owner read_end(read_raw);
+    DWORD mode = PIPE_READMODE_BYTE | PIPE_NOWAIT;
+    GLINTFX_CHECK(SetNamedPipeHandleState(read_end.get(), &mode, nullptr, nullptr) != 0);
+    const std::vector<std::byte> input = patterned_input(3000);
+    std::jthread writer([write_raw, &input] {
+        const handle_owner write_end(write_raw);
+        for (std::size_t done = 0; done < input.size(); done += 1000) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            write_all(write_end.get(), std::span(input).subspan(done, 1000));
+        }
+    });
+    const auto result = read_handle_to_end(read_end.get(), k_chunk);
+    read_end.release_now();
+    writer.join();
+    GLINTFX_CHECK(result.has_value() && *result == input);
+}

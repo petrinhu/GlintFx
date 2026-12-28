@@ -5419,12 +5419,15 @@ jobs:
       # portao mais fraco escondido atras de um nome generico.
       - name: preci.sh --sanitizer-only
         id: build
+        env:
+          CTEST_PARALELO: ${{ inputs.ctest_paralelo }}
         run: |
           set -eux
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           # PRECI-LINT-JOBS: o executor declara o proprio grau; sem isto o preci usaria
           # nproc - 3, a regra da maquina do lider (L-11 global): 1 num executor de 4 nucleos.
           export CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)"
+          export GLINTFX_CTEST_JOBS="${CTEST_PARALELO:-$(nproc)}"
           tools/preci.sh --sanitizer-only
 
   # GATE-GL-CROSS-COVERAGE (achado 3 da revisao adversarial de
@@ -6176,6 +6179,7 @@ jobs:
           # perna compartilhada do job `linux` os roda.
           GLINTFX_ROTULOS_FORA: ${{ format('{0}|montagem_propria', needs.mudancas.outputs.rotulos_fora || 'nenhum') }}
           DEBUG_TESTES: ${{ needs.mudancas.outputs.debug }}
+          CTEST_PARALELO: ${{ inputs.ctest_paralelo }}
         run: |
           set -eux
           case "$DEBUG_TESTES" in
@@ -6187,6 +6191,7 @@ jobs:
           # PRECI-LINT-JOBS: o executor declara o proprio grau; sem isto o preci usaria
           # nproc - 3, a regra da maquina do lider (L-11 global): 1 num executor de 4 nucleos.
           export CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)"
+          export GLINTFX_CTEST_JOBS="${CTEST_PARALELO:-$(nproc)}"
           tools/preci.sh --debug-only
 
   # Item DEBUG-PARITY-WIN (TODO.md, GODS_LAWS.md GL-04/GL-40): o par

@@ -772,8 +772,7 @@ stage_clang_build() {
     echo "estagio 3b: os dois modos compilam com clang++ -Werror"
 }
 
-# Stage 11: the full test suite of both Clang builds, serial, like the
-# `ctest` step of the CI `clang` job. Needs stage 3b first.
+# Stage 11: the full test suite of both Clang builds. Needs stage 3b first.
 stage_clang_ctest() {
     clang_presence_or_skip 11 || return 0
     _ck_bad=""
@@ -1313,7 +1312,8 @@ require_jobs() {
 # L-11 global (secao 5): no maximo 13 threads, 3 nucleos sempre livres
 # (N <= nproc - 3), e RECUSADO (nunca "roda assim mesmo") se houver container
 # no ar (`docker ps` nao vazio) ou se MemAvailable < 10 GiB (o piso de RAM
-# livre). Funcao pura: recebe os quatro fatos ja medidos, para o selftest.
+# livre). Num runner do CI (sexto argumento "runner") o pedido vale inteiro:
+# a L-11 e' da maquina do lider. Funcao pura: recebe os fatos ja medidos, para o selftest.
 # Saida: o grau, ou "RECUSA: <motivo>" com codigo 1.
 pick_ctest_jobs() {
     requested="$1"; nproc_now="$2"; docker_state="$3"; mem_avail_kb="$4"; other_builds="$5"
@@ -1321,6 +1321,7 @@ pick_ctest_jobs() {
         ''|1) echo 1; return 0 ;;
         *[!0-9]*|0) echo "RECUSA: GLINTFX_CTEST_JOBS='$requested' nao e' um inteiro positivo"; return 1 ;;
     esac
+    if [ "${6:-}" = runner ]; then echo "$requested"; return 0; fi
     # Toda recusa e' FECHADA: fato ausente, vazio ou nao numerico RECUSA, nunca
     # libera (I2, CTO 29/09: `docker ps | wc -l` com o docker falhando dava 0 e
     # MemAvailable vazio fazia o `[ -lt ]` dar erro e liberar o paralelo).
@@ -1497,27 +1498,9 @@ record_green_baseline() {
 stage_ctest() {
     count="$(count_ctest_tests "$BUILD_DIR")"
     require_nonempty_tests "ctest" "$count" || fail "estagio ctest recusado (varredura vazia de testes)"
-    requested="${GLINTFX_CTEST_JOBS:-1}"
-    docker_state="nao-medido"; mem_avail_kb="nao-medido"; other_builds="nao-medido"
-    if [ "$requested" != "1" ] && [ -n "$requested" ]; then
-        docker_state="$(docker_state_now)"
-        mem_avail_kb="$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo 2>/dev/null || true)"
-        if listing="$(ps -eo pid=,ppid=,args= 2>/dev/null)"; then
-            other_builds="$(count_project_builds "$listing" "$$")"
-        else
-            other_builds="erro"
-        fi
-    fi
-    jobs="$(pick_ctest_jobs "$requested" "$(nproc)" "$docker_state" "$mem_avail_kb" "$other_builds")" \
-        || fail "estagio ctest recusado: $jobs"
-    echo "paralelismo: $jobs (GLINTFX_CTEST_JOBS=${GLINTFX_CTEST_JOBS:-<vazio, serial>}, nproc=$(nproc), docker=$docker_state, MemAvailable_kB=$mem_avail_kb, outros cmake/ctest/ninja da maquina no ar=$other_builds)"
     junit="$BUILD_DIR/ctest-results-junit.xml"
     ccache_before="$(ccache_counts)"
-    if [ "$jobs" -gt 1 ]; then
-        ctest_executa --test-dir "$BUILD_DIR" --output-on-failure --parallel "$jobs" --output-junit "$junit"
-    else
-        ctest_executa --test-dir "$BUILD_DIR" --output-on-failure --output-junit "$junit"
-    fi
+    ctest_executa --test-dir "$BUILD_DIR" --output-on-failure --output-junit "$junit"
 
     # MEASURED-COLLECTOR, espelho local (achado do time-lead,
     # 06/09/2026, item 5 "o espelho local"): a mesma extracao que o CI
@@ -1548,7 +1531,7 @@ stage_ctest() {
 
     CTEST_CACHE_STATE="$(ccache_run_state "$ccache_before")"
     echo "cache do estagio ctest: $CTEST_CACHE_STATE"
-    stage_ctest_report "$jobs" "$junit"
+    stage_ctest_report "$CTEST_JOBS" "$junit"
 }
 
 # --- GATE-ASAN-HALT bite controls (GODS_LAWS.md L-27/L-36/GL-40) ---
@@ -3151,6 +3134,17 @@ run_selftest_ctest_jobs_controls() {
     esperar "RECUSA com contagem de builds vazia" "RECUSA" 8 16 0 20000000 ""
     esperar "RECUSA pedido nao numerico" "RECUSA" abc 16 0 20000000 0
     esperar "pedido de 2^63, o primeiro que nao cabe no [ -gt ], vira o teto" 13 9223372036854775808 16 0 20000000 0
+    esperar "runner do CI: o pedido vale inteiro" 4 4 4 "" "" "" runner
+    esperar "runner do CI sem pedido e' serial" 1 "" 4 "" "" "" runner
+    esperar "runner do CI recusa pedido nao numerico" "RECUSA" abc 4 "" "" "" runner
+    # The degree reaches every ctest that runs tests, through ctest_executa.
+    for caso in "4|--parallel 4 --test-dir x" "|--parallel 1 --test-dir x"; do
+        obtido="$(executa_isolado() { echo "$*"; }; GITHUB_ACTIONS=true GLINTFX_CTEST_JOBS="${caso%%|*}"; ctest_executa --test-dir x)" || true
+        case "$obtido" in
+            *"paralelismo: "*"ctest ${caso#*|}"*) echo "selftest: ctest_executa com GLINTFX_CTEST_JOBS='${caso%%|*}' OK" ;;
+            *) fail "selftest ctest_executa: esperado '${caso#*|}', obtido '$obtido'" ;;
+        esac
+    done
     echo "selftest: pick_ctest_jobs OK"
 }
 
@@ -4376,9 +4370,28 @@ executa_isolado() {
     env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET -u DISPLAY -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR="$ISO_XDG_DIR" "$@"
 }
 
+# Mede os fatos, imprime o grau do ctest e o deixa em CTEST_JOBS.
+ctest_jobs_medir() {
+    requested="${GLINTFX_CTEST_JOBS:-1}"; _cj_onde="${GITHUB_ACTIONS:+runner}"
+    docker_state="nao-medido"; mem_avail_kb="nao-medido"; other_builds="nao-medido"
+    if [ "$requested" != "1" ] && [ -z "$_cj_onde" ]; then
+        docker_state="$(docker_state_now)"
+        mem_avail_kb="$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo 2>/dev/null || true)"
+        if listing="$(ps -eo pid=,ppid=,args= 2>/dev/null)"; then
+            other_builds="$(count_project_builds "$listing" "$$")"
+        else
+            other_builds="erro"
+        fi
+    fi
+    CTEST_JOBS="$(pick_ctest_jobs "$requested" "$(nproc)" "$docker_state" "$mem_avail_kb" "$other_builds" "$_cj_onde")" \
+        || fail "estagio ctest recusado: $CTEST_JOBS"
+    echo "paralelismo: $CTEST_JOBS (GLINTFX_CTEST_JOBS=${GLINTFX_CTEST_JOBS:-<vazio, serial>}, nproc=$(nproc), docker=$docker_state, MemAvailable_kB=$mem_avail_kb, outros cmake/ctest/ninja da maquina no ar=$other_builds)"
+}
+
 # Todo ctest que executa teste passa por aqui (stage_ctest, clang, sanitizer, debug e --changed).
 ctest_executa() {
-    executa_isolado ctest "$@"
+    ctest_jobs_medir
+    executa_isolado ctest --parallel "$CTEST_JOBS" "$@"
 }
 
 executa_ctest_lista() {

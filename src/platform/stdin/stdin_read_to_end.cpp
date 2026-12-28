@@ -6,6 +6,8 @@
 #include "platform/stdin/stdin_read_chunk_posix.hpp"
 
 #include <cerrno>
+#include <new>
+#include <stdexcept>
 
 namespace glintfx::platform {
 
@@ -16,15 +18,11 @@ void append_piece(std::vector<std::byte> &out, const std::byte *piece, std::size
     out.insert(out.end(), piece, piece + static_cast<std::ptrdiff_t>(count));
 }
 
-} // namespace
-
 // Reads pieces of at most chunk_bytes until read() reports end of input (0), joining them in order.
 // A short read is normal on a pipe and just adds one more piece; the loop ends only at 0 or an
-// error.
-std::expected<std::vector<std::byte>, int> read_fd_to_end(int fd, std::size_t chunk_bytes) {
-    if (chunk_bytes == 0) {
-        return std::unexpected(EINVAL);
-    }
+// error. It may throw when the allocator refuses; read_fd_to_end turns that into ENOMEM and never
+// lets it out.
+read_result read_pieces(int fd, std::size_t chunk_bytes) {
     std::vector<std::byte> chunk(chunk_bytes);
     std::vector<std::byte> out;
     for (;;) {
@@ -36,6 +34,23 @@ std::expected<std::vector<std::byte>, int> read_fd_to_end(int fd, std::size_t ch
             return out;
         }
         append_piece(out, chunk.data(), *got);
+    }
+}
+
+} // namespace
+
+// GL-22: an allocation the system refuses is an error value (ENOMEM), never an exception out of the
+// core.
+read_result read_fd_to_end(int fd, std::size_t chunk_bytes) {
+    if (chunk_bytes == 0) {
+        return std::unexpected(EINVAL);
+    }
+    try {
+        return read_pieces(fd, chunk_bytes);
+    } catch (const std::bad_alloc &) {
+        return std::unexpected(ENOMEM);
+    } catch (const std::length_error &) {
+        return std::unexpected(ENOMEM);
     }
 }
 

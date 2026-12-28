@@ -1227,5 +1227,7 @@ win32_standard_stream_test|linux|cano fechado, entrega de bytes e descritor inva
 fonte_git_lock_selftest|windows|nenhum|SEM-PENDENCIA
 
 # STDIN-BYTES F0/F1 (plano-stdin.md sec. 4): nucleo de leitura POSIX do descritor de entrada, so Linux ate F4/F5.
-# O gemeo Windows e' o caso futuro de F4; o item fica aberto em TODO.md ate la.
-stdin_read_to_end_test|windows|stdin_read_to_end_win_test|STDIN-BYTES
+# Motivo da ausencia no Windows: a fatia F4 (GetStdHandle + ReadFile) ainda nao existe, e nao ha gemeo a nomear
+# agora; "nenhum" aqui NAO e' ausencia permanente, e so' vale ate o item STDIN-BYTES fechar em TODO.md, que
+# encerra a excecao (a F4 traz o gemeo Windows e apaga esta linha).
+stdin_read_to_end_test|windows|nenhum|STDIN-BYTES

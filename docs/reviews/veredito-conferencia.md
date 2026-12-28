@@ -1,26 +1,22 @@
-# Revisão do PR #399 (conferência da tabela), primeira rodada
+# Revisão do PR #399 (conferência da tabela), segunda e última rodada
 
-Veredito: REPROVADO
-Commit revisado: 12ebdf44a3276411b1ff0e646e8dc4603b0704ff
+Veredito: APROVADO
+Commit revisado: 3732fb3896ac13c7a233de26ea1044b5c56c1532
 
-Revisão independente, por agente que não é o autor (GL-12, no máximo duas rodadas), sobre o critério escrito antes: (a) cada uma das 12 linhas fechadas está provada por teste ou artefato presente na cabeça e verde no CI; (b) o texto "o que falta" das linhas abertas, escrito contra o `main` `0ba40e70`, continua verdadeiro; (c) as exceções de alegação são justificadas e nenhum portão enfraquece; (d) a numeração das decisões segue única; (e) a mescla com o `main` (`dc8d9e80`) é limpa e nenhuma linha do `TODO.md` regride.
+Revisão independente, por agente que não é o autor (GL-12, no máximo duas rodadas). Esta rodada julga só o que entrou depois da primeira (`registro-veredito-conferencia-rodada-1.md`): a mescla do `origin/main` `dc8d9e80`, as duas linhas que ficam com o texto do `main`, `PLAN-SCOPE-COLUMNS` e `HEADER-DOC-PATHS`.
 
-## O que reprova
+## Conferido
 
-1. **(e) A mescla com o `main` tem conflito** em `TODO.md`, nas linhas `SANDBOX-SYMLINK-CONSUMER` e `CONTIDO-PROVAS-POS-KILL` (`git merge-tree --write-tree` com saída 1).
-2. **(b) e (e) As duas linhas regrediriam.** No `main` elas estão `✅ Concluído` pelo PR #404. Nesta cabeça seguem `🔍`, com "Falta (a)" que já não é verdade. Conserto: trazer o `main` e ficar com o texto dele nas duas.
-3. **(b) Duas linhas pedem o que uma decisão do líder, já registrada nesta árvore, resolveu:**
-   - `PLAN-SCOPE-COLUMNS`: pede o `--compare` de todas as linhas num processo só, registrado no ctest. A D-WP1-0617 fecha o item com limite (a comparação roda quando a fatia fecha; o teste automático confere só o formato). O que falta agora é entregar esse limite (PR #409, aberto).
-   - `HEADER-DOC-PATHS`: pede escrever a exceção aceita em 24/12. A D-WP1-0614 a escreve no registro de decisões e diz que o item fecha. O que falta agora é a tabela refletir a decisão.
+| Item | Evidência | Resultado |
+|---|---|---|
+| Mescla do `origin/main` | A diferença entre a mescla mecânica e a cabeça está só em `TODO.md`. O que veio do `main` tem o seu próprio veredito e não foi julgado de novo. O GitHub dá o PR como `MERGEABLE`. | Cumprido |
+| `SANDBOX-SYMLINK-CONSUMER` e `CONTIDO-PROVAS-POS-KILL` | Iguais às do `origin/main`, coluna por coluna. | Cumprido |
+| Nenhuma linha regride | 1312 linhas nos dois lados, os mesmos identificadores, nenhum repetido; nenhum Status volta atrás em relação ao `origin/main`. | Cumprido |
+| `PLAN-SCOPE-COLUMNS` | O texto reflete a D-WP1-0617 e o que falta, o PR #409, está aberto. | Cumprido |
+| `HEADER-DOC-PATHS` | A D-WP1-0614 registra a exceção e diz que o item fecha; `header_doc_refs_test` e o autoteste saem `Passed` na execução `52005738640`; nenhuma exceção de paridade aponta para a linha; a contagem citada em `CADENCIA-MANUTENCAO` não muda (a linha é da W9). | Cumprido |
 
-## O que foi conferido e passa
-
-- **(a)** As 12 linhas. Na execução `52005738640` (`0ba40e70`, sucesso) os testes citados saem `Passed`; no contêiner Wayland, `draw2d_clip_parity_test` e `input_parity_test` saem com rc 0, e as linhas `PIXELS` lidas não têm ponto ruim. Os casos nomeados de `evdev_*`, o `static_assert` de `pcg32.hpp`, os PRs citados (mesclados), o veredito da revisão do sorteio e a conta 51/43/8 do corte conferem.
-- **(c)** A exceção retirada de `tests/claim_exceptions.txt` vira citação de prova (`display_passkey_link_test`); nada afrouxa.
-- **(d)** A entrada nova do registro de decisões não cria número.
-
-A execução `52388875222` desta cabeça ainda rodava no momento do veredito.
+O CI da cabeça que se libera é conferido pela trava no momento do merge; este veredito não o substitui.
 
 ## English
 
-First round of PR #399: REJECTED. The merge with `main` (`dc8d9e80`) conflicts in `TODO.md`; two rows already done on `main` (PR #404) would go back to pending with a false "what is missing" text; `PLAN-SCOPE-COLUMNS` and `HEADER-DOC-PATHS` still ask for what the recorded decisions D-WP1-0617 and D-WP1-0614 settled. The 12 closed rows are proven, the removed claim exception weakens nothing, and no decision number is added.
+Second and last round of PR #399: APPROVED. Only what landed after round 1 was judged. The merge of `main` (`dc8d9e80`) changes by hand only `TODO.md`; the two rows done on `main` keep its text; no row status regresses against `origin/main`; `PLAN-SCOPE-COLUMNS` reflects D-WP1-0617 with PR #409 still open; `HEADER-DOC-PATHS` closes as D-WP1-0614 records, with its gate passing on CI. The CI of the released head is checked by the merge lock.

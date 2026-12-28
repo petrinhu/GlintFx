@@ -432,7 +432,7 @@ int run(const run_options &options) {
 
 } // namespace
 
-// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
+// NOLINTNEXTLINE(bugprone-exception-escape,misc-const-correctness) reason: test, standard main
 int main(int argc, char **argv) {
     (void)std::setvbuf(stdout, nullptr, _IONBF, 0);
     const std::optional<run_options> options = parse_options(argc, argv);

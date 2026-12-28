@@ -4127,3 +4127,11 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Pergunta (06:42:29), verbatim:** *"CachyOS: publiquei nada ainda. O pacote cachyos-hooks não tem arquivo de licença no repositório dele; só a receita diz GPL 3 ou posterior. O que faço?"*
 - **Resposta (06:44:02), verbatim:** *"Publicar"*. Fora da opção recomendada, que era *"Ouvir o jurídico (Recomendado)"*. Descrição da opção escolhida: *"Aceito a declaração da receita como licença e publico com a ressalva escrita."*
 - **O que fica decidido:** publicar o código-fonte do `cachyos-hooks`, um dos quatro da D-WP1-0633, com a ressalva escrita. A licença vem só da receita (GPL 3 ou posterior), e o repositório dele não tem arquivo de licença. Relato do main; este registro não confirma a publicação.
+
+## 28/12/2026, 20:00 (hora da resposta no transcript) | PR 90: exceção à GL-12 para mais uma conferência, só dos 4 erros do teste do servidor (D-WP1-0642) | decisão do líder, por AskUserQuestion, na opção recomendada
+
+### D-WP1-0642 - PR 90: consertar 4 erros depois das duas revisões
+
+- **Pergunta (19:59), verbatim:** *"A proposta #90 (verificação de estilo no Windows) falhou no servidor com 4 erros pequenos em arquivos de teste. Já usou as duas revisões que a lei GL-12 permite. Conserto e quebro a lei para mais uma conferência?"* Descrição da opção recomendada: *"Exceção à GL-12: consertar os 4 e conferir só isso, com teste do servidor verde obrigatório (cerca de 1 hora)."*
+- **Resposta (20:00), verbatim:** *"Sim, só desses 4 erros (Recomendado)"*.
+- **O que fica decidido:** os 4 erros da execução 52394346005 são consertados e conferidos, só eles, apesar das duas rodadas de revisão já usadas. O teste do servidor verde continua obrigatório. A exceção não vale para outro achado nem para outra proposta.

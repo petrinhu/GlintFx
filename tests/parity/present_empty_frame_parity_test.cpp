@@ -436,8 +436,8 @@ bool cell_loop(glintfx::gltfx_display &display, expected_class expected) {
     if (!open_session(display, session, "quadro vazio no laco")) {
         return false;
     }
-    auto loop_opened =
-        glintfx::gltfx_loop::open(display, *session.window, opened_slot(session.context));
+    auto loop_opened = glintfx::gltfx_loop::open(display, opened_slot(session.window),
+                                                 opened_slot(session.context));
     if (loop_opened.has_error()) {
         print_open_failure("gltfx_loop::open", loop_opened.err());
         return false;

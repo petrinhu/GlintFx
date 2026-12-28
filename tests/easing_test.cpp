@@ -192,7 +192,9 @@ struct named_row {
     double at_three_quarters;
 };
 
-constexpr std::array k_named = {
+// Not constexpr: the address of a function imported from the DLL is not a constant expression for
+// clang.
+const std::array k_named = {
     named_row{gltfx_easing_kind::linear, glintfx::gltfx_easing_linear, 0.25, 0.5, 0.75},
     named_row{gltfx_easing_kind::css_ease, glintfx::gltfx_easing_css_ease, 0.40851059135539587,
               0.80240338758485699, 0.96045897834897408},

@@ -496,7 +496,7 @@ int check_closed_list(const cells_context &c, const char *when, int surface_widt
 }
 
 void cell_hostile_state(const cells_context &c, int surface_width) {
-    hostile_objects objects = plant_hostile_state(c.gl);
+    const hostile_objects objects = plant_hostile_state(c.gl);
     // the clear color: exact channels in both surface modes
     c.renderer.begin_frame(
         glintfx::gltfx_frame_2d_desc{glintfx::gltfx_rgba{0.0F, 1.0F, 0.0F, 1.0F}});

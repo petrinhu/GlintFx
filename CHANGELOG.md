@@ -10,7 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ### Added
 
-- **Rounded and turned clips: `push_clip_shape()` on `gltfx_renderer_2d`** (`include/glintfx/draw2d/renderer_2d.hpp`), with the types of `include/glintfx/draw2d/clip_shape.hpp`: `gltfx_clip_shape` (rectangle in screen pixels, four corners, turn, edge), `gltfx_clip_corners`, `gltfx_clip_radius` and `gltfx_clip_edge` (`smooth`, the default, or `hard`). It nests with `push_clip_rect()`, is undone by the same `pop_clip()`, and shares the ceiling of 64. A radius too large to be computed exactly on the graphics card is refused and counted as `invalid_value`. The comment on the function gives the full rules and the two limits of the smooth edge.
+- **Rounded and turned clips: `push_clip_shape()` on `gltfx_renderer_2d`** (`include/glintfx/draw2d/renderer_2d.hpp`), with the types of `include/glintfx/draw2d/clip_shape.hpp`: `gltfx_clip_shape` (rectangle in screen pixels, four corners, turn, edge), `gltfx_clip_corners`, `gltfx_clip_radius` and `gltfx_clip_edge` (`smooth`, the default, or `hard`). It nests with `push_clip_rect()`, is undone by the same `pop_clip()`, and shares the ceiling of 64. A corner radius above 65536 pixels, the same on every screen, is refused and counted as `invalid_value`; a shape that leaves the surface is not refused. The comment on the function gives the full rules and the two limits of the smooth edge.
 
 ## [0.18.0.0] - 2026-12-26
 

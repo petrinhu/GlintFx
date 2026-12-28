@@ -33,14 +33,19 @@ clip_block_shape pack_shape(const clip_shape &s) noexcept {
     return p;
 }
 
+struct surface_extent {
+    double w = 0.0;
+    double h = 0.0;
+};
+
 // Writes shape `i` of the chain into out.shapes[i]. False when the shape is refused.
-bool pack_one(const clip_shape &shape, double surface_w, double surface_h, clip_block &out,
+bool pack_one(const clip_shape &shape, surface_extent surface, clip_block &out,
               std::size_t i) noexcept {
     if (!clip_shape_is_valid(shape)) {
         return false;
     }
     clip_shape fitted = clip_shape_fitted(shape);
-    if (!clip_shape_reduce_for_surface(fitted, surface_w, surface_h)) {
+    if (!clip_shape_reduce_for_surface(fitted, surface.w, surface.h)) {
         return false;
     }
     out.shapes[i] = pack_shape(fitted);
@@ -56,7 +61,7 @@ bool clip_block_fill(std::span<const clip_shape> chain, double surface_w, double
         return false;
     }
     for (std::size_t i = 0; i < chain.size(); ++i) {
-        if (!pack_one(chain[i], surface_w, surface_h, out, i)) {
+        if (!pack_one(chain[i], surface_extent{surface_w, surface_h}, out, i)) {
             return false;
         }
     }

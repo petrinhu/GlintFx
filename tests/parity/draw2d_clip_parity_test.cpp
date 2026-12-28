@@ -496,18 +496,20 @@ double oracle_distance(const oracle_shape &s, double px, double py) {
     constexpr std::array<std::array<double, 2>, 4> side{
         {{-1.0, -1.0}, {1.0, -1.0}, {1.0, 1.0}, {-1.0, 1.0}}};
     bool inside = std::fabs(lx) <= hw && std::fabs(ly) <= hh;
-    double best = 1.0e30;
+    // The four straight sides, each from the end of one arc to the start of the next.
+    const auto side_of = [](double along, double from, double to, double across) {
+        return std::hypot(along - std::clamp(along, from, to), across);
+    };
+    double best = std::min({side_of(lx, -hw + s.r[0].rx, hw - s.r[1].rx, ly + hh),
+                            side_of(ly, -hh + s.r[1].ry, hh - s.r[2].ry, lx - hw),
+                            side_of(lx, -hw + s.r[3].rx, hw - s.r[2].rx, ly - hh),
+                            side_of(ly, -hh + s.r[0].ry, hh - s.r[3].ry, lx + hw)});
     for (std::size_t i = 0; i < 4; ++i) {
         const radius_pair r = s.r[i];
         const double qx = side[i][0] * lx;
         const double qy = side[i][1] * ly;
-        // The halves of the two straight sides that end in this corner.
         const double end_x = hw - r.rx;
         const double end_y = hh - r.ry;
-        best =
-            std::min(best, std::hypot(qx - std::clamp(qx, std::min(0.0, end_x), end_x), qy - hh));
-        best =
-            std::min(best, std::hypot(qx - hw, qy - std::clamp(qy, std::min(0.0, end_y), end_y)));
         if (r.rx <= 0.0 || r.ry <= 0.0) {
             continue;
         }

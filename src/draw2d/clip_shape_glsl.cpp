@@ -8,12 +8,12 @@
 // coverage. The text has no #version: the caller splices it after the version line of the clip
 // variant. The layout of clip_entry is the one of clip_shape_buffer.hpp (four vec4 per shape).
 //
-// The distance to a rounded, turned rectangle with elliptical corners. Outside the straight part of
-// the box the distance is the box distance; in a corner it is the distance to that corner's
-// ellipse, found by bisection on the Lagrange parameter of Eberly's normalised form, with
-// k_clip_steps fixed steps (the count never depends on the pixel or on the shape). The coverage of
-// a smooth edge is clamp(0.5 - d, 0, 1); a hard edge covers the pixels whose centre is inside. The
-// chain multiplies its coverages. The pixel proof of these values is F5, in the container.
+// The distance to a rounded, turned rectangle with elliptical corners: the box distance, cut by the
+// distance to the ellipse of every corner that reaches the pixel, found by bisection on the
+// Lagrange parameter of Eberly's normalised form, with k_clip_steps fixed steps (the count never
+// depends on the pixel or on the shape). The coverage of a smooth edge is clamp(0.5 - d, 0, 1); a
+// hard edge covers the pixels whose centre is inside. The chain multiplies its coverages. The pixel
+// proof of these values is F5, in the container.
 namespace glintfx::draw2d {
 
 namespace {
@@ -54,31 +54,36 @@ float clip_ellipse_signed(vec2 u, vec2 r) {
         }
     }
     float t = 0.5 * (lo + hi);
-    vec2 closest = vec2(r2.x * u.x / (t + r2.x), r2.y * u.y / (t + r2.y));
-    float magnitude = length(u - closest);
+    // u - closest, written without the subtraction: u - r2 u / (t + r2) = u t / (t + r2). With a
+    // radius near the ceiling the two terms are tens of thousands and their difference loses it.
+    float magnitude = length(u * t / (t + r2));
     return inside ? -magnitude : magnitude;
 }
 
-// Signed distance from the pixel centre to the edge of one shape, in pixels.
+// The corner on the side `side` of the centre cuts the box with its ellipse, wherever the pixel is:
+// a radius above half a side reaches past the middle of the shape, so the quadrant of the pixel
+// does not name the corner.
+float clip_corner(float dist, vec2 p, vec2 half_size, vec2 r, vec2 side) {
+    vec2 u = side * p - (half_size - r);
+    if (r.x > 0.0 && r.y > 0.0 && u.x > 0.0 && u.y > 0.0) {
+        return max(dist, clip_ellipse_signed(u, r));
+    }
+    return dist;
+}
+
+// Signed distance from the pixel centre to the edge of one shape, in pixels: the box, cut by every
+// corner. Where two arcs cross at an angle, the larger of the two distances is taken.
 float clip_shape_distance(clip_entry s, vec2 pixel) {
     vec2 offset = pixel - s.a.xy;
     float cs = s.b.x;
     float sn = s.b.y;
     vec2 p = vec2(cs * offset.x + sn * offset.y, -sn * offset.x + cs * offset.y);
-    vec2 q = abs(p);
     vec2 half_size = s.a.zw;
-    vec2 r;
-    if (p.x < 0.0) {
-        r = p.y < 0.0 ? s.c.xy : s.d.zw;
-    } else {
-        r = p.y < 0.0 ? s.c.zw : s.d.xy;
-    }
-    float dist = max(q.x - half_size.x, q.y - half_size.y);
-    vec2 corner_centre = half_size - r;
-    if (r.x > 0.0 && r.y > 0.0 && q.x > corner_centre.x && q.y > corner_centre.y) {
-        dist = clip_ellipse_signed(q - corner_centre, r);
-    }
-    return dist;
+    float dist = max(abs(p.x) - half_size.x, abs(p.y) - half_size.y);
+    dist = clip_corner(dist, p, half_size, s.c.xy, vec2(-1.0, -1.0));
+    dist = clip_corner(dist, p, half_size, s.c.zw, vec2(1.0, -1.0));
+    dist = clip_corner(dist, p, half_size, s.d.xy, vec2(1.0, 1.0));
+    return clip_corner(dist, p, half_size, s.d.zw, vec2(-1.0, 1.0));
 }
 
 // The coverage of one shape at a pixel centre: a hard edge is 1 or 0, a smooth edge is clamped.

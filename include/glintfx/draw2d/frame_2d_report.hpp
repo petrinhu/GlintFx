@@ -118,8 +118,8 @@ gltfx_draw_2d_refusal_name(gltfx_draw_2d_refusal reason) noexcept;
 // is an identifier. APPEND-ONLY: a value is never renumbered and never reused.
 enum class gltfx_clip_refusal : std::uint8_t {
     none = 0,
-    // A rectangle or a shape with a NaN, an infinity or a negative size or radius, or a shape the
-    // card cannot be given exactly (push_clip_shape() in renderer_2d.hpp). The clip is empty.
+    // A rectangle or a shape with a NaN, an infinity or a negative size or radius, or a shape
+    // beyond the limits of push_clip_shape() (renderer_2d.hpp). The clip is empty.
     invalid_value = 1,
     // A push beyond the depth of 64 clips. Everything is clipped until its matching pop.
     too_deep = 2,

@@ -410,11 +410,12 @@ class gltfx_renderer_2d {
     //   - RADII that do not fit a side are all scaled down together, as CSS scales them. A radius
     //     of zero on either axis makes a square corner.
     //   - A shape of zero width or height clips everything.
-    //   - Refused, counted once, as invalid_value: a NaN or an infinity anywhere, a negative width,
-    //     height or radius; and a shape the graphics card cannot be given exactly, which is a
-    //     radius (after the CSS scaling) larger than the larger side of the surface plus 2 pixels,
-    //     or a turned shape with a number above 2^21 pixels. A refused push still pushes the empty
-    //     clip, so pop_clip() stays balanced.
+    //   - Refused, counted once, as invalid_value: a NaN or an infinity anywhere; a negative width,
+    //     height or radius; a corner radius, after the CSS scaling, above 65536 pixels, the same
+    //     on every surface; or a turned shape with a position or a size above 2^21 pixels. A
+    //     refused push still pushes the empty clip, so pop_clip() stays balanced.
+    //   - A shape that leaves the surface, partly or wholly, is not refused: what is outside is
+    //     not painted.
     //   - edge hard: a pixel is painted when its centre is inside. A hard shape with no turn and no
     //     radius is the clip push_clip_rect() makes of the same rectangle.
     //   - edge smooth: pixels near the edge are partly painted, in a band one pixel wide.

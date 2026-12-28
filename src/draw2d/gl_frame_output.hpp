@@ -80,6 +80,9 @@ class gl_frame_output {
     void leave_state(std::uint32_t width, std::uint32_t height) noexcept;
 
   private:
+    // The two steps of build() that undo themselves (GL-17).
+    void release_base() noexcept;
+    [[nodiscard]] gltfx_rslt<void> build_clip_programs() noexcept;
     [[nodiscard]] bool add_piece(const piece_list &pieces, const pending_piece &piece) noexcept;
     void set_draw_uniforms(std::uint32_t width, std::uint32_t height) noexcept;
     // The frame program's uniforms, set only when a frame is in the batch (N5a): a batch with no

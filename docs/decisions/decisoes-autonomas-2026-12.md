@@ -4127,3 +4127,12 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Pergunta (06:42:29), verbatim:** *"CachyOS: publiquei nada ainda. O pacote cachyos-hooks não tem arquivo de licença no repositório dele; só a receita diz GPL 3 ou posterior. O que faço?"*
 - **Resposta (06:44:02), verbatim:** *"Publicar"*. Fora da opção recomendada, que era *"Ouvir o jurídico (Recomendado)"*. Descrição da opção escolhida: *"Aceito a declaração da receita como licença e publico com a ressalva escrita."*
 - **O que fica decidido:** publicar o código-fonte do `cachyos-hooks`, um dos quatro da D-WP1-0633, com a ressalva escrita. A licença vem só da receita (GPL 3 ou posterior), e o repositório dele não tem arquivo de licença. Relato do main; este registro não confirma a publicação.
+
+### D-WP1-0639 - Recorte com forma (PR 380): a função pública entra, com teto de raio fixo e grande
+
+- **Primeira resposta (28/12/2026, 18:56), por AskUserQuestion, opção escolhida, verbatim:** *"Entra (Recomendado)"*.
+- **O que fica decidido:** a função pública `push_clip_shape` entra. Vale sobre o registro de 26/12, 12:04, que a deixava pendente.
+- **Segunda resposta (28/12/2026, cerca de 19:01), por AskUserQuestion, opção escolhida, verbatim:** *"Teto fixo e grande (Recomendado)"*. A opção dizia que dá mais trabalho e que é fiel à escolha de 25/12: recusar só o raio gigantesco que não pode ser calculado exatamente.
+- **O que fica decidido:** o limite de raio é um número fixo, grande e igual em qualquer tela, medido no caminho da placa antes de ser publicado.
+- **Como foi aplicado (técnico, a ratificar):** o teto é 65536 pixels. Uma conta em precisão simples, fora da placa, deu erro máximo de cerca de 0,01 pixel nesse teto. A medida na placa é o caso P21 de `draw2d_clip_parity_test`, que só o CI roda.
+- **Fonte:** as duas respostas chegaram a este trabalho repassadas pelo main; o texto das perguntas não foi copiado aqui.

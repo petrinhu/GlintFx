@@ -19,6 +19,8 @@ constexpr double k_two_pi = 6.28318530717958647692;
 constexpr int k_bisect_cap = 1100;
 constexpr int k_ray_cap = 2000;
 constexpr double k_bound_margin = 2.0;
+// How far beyond the surface a clamped edge lies: a side that long holds any two radii.
+constexpr double k_reach = 2.0 * clip_shape_radius_ceiling + k_bound_margin;
 constexpr double k_no_contribution = -std::numeric_limits<double>::infinity();
 // Turned reduction is refused above this magnitude (2^21 px). Below it each local coordinate has an
 // absolute rounding error under 1e-7 px, against the 2 px margin of the proof at reduce_turned().
@@ -531,54 +533,62 @@ bool turned_frame_is_exact(const clip_shape &s, double w, double h) noexcept {
     return mag <= k_turn_exact_limit;
 }
 
-// Turned reduction. PROOF, for a shape whose radii are at most max(W, H) + 2 (checked by the
-// caller) and whose magnitudes pass turned_frame_is_exact:
-//  (1) every surface pixel centre has local coordinates inside the local box of the surface
-//      corners, [u0, u1] x [v0, v1];
-//  (2) an end that is clamped lies beyond u1 + m (or before u0 - m), with m = hypot(W, H) + 4. Its
-//      corner arcs span at most max(W, H) + 2 <= m - 2 along the axis, so before and after the
-//      clamp every arc of that end lies at least 2 px beyond the surface box;
+// A shape that reaches no surface pixel: no area, placed beyond the surface.
+void make_invisible(clip_shape &shape) noexcept {
+    shape = clip_shape{.x = -k_reach, .y = -k_reach, .edge = shape.edge};
+}
+
+// True when [start, start + length] lies wholly outside [lo, hi], the surface grown by the margin.
+bool misses(double start, double length, double lo, double hi) noexcept {
+    return start > hi + k_bound_margin || start + length < lo - k_bound_margin;
+}
+
+// Turned reduction. PROOF, for a shape whose radii are at most the ceiling (checked by the caller),
+// whose magnitudes pass turned_frame_is_exact, and which reaches the local box of the surface
+// corners, [u0, u1] x [v0, v1]:
+//  (1) every surface pixel centre has local coordinates inside that box;
+//  (2) an end that is clamped lies reach = 2 ceiling + 2 beyond it. Its corner arcs span at most
+//      the ceiling along the axis, so before and after the clamp every arc of that end lies at
+//      least 2 px beyond the surface box;
 //  (3) hence every boundary element that moves, and every element that replaces it, is at least
-//      2 px from every surface pixel centre. The nearest boundary distance of each pixel is then
-//      either the same or lies beyond 2 px on both shapes, where coverage is 0 or 1 on both, so the
-//      coverage of every surface pixel is unchanged up to the rounding of the local frame.
+//      2 px from every surface pixel centre, where coverage is 0 or 1 on both shapes;
+//  (4) a clamped side is at least 2 ceiling long, so the two radii on it still fit and CSS scales
+//      nothing.
 // Clamping uses clamp_axis, so an axis inside the bounds keeps its exact values. When nothing
-// moved, the shape is left untouched. A turned shape whose clamped form needs CSS scaling is
-// refused.
-bool reduce_turned(clip_shape &shape, double surface_w, double surface_h) noexcept {
-    if (!turned_frame_is_exact(shape, surface_w, surface_h)) {
-        return false;
-    }
+// moved, the shape is left untouched.
+void reduce_turned(clip_shape &shape, double surface_w, double surface_h) noexcept {
     const local_frame f = frame_of(shape);
     const local_box s = surface_local_box(f, surface_w, surface_h);
-    const double m = std::hypot(surface_w, surface_h) + 2.0 * k_bound_margin;
     const double half_w = shape.w * 0.5;
     const double half_h = shape.h * 0.5;
     double u0 = -half_w;
     double uw = shape.w;
     double v0 = -half_h;
     double vh = shape.h;
-    clamp_axis(u0, uw, s.u0 - m, s.u1 + m);
-    clamp_axis(v0, vh, s.v0 - m, s.v1 + m);
+    if (misses(u0, uw, s.u0, s.u1) || misses(v0, vh, s.v0, s.v1)) {
+        make_invisible(shape);
+        return;
+    }
+    clamp_axis(u0, uw, s.u0 - k_reach, s.u1 + k_reach);
+    clamp_axis(v0, vh, s.v0 - k_reach, s.v1 + k_reach);
     if (u0 == -half_w && uw == shape.w && v0 == -half_h && vh == shape.h) {
-        return true;
+        return;
     }
-    clip_shape reduced = shape;
     const plane_point centre = from_local(f, plane_point{u0 + uw * 0.5, v0 + vh * 0.5});
-    reduced.x = centre.x - uw * 0.5;
-    reduced.y = centre.y - vh * 0.5;
-    reduced.w = uw;
-    reduced.h = vh;
-    if (uw == 0.0 || vh == 0.0) {
-        reduced.corners = clip_shape_corners{};
-        shape = reduced;
-        return true;
+    shape.x = centre.x - uw * 0.5;
+    shape.y = centre.y - vh * 0.5;
+    shape.w = uw;
+    shape.h = vh;
+}
+
+// The axis-aligned reduction: the same proof, with the surface itself as the local box.
+void reduce_aligned(clip_shape &shape, double surface_w, double surface_h) noexcept {
+    if (misses(shape.x, shape.w, 0.0, surface_w) || misses(shape.y, shape.h, 0.0, surface_h)) {
+        make_invisible(shape);
+        return;
     }
-    if (!same_corners(clip_shape_fitted(reduced).corners, reduced.corners)) {
-        return false;
-    }
-    shape = reduced;
-    return true;
+    clamp_axis(shape.x, shape.w, -k_reach, surface_w + k_reach);
+    clamp_axis(shape.y, shape.h, -k_reach, surface_h + k_reach);
 }
 
 } // namespace
@@ -635,27 +645,17 @@ float clip_shape_coverage(const clip_shape &fitted, double px, double py) noexce
 }
 
 bool clip_shape_reduce_for_surface(clip_shape &shape, double surface_w, double surface_h) noexcept {
-    const double bound = std::max(surface_w, surface_h) + k_bound_margin;
-    const clip_shape_extent box{
-        .x0 = -bound, .y0 = -bound, .x1 = surface_w + bound, .y1 = surface_h + bound};
-    if (!radii_within(shape.corners, bound)) {
+    if (!radii_within(shape.corners, clip_shape_radius_ceiling)) {
         return false;
     }
-    if (shape.turn_radians != 0.0) {
-        return reduce_turned(shape, surface_w, surface_h);
-    }
-    clip_shape reduced = shape;
-    clamp_axis(reduced.x, reduced.w, box.x0, box.x1);
-    clamp_axis(reduced.y, reduced.h, box.y0, box.y1);
-    if (reduced.w == 0.0 || reduced.h == 0.0) {
-        reduced.corners = clip_shape_corners{};
-        shape = reduced;
+    if (shape.turn_radians == 0.0) {
+        reduce_aligned(shape, surface_w, surface_h);
         return true;
     }
-    if (!same_corners(clip_shape_fitted(reduced).corners, reduced.corners)) {
+    if (!turned_frame_is_exact(shape, surface_w, surface_h)) {
         return false;
     }
-    shape = reduced;
+    reduce_turned(shape, surface_w, surface_h);
     return true;
 }
 

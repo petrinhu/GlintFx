@@ -49,33 +49,38 @@ gltfx_rslt<void> gl_frame_output::build(std::size_t room) noexcept {
     frame_program = made_frame_program.value();
     const gltfx_rslt<void> made_frame_array = create_frame_array(gl, stream);
     if (made_frame_array.has_error()) {
-        destroy_embedded_program(gl, frame_program);
-        destroy_vertex_stream(gl, stream);
-        destroy_embedded_program(gl, program);
+        release_base();
         return gltfx_rslt<void>::err(made_frame_array.err());
     }
     if (!batch.reserve(room)) {
-        destroy_embedded_program(gl, frame_program);
-        destroy_vertex_stream(gl, stream);
-        destroy_embedded_program(gl, program);
+        release_base();
         return gltfx_rslt<void>::err(gltfx_err(gltfx_err_code::out_of_memory));
     }
-    // The clip variants (R2D-CLIP-SHAPE F3): the first one makes the renderer's clip_block buffer,
-    // the second one binds the same block and makes nothing. A refusal of either leaves no object.
+    const gltfx_rslt<void> made_clips = build_clip_programs();
+    if (made_clips.has_error()) {
+        release_base();
+    }
+    return made_clips;
+}
+
+// The objects build() makes before the clip variants.
+void gl_frame_output::release_base() noexcept {
+    destroy_embedded_program(gl, frame_program);
+    destroy_vertex_stream(gl, stream);
+    destroy_embedded_program(gl, program);
+}
+
+// The clip variants (R2D-CLIP-SHAPE F3): the first one makes the renderer's clip_block buffer, the
+// second one binds the same block and makes nothing. A refusal of either leaves no object of them.
+gltfx_rslt<void> gl_frame_output::build_clip_programs() noexcept {
     auto made_clip = create_clip_program(gl);
     if (made_clip.has_error()) {
-        destroy_embedded_program(gl, frame_program);
-        destroy_vertex_stream(gl, stream);
-        destroy_embedded_program(gl, program);
         return gltfx_rslt<void>::err(made_clip.err());
     }
     clip_program = made_clip.value();
     auto made_clip_frame = create_clip_frame_program(gl, clip_program.clip_block);
     if (made_clip_frame.has_error()) {
         destroy_embedded_program(gl, clip_program);
-        destroy_embedded_program(gl, frame_program);
-        destroy_vertex_stream(gl, stream);
-        destroy_embedded_program(gl, program);
         return gltfx_rslt<void>::err(made_clip_frame.err());
     }
     clip_frame_program = made_clip_frame.value();

@@ -523,10 +523,10 @@ GLINTFX_TEST(long_cwd_relative_path_reads_exact_bytes) {
 }
 
 // Legacy device name NUL, inside a short and a long directory. In the long directory a REAL regular
-// file named NUL is created through the \\?\ form (the verbatim form does not read device names):
-// it is what makes the pin below discriminate. Without the exclusion of a legacy device name in
-// file_win.cpp, the plain long spelling would gain the prefix and open that file, and the outcome
-// would be ok:N instead of err:3:0. The outcome of the long spelling is PINNED to the value
+// file named NUL is created through the \\?\ form (the verbatim form does not read device names),
+// so the pin below also says that the plain long spelling does not read that file. This case does
+// NOT prove the legacy device-name exclusion of file_win.cpp: with the exclusion off it still
+// passed on Windows (CI run 52391076981). The outcome of the long spelling is PINNED to the value
 // measured on the system, not forced to
 // equal the short one: the short spelling reaches the device refusal, the long one is refused by
 // the open, and the choice of error for a long name is the leader's (contract), not this test's.
@@ -542,7 +542,7 @@ GLINTFX_TEST(legacy_device_name_nul_outcome_is_pinned) {
     make_tree(deepest);
 #if defined(_WIN32)
     // A regular file literally named NUL, created through the verbatim form (setup_form). The
-    // plain long spelling must not reach it: the pin below fails if the exclusion is off.
+    // plain long spelling must not reach it.
     GLINTFX_CHECK(write_bytes(deepest / "NUL", content_bytes()));
 #endif
 

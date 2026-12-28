@@ -190,3 +190,26 @@ A run ficou vermelha só no lock do Fedora, no repositório do CachyOS e no Gitl
 - Mutant 1 (`mut/utf8-1`, `fcb2c003`, parent `be935b88`, CI run `52050180172`, gap G3) removes `path_names_device_namespace(path_view)` from `check_path_encoding`. It was killed: on Windows (shared, static, ASan, Debug), the only failing test was the expected one, #62, at `asset_long_path_test.cpp:469`. The other red jobs failed for environment reasons, not tests.
 - Mutant 2 (`mut/utf8-2`, `0a2a7778`, parent `be935b88`, CI run `52050183486`, gap G2) disables the legacy device-name exclusion in `file_win.cpp`. It survived: every Windows job was green, and #65 `legacy_device_name_nul_outcome_is_pinned` passed (654 of 654). The pinned test does not depend on the exclusion, so G2 stays open.
 - The full diffs are kept above, so the remote branches can be deleted (the leader approved this on 28/12) without losing their content.
+
+---
+
+## Segunda tentativa na lacuna G2 (28/12/2026): o mutante sobreviveu de novo
+
+O caso `legacy_device_name_nul_outcome_is_pinned` passou a criar, no Windows, um arquivo real chamado `NUL` no diretório longo, pela forma `\\?\` (commit `bc0d6dc7`). O mesmo mutante 2, aplicado sobre esse commit (ramo `mut/utf8-2b`, commit `57f54545`), rodou no CI, run `52391076981`, trabalho `Mutante Windows (disparo parcial)`:
+
+```text
+1/1 Test #65: asset_long_path_legacy_device_name_nul_outcome_is_pinned ...   Passed    0.01 sec
+```
+
+Diff do mutante, igual ao do mutante 2:
+
+```diff
+-    if (last_component_is_reserved(full.get(), length)) {
++    if (last_component_is_reserved(full.get(), length) && length == 0) {
+```
+
+**Efeito: a lacuna G2 continua aberta.** O arquivo real não faz o caso depender da exclusão. Inferência pela leitura do código, não medida: `GetFullPathNameW` já converte `...\NUL` em `\\.\NUL`, forma que `prefix_drive` e `prefix_unc` não prefixam, então para o nome `NUL` a exclusão não muda o resultado. O próximo passo é procurar um nome que a lista de reservados recusa e o sistema não converte (candidato a medir: `COM1.txt`). O caso fica com o arquivo real, como guarda de que o caminho longo não lê esse arquivo.
+
+## English summary of the second attempt
+
+The `NUL` case now creates a real file named `NUL` in the long directory, and mutant 2 survived again (CI run `52391076981`, mutant commit `57f54545`). Gap G2 stays open. Inference from reading the code, not measured: `GetFullPathNameW` already turns `...\NUL` into `\\.\NUL`, which is never prefixed, so the exclusion changes nothing for that name.

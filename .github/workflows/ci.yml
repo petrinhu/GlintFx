@@ -1554,6 +1554,7 @@ jobs:
         if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' && needs.mudancas.outputs.camada2 == 'true' }}
         run: |
           set -eu
+          python3 tests/tools/ci_systems.py --tool conferir-pernas medidas/todos measured- 2
           mkdir -p /tmp/measured_persystem
           saida=$(python3 tests/tools/ci_systems.py --tool split-artifacts \
             medidas/todos measured- /tmp/measured_persystem \
@@ -4263,7 +4264,7 @@ jobs:
     needs: mudancas
     # Rotulos que o ctest desta perna nao executa (-LE). O registro e o inventario de paridade nao mudam.
     env:
-      # montagem_propria: monta a propria arvore em Release; o job `windows` a roda.
+      # montagem_propria: monta a propria arvore em Release; o job `windows-montagem` a roda.
       FORA: ${{ format('^({0}|montagem_propria)$', needs.mudancas.outputs.rotulos_fora || 'nenhum') }}
     steps:
       # fetch-depth 0 e etiquetas: version_matches_tag_test lê o histórico.

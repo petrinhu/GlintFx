@@ -989,7 +989,9 @@ tidy_sobre_files_em() {
     [ "$gate_rc" -eq 0 ] || return 0
     rodar=("${IN_BANK[@]}")
     esperados="${#EXACT_IN[@]}"
-    if [ -n "$LINT_PARTE" ]; then
+    # A slice may select only files whose name alone is in the bank (src/platform/win32/window_adapter.cpp): nothing to
+    # split, and it goes on as the whole lint does, with 0 analysed. In a complete run an empty list is a defect.
+    if [ -n "$LINT_PARTE" ] && { [ "${#EXACT_IN[@]}" -gt 0 ] || [ -z "${TIDY_DA_FATIA:-}" ]; }; then
         tidy_prova_divisao "${EXACT_IN[@]}"
         mapfile -t rodar < <(tidy_da_parte "$LINT_PARTE" "${EXACT_IN[@]}")
         esperados="${#rodar[@]}"
@@ -2223,41 +2225,62 @@ run_selftest_lint_partes_control() {
     _lp_dir="$(mktemp -d "${TMPDIR}/glintfx-preci-lint-partes.XXXXXX")" || fail "controle lint em partes: mktemp falhou"
     printf '[{"directory":"/","file":"%s/a.cpp"},{"directory":"/","file":"%s/b.cpp"},{"directory":"/","file":"%s/c.cpp"}]' \
         "$_lp_dir" "$_lp_dir" "$_lp_dir" > "$_lp_dir/compile_commands.json"
-    _lp_rodar() { # parte, arquivos: the names that reach clang-tidy
+    _lp_rodar() { # rodada, parte, files: the names that reach clang-tidy
         (
-            GITHUB_ACTIONS=true; PRECI_LINT_PARTE="$1"; shift
-            FILES=(); for _lp_f in "$@"; do FILES+=("$_lp_dir/$_lp_f.cpp"); done
-            run_tidy_batch() { shift 2; echo "Running clang-tidy in 1 threads for $# files out of 3 in compilation database ..."; for _lp_f in "$@"; do echo "RODOU $(basename "$_lp_f" .cpp)"; done; }
+            unset PRECI_LISTA_FORA_DO_BANCO
+            GITHUB_ACTIONS=true; _lp_rodada="$1"; PRECI_LINT_PARTE="$2"; shift 2
+            FILES=(); for _lp_f in "$@"; do FILES+=("$_lp_dir/$_lp_f"); done
+            enumerate_tracked_cpp() { :; }
+            tidy_sobre_files() { tidy_sobre_files_em "$_lp_dir"; }
+            run_tidy_batch() { # as run-clang-tidy: only files of the bank, and the whole bank when no file is given
+                shift 2; [ "$#" -gt 0 ] || set -- "$_lp_dir/a.cpp" "$_lp_dir/b.cpp" "$_lp_dir/c.cpp"
+                _lp_no_banco=(); for _lp_f in "$@"; do ! grep -qF "\"$_lp_f\"" "$_lp_dir/compile_commands.json" || _lp_no_banco+=("$_lp_f"); done
+                echo "Running clang-tidy in 1 threads for ${#_lp_no_banco[@]} files out of 3 in compilation database ..."
+                for _lp_f in "${_lp_no_banco[@]}"; do echo "RODOU $(basename "$_lp_f" .cpp)"; done
+            }
             lint_parte_ler
             "${_lp_sabota:-true}"
-            tidy_sobre_files_em "$_lp_dir"
+            if [ "$_lp_rodada" = completa ]; then stage_tidy; return; fi
+            CHG_DIR="$_lp_dir"
+            printf '%s\n' "${FILES[@]}" | sed '/^$/d' > "$CHG_DIR/lint.txt"
+            changed_tidy
         ) 2>&1
     }
     _lp_perde() { tidy_da_parte() { [ "$1" = 2 ] || echo "$3"; [ "$1" = 1 ] || echo "$4"; }; }
     _lp_junta() { tidy_da_parte() { [ "$1" = 2 ] || { shift 2; printf '%s\n' "$@"; }; }; }
     _lp_ran=0
-    while IFS='|' read -r _lp_parte _lp_arqs _lp_sabota _lp_rc_esperado _lp_espera; do
+    # w/a.cpp has only the name of a file of the bank, as src/platform/win32/window_adapter.cpp does.
+    while IFS='|' read -r _lp_rodada _lp_parte _lp_arqs _lp_sabota _lp_rc_esperado _lp_espera _lp_diz; do
         _lp_rc=0
         # shellcheck disable=SC2086 # the file names are the words of the field
-        _lp_out="$(_lp_rodar "$_lp_parte" $_lp_arqs)" || _lp_rc=$?
+        _lp_out="$(_lp_rodar "$_lp_rodada" "$_lp_parte" $_lp_arqs)" || _lp_rc=$?
         _lp_rodou="$(printf '%s\n' "$_lp_out" | sed -n 's/^RODOU //p' | tr '\n' ' ')"
-        if [ "$_lp_rc" -ne "$_lp_rc_esperado" ] || { [ "$_lp_rc" -eq 0 ] && [ "$_lp_rodou" != "$_lp_espera" ]; } \
-            || { [ "$_lp_rc" -ne 0 ] && [[ "$_lp_out" != *"$_lp_espera"* ]]; }; then
+        if [ "$_lp_rc" -ne "$_lp_rc_esperado" ] || [ "$_lp_rodou" != "$_lp_espera" ] || [[ "$_lp_out" != *"$_lp_diz"* ]]; then
             printf '%s\n' "$_lp_out" >&2
-            fail "controle lint em partes FALHOU: parte '$_lp_parte' com '$_lp_arqs' ($_lp_sabota): rc=$_lp_rc, rodou '$_lp_rodou', esperado $_lp_rc_esperado '$_lp_espera'"
+            fail "controle lint em partes FALHOU: $_lp_rodada, parte '$_lp_parte' com '$_lp_arqs' ($_lp_sabota): rc=$_lp_rc, rodou '$_lp_rodou', esperado $_lp_rc_esperado '$_lp_espera' '$_lp_diz'"
         fi
         _lp_ran=$((_lp_ran + 1))
     done <<'CASOS_EOF'
-|a b c||0|a b c 
-1/2|a b c||0|a c 
-2/2|a b c||0|b 
-1/2|a||0|a 
-2/2|a||0|
-1/2|a b c|_lp_perde|1|a uniao das partes nao e' a lista
-1/2|a b c|_lp_junta|1|parte 2 de 2 vazia
-3/2|a b c||1|PRECI_LINT_PARTE invalida
+completa||a.cpp b.cpp c.cpp||0|a b c |analisados=3
+completa|1/2|a.cpp b.cpp c.cpp||0|a c |parte 1 de 2: 2 de 3
+completa|2/2|a.cpp b.cpp c.cpp||0|b |parte 2 de 2: 1 de 3
+completa|1/2|a.cpp b.cpp c.cpp|_lp_perde|1||a uniao das partes nao e' a lista
+completa|1/2|a.cpp b.cpp c.cpp|_lp_junta|1||parte 2 de 2 vazia
+completa|1/2|w/a.cpp||1||0 arquivo(s) no banco
+completa|2/2|w/a.cpp||1||0 arquivo(s) no banco
+completa|3/2|a.cpp||1||PRECI_LINT_PARTE invalida
+fatia||w/a.cpp||0||no_banco=0 analisados=0 fora_do_banco=1
+fatia|1/2|w/a.cpp||0||no_banco=0 analisados=0 fora_do_banco=1
+fatia|2/2|w/a.cpp||0||no_banco=0 analisados=0 fora_do_banco=1
+fatia|1/2|w/a.cpp b.cpp||0|b |parte 1 de 2: 1 de 1
+fatia|1/2|a.cpp||0|a |parte 1 de 2: 1 de 1
+fatia|2/2|a.cpp||0||PULADO (lista de 1 arquivo, toda na parte 1)
+fatia|1/2|||0||PULADO (seletor: nenhuma unidade
+fatia|2/2|||0||PULADO (seletor: nenhuma unidade
+fatia|1/2|a.hpp||0||entregues ao lint do Windows
+fatia|2/2|a.hpp||0||entregues ao lint do Windows
 CASOS_EOF
-    [ "$_lp_ran" -eq 8 ] || fail "controle lint em partes FALHOU: $_lp_ran de 8 casos rodaram"
+    [ "$_lp_ran" -eq 18 ] || fail "controle lint em partes FALHOU: $_lp_ran de 18 casos rodaram"
     if (unset GITHUB_ACTIONS; PRECI_LINT_PARTE=1/2; lint_parte_ler) > /dev/null 2>&1; then
         fail "controle lint em partes FALHOU: a maquina local aceitou meio lint"
     fi
@@ -4810,7 +4833,7 @@ changed_tidy() {
     fi
     echo "clang-tidy: lista do seletor, ${#FILES[@]} unidade(s):"
     printf '  unidade: %s\n' "${FILES[@]}"
-    tidy_sobre_files
+    TIDY_DA_FATIA=1 tidy_sobre_files
 }
 
 changed_cppcheck() {

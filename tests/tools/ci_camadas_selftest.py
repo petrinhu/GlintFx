@@ -113,6 +113,8 @@ def _casos_conferir():
 # Work split between jobs: without both halves in the ci.yml, one half would run nowhere (GL-40).
 TRECHOS_DAS_DIVISOES = {
     "lint": ['parte: ["1/2", "2/2"]', "PRECI_LINT_PARTE: ${{ matrix.parte }}"],
+    "parity": ['python3 tests/tools/ci_systems.py --tool conferir-pernas inventarios/todos parity-inv- "$CAMADA"',
+               "python3 tests/tools/ci_systems.py --tool conferir-pernas medidas/todos measured- 2"],
     "windows": ["FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', "
                 "(matrix.modo == 'estatico' || needs.mudancas.outputs.so_texto != 'true') && 'montagem_propria' || 'nenhum') }}"],
     "windows-montagem": ["ctest --test-dir build-montagem -L '^montagem_propria$' --no-tests=error --output-on-failure "
@@ -193,6 +195,8 @@ def _casos_ci_yml():
                                                             "  fedora-lock:\n    if: (inputs.modo == 'completo' || inputs.job == 'fedora-lock')"),
          "fedora-lock nao fica so' no disparo parcial"),
         ("lint sem a parte 2", bom.replace('["1/2", "2/2"]', '["1/2"]'), "divisao: lint sem a linha `parte:"),
+        ("as medidas sem a conferencia dos modos", bom.replace("medidas/todos measured- 2", "medidas/todos x"),
+         "divisao: parity sem a linha `python3"),
         ("ninguem roda montagem_propria no Windows", bom.replace("-L '^montagem_propria$'", "-L '^outro$'"),
          "divisao: windows-montagem sem a linha `ctest"),
         ("final sem um trabalho", bom.replace("cachyos-repo-gerar, clang", "clang"), "diferenca ['cachyos-repo-gerar']"),

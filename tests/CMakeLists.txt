@@ -11705,6 +11705,24 @@ target_sources(clip_shape_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
 )
 
+# STDIN-BYTES: o laco de leitura ate o fim e a fonte de cada sistema (stdin_read_chunk_posix, stdin_read_chunk_win).
+# Os .cpp entram direto no alvo, como em error_report_rules_test. O mesmo nome de teste nos dois sistemas, cada um
+# com o seu arquivo (GL-04).
+if(UNIX)
+    set(_glintfx_stdin_test_sources stdin_read_to_end_test.cpp
+        "${PROJECT_SOURCE_DIR}/src/platform/stdin/stdin_read_chunk_posix.cpp")
+elseif(WIN32)
+    set(_glintfx_stdin_test_sources stdin_read_to_end_win_test.cpp
+        "${PROJECT_SOURCE_DIR}/src/platform/stdin/stdin_read_chunk_win.cpp")
+endif()
+add_executable(stdin_read_to_end_test ${_glintfx_stdin_test_sources}
+    "${PROJECT_SOURCE_DIR}/src/platform/stdin/stdin_read_to_end.cpp")
+target_include_directories(stdin_read_to_end_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(stdin_read_to_end_test PRIVATE glintfx_test_harness)
+glintfx_apply_compile_options(stdin_read_to_end_test)
+add_test(NAME stdin_read_to_end_test COMMAND stdin_read_to_end_test)
+set_tests_properties(stdin_read_to_end_test PROPERTIES LABELS unit TIMEOUT 60)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -
@@ -11755,19 +11773,3 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
-
-# STDIN-BYTES, fatias F0 e F1 (.trabalho/pesquisa-2412/plano-stdin.md, sec. 4): o nucleo de leitura POSIX do
-# descritor de entrada, ate o fim. Os dois .cpp entram direto neste alvo, como em error_report_rules_test; a
-# biblioteca ainda nao os liga (sem tipo publico: F2 e F3 vem antes). So Linux: o gemeo Windows e' F4/F5, e a
-# ausencia esta declarada em tests/parity_exceptions.txt. Sem glintfx_add_test: este alvo nao precisa da biblioteca.
-if(UNIX)
-    add_executable(stdin_read_to_end_test "${CMAKE_CURRENT_SOURCE_DIR}/stdin_read_to_end_test.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/stdin/stdin_read_chunk_posix.cpp"
-        "${PROJECT_SOURCE_DIR}/src/platform/stdin/stdin_read_to_end.cpp")
-    target_include_directories(stdin_read_to_end_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-    target_link_libraries(stdin_read_to_end_test PRIVATE glintfx_test_harness)
-    glintfx_apply_compile_options(stdin_read_to_end_test)
-    add_test(NAME stdin_read_to_end_test COMMAND stdin_read_to_end_test)
-    set_tests_properties(stdin_read_to_end_test PROPERTIES LABELS unit TIMEOUT 60)
-    set_property(TEST stdin_read_to_end_test APPEND PROPERTY ENVIRONMENT "PYTHONUNBUFFERED=1")
-endif()

@@ -97,7 +97,7 @@ def _casos_conferir():
         ("trabalho falhou", _needs(FATIA_JOBS, {"lint": "failure"}, **S_FATIA), PR, "lint terminou em failure"),
         ("trabalho cancelado", _needs(FATIA_JOBS, {"debug": "cancelled"}, **S_FATIA), PR, "debug terminou em cancelled"),
         ("trabalho nao pedido falhou", _needs(FATIA_JOBS, {"windows": "failure"}, **S_FATIA), PR, "windows terminou em failure"),
-        ("mudancas falhou, sem saidas", _needs({"gitleaks", "leis"}, {"mudancas": "failure"}), PR, "modo desconhecido"),
+        ("mudancas falhou, sem saidas", _needs({"gitleaks"}, {"mudancas": "failure"}), PR, "modo desconhecido"),
         ("modo desconhecido", _needs(FATIA_JOBS, **dict(S_FATIA, modo="outro")), PR, "modo desconhecido"),
         ("saida de camada vazia", _needs(FATIA_JOBS, **dict(S_FATIA, camada2="")), PR, "saida camada2"),
         ("trabalho fora da tabela", dict(_needs(FATIA_JOBS, **S_FATIA), novo={"result": "success"}), PR, "fora da tabela: novo"),

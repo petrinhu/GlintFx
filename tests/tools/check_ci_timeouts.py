@@ -145,6 +145,7 @@ EXPECTED = {
         "wayland-container-arch": "compilacao",
         "lint": "compilacao",
         "ps-syntax": "curta",
+        "sandbox": "curta",
         "windows-lint": "estatica_windows",
         "sanitizer": "compilacao",
         "gl-codegen-host-cross": "compilacao",

@@ -3125,6 +3125,46 @@ jobs:
           set -eux
           tools/preci.sh --ps-syntax-only
 
+  # SANDBOX-SYMLINK-CONSUMER: o grupo 2 do armadilha_selftest (a caixa bwrap do laboratorio Windows) so' roda com
+  # namespace de usuario; nos containers da matriz ele sai PULADO e o selftest segue verde. Este trabalho roda no
+  # executor Ubuntu, fora de container, e reprova se o grupo 2 nao rodar inteiro (GL-40 do projeto).
+  sandbox:
+    name: Caixa de areia (armadilha_selftest com bwrap)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10  # classe `curta` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.camada1 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Versao do pacote: a do ubuntu-24.04 (a distribuicao a mantem na serie). qemu-utils entra para o controle do
+      # disco da VM rodar de verdade: sem qemu-img ele retorna cedo e conta como OK. O sysctl libera o namespace de
+      # usuario que o AppArmor do Ubuntu 24.04 restringe; o executor e' descartavel.
+      - name: Instalar bubblewrap e liberar o namespace de usuario
+        run: |
+          set -eux
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap qemu-utils
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --unshare-all --ro-bind / / true
+
+      - name: Guarda de reexecucao (rerun_guard)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python3 tools/ci/rerun_guard.py
+
+      - name: Preparo concluido
+        id: prep
+        run: echo "preparo concluido"
+
+      - name: armadilha_selftest com o grupo 2 obrigatorio
+        run: |
+          set -euo pipefail
+          saida="$RUNNER_TEMP/armadilha.log"
+          bash tests/tools/armadilha/armadilha_selftest.sh --selftest 2>&1 | tee "$saida"
+          grep -qE '^armadilha_selftest: grupo 2: ([1-9][0-9]*) controles OK \(de \1; com bwrap\)$' "$saida"
+
   # O job `lint` do Fedora não enxerga src/platform/win32/ (só entra no build com WIN32): este é o clang-tidy desse
   # código. clang-format e gitleaks já cobrem os arquivos daqui sem depender de plataforma.
   windows-lint:
@@ -5908,7 +5948,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45  # classe `dependente` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ !cancelled() }}
-    needs: [mudancas, linux, linux-camada2, windows, windows-compila, windows-montagem, parity, wayland-container, wayland-container-arch, lint, ps-syntax, windows-lint, sanitizer, gl-codegen-host-cross, windows-sanitizer, windows-sanitizer-poligono, debug, windows-debug, windows-debug-poligono, windows-debug-varredura, clang, fuzz, texto, gitleaks, leis, version-tag, fedora-lock, cachyos-repo-gerar, mutante-linux, mutante-windows]
+    needs: [mudancas, linux, linux-camada2, windows, windows-compila, windows-montagem, parity, wayland-container, wayland-container-arch, lint, ps-syntax, sandbox, windows-lint, sanitizer, gl-codegen-host-cross, windows-sanitizer, windows-sanitizer-poligono, debug, windows-debug, windows-debug-poligono, windows-debug-varredura, clang, fuzz, texto, gitleaks, leis, version-tag, fedora-lock, cachyos-repo-gerar, mutante-linux, mutante-windows]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

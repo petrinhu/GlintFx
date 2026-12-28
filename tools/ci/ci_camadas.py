@@ -24,7 +24,7 @@ import sys
 
 ROTULO_PARTE = "fecha-parte"
 SEMPRE = {"mudancas", "gitleaks", "leis"}
-CAMADA1 = {"linux", "wayland-container", "lint", "ps-syntax", "sanitizer", "gl-codegen-host-cross", "clang", "fuzz"}
+CAMADA1 = {"linux", "wayland-container", "lint", "ps-syntax", "sandbox", "sanitizer", "gl-codegen-host-cross", "clang", "fuzz"}
 CAMADA2 = {
     "linux-camada2", "windows", "wayland-container-arch", "windows-lint", "windows-sanitizer",
     "windows-sanitizer-poligono", "windows-debug", "windows-debug-poligono", "windows-debug-varredura",

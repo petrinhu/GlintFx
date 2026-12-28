@@ -65,6 +65,19 @@ void renderer_2d_impl::push_clip_shape(const draw2d::clip_shape &shape) noexcept
         return;
     }
     const draw2d::clip_shape fitted = draw2d::clip_shape_fitted(shape);
+    // A shape with no area, or a surface with none, clips everything: the empty rectangle.
+    if (fitted.w == 0.0 || fitted.h == 0.0 || surface_width == 0 || surface_height == 0) {
+        clips.push(gltfx_rect_screen{});
+        return;
+    }
+    // The card gets the shape reduced to the surface (clip_shape_buffer.cpp). One that cannot be
+    // reduced is refused here, so the report says so (leader, 25/12/2026).
+    draw2d::clip_shape reduced = fitted;
+    if (!draw2d::clip_shape_reduce_for_surface(reduced, surface_width, surface_height)) {
+        clips.push_shape(draw2d::clip_shape{}, draw2d::clip_shape_extent{},
+                         draw2d::clip_refusal::unreducible);
+        return;
+    }
     clips.push_shape(fitted, draw2d::clip_shape_bounds(fitted), draw2d::clip_refusal::none);
 }
 

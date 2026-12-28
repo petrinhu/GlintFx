@@ -66,7 +66,7 @@ inline constexpr std::uint32_t clip_index_unavailable = std::numeric_limits<std:
 struct clip_misuse {
     std::uint32_t pop_on_empty = 0;
     std::uint32_t depth_ceiling = 0;
-    std::array<std::uint32_t, 4> invalid{};
+    std::array<std::uint32_t, 5> invalid{};
 };
 
 class clip_stack {

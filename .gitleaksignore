@@ -21,3 +21,10 @@
 # the correct fix, not editing that file.
 40ec0cc4cc44a49213f3016c38239166175fd277:CONTRACT.md:generic-api-key:494
 ae3943c7ba07c1eb43d43ca459f4a960cbff20e5:CONTRACT.md:generic-api-key:560
+#
+# The entry below is the repository slug "petrinhu/GlintFx", public on GitHub and never a credential,
+# that the GL-50 lock (tools/hooks/trava_check_verde.py) kept in a constant whose name ended in API: the
+# generic-api-key rule reads "<name with api> = <string>" as a key. A later commit of the same branch
+# renamed the constant to FRAMEWORK_SLUG, which the rule does not read, so only this commit of the
+# history carries the line.
+b8a8e7a959c438ac58b868327e025e033affd9a7:tools/hooks/trava_check_verde.py:generic-api-key:27

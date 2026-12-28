@@ -144,7 +144,7 @@ This section states what actually exists in the source tree today, not what is p
 
 ## Supported platforms
 
-Five targets are tested today, each with its own entry in continuous integration: a green build on one does not imply another is supported.
+Five targets are tested today, each with its own entry in continuous integration: a green build on one does not imply another is supported. A code change is tested on Fedora and CachyOS, and compiled on Windows, before it is merged; the full Windows, Ubuntu and Arch runs happen on `main`, after the merge.
 
 | Platform | Role |
 |---|---|
@@ -160,7 +160,7 @@ On Linux, glintfx targets **Wayland only**. There is no X11 backend and none is 
 
 **Planned, not yet tested.** The maintainer has decided to extend support to more Linux distributions: Debian, Linux Mint, Manjaro, openSUSE Tumbleweed, Pop!_OS, Rocky Linux, Ubuntu 24, and Zorin OS. None of them has its own CI job yet, so **none of them is supported today**. Each one becomes supported only when its own job is green, under the same rule as the table above, and the exact version of each is fixed when that job is written. Some of them ship a default compiler older than the C++23 floor below; for those, the CI job will bring its own compiler. Progress is tracked in [`TODO.md`](TODO.md) under `PLATFORMS-ASTRO-PARITY` (in Portuguese).
 
-Both a shared library (the default) and a static library are built and tested on every push, on every platform above - the compiled artifact's name follows each platform's own convention, not one fixed pair of names: `libglintfx.so`/`libglintfx.a` on Linux, `glintfx.dll` (plus its `glintfx.lib` import library) for the shared build and `glintfx.lib` for the static build on Windows.
+The shared library (the default) is built and tested on every platform above, and the static library on Fedora and Windows - the compiled artifact's name follows each platform's own convention, not one fixed pair of names: `libglintfx.so`/`libglintfx.a` on Linux, `glintfx.dll` (plus its `glintfx.lib` import library) for the shared build and `glintfx.lib` for the static build on Windows.
 
 ## Design principles that shape the public API
 

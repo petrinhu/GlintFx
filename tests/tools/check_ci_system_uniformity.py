@@ -49,7 +49,9 @@ SCRIPT_NAME = "check_ci_system_uniformity.py"
 # D-A12 do CTO: "o preparo dele e' pwsh dentro do ci.yml") - os itens
 # (3) e (4) desta fatia ficam restritos a familia LINUX por isso; os
 # itens (1) e (2) continuam valendo para os dois jobs.
-_JOBS_POR_SISTEMA = ("linux", "windows")
+_JOBS_POR_SISTEMA = ("linux", "linux-camada2", "windows")
+_JOBS_LINUX = ("linux", "linux-camada2")  # o segundo usa os passos do primeiro, por ancora YAML
+_STEPS_ALIAS_RE = re.compile(r"^    steps: \*passos_linux\s*$")
 
 # Nome do passo que legitimamente despacha por sistema (unico onde
 # `matrix.slug` e' esperado, dentro do proprio `run:` - o item (2) so'
@@ -288,31 +290,36 @@ def _script_installs_git_errors(env_dir, systems):
 def _target_has_entry_and_floor_errors(ci_yml_text, systems):
     errors = []
     linux_slugs = set(ci_systems.slugs_of_family(systems, "linux"))
-    linux_block = extract_job_block(ci_yml_text, "linux")
-    if linux_block is None:
+    blocks = {name: extract_job_block(ci_yml_text, name) for name in _JOBS_LINUX}
+    if blocks["linux"] is None:
         fail("job 'linux' nao encontrado no ci.yml")
+    blocks = {name: block for name, block in blocks.items() if block is not None}
 
     matrix_slugs = set()
-    for entry in extract_matrix_entries(linux_block):
-        if "slug" in entry:
-            matrix_slugs.add(entry["slug"])
+    for block in blocks.values():
+        for entry in extract_matrix_entries(block):
+            if "slug" in entry:
+                matrix_slugs.add(entry["slug"])
 
     sem_entrada = sorted(linux_slugs - matrix_slugs)
     for slug in sem_entrada:
         errors.append(
             f"slug {slug!r} (tools/ci/systems.txt, familia linux) nao tem entrada na matriz "
-            f"do job 'linux'"
+            f"dos jobs {list(blocks)}"
         )
 
-    tem_piso = any(
-        _STEP_NAME_RE.match(line) and _STEP_NAME_RE.match(line).group(1) == _PISO_STEP_NAME
-        for line in linux_block.splitlines()
-    )
-    if not tem_piso and linux_slugs:
-        errors.append(
-            f"job 'linux' nao tem passo {_PISO_STEP_NAME!r} - alvo(s) {sorted(linux_slugs)} "
-            f"sem piso de ferramentas provado"
+    for name, block in blocks.items():
+        lines = block.splitlines()
+        if name != "linux" and any(_STEPS_ALIAS_RE.match(line) for line in lines):
+            continue  # same steps as `linux`, checked there
+        tem_piso = any(
+            _STEP_NAME_RE.match(line) and _STEP_NAME_RE.match(line).group(1) == _PISO_STEP_NAME for line in lines
         )
+        if not tem_piso and linux_slugs:
+            errors.append(
+                f"job {name!r} nao tem passo {_PISO_STEP_NAME!r} - alvo(s) {sorted(linux_slugs)} "
+                f"sem piso de ferramentas provado"
+            )
     return errors
 
 
@@ -320,12 +327,13 @@ def _target_has_entry_and_floor_errors(ci_yml_text, systems):
 # Jobs are enumerated from the ci.yml itself, never from _JOBS_POR_SISTEMA:
 # every job with `strategy:` and `matrix:` must carry `fail-fast` with the
 # exact expression that keeps the matrix complete on pull_request unless the
-# `ci-completo` label is set. GitHub's default is true, so a missing key is
+# `ci-completo` or the `fecha-parte` label is set. GitHub's default is true, so a missing key is
 # an error. The exemption list is CLOSED: adding an entry is a decision of
 # the main, never a side effect of editing the checker.
 _FAIL_FAST_EXPECTED = (
     "${{ github.event_name == 'pull_request' && "
-    "!contains(github.event.pull_request.labels.*.name, 'ci-completo') }}"
+    "!contains(github.event.pull_request.labels.*.name, 'ci-completo') && "
+    "!contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}"
 )
 _FAIL_FAST_EXEMPT = {
     "windows-debug-varredura": (
@@ -400,7 +408,7 @@ def _fail_fast_scan(ci_yml_text):
         if value != _FAIL_FAST_EXPECTED:
             errors.append(
                 f"job {job_name!r}: fail-fast = {value!r}, esperada a expressao exata "
-                f"(pull_request sem o rotulo ci-completo)"
+                f"(pull_request sem os rotulos ci-completo e fecha-parte)"
             )
     return scanned, exempt, no_matrix, errors
 
@@ -488,7 +496,7 @@ _FAKE_CI_YML_GOOD = """\
 jobs:
   linux:
     strategy:
-      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
+      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && !contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}
       matrix:
         include:
           - nome: Fedora - compartilhado
@@ -512,7 +520,7 @@ jobs:
         run: echo ok
   windows:
     strategy:
-      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
+      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && !contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}
       matrix:
         include:
           - nome: Windows - compartilhado

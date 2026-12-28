@@ -30,6 +30,7 @@
 
 import os
 import re
+import shutil
 import sys
 import tempfile
 
@@ -37,7 +38,7 @@ from pathlib import Path
 
 from selftest_scratch import remove_scratch
 
-_LINE_RE = re.compile(r"^([a-z0-9][a-z0-9-]*)\|(linux|windows)$")
+_LINE_RE = re.compile(r"^([a-z0-9][a-z0-9-]*)\|(linux|windows)((?:\|(?:camada2|so-compartilhado))*)$")
 _FAMILIAS_VALIDAS = ("linux", "windows")
 
 
@@ -94,8 +95,8 @@ def parse_systems_text(text, source_label="tools/ci/systems.txt"):
         m = _LINE_RE.match(line)
         if not m:
             raise CiSystemsError(
-                f"{source_label}: linha malformada (esperado 'slug|familia', slug em "
-                f"[a-z0-9-]+, familia 'linux' ou 'windows'): {line!r}"
+                f"{source_label}: linha malformada (esperado 'slug|familia[|marca...]', slug em "
+                f"[a-z0-9-]+, familia 'linux' ou 'windows', marca 'camada2' ou 'so-compartilhado'): {line!r}"
             )
         slug, familia = m.group(1), m.group(2)
         # D-A12 parte 5 (emenda, contradicao apontada pelo implementador,
@@ -144,6 +145,27 @@ def _check_family_named_slugs(systems, source_label):
                 f"for o UNICO sistema da familia {familia!r} (hoje tem {sorted(membros)}) - "
                 f"renomeie o slug {slug!r} antes de acrescentar outro sistema a essa familia"
             )
+
+
+def parse_flags_text(text, source_label="tools/ci/systems.txt"):
+    """{slug: frozenset(marcas)}, com a mesma validacao de parse_systems_text()."""
+    systems = parse_systems_text(text, source_label)
+    flags = {}
+    for line in text.splitlines():
+        m = _LINE_RE.match(line.strip())
+        if m:
+            flags[m.group(1)] = frozenset(m.group(3).split("|")) - {""}
+    for familia in _FAMILIAS_VALIDAS:
+        if all("camada2" in flags[slug] for slug in slugs_of_family(systems, familia)):
+            raise CiSystemsError(f"{source_label}: a camada 1 ficou sem nenhum sistema da familia {familia!r}")
+    return flags
+
+
+def slugs_da_camada(flags, camada):
+    """Sistemas que entregam lista de testes: camada "1" (PR de fatia) ou "2" (todos)."""
+    if camada not in ("1", "2"):
+        raise CiSystemsError(f"camada desconhecida: {camada!r} (validas: 1 e 2)")
+    return frozenset(slug for slug, marcas in flags.items() if camada == "2" or "camada2" not in marcas)
 
 
 def load_systems(path="tools/ci/systems.txt"):
@@ -289,6 +311,32 @@ def split_artifacts(
             handle.close()
 
     return ArtifactSplitResult(legs_found, per_leg, per_system_counts)
+
+
+# Camada 1 reaproveitada: uma rodada de origem completa traz tambem a camada 2 (o Windows e os marcados `camada2`), que
+# taparia a falta do artefato desta rodada. Roda antes do download desta rodada; tudo num processo so'.
+def keep_only_layer1(systems, flags, directory, prefix):
+    """Apaga de `directory` os legs da camada 2 da rodada de origem. Devolve os nomes apagados."""
+    base = Path(directory)
+    legs = sorted(p for p in base.iterdir() if p.is_dir() and p.name.startswith(prefix)) if base.is_dir() else []
+    ficam = {slug for slug in slugs_of_family(systems, "linux") if "camada2" not in flags[slug]}
+    tirar = [leg for leg in legs if slug_of_artifact_suffix(systems, leg.name[len(prefix):]) not in ficam]
+    if len(tirar) == len(legs):
+        raise CiSystemsError(f"{directory}: nenhum artefato {prefix}* da camada 1 na rodada de origem (GL-40)")
+    for leg in tirar:
+        shutil.rmtree(leg)
+    return [leg.name for leg in tirar]
+
+
+def missing_legs(systems, flags, nomes, prefix, camada):
+    """Artefatos que faltam: cada sistema da camada entrega os seus modos. Na camada 1 o Windows so' compila."""
+    esperados = set()
+    for slug in slugs_da_camada(flags, camada):
+        modos = {"compartilhado"} if "so-compartilhado" in flags[slug] else {"compartilhado", "estatico"}
+        if camada == "1" and systems[slug] == "windows":
+            modos = {"so-compila"}
+        esperados |= {f"{prefix}{slug}-{modo}" for modo in modos}
+    return sorted(esperados - set(nomes))
 
 
 # --- selftest -----------------------------------------------------
@@ -497,6 +545,22 @@ def selftest_args_per_system():
     return True
 
 
+def selftest_flags_and_layers():
+    texto = "fedora|linux\nubuntu|linux|camada2|so-compartilhado\nwindows|windows\n"
+    flags = parse_flags_text(texto)
+    ok = (
+        parse_systems_text(texto) == {"fedora": "linux", "ubuntu": "linux", "windows": "windows"}
+        and flags == {"fedora": frozenset(), "ubuntu": frozenset({"camada2", "so-compartilhado"}), "windows": frozenset()}
+        and slugs_da_camada(flags, "1") == {"fedora", "windows"}
+        and slugs_da_camada(flags, "2") == {"fedora", "ubuntu", "windows"}
+        and _expect_error(slugs_da_camada, flags, "")
+        and _expect_error(parse_flags_text, "fedora|linux\nwindows|windows|camada2\n")
+        and _expect_error(parse_systems_text, "fedora|linux|camada3\nwindows|windows\n")
+    )
+    print(f"selftest: MARCAS-E-CAMADAS {'OK (marca lida, camada 1 sem os marcados, camada vazia ou marca nova reprova)' if ok else f'FALHOU: {flags}'}")
+    return ok
+
+
 # A3a-fix F1: split_artifacts() concatena os legs de um download (forma
 # "parity", um arquivo fixo por leg, com "Total Tests:") num UNICO
 # processo - nunca subprocess por leg (GODS_LAWS.md GL-45 do projeto).
@@ -583,6 +647,44 @@ def selftest_split_artifacts_unknown_slug_reproves():
     return True
 
 
+def selftest_keep_only_layer1():
+    texto = "fedora|linux\nubuntu|linux|camada2\nwindows|windows\n"
+    systems, flags = parse_systems_text(texto), parse_flags_text(texto)
+    pasta = Path(tempfile.mkdtemp(prefix="glintfx-ci-systems-selftest-"))
+    legs = ("measured-fedora-container", "measured-ubuntu-compartilhado", "measured-windows-estatico", "outra-pasta")
+    for nome in legs:
+        (pasta / nome).mkdir()
+        (pasta / nome / "a.txt").write_text("x")
+    tirados = keep_only_layer1(systems, flags, str(pasta), "measured-")
+    ok = (
+        tirados == ["measured-ubuntu-compartilhado", "measured-windows-estatico"]
+        and sorted(p.name for p in pasta.iterdir()) == ["measured-fedora-container", "outra-pasta"]
+        and _expect_error(keep_only_layer1, systems, flags, str(pasta), "parity-inv-")
+        and _expect_error(keep_only_layer1, systems, flags, str(pasta / "ausente"), "measured-")
+    )
+    print(f"selftest: SO-CAMADA1 {'OK (saem Ubuntu e Windows da origem; sem nada da camada 1, reprova)' if ok else f'FALHOU: {tirados}'}")
+    return ok
+
+
+def selftest_missing_legs():
+    texto = "fedora|linux\nubuntu|linux|camada2|so-compartilhado\nwindows|windows\n"
+    systems, flags = parse_systems_text(texto), parse_flags_text(texto)
+    fatia = ["p-fedora-compartilhado", "p-fedora-estatico", "p-fedora-container", "p-windows-so-compila"]
+    completa = fatia[:3] + ["p-ubuntu-compartilhado", "p-windows-compartilhado", "p-windows-estatico"]
+    casos = [
+        (fatia, "1", []),
+        (completa, "2", []),
+        (completa[:-1], "2", ["p-windows-estatico"]),
+        (completa[:-2] + completa[-1:], "2", ["p-windows-compartilhado"]),
+        (fatia[:-1], "1", ["p-windows-so-compila"]),
+        ([], "1", ["p-fedora-compartilhado", "p-fedora-estatico", "p-windows-so-compila"]),
+    ]
+    obtidos = [missing_legs(systems, flags, nomes, "p-", camada) for nomes, camada, _ in casos]
+    ok = obtidos == [esperado for _, _, esperado in casos]
+    print(f"selftest: PERNAS {'OK (um so modo do Windows ausente reprova)' if ok else f'FALHOU: {obtidos}'}")
+    return ok
+
+
 # D-A12 parte (e) (achado do main): --selftest NUNCA toca o arquivo
 # real - D1, a A7 acrescentando uma distro nao pode mudar o resultado
 # de NENHUM --selftest deste projeto. O controle contra o arquivo REAL
@@ -607,9 +709,12 @@ def _run_selftest_controls():
         selftest_slug_of_artifact_suffix_hyphenated_slug(),
         selftest_slug_of_artifact_suffix_unknown_reproves(),
         selftest_args_per_system(),
+        selftest_flags_and_layers(),
         selftest_split_artifacts_parity_shape(),
         selftest_split_artifacts_measured_shape(),
         selftest_split_artifacts_unknown_slug_reproves(),
+        selftest_keep_only_layer1(),
+        selftest_missing_legs(),
     ]
     if not all(controls):
         print("ci_systems.py --selftest: FALHOU (ver acima)")
@@ -658,7 +763,7 @@ def real_main():
 def _tool_main(args):
     if not args:
         print(
-            "usage: ci_systems.py --tool <args-per-system|family-of|slug-of-artifact|split-artifacts> ...",
+            "usage: ci_systems.py --tool <args-per-system|family-of|slug-of-artifact|split-artifacts|so-camada1|conferir-pernas> ...",
             file=sys.stderr,
         )
         raise SystemExit(1)
@@ -671,10 +776,11 @@ def _tool_main(args):
 
     try:
         if subcomando == "args-per-system":
-            if len(resto) != 1:
-                print("usage: ci_systems.py --tool args-per-system <diretorio>", file=sys.stderr)
+            if len(resto) != 2:
+                print("usage: ci_systems.py --tool args-per-system <diretorio> <camada>", file=sys.stderr)
                 raise SystemExit(1)
-            print(args_per_system(systems, resto[0]))
+            flags = parse_flags_text(_real_systems_path().read_text(encoding="utf-8"))
+            print(args_per_system(slugs_da_camada(flags, resto[1]), resto[0]))
         elif subcomando == "family-of":
             if len(resto) != 1:
                 print("usage: ci_systems.py --tool family-of <slug>", file=sys.stderr)
@@ -702,6 +808,22 @@ def _tool_main(args):
                 print(f"{slug}\t{leg_name}\t{total_tests if total_tests is not None else ''}")
             print(f"##legs_found\t{result.legs_found}")
             print(f"##sistemas_separados\t{len(result.per_system_counts)}")
+        elif subcomando == "so-camada1":
+            if len(resto) != 2:
+                print("usage: ci_systems.py --tool so-camada1 <diretorio> <prefixo>", file=sys.stderr)
+                raise SystemExit(1)
+            flags = parse_flags_text(_real_systems_path().read_text(encoding="utf-8"))
+            print(f"tirados da rodada reaproveitada: {keep_only_layer1(systems, flags, *resto) or 'nenhum'}")
+        elif subcomando == "conferir-pernas":
+            if len(resto) != 3:
+                print("usage: ci_systems.py --tool conferir-pernas <diretorio> <prefixo> <camada>", file=sys.stderr)
+                raise SystemExit(1)
+            flags = parse_flags_text(_real_systems_path().read_text(encoding="utf-8"))
+            nomes = [p.name for p in Path(resto[0]).iterdir()] if Path(resto[0]).is_dir() else []
+            faltam = missing_legs(systems, flags, nomes, resto[1], resto[2])
+            if faltam:
+                raise CiSystemsError(f"perna sem artefato: {', '.join(faltam)}")
+            print(f"pernas da camada {resto[2]}: todas presentes")
         else:
             print(f"ci_systems.py --tool: subcomando desconhecido {subcomando!r}", file=sys.stderr)
             raise SystemExit(1)

@@ -75,7 +75,7 @@
 | [GL-47](#gl-47) | um job do CI falha por ambiente (rede, servidor de pacotes, runner, tempo esgotado em download), e não por código ou teste | Confirmar a causa pelo log e repetir só os jobs que falharam, com `gh run rerun --failed <id>`; falha de teste não se repete |
 | [GL-48](#gl-48) | alguma coisa do GlintFx é escrita em assembly e faz parte da v1 | Ordem do líder de 24/12/2026: entra na v1, em assembly; a escolha do que será feito ainda está aberta |
 | [GL-49](#gl-49) | tiver uma dúvida durante o trabalho (técnica, de lore, design, arquitetura ou de gasto e permissão) | Classificar antes de agir; técnica se resolve sem o líder, com pesquisa, 10 recomendações com fonte e o C-level do domínio; o resto vai ao líder. Vale no que conflitar com GL-34 e GL-44 |
-| [GL-50](#gl-50) | ir dizer a um consumidor que algo do framework está pronto, fechado ou disponível, criar ou enviar etiqueta, publicar release, mesclar no `main`, ou escrever em documento ou wiki que algo está disponível | Ordem do líder de 26/12/2026: nada do framework se libera para uso sem check verde; desde 27/12/2026, "check verde" é o CI do commit exato concluído com sucesso e a revisão desse commit terminada (veredito `APROVADO` em `docs/reviews/veredito-*.md`); a trava `tools/hooks/trava_check_verde.py` barra etiqueta, release, merge e aviso no bus sem verde, e bloqueia quando não consegue conferir |
+| [GL-50](#gl-50) | ir dizer a um consumidor que algo do framework está pronto, fechado ou disponível, criar ou enviar etiqueta, publicar release, mesclar no `main`, ou escrever em documento ou wiki que algo está disponível | Ordem do líder de 26/12/2026: nada do framework se libera para uso sem check verde; desde 27/12/2026, "check verde" é o CI do commit exato concluído com sucesso e a revisão da mudança liberada terminada (veredito `APROVADO` em `docs/reviews/veredito-*.md`, trazido por ela); a trava `tools/hooks/trava_check_verde.py` barra etiqueta, release, merge e aviso no bus sem verde, e bloqueia quando não consegue conferir |
 
 ---
 
@@ -1625,18 +1625,45 @@ e, em seguida:
 
 **Emenda de 27/12/2026 (ordem do líder, dada em 26/12 às 23:52, resposta à escolha "Teste e revisão (Recomendado)"):** a revisão terminada entra no check verde. A prova não é uma palavra no chat: é um arquivo versionado no commit liberado.
 
-- Há ao menos um `docs/reviews/veredito-*.md` na árvore do commit liberado (S), e **todo** arquivo desse nome tem exatamente uma linha `Veredito: APROVADO` (qualquer outro valor reprova, com o valor citado no motivo) e exatamente uma linha `Commit revisado: <40 hex>`.
-- O commit revisado (X) é ancestral próprio de S, e a diferença de X para S toca só arquivos de `docs/reviews/`. Assim, nenhum código entrou depois da revisão, e um veredito antigo não vale para um código novo.
+- Os dois primeiros itens desta emenda (todo veredito guardado na árvore tinha de cobrir o commit liberado) foram **substituídos** pela segunda emenda de 27/12, logo abaixo. Os demais seguem.
 - Veredito fora de `docs/reviews/`, com outro nome, ou sem a linha exata não conta. Commit que não está no clone local bloqueia, com a instrução de `git fetch`.
-- A trava lê só git local e nunca chama o `gh`, para não gastar a cota da API.
-- **O que a trava não pega nesta emenda:** que o veredito seja genuíno, feito por alguém distinto do autor, ou que a revisão tenha olhado o que devia. Ela prova que um veredito `APROVADO`, bem formado, está no commit liberado e cobre o código liberado; quem assina a revisão responde por ela. Veredito de revisão antiga (sem as linhas acima) não conta: a próxima liberação, inclusive a do PR 401, precisa de veredito novo.
+- Hoje a conferência dos vereditos lê o git local e pede ao GitHub o commit do `main` e as etiquetas que encerrariam a faixa (descrição do mecanismo).
+- **O que a trava não pega nesta emenda:** que o veredito seja genuíno, feito por alguém distinto do autor, ou que a revisão tenha olhado o que devia. Ela prova que um veredito `APROVADO`, bem formado, vem na mudança liberada e cobre o código dela; quem assina a revisão responde por ela. Veredito de revisão antiga (sem as linhas acima) não conta: a próxima liberação, inclusive a do PR 401, precisa de veredito novo.
+
+**Segunda emenda de 27/12/2026, por volta das 06:38: só conta a revisão da mudança que está entrando.** Pergunta feita ao líder: *"Aprova a mudança da lei GL-50: a trava passa a conferir só a revisão da mudança que está entrando, e as revisões antigas deixam de contar? (Contra: defeito que só aparece na soma de duas mudanças fica por conta dos testes do servidor.)"*. **Verbatim da resposta:** *"Aprovo (Recomendado)"*.
+
+- Conta só o veredito **da mudança liberada**: os `docs/reviews/veredito-*.md` que ela acrescenta ou altera. A mudança de um PR vai do merge-base com o `main` até a cabeça. A de um merge no `main`, do merge-base dos dois pais até o segundo pai. A de um commit de um pai só, do pai até ele. Veredito que já estava no `main` não conta, nem a favor nem contra.
+- Cada veredito da mudança tem exatamente uma linha `Veredito:` e a linha `Commit revisado: <40 hex>`; a linha repetida com o mesmo commit conta uma vez, e valores diferentes são recusados. Ao menos um deles cobre o código liberado: o commit revisado (X) é ancestral próprio da cabeça, e a diferença de X até ela toca só `docs/reviews/`. Todo veredito que cobre precisa ser `APROVADO`. Veredito sobre código já corrigido é histórico e não conta.
+- Um merge no `main` só vale se for mecânico: sua árvore é igual à do `git merge-tree` dos dois pais. A revisão cobre a mudança, e o CI do commit exato cobre a combinação. Merge por squash ou rebase não é aceito no framework.
+- Etiqueta, release e aviso conferem todo commit de primeiro pai do `main` desde a etiqueta anterior ou desde o corte `be935b88`, o que for mais recente. O merge de um PR não depende de o `main` estar liberável, para que um conserto sempre possa entrar.
+- Mudança que toca só `docs/reviews/` não libera código e dispensa veredito.
+
+**Três pontos respondidos pelo líder em 27/12/2026, por volta das 06:43** (pergunta e **verbatim da resposta**):
+
+- *"Na trava nova: se o main avançar com outras mudanças depois de uma revisão, sem conflito, a mudança pode entrar sem nova revisão (com os testes do servidor verdes)?"* Resposta: *"Entra (Recomendado)"*.
+- *"Na trava nova: uma proposta que só acrescenta registros de revisão, sem nenhum código, precisa ela mesma de revisão?"* Resposta: *"Não precisa (Recomendado)"*.
+- *"Na trava nova: ao marcar uma versão, confiro todas as mesclagens desde a versão anterior, ou só a última?"* Resposta: *"Todas (Recomendado)"*.
+
+**Mais três pontos respondidos pelo líder em 27/12/2026, por volta das 07:02.** O assunto de cada um é resumo do agente (GL-27); entre aspas está o **verbatim da resposta**:
+
+- Método de mescla: só o commit de merge comum entra; squash e rebase são recusados. Resposta: *"Só a comum (Recomendado)"*.
+- Registro de revisão antigo alterado: conta como revisão da mudança que o alterou. Resposta: *"Conta (Recomendado)"*.
+- Teto da faixa: 200 mesclagens; acima disso a trava bloqueia. Resposta: *"200 (Recomendado)"*.
+
+**Linha repetida, respondida pelo líder em 27/12/2026, por volta das 07:27.** Pergunta feita a ele: *"A ficha de revisão termina com "revisei a versão X". Por ser escrita em português e inglês, a frase às vezes aparece duas vezes. Se as duas citam a mesma versão, a trava aceita?"*. **Verbatim da resposta:** *"Aceitar (Recomendado)"*.
+
+**Terceira rodada de revisão, autorizada pelo líder em 27/12/2026, por volta das 08:00** (a GL-12 limita a duas). Pergunta feita a ele: *"A trava nova reprovou pela segunda vez, que é o limite de revisões. Os dois furos anteriores foram fechados; sobrou um: quem mexer de propósito na configuração do Git desta máquina consegue passar código sem revisão. O que faço?"*. **Verbatim da resposta:** *"Fechar e revisar (Recomendado)"*. Leitura do orquestrador (GL-27): uma terceira rodada, só sobre esse furo.
+
+**Como a trava cumpre isso (descrição do mecanismo, não regra nova):** a etiqueta anterior só encerra a faixa quando o GitHub a tem no mesmo commit; o corte é guardado com os 40 caracteres e precisa resolver para ele mesmo; a revisão lê o histórico num repositório próprio e vazio, que só empresta os objetos do clone, para que nenhuma configuração ou atributo local ou global mude o que o git calcula (driver de merge, `merge.default`, `info/attributes`, `core.attributesFile`, `diff.ignoreSubmodules`, `git replace`, grafts). Fica fora do alcance quem adultera os próprios objetos do git em disco.
+
+**Limites declarados desta emenda:** defeito que só aparece na soma de duas mudanças revisadas fica a cargo do CI do commit de merge; merge, etiqueta ou release feitos pelo líder no próprio terminal ou na web ficam fora da trava, e a faixa acusa o merge sem veredito na etiqueta seguinte; O modo `--confere-revisao <sha>` da trava mostra o julgamento sem liberar nem bloquear nada.
 
 **EMENDA de 27/12/2026, ordem do líder:** o merge exige também ao menos uma rodada do CI principal (`ci.yml`) disparada pelo próprio PR e concluída com sucesso no commit de cabeça. Rodada disparada à mão, parcial ou completa, não libera merge. **Texto confirmado pelo líder no mesmo dia** (LEI DAS LEIS), por `AskUserQuestion`, verbatim *"Gravar (Recomendado)"*, na pergunta que mostrou o texto e o argumento contra.
 
 **A trava (o pedido "crie a trava"):** `tools/hooks/trava_check_verde.py`, hook de `PreToolUse` registrado em `.claude/settings.local.json` (arquivo local, fora do git), com `onFailure` em `block`. Vale para os comandos da sessão deste projeto e dos agentes que ela despacha. Barra, com o motivo em pt-br:
 
-1. **Etiqueta e release:** criar etiqueta (`git tag`), enviar etiqueta (pelo nome, por `refs/tags/`, `--tags` ou `--follow-tags`) e publicar release (`gh release create`, `gh release edit --draft=false`), a menos que todas as execuções de CI do commit da etiqueta no `main`, disparadas por envio, estejam concluídas com sucesso, com pelo menos uma do CI principal (`ci.yml`), e a revisão desse commit esteja terminada (emenda de 27/12).
-2. **Merge:** `gh pr merge` e a ferramenta de merge do servidor MCP do GitHub, a menos que todo check do commit de cabeça do PR esteja aprovado ou pulado, com pelo menos um check, nenhuma execução desse commit ainda rodando, e a revisão do commit de cabeça terminada (emenda de 27/12).
+1. **Etiqueta e release:** criar etiqueta (`git tag`), enviar etiqueta (pelo nome, por `refs/tags/`, `--tags` ou `--follow-tags`) e publicar release (`gh release create`, `gh release edit --draft=false`), a menos que todas as execuções de CI do commit da etiqueta no `main`, disparadas por envio, estejam concluídas com sucesso, com pelo menos uma do CI principal (`ci.yml`), o commit esteja no `main` e a revisão da faixa dele esteja terminada (segunda emenda de 27/12).
+2. **Merge:** `gh pr merge` e a ferramenta de merge do servidor MCP do GitHub, a menos que todo check do commit de cabeça do PR esteja aprovado ou pulado, com pelo menos um check, nenhuma execução desse commit ainda rodando, sem conflito com o `main`, só por `--merge`, e a revisão da mudança terminada (segunda emenda de 27/12).
 3. **Aviso:** commit ou envio no clone do bus quando uma mensagem nova do `glintfx` a outro projeto diz que algo está pronto, fechado, disponível, liberado, publicado ou mesclado, ou cita uma versão, e o commit de cabeça do `main` do GlintFx não tem CI concluído com sucesso e revisão terminada. O mesmo vale para o envio à wiki do GlintFx e para a escrita no bus pela API do GitHub.
 4. **Sempre:** envio direto ao `main` do GlintFx, e escrita crua na API do GitHub de release, etiqueta, referência ou merge.
 

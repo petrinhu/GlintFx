@@ -522,8 +522,12 @@ GLINTFX_TEST(long_cwd_relative_path_reads_exact_bytes) {
     GLINTFX_CHECK(result.value() == content);
 }
 
-// Legacy device name NUL, inside a short and a long directory. Nothing is created under that name.
-// The outcome of the long spelling is PINNED to the value measured on the system, not forced to
+// Legacy device name NUL, inside a short and a long directory. In the long directory a REAL regular
+// file named NUL is created through the \\?\ form (the verbatim form does not read device names):
+// it is what makes the pin below discriminate. Without the exclusion of a legacy device name in
+// file_win.cpp, the plain long spelling would gain the prefix and open that file, and the outcome
+// would be ok:N instead of err:3:0. The outcome of the long spelling is PINNED to the value
+// measured on the system, not forced to
 // equal the short one: the short spelling reaches the device refusal, the long one is refused by
 // the open, and the choice of error for a long name is the leader's (contract), not this test's.
 // The pins are measured: Windows in CI run 51744625780 (NUL short err:4:0, long err:3:0); POSIX on
@@ -536,6 +540,11 @@ GLINTFX_TEST(legacy_device_name_nul_outcome_is_pinned) {
 
     const std::filesystem::path deepest = deepest_directory(base);
     make_tree(deepest);
+#if defined(_WIN32)
+    // A regular file literally named NUL, created through the verbatim form (setup_form). The
+    // plain long spelling must not reach it: the pin below fails if the exclusion is off.
+    GLINTFX_CHECK(write_bytes(deepest / "NUL", content_bytes()));
+#endif
 
     const std::u8string nul_short = (base / "NUL").u8string();
     const std::u8string nul_long = (deepest / "NUL").u8string();

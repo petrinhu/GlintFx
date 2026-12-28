@@ -15,6 +15,7 @@
 #include "platform/stdin/stdin_read_to_end.hpp"
 
 #include <cerrno>
+#include <chrono>
 #include <csignal>
 #include <cstddef>
 #include <cstdint>
@@ -264,4 +265,27 @@ GLINTFX_TEST(terminal_input_is_refused_without_reading) {
     const auto result = glintfx::platform::read_fd_to_end(slave.get(), k_pipe_chunk_bytes);
     GLINTFX_CHECK(!result.has_value());
     GLINTFX_CHECK(!result.has_value() && result.error() == ENOTTY);
+}
+
+// A standard input in non-blocking mode (the parent process set O_NONBLOCK on the pipe it shares)
+// is still read to its end: "no data yet" is not a failure. The writer waits before its first byte
+// and between pieces, so the reader meets an empty pipe.
+GLINTFX_TEST(nonblocking_pipe_with_a_slow_writer_is_read_to_the_end) {
+    int fds[2] = {-1, -1};
+    GLINTFX_CHECK(::pipe(fds) == 0);
+    const fd_guard read_end(fds[0]);
+    fd_guard write_end(fds[1]);
+    GLINTFX_CHECK(::fcntl(read_end.get(), F_SETFL, O_NONBLOCK) == 0);
+    const std::vector<std::byte> input = patterned_input(3000);
+    std::jthread writer([fd = write_end.release(), &input] {
+        for (std::size_t done = 0; done < input.size(); done += 1000) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            write_all(fd, std::span(input).subspan(done, 1000));
+        }
+        ::close(fd);
+    });
+    const auto result = glintfx::platform::read_fd_to_end(read_end.get(), k_pipe_chunk_bytes);
+    writer.join();
+    GLINTFX_CHECK(result.has_value());
+    GLINTFX_CHECK(result.has_value() && *result == input);
 }

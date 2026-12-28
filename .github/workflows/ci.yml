@@ -2146,8 +2146,8 @@ jobs:
       # cachyos/windows) vive no proprio nome do artefato
       # (`parity-inv-<slug>-<modo|container|lint>`), entao um pattern
       # so' recolhe tudo, e o passo seguinte separa por sistema.
-      # Camada 1 reaproveitada (tools/ci/ci_reuso.py): as listas do Fedora e do CachyOS vem da rodada de origem. A do
-      # Windows, nunca ([!w]): ela taparia a falta da lista desta rodada.
+      # Camada 1 reaproveitada (tools/ci/ci_reuso.py): as listas do Fedora e do CachyOS vem da rodada de origem.
+      # As da camada 2, nunca ([!w] e so-camada1): tapariam a falta da lista desta rodada.
       - name: Baixar inventarios da rodada reaproveitada
         if: ${{ success() && needs.mudancas.outputs.reuso_camada1 != '' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -2156,6 +2156,10 @@ jobs:
           path: inventarios/todos
           run-id: ${{ needs.mudancas.outputs.reuso_camada1 }}
           github-token: ${{ github.token }}
+
+      - name: Tirar da origem os inventarios da camada 2
+        if: ${{ success() && needs.mudancas.outputs.reuso_camada1 != '' }}
+        run: python3 tests/tools/ci_systems.py --tool so-camada1 inventarios/todos parity-inv-
 
       - name: Baixar inventarios (todos os sistemas)
         if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' }}
@@ -2309,6 +2313,10 @@ jobs:
           path: medidas/todos
           run-id: ${{ needs.mudancas.outputs.reuso_camada1 }}
           github-token: ${{ github.token }}
+
+      - name: Tirar da origem os MEASURED da camada 2
+        if: ${{ success() && needs.mudancas.outputs.reuso_camada1 != '' && needs.mudancas.outputs.camada2 == 'true' }}
+        run: python3 tests/tools/ci_systems.py --tool so-camada1 medidas/todos measured-
 
       - name: Baixar MEASURED (todos os sistemas)
         if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' && needs.mudancas.outputs.camada2 == 'true' }}

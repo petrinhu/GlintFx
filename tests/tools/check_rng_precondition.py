@@ -10,7 +10,7 @@
 # the same call returns the value the header names, with no message and
 # exit 0. The mechanics of compiling and running live in
 # precondition_probe.py. The expected phrases are read from the assert()
-# literals of rng.hpp, never copied here.
+# literals of the headers of core/rng/, never copied here.
 #
 # Usage:
 #   check_rng_precondition.py <include-dir> <generated-include-dir> <runtime-dir> <linker-dir> <cxx-compiler> <compiler-id> <cxx-standard-flag> <msvc-runtime-library>
@@ -39,15 +39,44 @@ from precondition_probe import (  # noqa: E402 (same directory; works under pyth
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parent.parent.parent
 FIXTURE_SRC = ROOT_DIR / "tests" / "precondition_fixtures" / "rng_precondition_fixture.cpp"
-HEADER_REL = pathlib.Path("glintfx") / "core" / "rng" / "distributions.hpp"
+RNG_DIR = pathlib.Path("glintfx") / "core" / "rng"
+# function -> the header that holds its guards, one definition per generator
+HEADERS = {
+    "gltfx_rng_u32_below": RNG_DIR / "below.hpp",
+    "gltfx_rng_u64_below": RNG_DIR / "below.hpp",
+    "gltfx_rng_bernoulli": RNG_DIR / "bernoulli.hpp",
+    "gltfx_rng_i32_between": RNG_DIR / "between.hpp",
+    "gltfx_rng_i64_between": RNG_DIR / "between.hpp",
+}
+OVERLOADS = 2
 
-# case of the fixture -> the public function whose assert() it must hit
+U32 = ("gltfx_rng_u32_below", "gltfx_rng_u32_below: the bound")
+U64 = ("gltfx_rng_u64_below", "gltfx_rng_u64_below: the bound")
+CHANCE = ("gltfx_rng_bernoulli", "gltfx_rng_bernoulli: the probability")
+I32 = ("gltfx_rng_i32_between", "gltfx_rng_i32_between: the interval")
+I64 = ("gltfx_rng_i64_between", "gltfx_rng_i64_between: the interval")
+
+# case of the fixture -> (the function, how the message of the assert() it must hit begins)
 CASES = {
-    "u32_below_zero": "gltfx_rng_u32_below",
-    "u64_below_zero": "gltfx_rng_u64_below",
-    "bernoulli_nan": "gltfx_rng_bernoulli",
-    "bernoulli_above_one": "gltfx_rng_bernoulli",
-    "bernoulli_below_zero": "gltfx_rng_bernoulli",
+    "u32_below_zero": U32,
+    "u32_below_zero_xoshiro": U32,
+    "u64_below_zero": U64,
+    "u64_below_zero_pcg": U64,
+    "bernoulli_nan": CHANCE,
+    "bernoulli_above_one": CHANCE,
+    "bernoulli_below_zero": CHANCE,
+    "bernoulli_nan_xoshiro": CHANCE,
+    "bernoulli_above_one_xoshiro": CHANCE,
+    "bernoulli_below_zero_xoshiro": CHANCE,
+    "i32_between_reversed_pcg": I32,
+    "i32_between_reversed_xoshiro": I32,
+    "i64_between_reversed_pcg": I64,
+    "i64_between_reversed_xoshiro": I64,
+    "i32_between_empty_exclude_high_pcg": I32,
+    "i32_between_empty_exclude_low_pcg": I32,
+    "i32_between_empty_exclude_both_pcg": I32,
+    "i64_between_empty_exclude_both_xoshiro": I64,
+    "i32_between_bad_bounds_pcg": ("gltfx_rng_i32_between", "gltfx_rng_i32_between: bounds"),
 }
 LIVE_CASE = "live"
 
@@ -57,34 +86,60 @@ POSIX_SIGABRT_EXIT_STATUS = 134
 ASSERT_LITERAL_RE = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 
 
-def extract_assert_phrase(text, function):
-    """First string literal of the assert() inside the inline definition of `function`, or None
-    when the definition, the assert or the literal is missing, or when the literal does not open
-    with the function name."""
-    definition = re.search(r"\binline\s+\S+\s+" + function + r"\(", text)
-    if definition is None:
-        return None
-    body_end = text.find("\n}", definition.end())
-    body = text[definition.end():body_end] if body_end >= 0 else ""
-    assert_start = body.find("assert(")
-    if assert_start < 0:
-        return None
-    literal = ASSERT_LITERAL_RE.search(body, assert_start)
-    if literal is None or not literal.group(1).startswith(function + ":"):
-        return None
-    return literal.group(1)
+def assert_literals(body):
+    """The message literal of every assert() of one function body, in order."""
+    found = []
+    start = body.find("assert(")
+    while start >= 0:
+        literal = ASSERT_LITERAL_RE.search(body, start)
+        if literal is None:
+            break
+        found.append(literal.group(1))
+        start = body.find("assert(", literal.end())
+    return found
 
 
-def assert_phrases(header_path):
-    """function -> phrase. A missing phrase fails the gate, never a fallback (GL-40)."""
-    if not header_path.is_file():
-        fail(f"rng.hpp not found: {header_path}")
-    text = header_path.read_text(encoding="utf-8")
-    phrases = {function: extract_assert_phrase(text, function) for function in set(CASES.values())}
-    missing = sorted(function for function, phrase in phrases.items() if phrase is None)
-    if missing or not phrases:
-        fail(f"no assert() message naming its function in {header_path} for: {', '.join(missing)}")
-    return phrases
+def extract_assert_phrases(text, function):
+    """One list of assert() messages per inline definition of `function`."""
+    found = []
+    for definition in re.finditer(r"\binline\s+\S+\s+" + function + r"\(", text):
+        body_end = text.find("\n}", definition.end())
+        body = text[definition.end():body_end] if body_end >= 0 else ""
+        found.append(assert_literals(body))
+    return found
+
+
+def phrases_of(function, definitions):
+    """The messages the overloads share, or None when an overload is missing, has no assert(),
+    differs from the other or does not open a message with the function name."""
+    if len(definitions) != OVERLOADS or not definitions[0]:
+        return None
+    if any(other != definitions[0] for other in definitions):
+        return None
+    if not all(phrase.startswith(function + ":") for phrase in definitions[0]):
+        return None
+    return definitions[0]
+
+
+def header_phrases(include_dir, function):
+    header = include_dir / HEADERS[function]
+    if not header.is_file():
+        fail(f"header not found: {header}")
+    text = header.read_text(encoding="utf-8")
+    return phrases_of(function, extract_assert_phrases(text, function))
+
+
+def assert_phrases(include_dir):
+    """case -> the full message it must print. A missing message fails the gate, never a
+    fallback (GL-40)."""
+    found = {}
+    for case, (function, start) in CASES.items():
+        phrases = header_phrases(include_dir, function) or []
+        matching = [phrase for phrase in phrases if phrase.startswith(start)]
+        if not matching:
+            fail(f"no assert() message naming its function in {HEADERS[function]} for: {start}")
+        found[case] = matching[0]
+    return found
 
 
 def run_case(binary, case, runtimedir, compiler_id):
@@ -137,14 +192,14 @@ def build_fixture(scratch, name, ndebug, args, msvc_runtime_flag):
 
 def run_gate(args):
     includedir, _, runtimedir, _, _, compiler_id, _, msvc_runtime_library = args
-    phrases = assert_phrases(pathlib.Path(includedir) / HEADER_REL)
+    phrases = assert_phrases(pathlib.Path(includedir))
     apply_windows_crash_dialog_suppression()
     flag = resolve_msvc_runtime_flag(msvc_runtime_library) if is_msvc(compiler_id) else None
     with tempfile.TemporaryDirectory(prefix="glintfx-rng-precond-") as scratch:
         debug = build_fixture(pathlib.Path(scratch), "rng_debug", False, args, flag)
         release = build_fixture(pathlib.Path(scratch), "rng_release", True, args, flag)
-        for case, function in CASES.items():
-            assert_debug_case_stops(debug, case, phrases[function], runtimedir, compiler_id)
+        for case in CASES:
+            assert_debug_case_stops(debug, case, phrases[case], runtimedir, compiler_id)
             assert_case_exits_clean(release, case, phrases, runtimedir, compiler_id)
         for binary in (debug, release):
             assert_case_exits_clean(binary, LIVE_CASE, phrases, runtimedir, compiler_id)
@@ -153,25 +208,27 @@ def run_gate(args):
 
 
 def selftest_positive_control():
-    text = (ROOT_DIR / "include" / HEADER_REL).read_text(encoding="utf-8")
-    found = {function: extract_assert_phrase(text, function) for function in set(CASES.values())}
-    return len(found) == 3 and all(found.values()), str(found)
+    include = ROOT_DIR / "include"
+    found = {function: header_phrases(include, function) for function in HEADERS}
+    return len(found) == 5 and all(found.values()), str(found)
 
 
 def selftest_negative_control():
-    """The u64 assert removed from a copy of the header: the extractor must report nothing."""
-    text = (ROOT_DIR / "include" / HEADER_REL).read_text(encoding="utf-8")
-    mutated = re.sub(r'assert\([^;]*"gltfx_rng_u64_below:[^;]*;', "", text)
-    found = extract_assert_phrase(mutated, "gltfx_rng_u64_below")
+    """The u64 assert of ONE overload removed from a copy of the header: nothing is reported."""
+    function = "gltfx_rng_u64_below"
+    text = (ROOT_DIR / "include" / HEADERS[function]).read_text(encoding="utf-8")
+    mutated = re.sub(r'assert\([^;]*"gltfx_rng_u64_below:[^;]*;', "", text, count=1)
+    found = phrases_of(function, extract_assert_phrases(mutated, function))
     return mutated != text and found is None, str(found)
 
 
 def selftest_empty_sweep_control(scratch):
-    """The real mode, in a child process, over a header with no assert at all: it must exit
+    """The real mode, in a child process, over headers with no assert at all: it must exit
     non-zero and say which messages are missing."""
-    header = scratch / HEADER_REL
-    header.parent.mkdir(parents=True)
-    header.write_text("", encoding="utf-8")
+    for header in HEADERS.values():
+        path = scratch / header
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("", encoding="utf-8")
     folder = str(scratch)
     command = [sys.executable, str(pathlib.Path(__file__).resolve()), folder, folder, folder,
                folder, "no-compiler", "GNU", "-std=c++23", ""]
@@ -183,8 +240,10 @@ def selftest_empty_sweep_control(scratch):
 def run_selftest():
     with tempfile.TemporaryDirectory(prefix="glintfx-rng-precond-selftest-") as scratch:
         controls = (
-            ("positive: the real header yields the three messages", selftest_positive_control()),
-            ("negative: a removed assert yields nothing", selftest_negative_control()),
+            ("positive: the real headers yield the messages of the five functions",
+             selftest_positive_control()),
+            ("negative: an assert removed from one overload yields nothing",
+             selftest_negative_control()),
             ("empty sweep: a header with no assert fails the real mode",
              selftest_empty_sweep_control(pathlib.Path(scratch))),
         )

@@ -74,10 +74,11 @@ Open it against `main` and fill in the template. If users of glintfx will
 notice the change, add a line under `[Unreleased]` in
 [`CHANGELOG.md`](/CHANGELOG.md).
 
-**A pull request can be merged only when the full CI run is green, on every
-supported system.** A maintainer starts that run with the label `ci-completo`.
-Before that, CI runs only what your change needs, and your first run waits for
-the approval of a maintainer.
+**A pull request can be merged only when its closing CI run is green: Fedora and
+CachyOS in full, and Windows compiling.** A maintainer starts that run with the
+label `ci-completo`. Before that, CI runs only what your change needs, and your
+first run waits for the approval of a maintainer. The full Windows, Ubuntu and
+Arch runs happen on `main`, after the merge.
 
 If a check blocks you, ask in the pull request. Some messages are in Portuguese
 and name a rule of [`GODS_LAWS.md`](/GODS_LAWS.md) (also in Portuguese). The

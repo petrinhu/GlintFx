@@ -33,13 +33,13 @@ Framework 2D completo e reutilizável em C++23, sob AGPL-3.0 ou posterior (`AGPL
 | GL-14 | instalar, remover ou atualizar pacote de sistema | pedir autorização |
 | GL-15 | fechar um marco ou notar a hora | nunca mandar descansar |
 | GL-16 | abrir sessão, precisar de algo de outro projeto, receber ideia do Gus | bus `gusworld_ia_autocomm` |
-| GL-17 | escrever função, arquivo, classe ou módulo novo do framework (`include/`, `src/`), ou revisar fatia que mexe nele | nem monólito nem fragmentação |
+| GL-17 | escrever função, arquivo, classe ou módulo novo do framework (`include/`, `src/`), ou revisar fatia que mexe nele | nem monólito nem fragmentação; o que o consumidor toca nasce atomizado e só fica pronto com o cabeçalho público, peça interna sem cabeçalho (26/12) |
 | GL-18 | ir executar qualquer trabalho de produto | o main só orquestra; modelo de `/modelos_sessao` |
 | GL-19 | criar módulo, tocar a fronteira do SO, desenhar API pública | camadas, portas em compile-time, fronteira opaca |
 | GL-20 | escrever qualquer código com comportamento | vermelho antes de verde |
 | GL-21 | nomear qualquer coisa, escrever comentário, commit ou documento | código em inglês e `snake_case`; commit em pt-br e inglês; documento pelo leitor |
 | GL-22 | projetar assinatura pública ou tratar erro | nenhuma exceção cruza a API |
-| GL-23 | commitar, fechar uma fatia, ou dar push | `preci.sh --changed` por fatia, `--fast` antes do envio; o portão é o CI |
+| GL-23 | commitar, fechar uma fatia, ou dar push | `preci.sh --changed` por fatia; `--fast` antes do envio só quando mexe em construção, ferramenta de CI ou seletor (27/12); o portão é o CI |
 | GL-24 | pensar em cobertura, formatação ou auditoria | sem meta de cobertura; clang-format LLVM; dossiê na 1.0 |
 | GL-25 | iniciar build pesado, ASan, teste de janela ou demo | armar o `watchcode` e desarmar ao fim |
 | GL-26 | criar tag, publicar release, ou mexer na versão | tag `vA.B.C.D`; `SOVERSION` segue o `A` |
@@ -67,6 +67,7 @@ Framework 2D completo e reutilizável em C++23, sob AGPL-3.0 ou posterior (`AGPL
 | GL-47 | um job do CI falha por ambiente (rede, servidor de pacotes, runner) e não por código | `gh run rerun --failed <id>` só com a linha do log que prova; falha de teste não se repete |
 | GL-48 | alguma coisa do GlintFx é escrita em assembly e faz parte da v1 (escolha do líder: cadeado do save e hash com chave) | Assembly é exceção à GL-03 só nos computadores suportados hoje, com versão em C++ ao lado |
 | GL-49 | tiver uma dúvida durante o trabalho: técnica, de lore, design, arquitetura, gasto ou permissão | Classificar antes de agir; técnica se resolve sem o líder, com pesquisa e 10 recomendações com fonte; o resto vai ao líder. Vale no que conflitar com GL-34 e GL-44 |
+| GL-50 | dizer a um consumidor que algo está pronto, fechado ou disponível, criar ou enviar etiqueta, publicar release, mesclar no `main`, ou escrever em documento ou wiki que algo está disponível | nada do framework se libera para uso sem check verde (leitura: o CI do commit exato concluído com sucesso); a trava `tools/hooks/trava_check_verde.py` barra etiqueta, release, merge e aviso no bus sem verde (26/12) |
 
 ## Estado atual do repositório
 

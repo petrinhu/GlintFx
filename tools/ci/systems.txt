@@ -18,11 +18,16 @@
 # e' o unico membro da familia windows (tests/tools/ci_systems.py
 # valida isso, --selftest controles M7/M8/M9).
 #
+# Marcas opcionais depois da familia (GL-04, 12/12/2026 e 27/12/2026):
+#   camada2            o sistema roda no job `linux-camada2`, fora do PR de fatia;
+#   so-compartilhado   o sistema roda so' no modo compartilhado (o estatico fica no Fedora e no Windows).
+# O Windows nao leva marca: na camada 1 ele so' compila, e mesmo assim entrega a lista de testes ao `parity`.
+#
 # MUDANCA SO POR DECISAO DO LIDER (GODS_LAWS.md GL-04, ESCOPO.md S1):
 # acrescentar/remover um sistema aqui muda a matriz de CI inteira -
 # nao e' refatoracao de portao, e' decisao de produto/suporte.
 fedora|linux
-ubuntu|linux
-arch|linux
-cachyos|linux
+ubuntu|linux|camada2|so-compartilhado
+arch|linux|camada2|so-compartilhado
+cachyos|linux|so-compartilhado
 windows|windows

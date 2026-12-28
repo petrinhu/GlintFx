@@ -8,6 +8,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.18.0.0] - 2026-12-26
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It completes the random draws of `core/rng.hpp`, and it moves five internal headers, which breaks code that included one of them by name (see "Changed"). `find_package(glintfx 0.18)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.17)` against it (`SameMinorVersion`), so a consumer asks for `0.18`.
+
+### Changed
+
+- **Five internal headers of the generators moved under `impl/`**: `mul_hi64.hpp`, `unit_from_bits.hpp`, `little_endian.hpp`, `xoshiro_state.hpp` and `mode.hpp` are now in `include/glintfx/core/rng/impl/`. **Code that includes one of them by name stops compiling.** They are internal pieces; include `<glintfx/core/rng.hpp>`, or the header of the subject, instead. No name, signature or value changes.
+
+### Added
+
+- **Every distribution of `core/rng.hpp` now exists for both `gltfx_pcg32` and `gltfx_xoshiro256ss`**, and three new draws join them: an integer between two values (`gltfx_rng_i32_between`, `gltfx_rng_i64_between`), where both ends can come out by default and `gltfx_rng_bounds` excludes the lower end, the upper end or both; an in-place shuffle of any random-access list (`gltfx_rng_shuffle`); and an index chosen by integer or float weights (`gltfx_rng_weighted_index`), where an empty list draws from 00 to 99 with equal chance (`gltfx_rng_empty_list_size`) and a list whose weights are all zero returns no value. They give the same numbers on every supported system, in the header-only form and in the compiled form, and the number of generator outputs each one uses is part of the contract.
+
+## [0.17.0.0] - 2026-12-26
+
+This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It adds the exported generator functions of `core/rng.hpp`, and it changes how the file loader treats three kinds of path (see "Changed"). `find_package(glintfx 0.17)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.16)` against it (`SameMinorVersion`), so a consumer asks for `0.17`.
+
+### Added
+
+- **The generator functions are also compiled and exported by the library** (`include/glintfx/core/rng.hpp`, `include/glintfx/core/rng/impl/`, `src/core/rng/`). The functions of `gltfx_pcg32`, `gltfx_splitmix64` and `gltfx_xoshiro256ss` (the seeds, `next`, `jump`, the unit draws and the saved-state functions) are defined once in the library and exported with `GLINTFX_API`; a program that links GlintFx through CMake calls them. A program that only includes the headers keeps working with no link, as in 0.15: the same functions are inline under `inline namespace rng_header_only`, and both modes give the same numbers and the same state. The state layout and the byte format do not change, and the signatures are those of 0.15. Note: the release notes of 0.15 said "nothing to link"; that stays true for the header-only mode and is no longer the only mode. `gltfx_xoshiro256ss_from_bytes` keeps its `std::optional` return.
+
+### Changed
+
+- **`gltfx_load_file_bytes()` refuses three kinds of path on every system, and a network share on Windows by default.** A path with a NUL byte is `invalid_argument`: before, the open read the text up to the NUL in silence. A colon in the name is refused too; on Windows only the drive-letter colon (`C:`) is admitted, because any other colon names an alternate data stream. A UNC network share (`\\host\pasta`) is refused on Windows, because Windows resolves it on another machine. A new third parameter, `allow_network_paths` (default `false`), admits it. The parameter is a one-way door on the public API, and its choice is pending the leader's ratification.
+- **`gltfx_err::path()` returns the neutralised text.** `with_path()` writes the path through the report's escape rule (`\n`, `\r`, `\t` and `\xHH` for the other control bytes), so a line break or a NUL in a path never reaches a log line raw. The caller's bytes are not kept.
+
+### Fixed
+
+- **Windows: a file path longer than 260 characters opens.** `gltfx_load_file_bytes()` adds the `\\?\` prefix to a long drive or UNC path before the open, and keeps the original spelling for a legacy device name (`CON`, `NUL`, `COMn`, `LPTn` and the like), because the prefix would change its target. The error for a name the system still refuses is unchanged.
+- **The failure report copies an already neutralised path whole.** It no longer escapes the path a second time, and it cuts no escape sequence in the middle.
+
 ## [0.16.0.0] - 2026-12-25
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It adds the public UTF-8 check (`gltfx_utf8_is_valid()` and `gltfx_utf8_validate()`), the clip rectangle on `gltfx_renderer_2d` and the refused-clip fields of the frame report, and it removes the internal code kept after `gltfx_input::mouse_button_count()`. `find_package(glintfx 0.16)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.15)` against it (`SameMinorVersion`), so a consumer asks for `0.16`. A program built against `0.15.0.0` must be rebuilt, because `gltfx_frame_2d_report` changed size (see "Changed").
@@ -609,7 +639,9 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.16.0.0...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.18.0.0...HEAD
+[0.18.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.17.0.0...v0.18.0.0
+[0.17.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.16.0.0...v0.17.0.0
 [0.16.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.15.0.0...v0.16.0.0
 [0.15.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.14.0.0...v0.15.0.0
 [0.14.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.13.1.0...v0.14.0.0

@@ -120,9 +120,39 @@ void distributions_run_without_the_framework() {
           "seed_derive");
 }
 
+// RNG-DIST-COMPLETE, header only: each new function once, the values of the oracle of
+// tests/rng_draw_check.hpp.
+void completed_distributions_run_without_the_framework() {
+    glintfx::gltfx_pcg32 pcg = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    glintfx::gltfx_xoshiro256ss x{{1u, 2u, 3u, 4u}};
+    check(glintfx::gltfx_rng_f64_unit(pcg) == 0x1.42b8056ef68fep-1, "f64_unit on pcg32");
+    check(glintfx::gltfx_rng_f32_unit(x) == 0.0F, "f32_unit on xoshiro256**");
+    pcg = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    check(glintfx::gltfx_rng_u64_below(pcg, 6u) == 3u, "u64_below on pcg32");
+    x = glintfx::gltfx_xoshiro256ss{{1u, 2u, 3u, 4u}};
+    check(glintfx::gltfx_rng_u32_below(x, 2147483649u) == 1882776033u, "u32_below on xoshiro");
+    x = glintfx::gltfx_xoshiro256ss{{1u, 2u, 3u, 4u}};
+    check(glintfx::gltfx_rng_bernoulli(x, 0.25F), "bernoulli on xoshiro256**");
+    pcg = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    check(glintfx::gltfx_rng_i32_between(pcg, 1, 7, glintfx::gltfx_rng_bounds::exclude_high) == 4,
+          "i32_between");
+    x = glintfx::gltfx_xoshiro256ss{{1u, 2u, 3u, 4u}};
+    check(glintfx::gltfx_rng_i64_between(x, -5, 5) == -5, "i64_between");
+    std::array<int, 10> items = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+    pcg = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    glintfx::gltfx_rng_shuffle(pcg, items);
+    check(items == std::array<int, 10>{0, 7, 1, 2, 9, 8, 3, 5, 4, 6}, "shuffle");
+    pcg = glintfx::gltfx_pcg32_seeded(42u, 54u);
+    check(glintfx::gltfx_rng_weighted_index(pcg) == std::size_t{63}, "weighted_index, no list");
+    const std::array<float, 4> floats = {0.5F, 0.0F, 1.5F, 3.0F};
+    x = glintfx::gltfx_xoshiro256ss{{1u, 2u, 3u, 4u}};
+    check(glintfx::gltfx_rng_weighted_index(x, floats) == std::size_t{0}, "weighted_index, float");
+}
+
 } // namespace
 
 int main() {
+    completed_distributions_run_without_the_framework();
     pcg32_bytes_are_the_fixed_format();
     pcg32_restored_from_bytes_continues_the_published_sequence();
     splitmix64_bytes_are_the_fixed_format();

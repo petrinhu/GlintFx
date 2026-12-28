@@ -249,7 +249,15 @@ def verificar_lista(lista_path, inventory_path, junit_path, declared):
     return problems
 
 
-def run(builddir, inventory_path, junit_path=None, tests_json=None, heavy_limit=None, paralelismo=None, lista_path=None):
+def tudo_fora(lista_path, tests_json, fora):
+    """How many tests the list has when every one of them carries a label that the leg leaves out (`ctest -LE`); else 0."""
+    lista = {linha.strip() for linha in (read_text(lista_path) or "").splitlines() if linha.strip()}
+    testes, _erro = _load_tests_json(tests_json)
+    fora_da_perna = {n for n in lista if any(re.search(fora, r) for r in _props_of(testes or {}, n).get("LABELS", []))}
+    return len(lista) if fora_da_perna == lista else 0
+
+
+def run(builddir, inventory_path, junit_path=None, tests_json=None, heavy_limit=None, paralelismo=None, lista_path=None, fora=None):
     junit_path = junit_path or os.path.join(builddir, JUNIT_NAME)
     declared, declared_error = parse_declared(inventory_path)
     counts, motivos, junit_error, duracoes = parse_junit(junit_path)
@@ -269,6 +277,11 @@ def run(builddir, inventory_path, junit_path=None, tests_json=None, heavy_limit=
         maiores = sorted(duracoes, key=lambda d: -d[1])[:TOP_DURATIONS]
         print("duracoes (maiores primeiro, s): " + " ".join(f"{n}={t:.2f}" for n, t in maiores))
         print(f"soma dos tempos: {sum(t for _n, t in duracoes):.1f} s")
+    if lista_path and tests_json and fora and declared == 0 and counts is None:
+        quantos = tudo_fora(lista_path, tests_json, fora)
+        if quantos:
+            print(f"agregado PULADO: os {quantos} teste(s) da lista tem rotulo fora desta perna (-LE {fora}); outra perna os roda")
+            return 0
     problems = verdict(declared, counts, errors, motivos)
     if lista_path is not None:
         problems.extend(verificar_lista(lista_path, inventory_path, junit_path, declared))
@@ -438,6 +451,26 @@ def _case_regua_aviso():
     return all(ok)
 
 
+def _casos_lista_fora():
+    """--fora: the label filter of the leg removed the whole non-empty list, so ctest wrote no JUnit. Every other empty
+    selection still reproves: empty list, a test without the label, a name out of the registry, tests declared."""
+    registro = {"tests": [{"name": "a", "properties": [{"name": "LABELS", "value": ["consume", "montagem"]}]},
+                          {"name": "b", "properties": []}]}
+    ok = []
+    for nome, lista, total, rc_esperado in (
+            ("LISTA-TODA-FORA", "a\n", 0, 0), ("LISTA-VAZIA", "", 0, 1), ("LISTA-COM-TESTE-SEM-ROTULO", "a\nb\n", 0, 1),
+            ("LISTA-COM-NOME-FORA-DO-REGISTRO", "a\nzz\n", 0, 1), ("LISTA-TODA-FORA-COM-INVENTARIO", "a\n", 1, 1)):
+        with tempfile.TemporaryDirectory() as tmp:
+            textos = {"lista": lista, "inv": f"  Test #1: a\n\nTotal Tests: {total}\n", "json": json.dumps(registro)}
+            for arquivo, texto in textos.items():
+                with open(os.path.join(tmp, arquivo), "w", encoding="utf-8") as handle:
+                    handle.write(texto)
+            rc, saida = _capture(lambda: run(tmp, os.path.join(tmp, "inv"), None, os.path.join(tmp, "json"), None, "1",
+                                             lista_path=os.path.join(tmp, "lista"), fora="^(x|montagem)$"))
+        ok.append(_check(f"FORA {nome}: rc {rc_esperado}", rc == rc_esperado and ("agregado PULADO" in saida) == (rc == 0)))
+    return ok
+
+
 def selftest_main():
     real = read_text(_fixture("junit_allpass.xml"))
     if real is None:
@@ -542,6 +575,7 @@ def selftest_main():
               junit_text=so_uma_falha),
         piso_zero,
         list_unreadable,
+        *_casos_lista_fora(),
     ]
     if not all(controls):
         print(f"{SCRIPT_NAME} --selftest: FALHOU (ver acima)", file=sys.stderr)
@@ -550,22 +584,25 @@ def selftest_main():
 
 
 def _parse_real_args(args):
-    """(builddir, inventory, tests_json|None, lista|None)."""
-    usage = f"usage: {SCRIPT_NAME} --builddir <dir> --inventory <arquivo> [--tests-json <json-v1>] [--lista <arquivo>]  |  --selftest"
+    """(builddir, inventory, tests_json|None, lista|None, fora|None)."""
+    usage = f"usage: {SCRIPT_NAME} --builddir <dir> --inventory <arquivo> [--tests-json <json-v1>] [--lista <arquivo>] [--fora <regex do -LE>]  |  --selftest"
     if len(args) < 4 or len(args) % 2 != 0 or args[0] != "--builddir" or args[2] != "--inventory":
         print(usage, file=sys.stderr)
         sys.exit(2)
     tests_json = None
     lista = None
+    fora = None
     for flag, valor in zip(args[4::2], args[5::2]):
         if flag == "--tests-json" and tests_json is None:
             tests_json = valor
         elif flag == "--lista" and lista is None:
             lista = valor
+        elif flag == "--fora" and fora is None:
+            fora = valor
         else:
             print(usage, file=sys.stderr)
             sys.exit(2)
-    return args[1], args[3], tests_json, lista
+    return args[1], args[3], tests_json, lista, fora
 
 
 def main():
@@ -573,8 +610,8 @@ def main():
     if args and args[0] == "--selftest":
         selftest_main()
         return
-    builddir, inventory, tests_json, lista = _parse_real_args(args)
-    sys.exit(run(builddir, inventory, None, tests_json, lista_path=lista))
+    builddir, inventory, tests_json, lista, fora = _parse_real_args(args)
+    sys.exit(run(builddir, inventory, None, tests_json, lista_path=lista, fora=fora))
 
 
 if __name__ == "__main__":

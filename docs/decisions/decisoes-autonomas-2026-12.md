@@ -3498,3 +3498,632 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Onde entrou:** a linha nova `R2D-BLEND-ERASE`, ligada à `R2D-RENDER-TARGET`, que ganhou a citação. O item da INBOX de 22:03 saiu, porque a linha nova o substitui; o histórico dele fica na entrada de 22:06 deste registro.
 - **Resposta ao GusWorld pelo bus (GL-16):** `inbox/gusworld/20261225-2230-glintfx-borracha-decidida.md`, commit `e616912` do bus, conferido no remoto. Diz o que fica com o framework e com o jogo, que nada existe ainda em código e que não há data.
 - Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+### 26/12/2026, 00:16 (hora da resposta no transcript) | O portão do histórico de versões que avermelha o main a cada marca, e o download do Arch que trava no CI | decisões do líder, por AskUserQuestion; as duas fora da opção recomendada
+- Fonte: as duas respostas de AskUserQuestion no transcript da sessão `78ceddba`, chegadas juntas às 03:16:30 UTC de 26/12 e convertidas para o horário de Brasília (-03); não é hora do `date`. Registro feito às 00:18 (hora do `date`).
+- **Histórico de versões contra as marcas.** Pergunta, verbatim: *"Petrus, o Venturoso, o ramo principal ficou vermelho por uma causa só: o histórico de versões ainda apontava para a versão anterior (o conserto de uma linha já está em andamento). Isso se repete a cada marca, porque a checagem só aceita o link novo depois que a marca existe. Busquei na web: o comum é o link já ir certo no envio da própria versão. Consertar a checagem?"* Resposta, verbatim: *"Agora"*, com a descrição *"Faço a mudança e a revisão antes de pausar."* Recusadas: *"Na próxima sessão (Recomendado)"* (*"Passa a aceitar o link da versão declarada e ainda não marcada. Hoje só vai a linha e eu pauso."*) e *"Deixar como está"* (*"Cada marca continua pedindo um envio a mais."*). Pelo main, o conserto já foi despachado a um agente, no ramo `w9c-portao-changelog-2612`; este registro não mexe na linha da tabela desse portão, para não colidir com aquele ramo.
+- **Download do Arch que trava no CI.** Pergunta, verbatim: *"Petrus, o Venturoso, o teste do Arch caiu porque o download de pacote travou; na repetição passou. A repetição automática que temos não cobre esse erro. Na web, o contorno conhecido é desligar o limite de tempo do instalador do Arch; outra saída é incluir esse erro na repetição. O que fazer?"* Resposta, verbatim: *"Desligar o limite de tempo, próxima sessão"*, com a descrição *"Espera o download lento; um servidor parado pode segurar o teste."* Recusadas: *"Incluir na repetição, próxima sessão (Recomendado)"* (*"Tenta de novo sozinho, até três vezes, e continua falhando se o servidor estiver fora."*) e *"Fazer agora"* (*"Incluo na repetição antes de pausar."*). Fica decidido: na próxima sessão, o `pacman` da instalação do Arch no CI passa a rodar com `--disable-download-timeout` (prior art apontado pelo main: msys2/MSYS2-packages#1658), com o risco aceito de um servidor parado segurar o job até o teto de tempo dele.
+- **Onde entrou (2):** a linha já existente `CI-ARCH-SYU-RETRY`, que tratava a mesma queda; ela tinha escolhido a repetição de três tentativas e dizia que desligar o limite de tempo não servia. Essa escolha saiu pela L-67 global, e a linha saiu de PÓS-1.0. Uma linha nova duplicaria o mesmo problema. Ficam em aberto, marcados nela: se o CachyOS recebe o mesmo ajuste, e os portões que leem a linha `-Syu` do `arch.sh`.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+### 26/12/2026, 01:40 (hora da resposta no transcript) | Arch no CI: o mesmo tratamento do Ubuntu, a imagem privada com os pacotes, no lugar de desligar o limite de tempo | decisão do líder, por AskUserQuestion; texto livre
+- Fonte: a pergunta de AskUserQuestion no transcript da sessão `78ceddba`, feita às 03:21:58 UTC de 26/12, e a resposta, às 04:40:39 UTC, convertidas para o horário de Brasília (-03): pergunta às 00:21 e resposta às 01:40. Não é hora do `date`. Registro feito às 01:45 (hora do `date`).
+- Pergunta, verbatim: *"Pai dos Dragões, ao registrar sua escolha sobre o Arch achamos um parecer nosso de 11/12 que eu não citei: desligar o limite de tempo faz um servidor parado segurar o teste por até 2 horas em vez de falhar logo, e ele recomendou repetir até três vezes. Mantém o desligamento? (fica para a próxima sessão nos dois casos)"* Opções: *"Trocar pela repetição (Recomendado)"* (*"Tenta de novo sozinho; servidor fora continua falhando logo."*) e *"Manter o desligamento"* (*"Aceita o risco de o teste ficar preso até 2 horas."*). Resposta, texto livre, verbatim: *"faz com arch o mesmo que fez com ubuntu que estava demorando"*. Nenhuma das duas opções foi escolhida.
+- **O que fica decidido**, pela leitura do main: o Arch ganha o mesmo tratamento do Ubuntu, a cópia durável dos pacotes numa imagem privada no registro do GitHub, uma por distro e por onda (D-WP1-0170, 04/12/2026, verbatim *"Imagem privada no GitHub (Recomendado)"*; linhas `CI-IMAGEM-UBUNTU-F1` a `CI-IMAGEM-UBUNTU-F3`), na próxima sessão. Substitui a resposta de 00:16, de desligar o limite de tempo, que saiu da linha `CI-ARCH-SYU-RETRY` pela L-67 global; a entrada de 00:16 deste registro fica como estava.
+- **Em aberto, marcado na linha:** a GL-04 fixa a imagem do CI durante a onda, e a imagem nasce por onda, então o momento da troca é do main com o líder; e se o CachyOS, que também usa o `pacman`, recebe o mesmo tratamento não foi perguntado.
+- **Onde entrou:** a linha `CI-ARCH-SYU-RETRY`, cujo texto da opção C (a imagem pronta do Arch) passou a dizer que ela é o caminho decidido.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+### 26/12/2026, 01:42 (hora da resposta no transcript) | Luz que enfraquece pela física real: curva do inverso do quadrado e diluição pelo raio, antes da 1.0 | decisão do líder, por AskUserQuestion
+- Fonte: a pergunta de AskUserQuestion no transcript da sessão `78ceddba`, feita às 04:41:34 UTC de 26/12, e a resposta, às 04:42:39 UTC, convertidas para o horário de Brasília (-03); não é hora do `date`. Registro feito às 01:45 (hora do `date`).
+- **O pedido do GusWorld, pelo bus** (`inbox/glintfx/20261226-0132-gusworld-luz-que-enfraquece-com-a-distancia.md`, movido para `inbox/glintfx/archive/` neste registro, commit `0a76ca6` do bus): para a lanterna do personagem e para uma vela, a luz fica mais fraca quanto mais longe da fonte, pela lei do inverso do quadrado, com suavização perto da fonte; e o raio é ajustável, com a luz mais fraca quando o raio aumenta. O raio de cada fonte e o gasto de bateria são regra do jogo.
+- Pergunta, verbatim: *"Azor Ahai, o jogo pediu luz que enfraquece com a distância pela física real (lanterna e vela). Hoje o foco de luz só enfraquece em linha reta ou suave. Falta a curva do inverso do quadrado, com suavização perto da fonte, e a opção de um raio maior deixar a luz mais fraca. É comum em motores 2D e 3D. Entra?"* Resposta, verbatim: *"Antes da 1.0, as duas (Recomendado)"*, com a descrição *"Nova curva de queda e opção de diluição pelo raio, desligada por padrão."* Recusadas: *"Antes da 1.0, só a curva"* (*"A diluição pelo raio o jogo calcula, baixando a intensidade."*) e *"Depois da 1.0"* (*"O jogo usa a queda suave por enquanto."*).
+- **O que fica decidido:** antes da 1.0, uma curva de queda nova, pelo inverso do quadrado, com suavização perto da fonte, e a opção de diluição pelo raio, desligada por padrão. Hoje existem as quedas `linear` e `smooth`, no tipo `gltfx_light_falloff` de `include/glintfx/core/light_tint.hpp`.
+- **Onde entrou:** a linha nova `R2D-LIGHT-FALLOFF`.
+- **Resposta ao GusWorld pelo bus (GL-16):** `inbox/gusworld/20261226-0144-glintfx-luz-que-enfraquece.md`, commit `89231e4` do bus, conferido no remoto. Diz o que existe e como usar hoje, o que entra, que o raio e a bateria são do jogo e que não há data.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+### 26/12/2026, 01:46 (hora da resposta no transcript) | Imagem do Arch agora; pausa ao fim, com envio, mescla e marca autorizados; modo autônomo; plano do CTO a ratificar e três perguntas na fila | decisões e ordens do líder
+- Fonte: o transcript da sessão `78ceddba`: a pergunta às 04:45:53 UTC de 26/12 e a resposta às 04:46:32 UTC; a ordem às 04:50:55 UTC; e as três perguntas pendentes às 04:51:52 UTC, todas convertidas para o horário de Brasília (-03). Não é hora do `date`. Registro feito às 01:55 (hora do `date`).
+- **Antes da pergunta, o líder, às 01:44, verbatim:** *"posso tentar baixar eu mesmo a imagem do arch? diga onde fica. Eu salvo e depois você o que fez com o ubuntu"*; e às 01:45, na fila, verbatim: *"nao quero guardar para testes locais."*
+- **Quando fazer a imagem.** Pergunta, verbatim: *"Petrus, Passolargo, os 72 pacotes baixaram inteiros (233 MB) e ficaram guardados. Para o servidor usar uma cópia pronta como no Ubuntu, quem monta e publica é o próprio servidor: preciso escrever a receita, um teste completo dela e passar pela revisão. Antes você escolheu próxima sessão. Quando faço?"* Resposta, verbatim: *"Agora"*, com a descrição *"Adia a pausa em várias rodadas de teste no servidor."* Recusada: *"Próxima sessão (Recomendado)"* (*"Hoje fecho a trava e os registros e pauso."*). Muda o "próxima sessão" da resposta de 01:40.
+- **Ordem de 01:50, verbatim:** *"depois que acabar a imagem, pause. Autorizo push/merge/tag"*.
+- **Modo autônomo:** ligado às 01:51. O arquivo do modo autônomo do GlintFx foi gravado às 01:51:27 (hora do arquivo), e o protocolo do modo entrou no transcript às 01:51; que o líder foi dormir é relato do main.
+- **Plano do CTO, a ratificar, relatado pelo main:** F1, a receita da imagem e o fluxo próprio, sem tocar no `ci.yml`, escrita num ramo sem merge; F2, a troca das duas pernas do Arch para a imagem.
+- **Três perguntas na fila, feitas às 01:51 e sem resposta neste registro, verbatim:**
+  1. *"Herdeiro de Isildur, trocar o Arch para uma imagem pronta quebra duas leis: não mudar a imagem de teste no meio de uma onda, e nesta onda só entrar produto. Você disse "Agora", mas sem nomear a exceção. Aceita a exceção, só para isto?"* Opções: *"Aceitar a exceção (Recomendado)"* (*"Vale só para a imagem do Arch. Mesma base, mesma data de pacotes, lista conferida."*) e *"Deixar para a troca de onda"* (*"A receita fica pronta num ramo e não entra agora."*). As leis são a GL-04 e a GL-32.
+  2. *"Publicar a imagem com pacotes do Arch nos torna distribuidores deles, com obrigação de oferecer o código-fonte. Como tratar?"* Opções: *"Igual ao Ubuntu (Recomendado)"* (*"Parecer jurídico, oferta escrita e cópia pública das fontes."*) e *"Não publicar agora"* (*"Fica para a troca de onda."*).
+  3. *"A imagem deve nascer pública, como a do Ubuntu, e isso não se desfaz. Aceita?"* Opções: *"Aceitar pública (Recomendado)"* (*"O servidor baixa sem senha."*) e *"Não publicar"* (*"O Arch continua baixando a cada teste."*).
+- **Parecer do CLO de 26/12/2026, não vinculante, relatado pelo main:** a D-WP1-0014 (líder, 28/11/2026, 16:35, verbatim *"Meio-termo, com o fonte (Recomendado)"*, em `docs/decisions/decisoes-autonomas-2026-11.md`) fixou que nenhum passo do CI republica os pacotes do Arch: *"nem artifact, nem `actions/cache`, nem imagem, nem release"*. Publicar a imagem exigiria guardar o código-fonte das versões usadas e uma oferta escrita por 3 anos, e o arquivo de fontes do Arch é parcial: o gcc 16.2.1+r23+gd564253eb6c8-1 e o wayland 1.26.0-1 deram 404. Os espelhos europe, america e asia.archive.pkgbuild.com não responderam às 01:56.
+- **A pergunta nova, feita às 01:56 (04:56:19 UTC) e sem resposta neste registro, verbatim:** *"Magister, a imagem do Arch bateu em duas coisas. Você proibiu em 28/11 republicar pacotes do Arch. E, se publicar, temos de guardar e oferecer por 3 anos o código-fonte das versões usadas, que o Arch não entrega completo (testei duas, nenhuma estava lá). O Ubuntu entrega. O que fazer?"* Opções: *"Não publicar; repetir o download (Recomendado)"* (*"Mantém sua proibição. O servidor tenta de novo quando o download trava."*) e *"Publicar e guardar o fonte"* (*"Revoga a proibição para o Arch e cria obrigação de 3 anos sobre o código-fonte."*). As três perguntas de 01:51 ficaram sem resposta.
+- **Onde entrou:** a linha `CI-ARCH-SYU-RETRY`, com o "agora", o plano do CTO, o parecer do CLO e a pergunta de 01:56. O Status dela passou a "🎨 Pendente design", o termo da tabela para o que aguarda decisão do líder: nada dela se puxa antes da resposta.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+### 26/12/2026, 02:45 (hora da falha no log do CI, 05:45 UTC convertida para -03; registro feito às 03:21, hora do `date`) | PR #389: uma falha no Windows, modo compartilhado, no teste de mouse por `SendInput`, já em investigação no PR #373; não repetida, e a busca na web da GL-42 feita | registro do agente, a pedido do main; nada foi decidido aqui
+- Fonte: a run `51901998333` (evento `pull_request`, criada às 02:18, topo `16c4ac17` do ramo `w9c-registro-2512`), job `160468641437`, "Windows - compartilhado". O log foi lido pela API do GitHub por volta das 03:18 (hora do `date`). As horas do log estão em UTC e foram convertidas para -03.
+- **O que falhou, FATO do log:** 1 dos 642 testes, o `win32_mouse_sendinput_test` (#298), em 5,23 s, às 02:45.
+  - A linha: `tests\win32_mouse_sendinput_test.cpp:708: failed: wheel_over_focused_window(f, static_cast<DWORD>(WHEEL_DELTA), seen)`, no caso `wheel_away_from_the_user_is_positive`, que roda sobre a janela com foco.
+  - A mensagem: *"the move to the away point did not reach the window within 5 s (no WM_MOUSEMOVE at that point)"*.
+  - Na hora da falha, `WindowFromPoint`, `GetForegroundWindow` e `GetFocus` davam a mesma janela, a do teste. Nenhum `WM_MOUSEMOVE` saiu da fila, e o `SetCursorPos` devolveu 1.
+  - O job terminou às 03:00, com *"99% tests passed, 1 tests failed out of 642"*.
+- **FATO pelo código lido neste ramo, em `tests/win32_mouse_sendinput_test.cpp`:** a falha é da preparação, antes da roda.
+  - O `place_pointer` (linha 448 em diante) leva o ponteiro a um ponto afastado e espera o `WM_MOUSEMOVE` dele, pelo `wait_for_move_to`, cuja mensagem está na linha 443. Foi essa espera que passou dos 5 s.
+  - Com isso, o `wheel_over_focused_window` (linha 639) devolve falso antes do passo da roda.
+- **O resto da run, lido às 03:17 (hora do `date`) nos checks do PR:**
+  - "Windows - estatico" saiu cancelado. O `fail-fast` da matriz vale em PR sem o rótulo `ci-completo` (`.github/workflows/ci.yml`, linha 290).
+  - Fedora, Ubuntu, Arch, CachyOS, Lint e Sanitizer ainda rodavam, e às 03:19 a run seguia em andamento.
+  - Um commit novo enviado ao ramo cancela a run em curso, pela regra `cancel-in-progress: true` (`ci.yml`, linhas 98 a 100).
+- **Não repetida:** o job não foi reexecutado por `gh run rerun` (relato do main). A GL-47 só reexecuta falha de ambiente, com a linha do log que a prove, e esta é falha de teste.
+- **Em investigação:** o PR #373, *"test(win32): instrumenta a roda para separar as hipóteses da falha intermitente"*, aberto em 25/12/2026 às 01:18 e ainda aberto por volta das 03:18 (medido pela API).
+  - Linhas da tabela sobre este teste: `WIN32-MOUSE-SENDINPUT-FLAKE`, `WIN32-MOUSE-WHEEL-FLAKE` e `WIN32-MOUSE-PREV-POS-DIAG`. Este registro não as altera.
+- **A busca na web da GL-42, relatada pelo main:** *"WM_MOUSEWHEEL vai à janela com foco e o Windows 10 pode entregar à janela sob o ponteiro (Raymond Chen, devblogs 20160715)"*. Conferida neste registro por volta das 03:19 (hora do `date`), abrindo as duas páginas:
+  - As duas afirmações estão no post de 20/04/2016, *"Why are mouse wheel messages delivered to the focus window instead of the window under the mouse?"*: *"We are basically trapped into using the window with keyboard focus."* e *"It looks like the window manager team in Windows 10 decided to break UI compatibility and deliver the mouse wheel messages to the window that has the mouse."* https://devblogs.microsoft.com/oldnewthing/20160420-00/?p=93325
+  - O post de 15/07/2016 é outro, *"Trying to recover from enhancement software that generates fake input incorrectly"*. Ele diz *"When the enhancement software recognizes the gesture, it sends a WM_MOUSEWHEEL message to the foreground window."* e não fala da janela sob o ponteiro nem do Windows 10: https://devblogs.microsoft.com/oldnewthing/20160715-00/?p=93885
+  - Nota do registro, sem conclusão: esta primeira busca trata do destino da roda, e nesta run faltou o `WM_MOUSEMOVE`, na preparação, antes de a roda ser enviada.
+- **Correção e segunda busca, às 03:29 (hora do `date`), a pedido do main:**
+  - Correção: a falha foi o `WM_MOUSEMOVE` da preparação, não a roda. A frase de Raymond Chen é do post de 20/04/2016 (`?p=93325`), não do de 15/07/2016, que a citação do main dava. As linhas acima já traziam os dois fatos; o que se corrige é a citação relatada, que fica como veio.
+  - A segunda busca, de 26/12, relatada pelo main, verbatim: *"WM_MOUSEMOVE é postado à janela sob o ponteiro sem captura (Microsoft Learn, mouse input) e a entrega depende do primeiro plano; causa não confirmada, #373 segue como investigação."*
+  - Conferido neste registro às 03:29, na página "Mouse Input Overview" do Microsoft Learn, atualizada em 16/07/2025 pelo metadado dela: *"The system typically posts a mouse message to the window that contains the cursor hot spot when a mouse event occurs. An application can change this behavior by using the SetCapture function to route mouse messages to a specific window."* e *"The system posts the WM_MOUSEMOVE message to the window when the user moves the cursor within the client area."* https://learn.microsoft.com/en-us/windows/win32/inputdev/about-mouse-input
+  - Na mesma página, o primeiro plano só aparece na captura: *"Only the foreground window can capture mouse input. When a background window attempts to capture mouse input, it receives messages only for mouse events that occur when the cursor hot spot is within the visible portion of the window."* Para a mensagem comum, ela diz *"The window need not be active or have the keyboard focus to receive a mouse message."* Se a afirmação sobre o primeiro plano vem de outra página, essa página não foi citada.
+  - FATO do log desta run, ao lado da busca: na hora da falha, o `GetCapture` desta thread era nulo, e a janela sob o ponteiro, a da frente e a do foco eram a do teste.
+  - A causa não está confirmada, e o PR #373 segue como a investigação (relato do main).
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+### 26/12/2026, 03:07 (hora do `date` no relatório do CTO; registro feito às 03:24, hora do `date`) | Recorte com forma, F3: as formas sobem uma vez por segmento, com tabela de offsets e sem teto novo (D-WP1-0602), e a bisseção do canto usa 64 passos fixos (D-WP1-0603) | a primeira, técnica do CTO (Caetano); a segunda, proposta do implementador, sem C-level que conste; as duas a ratificar; nada sobe ao líder
+- Fonte: o transcript da sessão `78ceddba`, nos subagentes. O relatório do implementador da F3 (`engine-graphics-programmer`) e a ordem do main ao CTO são das 06:03 UTC, e o relatório do CTO é das 06:07 UTC; tudo foi convertido para -03, e o CTO leu a hora no `date` (*"26/12/2026 03:07 -03"*). Não há parecer de 26/12 gravado em `.trabalho/pesquisa-2412/`: o arquivo mais novo dali é de 25/12, 13:05, e o do recorte, `decisao-recorte-f3-2512.md`, é de 25/12, 07:01. Código lido em `.trabalho/w9/recorte-f3-2512`. Linha `R2D-CLIP-SHAPE`.
+- Continua a D-WP1-0598 e a D-WP1-0601, que não mudam. A D-WP1-0603 fixa o número de passos que a D-WP1-0599 deixou para a F5.
+- **D-WP1-0602, o envio das formas por segmento:**
+  - De onde veio a dúvida: o implementador parou o laço da F3 e pediu a escolha ao main às 03:03, verbatim: *"DECISÃO PARA O COORDENADOR: o upload por segmento precisa de tabela cadeia→offset, e o número de cadeias distintas por segmento não tem teto (cabe ao líder, GL-10). Opção (a), recomendada: reenviar a cadeia a cada troca de cadeia no mesmo offset 0 (um glBufferSubData e um glBindBufferRange por troca, sem tabela, sem alocação); custo por troca, correto. Opção (b): tabela de offsets por segmento com teto de chamadas por quadro (teto novo, exige decisão). Sem a escolha, não escrevo o laço."*
+  - O main levou a dúvida ao CTO às 03:03, em inglês e com a mesma premissa: *"(b) per-segment chain->offset table, which needs a new cap (only the leader sets caps)"*. Pediu também o custo de atualizar várias vezes a mesma faixa do UBO no GL 3.3, e se havia variante da (a) correta e mais rápida, sem teto novo nem API pública.
+  - Quem decidiu: Caetano (CTO), pela GL-44. A ordem do main dizia que o líder dormia, em modo autônomo, ligado às 01:51 (entrada das 01:46 deste registro). A decisão vale pelo passo 1 da GL-49, que manda resolver sem o líder a dúvida estritamente técnica, e fica a ratificar pelo passo 5. Não é decisão do líder.
+  - Escolha: a (b), sem teto novo.
+    - Um envio por segmento, num buffer que cresce dobrando, como o `send_to_buffer` de `vertex_stream.cpp`. O CTO sugere expor essa função num cabeçalho interno e mantê-la com a escolha de técnica R-B6, sem criar um segundo caminho de envio (GL-17).
+    - Um `glBindBufferRange` por trecho, num offset alinhado, e uma tabela de offsets com um `uint32` por entrada, que cresce pelo `batch_allocator`.
+    - Se o alocador recusar, vale o `clip_index_unavailable`; se o GL der `GL_OUT_OF_MEMORY`, vale o mapeamento que o `vertex_stream` já faz.
+    - Cada ligação usa o bloco inteiro, `sizeof(clip_block)`, e por isso o fim do buffer leva um enchimento de 4112 bytes.
+  - A premissa do teto, para o CTO, é INFERÊNCIA sem fonte (GL-27), e ele a derruba com fatos do código e do plano. Conferido neste registro às 03:12 (hora do `date`), só por leitura:
+    - `clip_stack.hpp:45`: *"There is no limit on the distinct clips of a segment: the table grows through the allocator."*
+    - `clip_stack.hpp:51-53`: a recusa do alocador dá `clip_index_unavailable`, e a peça não é desenhada.
+    - `clip_stack.hpp:137-142` e `:161`: cada `clip_entry` guarda `first` e `count`, e as cadeias do segmento vêm *"packed one after another"*.
+    - `plano-recorte-forma.md:114-115` (§4): as cadeias empacotadas, um `glBindBufferRange` por trecho no offset alinhado, e o UBO preferido ao `glTexBuffer` porque o tamanho total dele não tem teto fixo.
+    - `plano-recorte-forma.md:166`: o caso vermelho (b), em que o trecho seguinte com a mesma cadeia não liga nada novo.
+    - `decisao-recorte-f3-2512.md:293`: *"Pelo UBO, a subida é uma só por segmento, e a troca de cadeia custa um `glBindBufferRange`."*
+    - De `vertex_stream.cpp:119-147` só se leu a linha 119, que abre o comentário do envio que cresce por dobramento.
+  - Do parecer, sem conferência aqui:
+    - O único limite do GL é o `MAX_UNIFORM_BLOCK_SIZE` sobre a faixa ligada (4112 bytes, abaixo dos 16 KiB), e não sobre o buffer inteiro.
+    - INFERÊNCIA do CTO, que não leu o texto da especificação 3.3: ligar uma faixa menor que o bloco é comportamento indefinido. O apoio é um relato do Stack Overflow, o erro de driver da Imagination e o conserto do Flutter.
+    - Que a tabela sem teto é o que o "Tirar o limite" do líder pede é leitura do plano (§4, linha 115) e do CTO, e não palavra do líder sobre esta tabela.
+  - Por que a (a) perde, pelo parecer: ela é correta pela especificação, mas é o antipadrão documentado.
+    - Escrever na faixa que desenhos ainda na fila leem obriga o driver a esperar a placa ou a copiar o buffer a cada escrita (Mesa, `buffermapping`).
+    - No Mozilla 1826134, o `glBufferSubData` intercalado com desenhos ocupava cerca de 50% da CPU em placas Mali, e a Arm recomenda não misturar atualização com desenho.
+    - A (a) também desfaria duas decisões escritas: o caso vermelho (b) do plano e o envio único por segmento do parecer anterior do CTO, ambos citados acima.
+    - A (b) é o padrão do NanoVG GL3: `glBufferData` do array inteiro por flush, `glBindBufferRange` por chamada e `realloc` sem máximo.
+  - Ficou de fora: a (a) e as variantes dela, que não vencem o empacotamento.
+    - O órfão antes de cada escrita evita a espera, mas põe uma alocação do driver em cada troca de cadeia.
+    - Mapear sem sincronizar, com o offset subindo, é empacotar aos poucos: precisa do mesmo crescimento, reenvia as cadeias que se repetem e foi achado lento no Adreno pelo Mozilla 1827591, citado no texto do parecer e fora da lista de fontes.
+  - Fontes do parecer: 9, e não as 10 recomendações ordenadas do passo 3 da GL-49. O CTO não as numerou nem completou a lista, e este registro também não:
+    1. NanoVG, `nanovg_gl.h`: https://raw.githubusercontent.com/memononen/nanovg/master/src/nanovg_gl.h
+    2. Mesa, `buffermapping`: https://docs.mesa3d.org/gallium/buffermapping.html
+    3. Mozilla, bug 1826134: https://bugzilla.mozilla.org/show_bug.cgi?id=1826134
+    4. Blog da Arm sobre a Mali: https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/mali-performance-6-efficiently-updating-dynamic-resources
+    5. Wiki do OpenGL, que respondeu 403; o conteúdo veio do resumo da busca: https://www.opengl.org/wiki/Buffer_Object_Streaming
+    6. Página de referência do `glBufferSubData` (ES 3.0): https://registry.khronos.org/OpenGL-Refpages/es3.0/html/glBufferSubData.xhtml
+    7. Fórum da Imagination, o erro de driver: https://forums.imgtec.com/t/validate-programuniformblockbindings/3603
+    8. Flutter, o conserto: https://flutter.googlesource.com/mirrors/flutter/+/7adec80e233871bb04efba1b7419edbea32b2e2d%5E%21/
+    9. gamedev.net, `glUniform` contra UBO: https://gamedev.net/forums/topic/655969-speed-gluniform-vs-uniform-buffer-objects/5153076/
+    - O relato do Stack Overflow e o Mozilla 1827591 aparecem só no texto, sem URL.
+  - Se o líder reverter, o custo é baixo, pelo parecer: tudo é interno à F3, sem ABI congelada (`clip_shape_buffer`, `clip_block_binding` e o laço). Voltar à (a) é apagar a tabela e ligar no offset 0; das variantes, a mais segura é a com órfão a cada escrita, e o relatório precisa declarar a reversão. FATO deste registro: a F3b4 e a F3b5 já foram escritas pela (b) (ligação abaixo), e voltariam junto.
+  - Nada sobe ao líder, pelo parecer: não há API pública, teto nem ABI. Subiria só se a revisão concluir que é preciso um teto, porque teto é do líder, e ele já tirou um limite.
+  - Leis citadas pelo CTO: GL-44, GL-27, GL-31 (tudo é core no 3.3) e GL-10 (a decisão é técnica e reversível, sem pergunta nova).
+- **D-WP1-0603, o número de passos da bisseção no shader:**
+  - Dúvida: a D-WP1-0599 (regra 4) exige número fixo de passos, que não dependa do pixel nem da forma, e deixou o número para a F5. A INFERÊNCIA do architect ali é que N = 48 em float cobre a faixa com folga. O implementador, às 02:12: *"o número de passos do Eberly não está fixado no registro, proponho 64 a confirmar na F5"*.
+  - Escolha: bisseção de Eberly com 64 passos fixos, numa constante nomeada, a confirmar na F5. Proposta do implementador às 02:27, verbatim: *"Número de passos: fixar bisseção de Eberly com N=64 passos (constante nomeada), a confirmar na F5."* Entrou no commit `d83b0f98` (F3b2, às 02:57, hora do commit), cujo vermelho é o `85f3c6ac`.
+  - Quem decidiu: não consta decisão de C-level. É proposta do implementador, relatada pelo main a este registro, e o parecer do CTO das 03:07 não trata do número de passos. Fica a ratificar (GL-49, passo 5).
+  - Relação com a D-WP1-0599: 64 fica acima dos 48 que o architect inferiu e não contradiz a inferência dele. A regra 4 se cumpre, porque o laço tem limite literal.
+  - FATO lido neste registro entre 03:12 e 03:17 (horas do `date`), em `src/draw2d/clip_shape_glsl.cpp`, no topo `6ed6bdfc`. O arquivo não mudou desde o `d83b0f98` e seguia igual no topo local `ad1015b4`, às 03:23:
+    - A constante `k_clip_steps = 64` está declarada no trecho GLSL, na linha 18.
+    - O laço da bisseção, em `clip_ellipse_signed` (linha 39), usa o literal `64`, como o laço da cadeia (linha 85), que é o teto "Até 64".
+    - Fora da declaração, a constante só aparece no comentário da linha 11.
+    - Pela leitura, mudar o valor de `k_clip_steps` na F5 não muda o número de passos. O conserto cabe a agente especialista, não a este registro.
+  - Fontes: 3, e não 10 (GL-49, passo 3). As URLs vêm do transcript do implementador; o commit cita só os nomes:
+    1. Geometric Tools, `DistancePointEllipseEllipsoid`, seção 2.8 (bisseção primeiro). Pelo implementador, só o índice das seções 2.7 a 2.9 saiu legível, e o texto do PDF não: http://www.geometrictools.com/Documentation/DistancePointEllipseEllipsoid.pdf
+    2. Inigo Quilez, `ellipsedist`, com Newton de 5 iterações, sem prova; não escolhido: https://iquilezles.org/articles/ellipsedist
+    3. Guo et al., pôster do ICPR, com Newton convergente a partir de um ponto inicial; não escolhido: https://ailb-web.ing.unimore.it/icpr/media/posters/11475.pdf
+    - O relato das 02:58 diz, das fontes, *"Citado no cabeçalho e no commit."*; o cabeçalho do arquivo (linhas 4 a 13) nomeia só a forma normalizada de Eberly.
+  - Ficou de fora: Newton, pelas fontes 2 e 3.
+  - Prova, pelo relato do implementador e não rodada aqui: 5/5 casos estruturais, e o `glslangValidator` aceita o trecho com `#version 330 core` (rc 0). O valor de pixel só se prova na F5, no contêiner (GL-09).
+  - Se o líder reverter, ou se a F5 pedir outro número: troca-se o número no trecho GLSL, hoje em dois lugares, a constante e o literal do laço. É interno à F3, sem API pública.
+- Ligação: ramo local `w9c-clip-forma-f3-2512` (cópia de trabalho `.trabalho/w9/recorte-f3-2512`); horas dos commits.
+  - A F3b4, o payload do segmento pela (b), é `ef9251fe` (vermelho, 03:08) e `b6d595a7` (verde, 03:09).
+  - A F3b5, a ligação run a run pela (b), é `c8e7dd99` (vermelho) e `6ed6bdfc` (verde), ambos às 03:10.
+  - No remoto, o ramo seguia em `c03271e9` às 03:23 (medido por `git ls-remote`).
+  - O envio do payload ao GL não foi conferido aqui. No topo `6ed6bdfc`, o `send_to_buffer` só aparece em `vertex_stream.cpp`.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+### 26/12/2026, 06:36 (hora da resposta no transcript) | Jogo que já está aberto: como o jogo liga a proteção, o repasse à cópia aberta, quem conta como o mesmo jogo, a cópia travada, as várias cópias de teste, o jogo sem nome e as duas instalações | decisões do líder, por AskUserQuestion, todas na opção recomendada
+- Fonte: o transcript da sessão `78ceddba`. As sete perguntas foram feitas às 03:38 (06:38:34 e 06:38:37 UTC), em dois blocos. As quatro primeiras foram respondidas às 06:36 (09:36:28 UTC), e as três últimas às 06:37 (09:37:20 UTC), tudo convertido para -03. Registro feito às 06:45 (hora do `date`).
+- Continua a entrada de 25/12/2026, 13:01: a pergunta do Gus Dragon, trazida pelo líder, de como o jogo sabe que já está aberto, e o "Sim, completo" do líder. As perguntas saíram do §5 do plano do CTO, `.trabalho/pesquisa-2412/plano-instancia-unica.md` (local, não versionado; o cabeçalho diz 03:36, e o arquivo foi gravado às 03:38). O que o líder viu é o texto das perguntas, citado abaixo, e ele difere do plano em dois pontos, marcados.
+- **Como o jogo liga a proteção ("Nomes").** Pergunta, verbatim: *"Jogo já aberto (pergunta sua de 25/12): como o jogo liga essa proteção no framework? Os nomes seriam single_instance e gltfx_instance_lock."* Resposta, verbatim: *"Opção e aviso (Recomendado)"*, com a descrição *"O jogo liga numa opção, é avisado quando tentam abrir outra cópia, e há trava avulsa para quem não usa o laço pronto."* Recusadas: *"Aviso como evento"* (*"O aviso da segunda abertura chega junto dos outros eventos do jogo."*) e *"Só a trava avulsa"* (*"Sem opção na abertura; o jogo cuida de tudo."*).
+  - A pergunta mostrou a forma (uma opção na abertura, um aviso próprio e a trava avulsa) e dois nomes, `single_instance` e `gltfx_instance_lock`.
+  - Fora do texto da pergunta, só no plano (§5, L1, opção a): o campo fica em `gltfx_app_desc`, é `bool` e vem falso por padrão; o aviso é o callback `on_another_launch(gltfx_app&, const gltfx_launch_message&)`. O líder não viu esses nomes.
+- **O repasse à cópia aberta ("Repasse").** Pergunta, verbatim: *"A cópia já aberta deve receber o que a segunda recebeu ao abrir (argumentos, como link de convite ou arquivo)?"* Resposta, verbatim: *"Sim (Recomendado)"*, com a descrição *"Permite abrir convite, arquivo ou mod na cópia que já está aberta."* Recusada: *"Não"* (*"A segunda só pede que a primeira apareça."*).
+  - Fora do texto da pergunta, só no plano (§5, L2): a pasta de trabalho e o dado do jogo também iriam no repasse.
+- **Quem conta como o mesmo jogo ("Mesmo jogo").** Pergunta, verbatim: *"Quem conta como o mesmo jogo já aberto?"* Resposta, verbatim: *"Usuário e sessão (Recomendado)"*, com a descrição *"Cada conta e sessão gráfica joga a sua cópia."* Recusadas: *"Usuário em toda sessão"* (*"Uma cópia por conta, mesmo em sessões diferentes."*) e *"Computador inteiro"* (*"Uma só para todos; outro usuário pode impedir o jogo de abrir."*).
+- **A primeira cópia travada ("Travada").** Pergunta, verbatim: *"Se a primeira cópia estiver travada, o que o jogador vê ao abrir de novo?"* Resposta, verbatim: *"Fecha e pisca (Recomendado)"*, com a descrição *"A segunda fecha sem janela, a primeira pede atenção e fica registrado no log."* Recusadas: *"Caixa de aviso"* (*"Aparece "o jogo já está aberto, mas não responde"."*) e *"Abre assim mesmo"* (*"Perde a proteção, mas o jogador nunca fica sem jogo."*).
+  - Piscar a janela é da linha `WIN-ATTENTION-WINDOW`.
+- **Várias cópias de propósito, para teste ("Várias cópias").** Pergunta, verbatim: *"Jogo já aberto: como testar várias cópias de propósito (multijogador local)?"* Resposta, verbatim: *"O jogo decide (Recomendado)"*, com a descrição *"Sem bandeira escondida no framework; o jogo oferece a opção se quiser."* Recusada: *"Bandeira do framework"* (*"Uma opção de linha de comando igual em todo jogo."*).
+- **Jogo sem nome de janela ("Sem nome").** Pergunta, verbatim: *"Jogo que liga a proteção mas não deu nome à janela: o que acontece?"* Resposta, verbatim: *"Recusa com erro (Recomendado)"*, com a descrição *"Sem nome não há como saber qual jogo é."* Recusada: *"Nome pelo programa"* (*"O framework inventa pelo caminho do programa; duas pastas viram jogos diferentes."*).
+  - O nome da janela é o `gltfx_window_desc::application_id`. O plano (§0) diz que ele já existe e pode vir vazio na v1.
+- **Duas instalações do mesmo jogo ("Duas cópias").** Pergunta, verbatim: *"Duas instalações do mesmo jogo (a da loja e uma portátil) contam como o mesmo jogo?"* Resposta, verbatim: *"Sim (Recomendado)"*, com a descrição *"Elas dividem o mesmo save."* Recusada: *"Não"* (*"A pasta de instalação separa as duas."*).
+- **O que fica decidido, na ordem das perguntas:**
+  1. O jogo liga a proteção numa opção, é avisado quando tentam abrir outra cópia, e há trava avulsa para quem não usa o laço pronto.
+  2. A cópia aberta recebe o que a segunda recebeu ao abrir.
+  3. Conta como o mesmo jogo a mesma conta na mesma sessão gráfica.
+  4. Com a primeira cópia travada, a segunda fecha sem janela, a primeira pede atenção e o log registra.
+  5. O framework não tem bandeira para abrir várias cópias; o jogo oferece isso se quiser.
+  6. Sem nome de janela, a abertura recusa com erro.
+  7. Duas instalações do mesmo jogo contam como o mesmo jogo.
+- **O que este registro não conferiu:** se a resposta do CTO ao *"qual o método?"* de 25/12 chegou ao líder. Ela está no plano (§1): uma tranca que o sistema segura enquanto o jogo roda e solta sozinho quando o jogo fecha ou cai. O desenho técnico do §3, que o plano dá como decidido pelo CTO pela GL-49, não está neste registro como decisão técnica a ratificar.
+- **Onde entrou:** a linha `APP-SINGLE-INSTANCE`, com as respostas e o plano. O Status segue "⏳ Pendente", sem onda escolhida (GL-32).
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+### 26/12/2026, 06:39 e 06:41 (horas das respostas no transcript) | Leitura da entrada: uma linha a mais na lista de falta de memória; PR #373: terceira revisão com os pontos da busca, reprovada, e o próximo passo com o líder; a trava da busca estendida à segunda reprovação de revisão | decisões do líder, por AskUserQuestion; uma resposta em texto livre
+- Fonte: o transcript da sessão `78ceddba`. As perguntas foram feitas às 06:38 e às 06:40 (09:38:22 e 09:40:24 UTC), as respostas chegaram às 06:39 e às 06:41 (09:39:49 e 09:41:21 UTC), e o relatório da terceira revisão às 06:42 (09:42:23 UTC); tudo convertido para -03. Registro feito às 06:46 (hora do `date`).
+- **Uma linha a mais na lista de falta de memória, para a leitura da entrada (`STDIN-BYTES`).**
+  - Pergunta das 06:38, verbatim: *"Ler dados binários pela entrada do programa (teto de 512 MB, já decidido) reprovou no teste local porque cria um ponto novo que pode faltar memória, fora da lista de exceções, que só cresce com a sua autorização. Autoriza acrescentar essa linha?"* Resposta às 06:39, verbatim: *"Autorizar (Recomendado)"*, com a descrição *"Uma linha a mais, como já existe para a leitura de arquivo; a falta de memória já é tratada."* Recusada: *"Não autorizar"* (*"A função fica parada até aparecer outro jeito."*).
+  - Que linha é essa, pelo relatório do implementador às 04:05 (07:05 UTC): o `preci.sh --changed --since origin/main` reprovou no estágio 5d, `NOEXCEPT-ALLOC-B8`, família A, pelo sítio novo `read_pieces|vector:default-decl`, em `src/platform/stdin/stdin_read_to_end.cpp`, que está fora de `tests/noexcept_alloc_family_a_baseline.txt`. O precedente é o `read_stream_bytes`, de `file.hpp`. Pelo mesmo relatório, a Decisão 13 do `ESCOPO.md` proíbe crescer essa catraca sem o líder. Ramo `w9c-stdin-nucleo-2512`.
+- **A terceira revisão do PR #373, a instrumentação da roda e do ponteiro no Windows.**
+  - Pergunta das 06:38, verbatim: *"A instrumentação que investiga a falha intermitente do ponteiro e da roda no Windows foi reprovada duas vezes; já consertei o que foi apontado. Faço uma terceira revisão?"* Opções: *"Terceira revisão (Recomendado)"* (*"Se passar, entra e ajuda a achar a causa do teste que falha."*) e *"Deixar parada"* (*"A falha intermitente continua sem instrumento."*). Resposta do líder às 06:39, em texto livre, verbatim: *"fez a busca web ou tenho que lembrar todas as vezes?"*
+  - Pergunta nova das 06:40, verbatim: *"Falha intermitente do ponteiro no Windows: a busca mostra que outros projetos descobriram a causa conferindo quantos eventos o Windows aceitou e qual janela estava na frente e sob o ponteiro, e que um observador de mouse pode mudar o tempo do próprio teste ou ser desligado em silêncio. Faço a terceira revisão da instrumentação cobrando esses pontos?"* Resposta às 06:41, verbatim: *"Revisar com isso (Recomendado)"*, com a descrição *"Terceira e última revisão, já conferindo os pontos da busca."* Recusadas: *"Só revisar"* (*"Terceira revisão pelo critério de antes, sem pontos novos."*) e *"Deixar parada"* (*"A falha intermitente continua sem instrumento."*).
+  - A GL-12 limita a revisão a duas rodadas; a terceira saiu por esta autorização do líder.
+  - **Resultado, às 06:42: REJECT**, do `qa-engineer`, só por leitura, no topo `9750b863`. O mesmo relatório diz que o CI do servidor estava verde nesse topo, com 35 checks. O que falta, pelos achados dele, com as linhas do arquivo do PR:
+    1. A contagem de eventos aceitos pelo `SendInput` e o `GetLastError` não são registrados no caso da roda: o `send_mouse` (linhas 455 a 460) devolve só `bool`.
+    2. A janela da frente e a janela sob o ponteiro só são lidas depois da falha, em `report_pointer_cause` (linhas 286 a 296), e não antes da injeção.
+    3. Com o opt-in desligado, o caminho padrão muda o tempo e o comportamento do teste: há leituras novas no `set_pointer`, na fixture e no destrutor, sem gate e sem o custo declarado no PR.
+    4. A remoção silenciosa do hook não é detectável: a linha H3 só diz se o handle não é nulo, e o retorno de `UnhookWindowsHookEx` é ignorado.
+    5. O controle e o hook não rodam no portão de CI: nenhum job define `GLINTFX_WHEEL_HOOK`, e o controle volta sem asserção. O revisor o chama de teste que passa sem medir nada (GL-40).
+  - Estado do PR #373 às 06:46 (medido pela API): rascunho, aberto, topo `9750b863`, sem merge.
+  - Próximo passo: decisão do líder, pendente (relato do main). Este registro não viu a pergunta.
+- **A trava da busca na web estendida à revisão (GL-42).**
+  - Pergunta das 06:40, verbatim: *"Você perguntou se vai ter de lembrar a busca na web toda vez. A trava atual só cobre teste repetido no servidor. Estendo para a segunda reprovação de revisão?"* Resposta às 06:41, verbatim: *"Estender (Recomendado)"*, com a descrição *"A trava passa a barrar a terceira revisão sem busca registrada."* Recusada: *"Só a memória"* (*"Fica anotado, sem bloqueio automático."*).
+  - A trava de hoje é o `tools/hooks/trava_busca_na_web.py`, que entrou no `main` pelo PR #388. Pelo cabeçalho dele, no `origin/main`, um job do CI que falhou duas vezes em 24 h barra o envio ou a repetição seguinte até haver uma busca na web registrada depois da última falha.
+  - Nenhuma linha da tabela cita essa trava, e este registro não criou uma.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2512`.
+
+### 26/12/2026, 08:28 (hora da resposta no transcript) | Nomes públicos do recorte com forma aprovados; imagem do Arch "igual ao Ubuntu", com as quebras de lei ainda a confirmar; o ponteiro no Windows volta como dúvida técnica, com busca na web e decisão do CTO; a trava pede um comando | decisões do líder, por AskUserQuestion; três respostas em texto livre
+- Fonte: o transcript da sessão `78ceddba`. Às 08:25 (11:25:33 UTC) o líder escreveu, verbatim: *"askuserquestion de decisoes para mim"*. A primeira tentativa das perguntas, às 08:26 (11:26:06 UTC), foi barrada por um gancho do modo autônomo, que ainda marcava o líder dormindo. A segunda, às 08:26 (11:26:40 UTC), saiu com quatro perguntas, respondidas às 08:28 (11:28:18 UTC). Tudo convertido para -03. Registro feito às 08:33 (hora do `date`).
+- **Nomes públicos do recorte com forma (`R2D-CLIP-SHAPE`).** Pergunta, verbatim: *"No recorte por forma, aprova os nomes públicos gltfx_clip_shape (a forma), gltfx_clip_corners (os quatro cantos), gltfx_clip_radius (arredondamento de um canto) e gltfx_clip_edge (borda dura ou suave)?"* Resposta, verbatim: *"Aprovar os quatro (Recomendado)"*, com a descrição *"Um raio por canto, como em Skia, Flutter e CSS; libera a próxima etapa."* Recusada: *"Trocar algum"* (*"Diga qual em 'Other'; a etapa espera."*).
+  - A próxima etapa é a F4, a função pública `push_clip_shape` (relato do implementador às 02:08). Ele listou como itens da revisão [PMU] também a ordem dos campos e o lugar do cabeçalho, que a pergunta não tratou.
+  - Os quatro nomes vieram do implementador, às 02:12, como candidatos ainda sem checagem contra `docs/api-conventions.md`.
+- **A imagem do Arch (`CI-ARCH-SYU-RETRY`).** Pergunta, verbatim: *"Os testes no Arch às vezes falham ao baixar pacotes. Uma imagem pronta resolveria, mas publicá-la exige guardar os fontes por 3 anos, e o Arch não os entrega completos. O que faço?"* Opções: *"Não publicar (Recomendado)"* (*"Continua baixando na hora e repetindo quando o download falhar."*) e *"Publicar a imagem"* (*"Revoga a sua proibição e abre exceções em duas leis; trago os argumentos contra antes."*). Resposta, em texto livre, verbatim: *"Eu já baixei a imagem e você estava trabalhando nela, esqueceu? Igual ao ubuntu!"* Nenhuma das duas opções foi escolhida.
+  - Leitura do main, relatada a este registro: publicar com o mesmo tratamento do Ubuntu. A quebra da GL-04 e da GL-32 e a revogação da D-WP1-0014 ainda serão confirmadas com o líder antes de publicar.
+  - Fala anterior do líder sobre o mesmo assunto, às 01:44 (entrada das 01:46 deste registro), verbatim: *"posso tentar baixar eu mesmo a imagem do arch? diga onde fica. Eu salvo e depois você o que fez com o ubuntu"*.
+- **O ponteiro e a roda no Windows (PR #373).** Pergunta, verbatim: *"A instrumentação que investiga a falha intermitente do ponteiro e da roda no Windows reprovou três vezes: não mede o que promete e muda o teste mesmo desligada. O que faço?"* Opções: *"Refazer menor (Recomendado)"* (*"Só registrar quantos eventos o Windows aceitou e qual janela estava na frente, sem observador de mouse. O projeto winforms achou assim a causa de uma falha parecida."*), *"Deixar parada"* (*"A falha intermitente continua sem instrumento."*) e *"Fechar a proposta"* (*"Descarta o trabalho; volta só se a falha piorar."*). Resposta, em texto livre, verbatim: *"preciso de novo mandar buscar na web? você insiste em quebrar a lei"*.
+  - Leitura do main, relatada a este registro: é dúvida técnica; o líder mandou buscar na web e não perguntar, e o CTO decide. Pelo passo 1 da GL-49, a dúvida estritamente técnica se resolve sem o líder, e a GL-42 manda buscar na web antes da terceira tentativa.
+  - Isso substitui o "próximo passo: decisão do líder, pendente" da entrada das 06:39 e 06:41 deste registro.
+- **A trava da busca na web.** Pergunta, verbatim: *"A trava que obriga busca na web antes da terceira revisão está pronta, mas só funciona com duas linhas na configuração local do Claude deste projeto, que eu não posso alterar. O que prefere?"* Opções: *"Eu aplico as linhas (Recomendado)"* (*"Você edita o arquivo (linhas acima); a proposta entra depois de revisada."*) e *"Ficar só na memória"* (*"A proposta é fechada; a trava segue cobrindo só teste repetido no servidor."*). Resposta, em texto livre, verbatim: *"me dê um comando !"*.
+  - É um pedido ao main. Este registro não diz como foi atendido.
+- **Onde entrou:** na linha `R2D-CLIP-SHAPE`, os nomes aprovados; na linha `CI-ARCH-SYU-RETRY`, a resposta e o novo motivo da espera, no Status. As linhas do teste de mouse (`WIN32-MOUSE-SENDINPUT-FLAKE`, `WIN32-MOUSE-WHEEL-FLAKE` e `WIN32-MOUSE-PREV-POS-DIAG`) não mudam aqui.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2612`.
+
+### 26/12/2026, 08:59 (hora da resposta no transcript) | Imagem do Arch: "Publicar já", com a revogação da D-WP1-0014 e as exceções à GL-04 e à GL-32; o modo autônomo desligado; as dúvidas vão ao C-level; seis respostas sobre o recorte, o caminho de rede, o fone, o CachyOS e o diagnóstico da roda | decisões e ordens do líder, por AskUserQuestion e na conversa; uma fora da opção recomendada
+- Fonte: o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. Registro feito às 09:26 (hora do `date`).
+- **A imagem do Arch (`CI-ARCH-SYU-RETRY`).**
+  - A pergunta foi feita às 08:56 (11:56:57 UTC) e recusada às 08:57. Na hora, o líder escreveu, verbatim: *"eu já desliguei o wake 2 vezes!!!"*; e às 08:58: *"EU NAO BARREI"*.
+  - Feita de novo às 08:58 (11:58:08 UTC), verbatim: *"Para publicar a imagem do Arch preciso da sua confirmação expressa. Argumento contra: a publicação não se desfaz, obriga a oferecer os fontes por 3 anos e só 3 de 35 pacotes foram provados. Confirma revogar sua proibição de republicar pacotes do Arch e abrir exceção, só para ela, às regras de não trocar imagem no meio da onda (GL-04) e de só entrar produto nesta onda (GL-32)?"*
+  - Resposta às 08:59 (11:59:23 UTC), verbatim: *"Publicar já"*, com a descrição *"Confirmo tudo e publica sem esperar a prova completa."* É fora da opção recomendada. Recusadas: *"Provar antes (Recomendado)"* (*"Confirmo a revogação e as duas exceções, mas só publica depois de obtidos os fontes dos 35 pacotes."*) e *"Manter a proibição"* (*"Nada é publicado; o servidor repete o download quando falhar."*).
+  - O que fica decidido: está revogada a proibição de republicar os pacotes do Arch, da D-WP1-0014 (28/11/2026, `docs/decisions/decisoes-autonomas-2026-11.md`). A imagem do Arch tem exceção, só para ela, à GL-04 (não trocar imagem no meio da onda) e à GL-32 (nesta onda, só produto). A publicação não espera a prova dos fontes dos 35 pacotes. A pergunta nomeou as duas leis e levou o argumento contra antes da resposta.
+  - FATO lido no `origin/main`: a D-WP1-0014 é citada como regra em `.github/workflows/ci.yml`, `tests/CMakeLists.txt`, `tests/tools/check_cachyos_nao_republica.py`, `tests/tools/check_cachyos_onda.py` e `tools/ci/env/cachyos.sh`. Este registro não mexe nesses arquivos.
+  - O texto das duas exceções ainda não está no `GODS_LAWS.md`, na GL-04 nem na GL-32. Este registro não o escreveu.
+- **O modo autônomo, desligado por volta das 09:00** (relato do main; a hora não foi medida neste registro).
+- **Ordem das 09:01 (12:01:12 UTC), verbatim:** *"traga duvidas ao clevel como diz a lei"*. É a GL-49: a dúvida técnica vai ao C-level do domínio. As decisões técnicas que o CTO tomou em seguida estão na entrada seguinte.
+- **Seis perguntas às 09:13 (12:13:21 e 12:13:24 UTC), respondidas às 09:14 (12:14:55 UTC) e às 09:15 (12:15:17 UTC), todas na opção recomendada.** Saíram do parecer do CTO, `.trabalho/pesquisa-2412/decisoes-cto-2612.md` (local, não versionado, gravado às 09:12), e da decisão da roda, `.trabalho/pesquisa-2412/decisao-roda-2612.md` (local, gravada às 09:03).
+  1. **Os dados públicos do recorte com forma ("Recorte", `R2D-CLIP-SHAPE`).** Pergunta, verbatim: *"Os dados do recorte por forma ficam assim na parte pública: num cabeçalho próprio de desenho, na ordem retângulo, quatro cantos em sentido horário, giro e borda, com a mesma precisão das coordenadas de tela. Muito longe da origem (cerca de 2 milhões de pixels) a precisão cai para um quarto de pixel. Esse formato fica congelado. Aprova?"* Resposta, verbatim: *"Aprovar (Recomendado)"*, com a descrição *"Segue a ordem de CSS, Skia e Direct2D e combina com o recorte retangular atual."* Recusada: *"Precisão maior"* (*"Números soltos de precisão dupla; fica diferente do recorte retangular."*).
+     - Estão só no parecer (§2b), fora do texto da pergunta: o caminho `include/glintfx/draw2d/clip_shape.hpp`, incluído por `renderer_2d.hpp`; os valores de `gltfx_clip_edge` (`smooth = 0`, `hard = 1`); o valor zerado como forma vazia de borda suave; os tipos `gltfx_rect_screen` e `gltfx_angle`; e o teste de layout com `static_assert`.
+  2. **Como o jogo liga o caminho de rede ("Rede: opção").** Pergunta, verbatim: *"Você decidiu que o caminho de rede é recusado, a menos que o jogo ligue uma opção. Como o jogo liga? Entendo que essa sua resposta mais nova permite acrescentar isso à parte pública, apesar do 'nada novo' dito antes."* Resposta, verbatim: *"Acréscimo compatível (Recomendado)"*, com a descrição *"Função nova se o tipo de opções já estiver congelado; senão um campo desligado por padrão."* Recusada: *"Não acrescentar"* (*"Vale o 'nada novo': caminho de rede é sempre recusado."*). A pergunta levou a leitura de que a resposta mais nova, a de 25/12 às 14:13, vence o "nada novo na parte pública" das 12:57.
+  3. **O caminho de rede no Linux ("Rede Linux").** Pergunta, verbatim: *"No Linux, pasta de rede montada é uma pasta comum. O que o framework faz com caminho de rede no Linux?"* Resposta, verbatim: *"Igual nos dois (Recomendado)"*, com a descrição *"Texto que começa com duas barras é recusado por padrão nos dois sistemas; pasta montada continua aceita."* Recusada: *"Recusar também montadas"* (*"Recusa pasta montada por rede; pode barrar a pasta pessoal do jogador."*).
+  4. **O fone tirado no som direto na placa ("Fone", `AUD-BACKEND`).** Pergunta, verbatim: *"Quando o som sai direto na placa (último recurso) e o fone é tirado, o que acontece? Para o fone plugado você já decidiu aceitar e avisar o jogo."* Resposta, verbatim: *"Igual ao plugar (Recomendado)"*, com a descrição *"O som fica onde está e o jogo é avisado."* Recusada: *"Parar o som"* (*"O framework silencia até o jogo decidir."*). Completa a exceção de 25/12, 14:51, que só tratava do fone plugado.
+  5. **Quando o CachyOS troca de imagem ("Imagens CI").** Pergunta, verbatim: *"Você já mandou publicar a imagem do Arch agora. O CachyOS tem o mesmo problema de download e ganharia uma imagem igual, por decisão técnica do CTO. Quando o CachyOS troca?"* Resposta, verbatim: *"Junto com o Arch (Recomendado)"*, com a descrição *"A exceção de trocar imagem no meio da onda passa a valer também para o CachyOS; publicar os pacotes dele segue a mesma obrigação de fontes."* Recusada: *"Na virada de onda"* (*"O CachyOS espera o fim da onda atual."*).
+     - A opção nomeou a exceção de trocar imagem no meio da onda (GL-04) e a obrigação de fontes. Para o CachyOS, ela não nomeou a GL-32 (nesta onda, só produto).
+  6. **Onde fica o diagnóstico da roda ("Diagnóstico", `WIN32-MOUSE-WHEEL-FLAKE`).** Pergunta, verbatim: *"O diagnóstico da falha da roda no Windows roda no servidor só quando pedido. Onde ele fica?"* Resposta, verbatim: *"Arquivo próprio (Recomendado)"*, com a descrição *"Separado do teste que decide a aprovação; não muda o que já roda em toda proposta."* Recusada: *"Dentro do teste geral"* (*"Fica na mesma configuração do restante do servidor."*).
+     - A decisão da roda (§3.4) trata isto como leitura da GL-04, pela decisão de 24/09/2026 sobre um trabalho por sistema no mesmo arquivo de CI, e diz que só o líder confirma essa leitura. A pergunta não citou a GL-04 nem essa decisão.
+- **Onde entrou:** nas linhas `CI-ARCH-SYU-RETRY` (o Status passa a "⏳ Pendente"), `R2D-CLIP-SHAPE`, `AUD-BACKEND` e `WIN32-MOUSE-WHEEL-FLAKE`, e na linha do caminho de rede no INBOX.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2612`.
+
+### 26/12/2026, 09:08 (hora do parecer; a decisão da roda é das 08:37) | Decisões técnicas do CTO: a paridade do sorteio no Windows, o trecho com forma que não se desenha quando o envio falha, o aviso da tomada do fone, a imagem do CachyOS, os portões da linha `-Syu`, o fecho do KWin contra a foto da onda e o diagnóstico da roda (D-WP1-0604 a D-WP1-0610) | técnicas do CTO (Caetano), pela GL-49, a ratificar
+- Fonte: `.trabalho/pesquisa-2412/decisoes-cto-2612.md` (cabeçalho às 09:08, arquivo gravado às 09:12) e `.trabalho/pesquisa-2412/decisao-roda-2612.md` (cabeçalho às 08:37, arquivo gravado às 09:03). Os dois são locais e não versionados, e este registro só os leu. Origem: a ordem do líder das 09:01, repassada pelo main. Registro feito às 09:26 (hora do `date`).
+- Quem decidiu: Caetano (CTO), pelo passo 1 da GL-49, só no que é estritamente técnico. O que era design, arquitetura ou lei foi ao líder (entrada anterior). Nenhuma destas é decisão do líder, e todas ficam a ratificar (GL-49, passo 5). O parecer marca FATO e INFERÊNCIA (GL-27).
+- **D-WP1-0604, o portão de paridade do PR #378 (`RNG-COMPILED-FN`):**
+  - Dúvida: no PR #378 (topo `75082ae8`, run 51933096235, job 160580439376), o portão de paridade entre Linux e Windows reprovou porque `rng_export_symbols_test` e `rng_mode_symbols_test` existem no Linux e faltam no Windows. Causa, FATO do parecer: os dois estão em `if(UNIX)` e usam `nm`; o equivalente do Windows, `tools/ci/check-rng-exports-win.ps1`, roda como passo cru do CI, que o portão não vê.
+  - Escolha: os dois ganham par no Windows como casos do ctest, no molde do `exports_win_test`. São eles o `rng_export_symbols_win_test` (`dumpbin /exports` sobre a `glintfx.dll` no modo compartilhado; `dumpbin /linkermember:1` ou `/symbols` sobre a `glintfx.lib` no estático) e o `rng_mode_symbols_win_test` (`dumpbin /symbols` sobre os objetos de `rng_header_only_exe`). Os apelidos entram em `tests/parity_aliases.txt`, o passo cru sai do `ci.yml` e o autoteste segue a GL-40. Fica a conferir antes do despacho se o `$<TARGET_OBJECTS:...>` vale para um executável no CMake mínimo do projeto.
+  - Fontes: 5, e não 10; o CTO não achou mais.
+  - Ficou de fora: uma linha de exceção de paridade, que a GL-04 só aceita para ausência permanente por desenho; e o `nm` do LLVM no Windows.
+  - Se o líder reverter: a exceção, com o gêmeo apontando o passo cru, e as lacunas do modo estático e do modo só de cabeçalho declaradas.
+- **D-WP1-0605, o trecho com forma cujo envio falha não é desenhado (PR #380, `R2D-CLIP-SHAPE`):**
+  - Dúvida: o texto público de `frame_2d_report.hpp:197-198` promete que um flush recusado pela placa não conta chamadas e põe as peças em `pieces_dropped_graphics_failure`. Mas o código (`gl_frame_output.cpp:254-266` e `renderer_2d_impl.cpp:381-394`, no topo `f2bf4f51`) desenha o trecho e o conta como desenhado mesmo quando o envio da forma falha.
+  - Escolha: o código passa a cumprir o texto público. O trecho com forma cujo envio falha não é desenhado, nenhuma chamada nem troca de textura conta, as peças vão para `pieces_dropped_graphics_failure`, e `finish_frame()` devolve o erro. A prova é vermelho antes do verde, com um GL falso que recusa o `glBufferSubData`, na camada N1 pesada.
+  - Fontes: 4, e não 10.
+  - Ficou de fora: desenhar só as peças sem forma do trecho; e mudar o comentário para concordar com o código.
+  - Se o líder reverter: o texto público passa a dizer que o envio recusado desenha o trecho sem a forma. Isso pede o líder, porque pinta fora do recorte.
+- **D-WP1-0606, como avisar a tomada do fone no som direto na placa (`AUD-BACKEND`):**
+  - Escolha: pelo dispositivo de controle do ALSA (`/dev/snd/controlC<n>`), lendo o controle de tomada ("Jack") da placa e assinando os eventos de mudança, por chamada direta do sistema, sem `alsa-lib` (GL-07). A ioctl de assinatura é INFERÊNCIA, a conferir no plano.
+  - Fontes: 1, e não 10.
+  - O que o jogador vê ao tirar o fone foi do líder ("Igual ao plugar", entrada anterior). O parecer não descreve o que muda se o líder reverter.
+- **D-WP1-0607, o CachyOS ganha imagem própria, no molde do Ubuntu (`CI-ARCH-SYU-RETRY`):**
+  - Escolha: sim, pela mesma causa, o download do `pacman` que trava. Pela GL-04 de 24/09, o conserto mora no preparo do próprio sistema, e o CachyOS não herda o verde do Arch; precisa da própria imagem privada, no molde de `CI-IMAGEM-UBUNTU-F1` a `CI-IMAGEM-UBUNTU-F3`. O momento foi do líder ("Junto com o Arch", entrada anterior).
+  - Fonte: a GL-04, sem fonte de fora. O parecer não descreve o que muda se o líder reverter.
+- **D-WP1-0608, os portões que leem a linha `-Syu` do `arch.sh` (`CI-ARCH-SYU-RETRY`):**
+  - Escolha: trocam junto com a perna do Arch, no mesmo PR da troca para a imagem. O implementador acha cada um com `git grep -n -- '-Syu'` em `tools/`, `tests/` e `.github/` e anexa a saída, e nenhum portão fica lendo uma linha que deixou de existir (GL-40).
+  - Sem fonte de fora: é mecânica da própria árvore.
+- **D-WP1-0609, o fecho do KWin do CachyOS contra a foto da onda (`INPUT-EVENTS`):**
+  - Escolha: a P1 de `.trabalho/pesquisa-2412/cachyos-runner-2512.md` §7 se resolve contra a foto de 20261127, e não contra o espelho vivo, porque a GL-04 fixa a imagem e as ferramentas do CI durante a onda.
+  - Fontes: 1, e não 10.
+  - Fora, e não técnico: a P2 da mesma nota, a origem `cachyos` de outros pacotes e a guarda de fontes para publicar imagem, que é do CLO e do líder.
+- **D-WP1-0610, o diagnóstico da falha da roda no Windows (`WIN32-MOUSE-WHEEL-FLAKE`):**
+  - Dúvida: o PR #373 reprovou três vezes, com os cinco achados A1 a A5. FATO do parecer: nos 397 runs do `ci.yml` entre 23/12 e 26/12, as pernas Windows tiveram 589 sucessos e 38 falhas, e 3 dessas falhas são deste teste, cerca de 0,5% por perna; o intervalo de confiança é INFERÊNCIA.
+  - Escolha:
+    - o teste do portão volta ao do `origin/main` e só guarda o que as chamadas que já existem devolvem: a contagem do `SendInput`, o `GetLastError` só quando a contagem não bate, e os valores que já são calculados;
+    - um binário de diagnóstico, `win32_mouse_sendinput_diag`, do mesmo arquivo compilado com `GLINTFX_WHEEL_DIAG=1`, fica fora do ctest e só se constrói com a opção do CMake ligada. Ele acrescenta: retrato antes de cada injeção, área de trabalho e sessão, gancho numa thread própria, batimento, caso de controle que afirma, braço com `SendInput` absoluto, captura da tela e uma linha de resumo;
+    - um trabalho no servidor, `.github/workflows/diag-roda-windows.yml`, roda pelo rótulo `diag-roda` e por `workflow_dispatch`, com cinco braços de 1000 rodadas. Só fica vermelho se a medição estiver incompleta, e não é portão. O arquivo próprio foi do líder ("Arquivo próprio", entrada anterior).
+  - Fontes: 9, e não 10; o CTO não achou mais.
+  - Ficou de fora (§4 da decisão): ligar o gancho no job do portão; um segundo registro no ctest; o diagnóstico dentro do `ci.yml` só por `workflow_dispatch`; trocar já o posicionamento para `SendInput` absoluto; repetir ou aumentar o prazo; a entrada bruta; o gancho `WH_MOUSE`; registrar a integridade; um runner próprio; e restaurar o ponteiro no binário do portão.
+  - Limite declarado: se os braços A e E derem zero falhas em 1000, a conclusão é "não reproduzida fora do portão", com a taxa abaixo de 0,3% e 95% de confiança.
+  - O parecer não descreve o que muda se o líder reverter.
+  - **Recomendação ao main, que não é decisão (§0):** fechar o PR #373 sem mesclar, como superado; a outra rota é mesclar com os cinco limites declarados. O trabalho novo é uma fatia nova a partir do `origin/main`, com o critério de pronto do §5 escrito antes. O ramo `w9c-roda-instr-2512` fica no remoto, porque apagar ramo remoto é GL-11.
+- A ordem de serviço de cada decisão está no parecer, que é local.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2612`.
+
+### 26/12/2026, 09:30 (hora da resposta no transcript) | A exceção à GL-32 vale também para a imagem do CachyOS; o diagnóstico da roda em arquivo próprio não fere a GL-04; a ordem de enviar, mesclar, marcar, memorizar e pausar quando os agentes acabarem | decisões do líder, por AskUserQuestion, e ordem dele na fila de mensagens
+- Fonte: o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. Registro feito às 09:31 (hora do `date`).
+- Continua a entrada de 26/12/2026, 08:59, que deixou marcadas duas lacunas: a opção do CachyOS não nomeou a GL-32, e a pergunta do diagnóstico não citou a GL-04.
+- **A exceção à GL-32 para o CachyOS.** Pergunta às 09:29 (12:29:46 UTC), verbatim: *"Ao confirmar o CachyOS junto com o Arch, a opção citou só a regra de não trocar imagem no meio da onda (GL-04). A onda atual também só aceita trabalho de produto (GL-32). A exceção a essa segunda regra vale também para o CachyOS? Contra: é mais trabalho fora do produto nesta onda."* Resposta às 09:30 (12:30:02 UTC), verbatim: *"Vale também (Recomendado)"*, com a descrição *"As duas exceções cobrem Arch e CachyOS, só para essas imagens."* Recusada: *"Só o Arch"* (*"O CachyOS espera a virada de onda."*).
+  - O que fica decidido: as exceções à GL-04 e à GL-32 cobrem as imagens do Arch e do CachyOS, e só elas. A pergunta nomeou a lei e levou o argumento contra.
+- **O diagnóstico da roda em arquivo próprio e a GL-04.** Pergunta às 09:29, verbatim: *"O arquivo próprio do diagnóstico da roda cria um trabalho novo no servidor no meio da onda, e a GL-04 fixa imagem e ferramentas do CI durante a onda. Confirma que ele não fere essa regra, por rodar só quando pedido e sem trocar imagem nem ferramenta?"* Resposta às 09:30, verbatim: *"Confirmo (Recomendado)"*, com a descrição *"O diagnóstico entra agora."* Recusada: *"Esperar a onda"* (*"O diagnóstico da roda fica para depois."*).
+  - O que fica decidido: o trabalho de diagnóstico em arquivo próprio (D-WP1-0610) não fere a GL-04, porque roda só quando pedido e não troca imagem nem ferramenta, e entra agora.
+- **Ordem do líder às 09:29 (12:29:43 UTC), na fila de mensagens, verbatim:** *"quando acabar esses agentes e background tasks push/merge/tag, memorize e pause."*
+- O texto das exceções no `GODS_LAWS.md` é do agente da imagem do Arch (relato do main); este registro não o escreve.
+- **Onde entrou:** nas linhas `CI-ARCH-SYU-RETRY` e `WIN32-MOUSE-WHEEL-FLAKE`.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2612`.
+
+### 26/12/2026, 11:59 (hora da última resposta no transcript) | Seguir um objeto e os movimentos automáticos: tudo antes da 1.0, com as cenas do líder, os movimentos, as situações, a lista dele e os extras | decisões do líder, por AskUserQuestion; uma fora da opção recomendada e três com texto livre
+- Fonte: o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. O pedido do líder é das 11:40 (14:40:43 UTC). As perguntas saíram às 11:41, 11:42, 11:46 e 11:55, e as respostas chegaram às 11:42, 11:46, 11:54 e 11:59. Registro feito às 12:10 (hora do `date`).
+- **O pedido, às 11:40, verbatim:** *"no mecanismo de deslocamento de objeto, tem opcao de um objeto seguir outro que está parado ou também se deslocando? Deve funcionar para mais de um objeto seguidor. E deve ter também opção de nao seguir e parar se encostar, deve ter também de seguir e parar ao chegar numa distância qualquer escrita pelo consumidor. Busque na web e me diga duvidas e sugestoes"*
+- **Primeiro bloco, perguntado às 11:41 e respondido às 11:42:**
+  - "Encostar". Pergunta, verbatim: *"Você pediu uma opção de "não seguir e parar se encostar". O que ela faz?"* Resposta em texto livre, verbatim: *"explique melhor"*. As opções eram *"Anda sozinho e para (Recomendado)"*, *"Segue e desiste"* e *"As duas coisas"*. A pergunta voltou às 11:42, com cenas.
+  - "Vários". Pergunta, verbatim: *"Quando vários objetos seguem o mesmo alvo, como eles se organizam?"* Resposta, verbatim: *"Três jeitos (Recomendado)"*, com a descrição *"O jogo escolhe: fila atrás um do outro, em volta sem se sobrepor, ou cada um por si."* Recusadas: *"Só fila"* (*"Um atrás do outro, como o grupo em jogos de aventura."*) e *"Só em volta"* (*"Cercam o alvo mantendo espaço entre si."*).
+  - "Paredes". Pergunta, verbatim: *"Se houver uma parede entre o seguidor e o alvo, o que o seguidor faz?"* Resposta, verbatim: *"O jogo escolhe (Recomendado)"*, com a descrição *"Contornar usando a busca de caminho, ou ir em linha reta e parar na parede."* Recusadas: *"Sempre contorna"* (*"Mais esperto, porém custa mais processamento com muitos seguidores."*) e *"Sempre em linha reta"* (*"Mais simples e barato; para na parede e avisa o jogo."*).
+  - "Quando". Pergunta, verbatim: *"Seguir objetos entra antes ou depois da versão 1.0?"* Resposta, verbatim: *"Antes da 1.0 (Recomendado)"*, com a descrição *"Junto com o percorrer caminho e a busca de caminho, que já estão antes da 1.0."* Recusada: *"Depois da 1.0"* (*"A 1.0 sai só com o percorrer caminho; o jogo faz o seguir por conta própria."*).
+- **As cenas, perguntadas às 11:42 e respondidas às 11:46.** Pergunta, verbatim: *"Qual cena é a opção "não seguir e parar se encostar" que você quer? (A: caixa deslizando ou guarda em ronda que para ao bater. B: cachorro segue o menino até tocar e não volta a seguir. C: cachorro que não segue e interrompe o que faz quando o menino encosta.)"* Opções: *"A: anda sozinho e para"* (*"Caixa ou guarda que se move sem alvo e para ao bater em outro objeto."*), *"B: segue até tocar"* (*"Segue, encosta e fica; só volta a seguir se o jogo mandar."*) e *"C: parado ao ser tocado"* (*"Não persegue ninguém e interrompe o que faz quando outro encosta."*).
+  - Resposta, verbatim: *"A: anda sozinho e para, B: segue até tocar, C: parado ao ser tocado, "cena: pessoa parada e outra vem até ela e para antes de encostar a uma distância escolhida pelo jogo. Cena: Pessoa anda e um detetive segue a certa distancia. Ela para e o detetive para, ela anda e o detetive anda. Cena: pessoa anda, cachorro anda mais rápido, alcança e morde. Pessoa para, cachorro para. Pessoa anda, cachorro alcanca novamente e morde novamente. Pesquise na web outras situacoes""*. As três cenas entram, mais as do líder.
+- **Terceiro bloco, perguntado às 11:46 e respondido às 11:54:**
+  - "Movimentos", de várias escolhas. Pergunta, verbatim: *"Além de seguir, quais destes movimentos entram no framework?"* Resposta, verbatim: *"Fugir, Interceptar, Ao lado ou à frente, Circular, "Já tem mecanismo de amdar: aleatorio, seguir trilha de polígono/círculo, parametro de velocidade estática e dinâmica, aceleraçao estática e dinâmica, checkpoints na trilha para mudar parametros, calculo de rota evitando obstáculos para ir d eum ponto a outro, receber e informar ao jogo mudança de rota e velocidade pelo jogador? Tudo isso em movimentacao automatica. Pesquise na web e comunidades outros . Aviso que quero todas as situacoes que falei""*. Entram as quatro: *"Fugir"* (*"Um rato foge quando o gato chega mais perto que uma distância."*), *"Interceptar"* (*"O perseguidor mira onde o alvo vai estar, cortando caminho."*), *"Ao lado ou à frente"* (*"Um amigo anda ao lado; um guia vai na frente do personagem."*) e *"Circular"* (*"Um vaga-lume ou um tubarão gira em volta do alvo."*).
+  - "Situações", de várias escolhas. Pergunta, verbatim: *"Quais destas situações o framework deve resolver quando um objeto segue outro?"* Resposta, verbatim: *"Desistir e voltar, Perder de vista, Esperar o atrasado, Sair do caminho"*. Entram as quatro, com as descrições *"O guarda persegue até um limite e volta para o posto."*, *"Se o alvo se esconde, vai até o último lugar onde o viu."*, *"Quem guia para e espera quem ficou para trás."* e *"O seguidor desencosta para não trancar uma porta ou corredor."*.
+  - "Muito perto". Pergunta, verbatim: *"O detetive segue a certa distância. Se a pessoa der meia-volta e vier na direção dele, o que ele faz?"* Resposta, verbatim: *"O jogo escolhe (Recomendado)"*, com a descrição *"Ficar parado ou recuar para manter a distância, conforme o jogo pedir."* Recusadas: *"Sempre recua"* (*"Mantém a distância andando para trás."*) e *"Sempre fica parado"* (*"Para e deixa a pessoa passar."*).
+  - "Toque". Pergunta, verbatim: *"O cachorro alcança a pessoa e continua encostado nela. Quantas vezes o framework avisa o toque?"* Resposta, verbatim: *"O jogo escolhe"*, com a descrição *"Oferecer os dois modos de aviso."* É fora da opção recomendada. As outras duas eram um modo só cada: *"Só no toque novo (Recomendado)"* (*"Uma vez ao encostar; outra só depois que se separarem e encostarem de novo."*) e *"Enquanto encostar"* (*"Avisa em todos os quadros; o jogo controla o intervalo entre mordidas."*).
+- **Quarto bloco, perguntado às 11:55 e respondido às 11:59:**
+  - "Trajetos", de várias escolhas. Pergunta, verbatim: *"Sua lista (aleatório, trilhas, velocidade, aceleração, pontos na trilha, rota e avisos) entra toda. Quais destes extras de trajeto também entram?"* Resposta, verbatim: *"Roteiro de passos, Laço ou vai e volta, Curva limitada, Plataforma que leva"*. Entram as quatro, com as descrições *"Uma lista: ande, espere, vire, repita; pula o passo que não der para fazer."*, *"Na trilha, recomeça do início ou volta pelo mesmo caminho."*, *"Um míssil ou carro que não vira na hora; precisa fazer a curva."* e *"Quem está em cima de uma plataforma ou barco anda junto."*.
+  - "Golpes", de várias escolhas. Pergunta, verbatim: *"E quais destes movimentos especiais entram?"* Resposta, verbatim: *"Pulo em arco, Empurrão e arrancada, Zigue-zague, Olhar para o alvo"*. Entram as quatro, com as descrições *"Vai de um lugar a outro saltando, por cima de um buraco."*, *"O objeto é jogado para trás ao levar um golpe, ou dá um impulso curto."*, *"Avança ondulando, como um morcego ou um peixe."* e *"Informar para que lado o personagem deve estar virado."*.
+  - "Quando". Pergunta, verbatim: *"Os movimentos automáticos (sua lista e os extras que escolher) entram antes da 1.0, como você decidiu para o seguir?"* Resposta, verbatim: *"Tudo antes da 1.0 (Recomendado)"*, com a descrição *"A 1.0 sai com o mecanismo completo; a data dela fica mais longe."* Recusadas: *"Básico antes"* (*"Sua lista antes da 1.0; os extras depois."*) e *"Só seguir antes"* (*"Na 1.0 só rota e seguir; o resto em versões seguintes."*).
+- **O que fica decidido:**
+  1. Tudo entra antes da 1.0: o seguir e os movimentos automáticos.
+  2. Um objeto segue outro, parado ou em movimento, e vários seguidores se organizam de três jeitos, à escolha do jogo: em fila, em volta sem se sobrepor, ou cada um por si.
+  3. Com parede no caminho, o jogo escolhe entre contornar pela busca de caminho e ir em linha reta até parar na parede.
+  4. As três cenas de encostar: (A) o objeto anda sozinho, sem alvo, e para ao bater; (B) segue até tocar e fica, e só volta a seguir se o jogo mandar; (C) não persegue e interrompe o que faz quando outro encosta. Entram também as cenas do líder: parar antes de encostar, a uma distância escolhida pelo jogo; o detetive que segue a certa distância, para quando a pessoa para e anda quando ela anda; e o cachorro mais rápido, que alcança e morde, para quando a pessoa para, e alcança e morde de novo.
+  5. Quando a pessoa vem na direção de quem segue a distância, o jogo escolhe entre ficar parado e recuar.
+  6. O aviso de toque tem os dois modos, e o jogo escolhe: só no toque novo, ou em todo quadro enquanto encostar.
+  7. Os movimentos em relação a um alvo: fugir, interceptar, ir ao lado ou à frente, e circular.
+  8. As situações: desistir e voltar, perder de vista, esperar o atrasado e sair do caminho.
+  9. A lista do líder, inteira, em movimento automático: andar aleatório; seguir trilha de polígono ou de círculo; velocidade e aceleração fixas e variáveis; pontos na trilha que mudam os parâmetros; rota que desvia de obstáculos de um ponto a outro; e receber e avisar ao jogo a mudança de rota e de velocidade feita pelo jogador. A pergunta das 11:55 deu a lista como aceita inteira, pela frase do líder *"Aviso que quero todas as situacoes que falei"*.
+  10. Os extras de trajeto (roteiro de passos, laço ou vai e volta, curva limitada e plataforma que leva) e os movimentos especiais (pulo em arco, empurrão e arrancada, zigue-zague e olhar para o alvo).
+- **Pedidos do líder em aberto:** buscar na web outras situações (11:46) e, na web e nas comunidades, outros movimentos (11:54). Este registro não fez essas buscas.
+- **O que já existe não foi conferido aqui.** Pela tabela, `MAP-PATH-FOLLOW` (percorrer o caminho) e `MAP-PATH-ASTAR` (a busca de caminho) estão pendentes, decididos para antes da 1.0, e `CROWD-ROUTE` (multidão que não se tromba) ficou para depois da 1.0, por decisão de 24/12. `ANIM-PATH` e `ANIM-JUMP` são efeitos de animação, relacionados aqui só pelo nome.
+- **PROPOSTAS do main, apresentadas ao líder e não votadas, que não são decisão (relato do main):** um mecanismo único que combina os comportamentos; o estado entregue ao save; uma folga contra o tremor; a distância medida de borda a borda; e nenhum objeto guardado no framework, como em `MAP-PATH-FOLLOW` (GL-30).
+- **Onde entrou:** nas linhas novas `MOVE-FOLLOW` e `MOVE-AUTO`, logo depois de `MAP-PATH-FOLLOW`, sem onda (GL-32) e com WSJF "(pontuar)". Pela ordem das 12:01 (entrada seguinte), elas ficam só registradas, sem construir agora.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-seguir-2612`.
+
+### 26/12/2026, 12:04 (hora da resposta no transcript) | Completar o sorteio com as funções que faltam; o resto só registrado; quatro partes sem cabeçalho para o jogo ficam pendentes; e a ordem de sempre atomizar e criar o cabeçalho público, confirmada às 12:11 e escrita na GL-17 | decisões e ordens do líder, por AskUserQuestion e na conversa; duas respostas em texto livre
+- Fonte: o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. Registro feito às 12:10 (hora do `date`).
+- **Ordem das 12:01 (15:01:36 UTC), verbatim:** *"complete apenas o cabeçalho de aleatorios. O restante apenas registre. Tem mais funcoes sem cabecalho para o consumidor?"*
+- **Duas perguntas às 12:02 (15:02:16 UTC), respondidas às 12:04 (15:04:52 UTC):**
+  - "Aleatórios". Pergunta, verbatim: *"O sorteio já tem cabeçalho público (decimal, inteiro abaixo de um limite, chance de sim ou não). O que significa "completar o cabeçalho de aleatórios"?"* Resposta, em texto livre que começa pelo nome da opção recomendada, verbatim: *"Funcoes que faltam. No fim diga ao jogo e diga o cabeçalho. Nunca crie nada num unico arquivo, quebra a lei da atomizacao. Sempre atomize e depois crie o cabeçalho"*. A opção recomendada era *"Funções que faltam (Recomendado)"*, com a descrição *"Acrescentar inteiro entre dois valores, embaralhar lista, escolher com pesos e completar os decimais dos dois geradores."* Recusadas: *"Andar aleatório"* (*"Criar o cabeçalho do movimento aleatório de objetos, sem construir o resto dos movimentos."*) e *"Um arquivo só"* (*"Juntar o sorteio num único arquivo; o jogo do Gus já disse que não precisa."*).
+  - "Sem cabeç.", de várias escolhas. Pergunta, verbatim: *"Destas partes sem cabeçalho para o jogo, quais devo apenas registrar como pendentes?"* Resposta, verbatim: *"Conferir tudo, Recorte por forma, Entrada padrão, Descompactação"*. Entram as quatro, com as descrições *"Fazer uma varredura função por função antes de decidir."*, *"Já em andamento; falta a função pública e a revisão."*, *"Proposta em rascunho, sem cabeçalho."* e *"Hoje interna; tornar pública seria função nova para o jogo."*.
+- **Ordem das 12:05 (15:05:35 UTC), verbatim:** *"faça a lei deste projeto (ou atualize a atual) de sempre atomizar e criar o cabeçalho público"*.
+- **Três perguntas sobre a lei, feitas às 12:05 (15:05:52 UTC) e respondidas às 12:11 (15:11:18 UTC):**
+  - "Alcance". Pergunta, verbatim: *"Emir, já existe a lei de atomização; a novidade é o cabeçalho público. Argumento contra pôr cabeçalho em tudo: cada cabeçalho público vira promessa a jogos que não conhecemos, e peça interna publicada não pode mais mudar sem quebrá-los. Que alcance a lei deve ter?"* Resposta em texto livre, verbatim: *"apenas o que o consumidor toca, sem cabeçalho público para peça interna"*. As opções eram *"Tudo para o jogo (Recomendado)"* (*"Toda função feita para o jogo usar só está pronta com cabeçalho público. Peça interna continua sem."*), *"Tudo, sem exceção"* (*"Toda peça, inclusive interna, ganha cabeçalho público. O framework perde liberdade de mudar por dentro."*) e *"Interno sob aviso"* (*"Tudo ganha cabeçalho; o interno fica marcado como sem garantia, podendo mudar sem aviso."*).
+  - "Lei atual". Pergunta, verbatim: *"A lei atual também proíbe picar demais (dividir em pedaços sem nome próprio, que deixam o código ilegível). Ao escrever "sempre atomizar", mantenho essa trava?"* Resposta, verbatim: *"Manter a trava (Recomendado)"*, com a descrição *"Atomizar sempre, cada peça com nome próprio; picar sem sentido continua proibido."* Recusada: *"Tirar a trava"* (*"Dividir sempre que der, mesmo que o raciocínio fique espalhado em muitos arquivos."*).
+  - "O que falta". Pergunta, verbatim: *"A lei vale também para o que já existe sem cabeçalho (como o recorte por forma, a entrada padrão e a descompactação)?"* Resposta, verbatim: *"Novo e pendente (Recomendado)"*, com a descrição *"Vale para o que for feito daqui em diante; o que já existe fica registrado como pendência, como você pediu."* Recusada: *"Corrigir tudo agora"* (*"Parar o resto e criar já os cabeçalhos que faltam."*).
+- **O que fica decidido:**
+  1. Agora, só o sorteio se completa, com as funções que faltam: inteiro entre dois valores, embaralhar uma lista, escolher com pesos e os decimais dos dois geradores, pela descrição da opção recomendada. O plano está com o CTO (relato do main). No fim, o jogo é avisado e recebe o nome do cabeçalho.
+  2. O resto só se registra, sem construir agora: o seguir e os movimentos automáticos (entrada anterior).
+  3. Ficam só registradas como pendentes, sem construir: a função pública do recorte com forma, o cabeçalho público da leitura da entrada padrão, a descompactação como função pública, e uma varredura, função por função, do que não tem cabeçalho para o consumidor. A varredura responde à pergunta das 12:01.
+  4. A emenda da GL-17, a lei da atomização, no `GODS_LAWS.md`: toda função do framework que o consumidor toca nasce atomizada, com um assunto por arquivo e nunca tudo num arquivo único, e só está pronta com o seu cabeçalho público, criado depois de atomizar. Peça interna não ganha cabeçalho público. A trava contra a fragmentação continua, e o que a lei já isenta (testes, ferramentas, CI e documentos) não muda. Vale daqui em diante, e o que já existe sem cabeçalho fica como pendência. A ordem das 12:05 deixava escolher entre lei nova e atualizar a atual; a emenda atualiza a atual.
+  - A linha da GL-17 na tabela de gatilhos do `CLAUDE.md` do projeto ganhou o resumo da emenda, com a autorização do líder. Pergunta às 12:20 (15:20:02 UTC), verbatim: *"Padixá, a emenda da lei de atomização já está escrita numa proposta, ainda sem mesclar. Falta o resumo dela no índice de leis que toda sessão do projeto lê ao abrir. Posso mandar acrescentar lá esta frase: "o que o consumidor toca nasce atomizado e só fica pronto com o cabeçalho público, peça interna sem cabeçalho (26/12)"?"* Resposta às 12:32 (15:32:06 UTC), verbatim: *"Acrescentar (Recomendado)"*, com a descrição *"A frase entra no índice na mesma proposta, e toda sessão passa a ver a regra."* Recusada: *"Deixar como está"* (*"A lei vale, mas o resumo no índice continua sem citar o cabeçalho."*). Só essa frase foi acrescentada.
+- O relato do main a este registro cita também a verificação de integridade como função pública. A opção do líder só nomeou a descompactação. A linha `PUBLIC-CRC32`, já pendente, trata do verificador de arquivo estragado.
+- **Onde entrou:** nas linhas novas `RNG-DIST-COMPLETE` e `CONSUMER-HEADER-SWEEP`; nas linhas `R2D-CLIP-SHAPE`, `STDIN-BYTES`, `IMG-INFLATE-PUBLIC` e `PUBLIC-CRC32`; na GL-17 do `GODS_LAWS.md`; e na linha da GL-17 da tabela de gatilhos do `CLAUDE.md`.
+- Autor: agente `technical-writer`, a pedido do main. Ramo `w9c-registro-seguir-2612`.
+
+### 26/12/2026, ~12:44 (hora da pergunta relatada pelo main) | O sorteio completo: lista vazia no embaralhar, mudança das cinco peças internas para `impl/` e tabela de pesos vazia | decisões do líder, por AskUserQuestion
+- Fonte: as respostas às perguntas P5, P6 e P7 do plano do CTO (`.trabalho/pesquisa-2412/plano-rng-completar-2612.md`, §8.2), repassadas pelo main ao implementador. O implementador não leu o transcript.
+- **P5, embaralhar uma lista vazia:** resposta, verbatim, *"Fica vazia (Recomendado)"*. O "lista vazia vale 00 a 99" vale só para o sorteio por pesos.
+- **P6, as cinco peças internas que estavam na pasta pública:** resposta, verbatim, *"Mover agora"*, contra a recomendada do plano (deixar e registrar). `mul_hi64.hpp`, `unit_from_bits.hpp`, `little_endian.hpp`, `xoshiro_state.hpp` e `mode.hpp` passaram para `include/glintfx/core/rng/impl/`. Efeito declarado: código que inclui um deles pelo nome deixa de compilar.
+- **P7, tabela de pesos que chega vazia de um arquivo:** resposta, verbatim, *"Manter e avisar (Recomendado)"*. O padrão 00 a 99 fica, com o aviso no comentário do cabeçalho e na wiki.
+- **Escolhas técnicas do CTO já no código, a ratificar (plano §1.2, §3.3 a §3.7 e §8.1):** o limite e o sim-ou-não nos dois geradores; o laço de Lemire em template; o embaralhar sobre qualquer intervalo de acesso aleatório; a largura de cada sorteio decidida pelo valor; a tabela de quantas saídas cada função gasta; os quatro valores de `gltfx_rng_bounds`; o padrão declarado só na guarda; a lista vazia usar o mesmo limite 100 nas duas formas de peso; `weights = {}` só na forma inteira; e a constante `gltfx_rng_empty_list_size`.
+- **Onde entrou:** linha `RNG-DIST-COMPLETE`, ramo `w9c-rng-completo-2612`.
+- Autor: agente `backend-engineer`, implementador, a pedido do main.
+
+## 26/12/2026, por volta das 09:00 | Imagem do Arch publicada nesta onda: revogação da proibição de republicar (D-WP1-0014) e exceções à GL-04 e à GL-32, só para essa imagem | decisão do líder, por AskUserQuestion
+
+### D-WP1-0611 - A imagem do Arch (CI-IMAGEM-ARCH) entra nesta onda, com a cópia das fontes pública, como a do Ubuntu
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, por volta das 09:00 de 26/12/2026 (hora de Brasília; o minuto exato não foi registrado). Resposta verbatim: *"Publicar já"*, à pergunta que pediu confirmação expressa. Antes, ele já tinha dito: *"Eu já baixei a imagem e você estava trabalhando nela, esqueceu? Igual ao ubuntu!"*.
+- **Revoga:** a parte da D-WP1-0014 (28/11/2026) que proibia republicar os 35 pacotes do Arch Linux Archive, só para a imagem do Arch.
+- **Abre exceção:** à GL-04 (imagem de CI fixa na onda) e à GL-32 (só produto nesta onda), só para a imagem `tools/ci/imagem/arch/` e o workflow `ci-imagem-arch.yml`. Não vale para o CachyOS nem para o Fedora.
+- **Por que o líder pode:** a LEI DAS LEIS manda que só ele altere lei; a ordem está registrada no `GODS_LAWS.md`, nas seções GL-04 e GL-32, com a data e o verbatim acima.
+- **O que não muda:** a cópia das fontes tem de existir, com oferta escrita de 3 anos (`SOURCES.md`). GPL e LGPL sem fonte obtível param antes do envio.
+- **Medido (FATO):**
+  - A imagem `glintfx-ci-arch:prova` foi construída no ramo com `docker build --no-cache`, pelo `pesado`, com `DOCKERFILE_SHA` `3b5484425b632ce678a9b2d5a36d2f0c4ea48bf5cf70aa391f87cb859c7828e0`. O `arch.sh` rodou e a imagem tem **178 pacotes** em 158 pkgbases (`/etc/glintfx-ci/pacman-arch.txt` e `pkgbase-arch.txt`). A lista não é só a dos 35 pacotes novos: inclui a base `archlinux@sha256:d4594bb2…`, que traz glibc, bash, coreutils, pacman e outros.
+  - O `llvm-libs` não tem repositório de empacotamento próprio: sai do pkgbase `llvm`, tag `23.1.5-1` (HTTP 200). O 404 que apareceu ao consultar pelo nome `llvm-libs` foi a consulta pelo nome errado, não falta de fonte.
+  - `licencas`: 95 de 178 pacotes têm `/usr/share/licenses/<nome>/`. Os 83 restantes são impressos no log da construção, não escondidos.
+- **Cópia das fontes, medida (FATO):** `resolve_fontes.py` numa rodada limpa sobre os 158 pkgbases. Resultado: 148 com fonte baixado e conferido pelo checksum do PKGBUILD; 10 em falha. A assinatura PGP não foi conferida (`--skippgpcheck`, decisão técnica nesta sessão, porque o chaveiro não estava importado e 115 pacotes caíam só por isso). Os 10 estão na tabela de `SOURCES.md`. **Quatro são GPL ou LGPL** (gdbm, iptables, lm_sensors, nftables): pela regra da ordem, a publicação para aqui até eles terem fonte. Fonte git (gcc, com commit fixo) não vira tarball: fica registrada com a URL e o commit.
+- **Ordem do líder não cumprida no ponto "todos os tags existem":** a alegação de que as 35 tags existiam não se confirmou. Sete repositórios não têm tag com a versão travada (zlib, lz4, mesa, iptables, nftables, lm_sensors, spirv-tools); a fonte deles ficou em falha.
+- **Ressalva de ordem:** a ordem "Publicar já" não inclui a publicação com GPL sem fonte, que a regra de licença proíbe; por isso o envio ao GHCR só acontece depois da correção.
+- **Publicação:** como o Ubuntu, a imagem só vai ao GHCR num push ao `main`, pelo job `publicar`. Este ramo não mescla. Quem mescla e torna o pacote público é o líder. Pacote novo no GHCR nasce privado (a D-WP1-0436 registra que o do Ubuntu saiu público em 10/12; a ação de tornar público fica com o líder).
+- **Porta de mão única:** sim, a visibilidade pública do pacote. A exclusão se desfaz só em 30 dias.
+- **Custo de reverter:** alto para a publicação; baixo para o código, que é um ramo.
+- **Fonte da decisão:** a ordem do líder de 26/12/2026 e `GODS_LAWS.md`, GL-04 e GL-32, seções de exceção.
+- **Renumerada:** nasceu D-WP1-0602 neste ramo e passou a D-WP1-0611 ao trazer o main, onde a 0602 trata do recorte com forma. O GODS_LAWS.md (GL-04 e GL-32) ainda cita o número antigo; mudar texto de lei depende do OK do líder.
+
+## 26/12/2026, por volta das 14:57 | Imagem do Arch: o que fazer com pacote sem código-fonte | decisão do líder, por AskUserQuestion
+
+### D-WP1-0612 - Pacote GPL ou LGPL sem fonte: tirar se os testes do runner deixarem, senão manter e publicar
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`, por volta das 14:57 de 26/12/2026 (relato do main). Primeira resposta, verbatim: *"tirar da imagem se nao atrapalhar os testes do runner. Se atrapalhar, pode manter e publicar"*. Avisado de que publicar GPL ou LGPL sem a fonte descumpre a licença, em nome dele, e não se desfaz, respondeu, verbatim: *"Publicar assim mesmo"*.
+- **Efeito hoje:** nenhum pacote precisou sair nem ficar sem fonte. Os 9 que faltavam foram obtidos (158 de 158 pkgbases, somadas a rodada completa e as rodadas só dos que tinham falhado). A trava `--conferir` segue reprovando fonte incompleta; a ordem acima vale se um deles voltar a faltar.
+- **Decisão técnica do agente, a rever por quem revisa o PR:** 7 pkgbases (`e2fsprogs`, `libgcrypt`, `libnghttp3`, `libxcb`, `procps-ng`, `shadow`, `xcb-proto`) passam sem a PGP do upstream, porque a chave não está no repositório de empacotamento. A PGP continua sendo pedida ao `makepkg` (nada de `--skippgpcheck`); o conteúdo só é aceito com soma forte do `PKGBUILD` de tag assinada, e o `RESUMO.md` nomeia cada um. `cmake` e `gdbm` usam o endereço oficial secundário quando o primeiro falha.
+- **Licença (texto na imagem):** três lacunas nomeadas em `confere_fonte.py` (`e2fsprogs` MIT, `libassuan` FSFULLR, `licenses` LicenseRef-None), impressas a cada construção.
+- **Autor:** agente `devops-sre`, a pedido do main. Ramo `w9c-imagem-arch-2612`.
+
+## 26/12/2026, após a run 52025714114 cancelada | Imagem do Arch: a cópia das fontes estoura o limite do job | decisão do CTO (autopiloto), classe R, a ratificar
+
+### D-WP1-0613 - Fonte que trava: falhar rápido em vez de esperar, resolver em paralelo, e não subir o limite do job
+
+- **Quem decidiu:** o CTO (C-level, modo autopiloto), por ordem repassada pelo main. Classe R: a ratificar pelo líder antes de mesclar; este ramo não mescla.
+- **Medido (FATO, run 52025714114, `ci-imagem-arch` em `ebcc54d4`):** o job foi cancelado após 150 min na etapa de cópia. Ele copiou 81 de 158 pkgbases. Dois pacotes consumiram ~98 min: `libdrm` (`dri.freedesktop.org`) levou 3127 s até a falha e `libpciaccess` (`xorg.freedesktop.org`) ficou ~47 min sem saída. Nos logs, a causa é `curl: (28) Failed to connect ... after 136260 ms`: o runner não completa o TCP connect a esses hosts. O `makepkg` roda 5 vezes (`ESPERAS` + 1) e o curl interno tenta 4 vezes, cada tentativa esperando ~136 s. O limite de 1800 s por comando nunca disparou (nenhuma linha `rc 124`), porque cada `makepkg` acaba antes.
+- **Por que não só subir o limite:** o custo por host morto é ~52 min por pacote, sem teto. Dois hosts mortos já passam de 150 min.
+- **Decisão (o que foi implementado neste ramo):**
+  1. Falha rápida no curl: `makepkg --config` com o `/etc/makepkg.conf` da imagem e `DLAGENTS` com `--connect-timeout 30 --speed-limit 1000 --speed-time 60 --max-time 1200`. Não altera checksum nem assinatura.
+  2. Falha rápida no git sobre HTTP: `GIT_HTTP_LOW_SPEED_LIMIT=1000` e `GIT_HTTP_LOW_SPEED_TIME=60`.
+  3. Resolução em paralelo: `--paralelo` padrão 3 (limite de clones anônimos do GitLab, `ESPERAS`), com a saída na ordem da lista, para o manifesto não depender do tempo.
+- **Ainda não feito (pendente, não decidido aqui):**
+  - (b) espelho de conteúdo idêntico para `dri`, `xorg` e `gmplib` (`ESPELHOS_ARQUIVO`, conferido pela soma do `.SRCINFO` assinado). Não foi achado espelho verificado de conteúdo idêntico; o `gitlab.freedesktop.org` gera tarball diferente do de distribuição.
+  - (c) fragmentação em matriz de 6 a 8 shards com junção que falha sem `always()`. É mudança de workflow maior que a correção mínima.
+  - (d) cache entre execuções: fica para depois.
+- **Fontes:** https://lists.buildroot.org/pipermail/buildroot/2016-April/159261.html ; https://docs.yoctoproject.org/dev-manual/efficiently-fetching-sources.html ; https://docs.github.com/en/actions/reference/limits ; `man makepkg` (`--config`, `MAKEPKG_CONF`): https://man.archlinux.org/man/makepkg.8
+- **Porta de mão única:** não. Reverter é remover as linhas; não altera publicação nem visibilidade.
+- **Custo de reverter:** baixo (código, ramo).
+- **Não mexe em:** `timeout-minutes: 150`, `check_ci_timeouts.py`, a trava `--conferir` e o aviso de licença. Nenhum portão foi afrouxado.
+- **Autor:** agente `devops-sre`, ramo `w9c-arch-tempo-2612`.
+- **Ratificada pelo líder em 28/12/2026, por `AskUserQuestion`** (repasse do main; a hora da resposta não veio no repasse; registro feito às 14:17, hora do `date`). Pergunta, como repassada: *"A imagem do Arch precisa de um sim seu. A cópia dos fontes estourava o limite de 150 minutos porque dois servidores não respondiam. O diretor técnico fez o programa desistir logo de um download travado e baixar três pacotes por vez, sem aumentar o limite nem relaxar conferência; depois disso levou 24 minutos, com os 158 pacotes. Aprova?"* Resposta, verbatim: *"Aprovo (Recomendado)"*. A pergunta trata da correção de tempo desta entrada; o modo imagem pronta do `arch.sh` não foi perguntado.
+
+## 24/12/2026, 07:36 (hora da resposta no transcript) | A checagem de caminhos citados nos cabeçalhos entrou no PR #297 junto com código, e o item pedia só comentários: fecha com a exceção registrada (D-WP1-0614) | decisão do líder, por AskUserQuestion, na opção recomendada
+
+- **Fonte:** o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. A pergunta saiu às 07:31 (10:31:24 UTC), num bloco de quatro, e a resposta chegou às 07:36 (10:36:02 UTC). Registro feito em 27/12/2026, às 00:40 (hora do `date`).
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`.
+
+### D-WP1-0614 - O código que o PR #297 trouxe junto com a checagem fica aceito como exceção ao critério de só comentário
+
+- **Pergunta ("Escopo"), verbatim:** *"A checagem de caminhos citados na documentação entrou junto com outro PR, e o item pedia um PR só de comentários. Como fechar?"*
+- **Resposta, verbatim:** *"Aceitar (Recomendado)"*, com a descrição *"Fecha o item e registra a exceção."*
+- **Recusadas:** *"Separar"* (*"Tira a checagem do ramo principal e a traz de volta num PR próprio."*) e *"Deixar aberto"* (*"O item continua em conferência."*).
+- **O que fica decidido:** o item da linha `HEADER-DOC-PATHS` fecha, e fica registrada a exceção ao critério de pronto dela, que pede um diff sem linha de código. A exceção cobre o código que o PR #297 trouxe junto com a checagem: `tests/CMakeLists.txt`, com 11 linhas a mais e 4 a menos, e `tests/tools/check_header_doc_refs.py`, com 51 a mais e 2 a menos (contagem de `gh pr view 297 --json files`). A checagem fica no `main`, como está.
+- **A ligação com o PR #297 (INFERÊNCIA deste registro, GL-27):** o texto da pergunta não cita o PR nem a linha. A ligação vem de dois textos da sessão: o relato de um agente às 06:34 (09:34:51 UTC), que parou sem abrir proposta e deu ao líder, como primeira opção, aceitar o escopo do #297 e fechar registrando a exceção; e o repasse do main às 08:10 (11:10:03 UTC), que põe a linha `HEADER-DOC-PATHS` ao lado de *"Aceitar (Recomendado)"*. O PR #297, mesclado em 23/12/2026 às 05:33, não tem comentário nem revisão no GitHub.
+- **O 10:36 que circula para esta resposta é a hora UTC (FATO):** a linha `HEADER-DOC-PATHS` do `TODO.md` no `main` registra esta mesma resposta duas vezes, uma como "~07:30-08:10" e outra como "~10:36 ("Aceitar")", e a entrada de 24/12/2026 ~11:51 deste registro diz "Exceção de HEADER-DOC-PATHS aceita às 10:36". O transcript não tem outra resposta com "Aceitar" entre 07:00 e 11:59 de 24/12. O rótulo escolhido é *"Aceitar (Recomendado)"*.
+- **O caminho do portão (FATO):** a linha do `TODO.md` cita `tools/check_header_doc_refs.py`; no PR #297, o arquivo é `tests/tools/check_header_doc_refs.py`.
+- **O que este registro não faz:** não muda o `TODO.md`. A linha diz que o Status segue em verificação até a exceção ser escrita "no arquivo de exceções"; esta entrada a escreve no registro de decisões. Mudar o Status cabe a quem mexe na tabela.
+
+## 26/12/2026, 23:51 (hora da resposta no transcript) | A prova do laço refeita no servidor, a revisão só do ponto do nome longo, o conferidor dos planos antigos fechado com limite e a imagem de teste do PR #200 na manutenção (D-WP1-0615 a D-WP1-0618) | decisões do líder, por AskUserQuestion, todas na opção recomendada
+
+- **Fonte:** o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. As quatro perguntas saíram juntas às 23:49 (02:49:11 UTC de 27/12; o texto de cada uma traz o carimbo 23:49:03) e foram respondidas às 23:51 (02:51:50 UTC). Registro feito em 27/12/2026, às 00:40 (hora do `date`).
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`.
+
+### D-WP1-0615 - A prova de que o laço recusa abrir sem janela ou sem tela é refeita no servidor, por um agente que não escreveu o teste
+
+- **Pergunta ("Laço"), verbatim:** *"[26/12/26 - 23:49:03] Petrus, o Sábio: o teste que prova que o programa recusa abrir o laço sem janela ou sem tela foi visto falhar uma vez, em 24/12, mas o registro dessa prova se perdeu do disco. Refazer?"*
+- **Resposta, verbatim:** *"Refazer no servidor (Recomendado)"*, com a descrição *"Um agente que não escreveu o teste, em ramos descartáveis, sem mesclar. Cerca de 1 h"*.
+- **Recusadas:** *"Aceitar a nota"* (*"Vale o registro escrito de 24/12 e o item fecha"*) e *"Deixar para depois"* (*"Vai para a onda de manutenção"*).
+- **O que fica decidido:** a prova de que o teste falha quando a checagem falta, vista uma vez em 24/12 e perdida do disco, é refeita no servidor, por um agente que não escreveu o teste, em ramos descartáveis que não se mesclam. A nota escrita em 24/12 não fecha o item.
+- **Linha:** `LOOP-OPEN-VALIDATION-GAP`. A pergunta não a nomeia; os commits dos ramos de prova, abaixo, a citam.
+- **Depois da resposta (FATO, lido no remoto às 00:23 de 27/12):** os ramos `mut/loop-open-1`, `mut/loop-open-2` e `mut/loop-open-3` estão no remoto, com um mutante cada, marcado no título do commit como descartável e para não mesclar. Os commits são de 27/12, às 00:00 e às 00:01. Este registro não conferiu o resultado do servidor sobre eles.
+
+### D-WP1-0616 - A leitura de arquivo com nome longo, mesclada sem nova revisão depois da prova juntada, é revisada só nesse ponto, por outro agente
+
+- **Pergunta ("Nome longo"), verbatim:** *"[26/12/26 - 23:49:03] Petrus, o Sábio: a leitura de arquivo com nome longo foi mesclada depois de uma revisão que só pedia a prova de que os testes falhavam antes. A prova foi juntada, mas ninguém revisou de novo. O que fazer?"*
+- **Resposta, verbatim:** *"Revisar só esse ponto (Recomendado)"*, com a descrição *"Outro agente revisa agora; se reprovar, conserto em proposta nova. 30 a 60 min"*.
+- **Recusadas:** *"Aceitar como está"* (*"A mescla fica ratificada sem nova revisão"*) e *"Revisão completa"* (*"Revisão pesada de tudo, 2 a 3 h"*).
+- **O que fica decidido:** outro agente revisa agora só a prova juntada depois da revisão. Se ela reprovar, o conserto vai numa proposta nova. A mescla não fica ratificada sem essa revisão.
+- **Linha:** `FILE-UTF8`, entregue pelo PR #372. A pergunta não a nomeia; o documento da revisão, abaixo, cita esta resposta e a linha.
+- **Depois da resposta (FATO, lido às 00:40 de 27/12):** a revisão saiu no commit `c7988b08`, de 26/12 às 23:56, no ramo `w9c-revisao-utf8-2612`, que é o PR #402, aberto, com "(REPROVADO)" no título. O documento `docs/reviews/revisao-file-utf8-prova-vermelha.md` desse ramo dá a esta resposta a hora 23:49, que é a da pergunta. Este registro não conferiu o conteúdo da revisão.
+
+### D-WP1-0617 - O conferidor que compara o que cada plano prometeu com o que foi entregue fecha com limite: a comparação roda quando uma fatia fecha, e o teste automático confere só o formato
+
+- **Pergunta ("Planos"), verbatim:** *"[26/12/26 - 23:49:03] Petrus, o Sábio: o conferidor que compara o que cada plano prometeu com o que foi entregue reprova 91 de 145 linhas dos planos antigos, porque os arquivos mudaram de lugar depois. O que fazer?"*
+- **Resposta, verbatim:** *"Fechar com limite (Recomendado)"*, com a descrição *"A comparação roda quando uma fatia fecha; o teste automático só confere o formato. Cerca de 15 min"*.
+- **Recusadas:** *"Criar lista das 91"* (*"Portão novo que confere tudo, menos a lista. 3 a 4 h"*) e *"Consertar os planos"* (*"Reescreve 11 documentos antigos. Cerca de 1 dia"*).
+- **O que fica decidido:** o item fecha com um limite declarado. A comparação entre o prometido e o entregue roda quando uma fatia fecha, e o teste automático confere só o formato. Pelas opções recusadas, os 11 planos antigos não são reescritos, e as 91 linhas não viram lista de exceção.
+- **Linha (INFERÊNCIA pelo assunto e pelos números; a pergunta não a nomeia):** `PLAN-SCOPE-COLUMNS`, cujo texto no `main` diz "91 de 145 linhas reprovam no `--compare`", sobre o `tests/tools/check_plan_scope_diff.py`.
+
+### D-WP1-0618 - A mudança que faz a imagem de teste recompilar só o que mudou é atualizada, testada de novo e mesclada na onda de manutenção
+
+- **Pergunta ("Compilar"), verbatim:** *"[26/12/26 - 23:49:03] Petrus, o Sábio: a mudança que faz a imagem de teste recompilar só o que mudou (hoje são 4 min por compilação) está pronta há 4 dias, mas ficou muito atrás do main. O que fazer?"*
+- **Resposta, verbatim:** *"Na manutenção (Recomendado)"*, com a descrição *"Atualiza, testa de novo e mescla na onda de manutenção"*.
+- **Recusadas:** *"Mesclar agora"* (*"Abre exceção às regras de imagem fixa e de ordem das fatias"*) e *"Fechar a proposta"* (*"Fica para depois da 1.0"*).
+- **O que fica decidido:** a proposta é atualizada com o `main`, testada de novo e mesclada na onda de manutenção, sem exceção às regras de imagem fixa e de ordem das fatias. Leitura deste registro, e não do líder: essas regras são a GL-04 (imagem e ferramentas do CI fixas na onda) e a GL-32 (ordem das fatias). A pergunta não diz qual onda de manutenção.
+- **PR e linha (INFERÊNCIA; a pergunta não os nomeia):** o pedido do main a este registro nomeia o PR #200, ramo `w9c-layers-split-2012`, aberto desde 20/12/2026; pelo assunto, a linha é `CONTAINER-BUILD-PER-FIXTURE-LAYERS`.
+
+## 26/12/2026, 23:52 (hora da resposta no transcript) | O check verde passa a exigir também a revisão terminada, e os avisos da placa de vídeo são investigados só por leitura (D-WP1-0619 e D-WP1-0620) | decisões do líder, por AskUserQuestion, as duas na opção recomendada
+
+- **Fonte:** o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. As duas perguntas saíram às 23:52 (02:52:12 UTC de 27/12; o texto traz o carimbo 23:52:06) e foram respondidas no mesmo minuto (02:52:58 UTC). Registro feito em 27/12/2026, às 00:40 (hora do `date`).
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`.
+
+### D-WP1-0619 - Para liberar qualquer coisa do framework, a trava do check verde exige o teste do servidor verde e também a revisão terminada
+
+- **Pergunta ("Check verde"), verbatim:** *"[26/12/26 - 23:52:06] Grande Orador: quando você diz "check verde" para liberar algo do framework, a trava deve exigir só o teste do servidor verde, ou também a revisão terminada? Hoje ela confere só o teste."*
+- **Resposta, verbatim:** *"Teste e revisão (Recomendado)"*, com a descrição *"Nada se libera com revisão pendente; foi o erro do aviso das 21:20"*.
+- **Recusada:** *"Só o teste"* (*"Fica como a trava está hoje"*).
+- **O que fica decidido:** nada do framework se libera para uso com revisão pendente. A trava do check verde passa a exigir, além do teste do servidor verde, a revisão terminada.
+- **Onde está a trava (FATO, lido às 00:40 de 27/12):** a trava e a lei dela, a GL-50, estão no PR #401, ramo `w9c-trava-verde-2612`, aberto e fora do `main`. O texto do PR lista, entre o que a trava não pega, "revisão não terminada, porque ela só lê o CI". A mudança que esta resposta pede não está feita, e este registro não a faz.
+- **O aviso das 21:20:** pelo texto da GL-50 no PR #401, foi o aviso ao `gusworld` que deu a revisão da API do sorteio como fechada antes de a revisão completa terminar; a correção saiu às 21:40.
+
+### D-WP1-0620 - Os cinco eventos da placa de vídeo que deixaram o vigia de travamentos vermelho são investigados só por leitura
+
+- **Pergunta ("Placa"), verbatim:** *"[26/12/26 - 23:52:06] Grande Orador: o vigia de travamentos ficou vermelho com cinco eventos da placa de vídeo sem programa identificado. Investigar?"*
+- **Resposta, verbatim:** *"Investigar só lendo (Recomendado)"*, com a descrição *"Um diretor técnico lê os registros e propõe; não usa a placa nem muda nada"*.
+- **Recusada:** *"Deixar para depois"* (*"Fica anotado e nada é feito agora"*).
+- **O que fica decidido:** um diretor técnico lê os registros e propõe, sem usar a placa e sem mudar nada.
+- **O que a leitura achou** veio na pergunta das 00:03, na entrada seguinte.
+
+## 27/12/2026, 00:11 (hora da resposta no transcript) | Avisos da placa de vídeo: a brecha se fecha no atalho do Brave, e o vigia de travamentos continua vermelho (D-WP1-0621 e D-WP1-0622) | decisões do líder, por AskUserQuestion; uma fora da opção recomendada
+
+- **Fonte:** o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. As duas perguntas saíram às 00:03 (03:03:02 UTC; o texto traz o carimbo 00:02:57) e foram respondidas às 00:11 (03:11:37 UTC). Registro feito em 27/12/2026, às 00:40 (hora do `date`).
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`.
+- **As duas tratam da máquina do líder, e não do framework:** o texto da primeira diz que a leitura não achou ligação dos avisos com o GlintFx.
+
+### D-WP1-0621 - A brecha pela qual o Brave acorda a placa NVIDIA se fecha no atalho `brave-igpu` do líder
+
+- **Pergunta ("Brave"), verbatim:** *"[27/12/26 - 00:02:57] Rei do Universo: os cinco avisos da placa de vídeo eram de falta de memória, sem travamento, e não achei ligação com o GlintFx. A causa provável é o Brave acordando a placa NVIDIA por um caminho que o seu atalho brave-igpu não fecha. Fecho essa brecha no atalho?"*
+- **Resposta, verbatim:** *"Fechar no atalho (Recomendado)"*, com a descrição *"Altera só o seu arquivo ~/.local/bin/brave-igpu, com cópia de segurança; vale na próxima abertura do Brave"*.
+- **Recusada:** *"Deixar como está"* (*"Os avisos continuam, cerca de um por dia, sem efeito percebido"*).
+- **O que fica decidido:** a brecha se fecha só no arquivo `~/.local/bin/brave-igpu`, com cópia de segurança, e passa a valer na próxima abertura do Brave.
+- **Relato, não conferido aqui:** o que a leitura achou (cinco avisos de falta de memória, sem travamento) e a causa provável vêm do texto da pergunta. Este registro não conferiu se o atalho já foi alterado.
+
+### D-WP1-0622 - O vigia de travamentos continua vermelho para todo aviso de memória da placa de vídeo
+
+- **Pergunta ("Vigia"), verbatim:** *"[27/12/26 - 00:02:57] Rei do Universo: o vigia de travamentos fica vermelho por esses avisos soltos de memória. Pedaço à sessão de configurações para gravá-los com hora e tratá-los como informação quando nada cair?"* O "Pedaço" está assim no texto da pergunta.
+- **Resposta, verbatim:** *"Manter vermelho"*, com a descrição *"Todo aviso de memória continua em vermelho"*. É fora da opção recomendada.
+- **Recusada:** *"Pedir o ajuste (Recomendado)"* (*"Vermelho fica só para falha da placa ou programa que caiu"*).
+- **O que fica decidido:** o vigia segue vermelho para todo aviso de memória da placa de vídeo, e nenhum pedido de ajuste vai à sessão de configurações.
+
+## 27/12/2026, 04:02 (hora do registro, pelo `date`) | Fatos da madrugada de 27/12: a trava do check verde já exige a revisão no `main` e hoje recusa o próprio topo; a revisão do PR #409 reprovou; os mutantes do FILE-UTF8 rodaram no servidor; as recusas nos PRs #405 e #409 | registro do agente, a pedido do main; nada foi decidido aqui
+
+- **Fonte:** git e GitHub, lidos entre 03:49 e 04:02 de 27/12/2026 (hora do `date`), com as horas do GitHub convertidas de UTC para -03. O que só o main relatou vem marcado como relato.
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`.
+- Este registro só leu: não mudou o `TODO.md`, a trava nem os ramos citados.
+
+### Correção da D-WP1-0619: a exigência da revisão terminada está feita e no `main`
+
+- A D-WP1-0619, no item "Onde está a trava", lido às 00:40, diz que a trava está no PR #401, aberto e fora do `main`, e que a mudança pedida pelo líder não está feita. As duas coisas deixaram de valer às 03:00. A entrada original fica como está.
+- FATO: o PR #407 (ramo `w9c-trava-revisao-2712`) foi mesclado às 03:00:53 como `a6dd9a9c`, que às 04:02 seguia como topo do `main`. O PR #401 aparece como mesclado às 03:00:55, e o topo dele, `628e83a4`, é ancestral do `a6dd9a9c`.
+- FATO, lido no `tools/hooks/trava_check_verde.py` do `a6dd9a9c`: a liberação de um commit do `main` (`main_green`) e a mescla de um PR (`pr_reasons`) chamam, além da conferência do CI, a da revisão (`review_reason`).
+
+### A trava do `main` recusa hoje a revisão do próprio topo; o conserto está rascunhado, sem commit, e a decisão é do líder
+
+- FATO, pela leitura do código no `a6dd9a9c`: a conferência da revisão lê todo `docs/reviews/veredito-*.md` da árvore do commit, e não só o da mudança. Cada um precisa ter `Veredito: APROVADO`, uma só linha `Commit revisado`, com um commit ancestral do liberado, e nada mudado fora de `docs/reviews/` desde esse commit.
+- FATO, medido com as expressões da própria trava, sem executá-la: a árvore do `a6dd9a9c` tem um só veredito, `docs/reviews/veredito-trava-check-verde-rodada-2.md`, e ele traz duas linhas `Commit revisado`, as linhas 3 e 55, ambas com o `21bf902b`. A regra pede uma só, e essa conferência vem antes da do ancestral e da do que mudou. Pela leitura do código, a revisão do próprio `a6dd9a9c` não passa.
+- INFERÊNCIA deste registro: enquanto esse arquivo estiver assim na árvore, toda marca e release do `main` e toda mescla de ramo que traga o `main` atual são recusadas. Com a linha duplicada consertada, a regra da árvore inteira ainda recusaria toda mudança fora de `docs/reviews/` feita depois do `21bf902b`. Nenhuma mescla, marca ou release foi tentada para provar isso.
+- FATO: o conserto está rascunhado em `tools/hooks/trava_check_verde.py`, na cópia de trabalho `.trabalho/w9/conserto-trava-2712`, ramo `w9c-conserto-trava-2712`, que não está no remoto. Não tem commit: 39 linhas a mais e 11 a menos, gravadas às 03:09. Pela leitura, ele passa a contar só os vereditos que a própria mudança acrescenta ou altera, e mantém a regra da linha única. Assim, ainda recusaria o `a6dd9a9c`.
+- Relato do main, não conferido aqui: o rascunho não foi testado, parou depois de uma recusa de permissão, e a decisão é do líder.
+
+### A revisão do PR #409 reprovou
+
+- FATO: o veredito está no commit `a104a4a2`, das 03:19, no ramo `w9c-revisao-plan-2712`, que está no remoto e não tem PR. O arquivo `docs/reviews/veredito-plan-scope.md` dá a rodada 1 (GL-12) como `REPROVADO`, sobre o `9b47fbe8`, topo do PR #409 (ramo `w9c-plan-scope-2712`, linha `PLAN-SCOPE-COLUMNS`, aberto). O veredito liga o PR à resposta *"Fechar com limite (Recomendado)"*, da D-WP1-0617.
+- Os três motivos, pelo veredito, são de texto que afirma mais do que o código prova: a frase *"O `--compare` roda no fechamento de cada fatia"* afirma um processo que nada aplica; a explicação da falha do Gitleaks no `preci.sh --changed` contradiz o histórico; e o controle `selftest_scope_limit_is_declared` prova que o texto está lá, e não o limite.
+- Próximo passo, pelo veredito: corrigir os três pontos no ramo do PR e voltar à rodada 2, que confere só eles e o selftest.
+
+### Os mutantes do FILE-UTF8 no servidor: o 1 reprovou só no caso previsto; o 2 passou no Windows, e o teste dele não percebe a exclusão retirada
+
+- Previsão escrita antes, no acompanhamento do PR #405 (`e45743e2`, em `docs/reviews/revisao-file-utf8-prova-vermelha.md`): o mutante 1, da lacuna G3, devia reprovar `device_namespace_spellings_are_refused_before_open` na linha 469 (`invalid_argument`); o mutante 2, da lacuna G2, devia reprovar `legacy_device_name_nul_outcome_is_pinned` na linha 559. Para o 2, o texto diz: *"Se sair `err:3:0` de novo, o teste não depende da exclusão, e isso vira achado."*
+- **Mutante 1**, run `52050180172`, disparada à mão às 00:23 no ramo `mut/utf8-1` (topo `fcb2c003`, que tira a recusa de namespace de dispositivo de `check_path_encoding`). FATO dos logs: nos quatro jobs de teste do Windows que reprovaram (compartilhado, estático, ASan e Debug), o único teste falho foi o previsto, o #62 do ctest, na linha 469: 1 de 654, 1 de 654, 1 de 397 e 1 de 629. Os outros cinco jobs vermelhos não têm teste falho: o lock do Fedora, o repositório do CachyOS e o Gitleaks, que também falharam na run do mutante 2; o Arch estático, no download dos pacotes; e a paridade, que acusou testes faltando no Arch.
+- **Mutante 2**, run `52050183486`, disparada à mão às 00:23 no ramo `mut/utf8-2` (topo `0a2a7778`, que desliga a exclusão de nome legado de dispositivo em `src/platform/asset/file_win.cpp`). FATO: todos os jobs do Windows terminaram verdes, e nos logs do compartilhado e do estático o #65, `legacy_device_name_nul_outcome_is_pinned`, passou, com 654 de 654. A run ficou vermelha só no lock do Fedora, no repositório do CachyOS e no Gitleaks.
+- Conclusão, pelo critério escrito antes: no Windows, o teste fixado não percebe que a exclusão de nome legado foi retirada, isto é, é cego para esse mutante. A lacuna G2 não fecha com ele.
+- Onde se leu: os logs do mutante 1, nas cópias de `.trabalho/w9/mut-utf8-1/`, que têm os ids dos jobs da run; os do mutante 2, pela API do GitHub, entre 03:49 e 04:01.
+
+### As recusas nos PRs #405 e #409 não foram contornadas
+
+- Relato do main, não conferido aqui: houve recusa de commit ou de envio de agente nos ramos dos dois PRs, e nenhuma foi contornada.
+- FATO, PR #405 (ramo `w9c-utf8-conserto-2612`, rascunho, aberto): o PR não mudou desde que foi aberto, às 00:24, e o topo segue `e45743e2`. A cópia de trabalho `.trabalho/w9/utf8-conserto-2612` guarda, sem commit, uma mudança em `tests/asset_long_path_test.cpp`, com 11 linhas a mais e 2 a menos, gravada às 01:58.
+- FATO, PR #409 (ramo `w9c-plan-scope-2712`, aberto): o PR não mudou desde que foi aberto, às 02:06, e o topo segue `9b47fbe8`. O commit `23794294`, das 02:07, que só mexe em `docs/manuals/AUDITORIAS.md`, está no ramo local, um à frente do remoto, e nenhuma referência do remoto aponta para ele.
+- FATO, sem conclusão: o `e45743e2`, das 00:21, diz que o gancho da L-78 global recusou o envio e que os mutantes não foram empurrados. Às 00:23 os dois ramos dos mutantes já estavam no remoto, com as runs disparadas, e às 00:24 o ramo do PR #405 também, com o PR aberto. O git não mostra quem os enviou.
+- FATO deste registro: entre 03:49 e 04:01, a trava GL-50 barrou uma leitura da API do GitHub cujo endereço era montado na hora. A leitura não foi refeita por outro caminho, e a ausência do `23794294` no remoto foi medida só pelo `git ls-remote`.
+
+## 27/12/2026, por volta de 06:33 a 06:45 (relato do main) | Apagar os ramos já mesclados, a mudança da lei GL-50 e a trava nova, o CachyOS e o registro da tabela de tarefas (D-WP1-0623 a D-WP1-0634) | decisões do líder, por AskUserQuestion, na opção recomendada, salvo onde o texto diz outra coisa
+
+- **Fonte:** relato do main, que repassou as respostas do líder entre 06:33 e 06:45 de 27/12/2026 (hora -03). Registro feito em 27/12/2026, às 06:47 (hora do `date`).
+- **Corrigido em 28/12/2026, às 15:21 (hora do `date`), antes da mesclagem, pela rodada 1 de revisão do PR 406 (`docs/reviews/veredito-registro.md`):** as entradas D-WP1-0623, 0625, 0629 a 0634 foram conferidas contra o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. As perguntas saíram em quatro blocos, às 06:33:28, 06:36:45, 06:38:49 e 06:42:29, e as respostas chegaram às 06:35:39, 06:38:28, 06:41:55 e 06:44:02. As perguntas que antes constavam como não disponíveis agora estão escritas, verbatim. Foram corrigidas a D-WP1-0625, a 0630, a 0632 e a 0633, que diziam outra coisa que o decidido.
+- **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`, PR 406.
+- **Este registro não muda nenhuma lei:** `GODS_LAWS.md` e a GL-50 ficam como estão. A redação da lei, se for alterada, é tarefa do líder.
+
+### D-WP1-0623 - Apagar os quatro ramos já mesclados
+
+- **Pergunta (06:33:28), verbatim:** *"Apago os 4 ramos do GitHub cujo conteúdo já está todo no main (drain-inbox, revisao-rng, trava-revisao e trava-verde)?"*. A mesma pergunta saiu antes, às 06:32:36, e não chegou ao líder: o gancho da sessão a recusou porque o modo autônomo marcava o líder como dormindo.
+- **Resposta, verbatim:** *"Apagar os 4 (Recomendado)"*.
+- **O que fica decidido:** apagar os quatro ramos já mesclados. Relato do main: a ação já foi feita. Este registro não conferiu a remoção.
+
+### D-WP1-0624 - Mudança da lei GL-50: a trava passa a conferir só a revisão da mudança que entra
+
+- **Pergunta, verbatim:** *"Aprova a mudança da lei GL-50: a trava passa a conferir só a revisão da mudança que está entrando, e as revisões antigas deixam de contar? (Contra: defeito que só aparece na soma de duas mudanças fica por conta dos testes do servidor.)"*
+- **Resposta, verbatim:** *"Aprovo (Recomendado)"*.
+- **O que fica decidido:** o líder aprova a mudança. Relato do main: o líder faz ele mesmo a mesclagem, e não o agente.
+- **Ponto contra, escrito na pergunta:** o defeito que só aparece na soma de duas mudanças fica por conta dos testes do servidor.
+
+### D-WP1-0625 - Quem desbloqueia a trava: a questão vai a `@configs`
+
+- **Perguntas (06:33:28), verbatim:** *"A trava GL-50 recusa hoje toda mesclagem de código. Mudo a lei para que ela confira só a revisão da mudança que está entrando, e não as revisões antigas?"* (opções: *"Mudar a lei (Recomendado)"*, *"Manter como está"*, *"Outra regra"*) e *"Como destravar o main para o conserto da trava entrar?"* (opções: *"Eu mesclo (Recomendado)"*, *"Arquivar o registro"*).
+- **Respostas do líder (06:35:39), em texto livre, fora das opções, verbatim:** à primeira, *"mande o problema e a opcao um para @configs"*; à segunda, *"pergunte a @configs quem faz"*. A "opção um" da primeira pergunta é *"Mudar a lei (Recomendado)"*.
+- **Resposta de `@configs`, repassada pelo main:** GlintFx implementa, e o líder mescla. Essa resposta não é do líder. Só o trecho "o líder mescla" é ordem dele, por D-WP1-0624.
+- **O que fica decidido:** quem faz a mudança da trava é o GlintFx. A mesclagem fica com o líder.
+
+### D-WP1-0626 - Trava nova: se o `main` avança sem conflito, a mudança entra sem nova revisão
+
+- **Pergunta, verbatim:** *"Na trava nova: se o main avançar com outras mudanças depois de uma revisão, sem conflito, a mudança pode entrar sem nova revisão (com os testes do servidor verdes)?"*
+- **Resposta, verbatim:** *"Entra (Recomendado)"*.
+- **O que fica decidido:** o `main` avançar com outras mudanças, sem conflito, não exige nova revisão, desde que os testes do servidor estejam verdes.
+
+### D-WP1-0627 - Trava nova: proposta que só acrescenta registros de revisão não precisa de revisão
+
+- **Pergunta, verbatim:** *"Na trava nova: uma proposta que só acrescenta registros de revisão, sem nenhum código, precisa ela mesma de revisão?"*
+- **Resposta, verbatim:** *"Não precisa (Recomendado)"*.
+- **O que fica decidido:** uma proposta que só acrescenta registros de revisão, sem código, não precisa de revisão própria.
+
+### D-WP1-0628 - Trava nova: ao marcar uma versão, todas as mesclagens desde a anterior são conferidas
+
+- **Pergunta, verbatim:** *"Na trava nova: ao marcar uma versão, confiro todas as mesclagens desde a versão anterior, ou só a última?"*
+- **Resposta, verbatim:** *"Todas (Recomendado)"*.
+- **O que fica decidido:** ao marcar uma versão, a conferência cobre todas as mesclagens desde a versão anterior, e não só a última.
+
+### D-WP1-0629 - Quatro testes de caminho longo, pré-verdes, aceitos como guardas
+
+- **Pergunta (06:36:45), verbatim:** *"Na leitura de arquivo com nome longo, quatro testes já passavam antes do conserto (arquivo que não existe, duas grafias especiais do Windows e nome grande demais). Aceito como testes de guarda?"*
+- **Resposta, verbatim:** *"Aceitar (Recomendado)"*.
+- **O que fica decidido:** os quatro testes de caminho longo que já passavam antes do conserto ficam como guardas aceitas. Relato do main; este registro não reabriu os testes.
+
+### D-WP1-0630 - O autoteste novo do baixador de fontes roda só no Linux, e a falta dele no Windows fica aceita
+
+- **Pergunta (06:36:45), verbatim:** *"Um autoteste novo do baixador de fontes roda só no Linux, porque quem usa o baixador só roda no Linux. Aceito que ele falte no Windows?"* Descrição da opção recomendada: *"A falta fica declarada e contada; o baixador não é usado no Windows."*
+- **Resposta (06:38:28), verbatim:** *"Aceitar (Recomendado)"*.
+- **O que fica decidido:** o autoteste existe e roda no Linux. O que fica aceito é ele faltar no Windows, com a falta declarada e contada, porque o baixador de fontes não é usado no Windows.
+
+### D-WP1-0631 - PR 373: refazer
+
+- **Pergunta (06:36:45), verbatim:** *"A queda intermitente do teste da roda do mouse no Windows voltou em 26/12, e a proposta antiga (373) foi reprovada 3 vezes. O que faço com ela?"* Descrição da opção recomendada: *"Fecho a 373 como superada e abro uma nova a partir do main de hoje, só com o diagnóstico que separa a causa."*
+- **Resposta, verbatim:** *"Refazer (Recomendado)"*.
+- **O que fica decidido:** o PR 373 é refeito. Este registro não verificou o estado do PR.
+
+### D-WP1-0632 - Registro da tabela de tarefas (PR 399): o item das supressões fica como terminado
+
+- **Primeira pergunta, por AskUserQuestion (06:36:45), verbatim:** *"Uma atualização da tabela de tarefas (proposta 399) cita um item parcial e a lei nova barrou. Ela conta como proposta sem fatia?"*
+- **Resposta do líder (06:38:28), em texto livre no campo da resposta, fora das opções, verbatim:** *"isso estaria correto? está pronto ou não?"*
+- **Segunda pergunta, por AskUserQuestion (06:38:49), verbatim:** *"A tabela de tarefas (proposta 399) está certa ao marcar o item das supressões como parcial. Uma atualização assim, que só registra a situação, pode entrar?"*
+- **Resposta (06:41:55), verbatim:** *"Terminar o item (Recomendado)"*. Descrição da opção: *"Implemento a regra que você já aprovou; com o item concluido, a 399 entra sem precisar de exceção."*
+- **O que fica decidido:** o item NOLINT-INERTE é terminado, e não só registrado como parcial. Relato do main.
+
+### D-WP1-0633 - CachyOS: conferir a licença e republicar o código-fonte de quatro pacotes
+
+- **Pergunta (06:33:28), verbatim:** *"A rotina do CachyOS precisa republicar o código-fonte de 4 pacotes (archlinux-keyring, cachyos-hooks, xz e zstd). Posso publicar?"* Descrição da opção recomendada: *"Confiro a licença dos quatro e publico as fontes com as notas. Se alguma licença impedir, volto a você antes."*
+- **Resposta (06:35:39), verbatim:** *"Conferir e publicar (Recomendado)"*.
+- **O que fica decidido:** conferir a licença de `archlinux-keyring`, `cachyos-hooks`, `xz` e `zstd` e republicar o código-fonte dos quatro, com as notas. Se alguma licença impedir, a questão volta ao líder antes. Não é autorização para publicar um pacote do CachyOS. Publicação é ação irreversível (GL-11). Este registro não confirma que a publicação foi feita.
+
+### D-WP1-0634 - CachyOS: pacote `cachyos-hooks` sem arquivo de licença no repositório dele
+
+- **Pergunta (06:42:29), verbatim:** *"CachyOS: publiquei nada ainda. O pacote cachyos-hooks não tem arquivo de licença no repositório dele; só a receita diz GPL 3 ou posterior. O que faço?"*
+- **Resposta (06:44:02), verbatim:** *"Publicar"*. Fora da opção recomendada, que era *"Ouvir o jurídico (Recomendado)"*. Descrição da opção escolhida: *"Aceito a declaração da receita como licença e publico com a ressalva escrita."*
+- **O que fica decidido:** publicar o código-fonte do `cachyos-hooks`, um dos quatro da D-WP1-0633, com a ressalva escrita. A licença vem só da receita (GPL 3 ou posterior), e o repositório dele não tem arquivo de licença. Relato do main; este registro não confirma a publicação.

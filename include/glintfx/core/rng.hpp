@@ -15,11 +15,15 @@
 // distributions and the saved form of each state; each subject is a header of
 // its own under core/rng/, and including this one brings all of them.
 //
-// NOTHING TO LINK. The whole generator is inline in these headers, which include
-// only the standard library and each other. A program that includes this header
-// does not need to link GlintFx, nor any window, drawing, input or sound code,
-// so a game can keep its rules free of the framework.
-// Proved by: rng_standalone_test.
+// TWO MODES, ONE BODY (RNG-COMPILED-FN). The generator is compiled into the library and
+// exported (GLINTFX_API), and every function also has an inline copy in these headers, under
+// inline namespace rng_header_only. A program that links GlintFx (through CMake, which defines
+// GLINTFX_RNG_COMPILED for the library and its consumers) calls the compiled functions. A program
+// that only includes this header needs no link: it gets the inline copies, so a game can keep its
+// rules free of the framework. Both modes give the same numbers and the same state, and they never
+// collide in the linker. Proved by: rng_exports_test (the compiled functions, literal values),
+// rng_standalone_test (the header-only mode, with no link), rng_mode_mix_test (both modes in one
+// executable) and rng_export_symbols_test (the symbol table: every exported function, one by one).
 //
 // THE DECISION THIS HEADER FREEZES. PCG32 is the default for game, RPG, UI,
 // loot and combat rolls. The layout (a 64-bit state and a 64-bit increment) and
@@ -64,7 +68,7 @@
 // no seeding produces. The promise: the byte format, and the sequence drawn
 // from a state, stay the same while the first number of the GlintFx version
 // does not change; when it changes, the change log says whether an old save
-// still works. Proved by: rng_standalone_test.
+// still works. Proved by: rng_standalone_test and rng_exports_test.
 //
 // SUPPORTED TARGETS. The promise that a seed gives the same numbers holds on the
 // supported targets only, the systems listed under "Supported platforms" in the
@@ -73,11 +77,13 @@
 // types std::uint32_t and std::uint64_t, with no 128-bit type and no branch per
 // compiler; in those parts, other integer types appear only as shift counts and
 // loop indices (the saved state, under core/rng/, also uses bytes). The
-// unit float and double take at most 24 or 53 bits of one output and scale them
-// by a power of two, and the Bernoulli draw compares that float with the
-// probability. The fields in memory are in the host byte order; use the byte
-// functions above, not a copy of the struct's memory, for a save that moves
-// between machines.
+// unit float and double take at most 24 or 53 bits and scale them by a power of
+// two, and the Bernoulli draw compares that float with the probability. The
+// fields in memory are in the host byte order; use the byte functions above, not
+// a copy of the struct's memory, for a save that moves between machines.
+// std::size_t, the index of the weighted draw, is 64 bits on every supported
+// target, and the width of every draw comes from the VALUE of the bound, never
+// from the size of a type.
 //
 // THE ALGORITHMS IN ONE PARAGRAPH, for the reader of the code and not for a
 // guarantee: PCG advances the state by a multiplicative congruence whose
@@ -88,22 +94,57 @@
 // same map. SplitMix64 adds an odd constant to a counter and mixes the result.
 //
 // DISTRIBUTIONS. The library defines its own, because the ones of the standard
-// library may give different numbers from one implementation to another. An
-// integer below a bound uses the nearly divisionless method of Lemire
-// (https://arxiv.org/abs/1805.10941): the generator output is multiplied by the
-// bound and the high half is the result, with rejection, so it has no modulo
-// bias. The only remainder is the rare computation of the rejection threshold,
-// taken from the bound and never from the generator output. A unit float takes
-// the HIGH bits of one output (24 for float, 53 for double), so it is below 1.
-// The 32-bit integer, the float and the Bernoulli draws use PCG32; the 64-bit
-// integer and the double use xoshiro256**. Proved by: rng_test.
+// library may give different numbers from one implementation to another. EVERY
+// one exists for BOTH generators, under the same name:
 //
-// PRECONDITIONS. A bound of zero, and a probability that is NaN or outside
-// [0, 1], are caller errors. In a build of the caller without NDEBUG an
-// assert() stops with a message that names the function. With NDEBUG the call
-// is still total and defined, but the value is not a promise: it returns 0 for
-// a zero bound, false for NaN or a negative probability, and true above 1.
-// Proved by: rng_precondition_test.
+//   float, double in [0, 1)          gltfx_rng_f32_unit, gltfx_rng_f64_unit
+//   integer below a bound            gltfx_rng_u32_below, gltfx_rng_u64_below
+//   true with a probability          gltfx_rng_bernoulli
+//   integer between two values       gltfx_rng_i32_between, gltfx_rng_i64_between
+//   a list in random order           gltfx_rng_shuffle
+//   an index chosen by weights       gltfx_rng_weighted_index
+//
+// Two lines cover the most common uses:
+//
+//     int die = glintfx::gltfx_rng_i32_between(gen, 1, 6);  // 1 to 6, both included
+//     auto d100 = glintfx::gltfx_rng_weighted_index(gen);   // 00 to 99
+//
+// Both ends of "between" can come out unless gltfx_rng_bounds excludes one or
+// both. An empty weight list stands for gltfx_rng_empty_list_size equal items,
+// so a table that arrives empty from a file also draws 00 to 99: check it first
+// (core/rng/weighted_index.hpp). An integer below a bound uses the nearly
+// divisionless method of Lemire (https://arxiv.org/abs/1805.10941), with
+// rejection, so it has no modulo bias. A unit float takes HIGH bits, so it is
+// below 1. -ffast-math and its kin keep every promise here except those of the
+// float weights. Proved by: rng_test, rng_cross_generator_test,
+// rng_between_test, rng_shuffle_test and rng_weighted_index_test.
+//
+// OUTPUTS USED. How many generator outputs each function takes is part of the
+// contract, frozen while the first number of the version does not change, so a
+// saved state keeps reproducing the same sequence. "Guard" is whether an
+// all-zero xoshiro256** state (a value-initialized struct) is first given the
+// state the seeding rule gives four zero words.
+//
+//   function                     PCG32          xoshiro256**   guard
+//   f32_unit                     1              1              no
+//   f64_unit                     2              1              no
+//   u32_below                    1 per try      1 per try      yes
+//   u64_below                    2 per try      1 per try      yes
+//   bernoulli                    1              1              no
+//   i32_between                  as u32_below (whole range: 1) yes
+//   i64_between                  as u64_below (whole range: 2 and 1)  yes
+//   shuffle, n items             n - 1 draws below, none for 0 or 1
+//   weighted_index, empty list   one u32_below(100)
+//   weighted_index, integers     one draw below the total; none if refused
+//   weighted_index, floats       one f64_unit; none if refused
+//
+// PRECONDITIONS. A bound of zero, a probability that is NaN or outside [0, 1],
+// an empty interval and an unknown gltfx_rng_bounds value are caller errors. In
+// a build of the caller without NDEBUG an assert() stops with a message that
+// names the function. With NDEBUG the call is still total and defined, but the
+// value is not a promise: 0 for a zero bound, false for NaN or a negative
+// probability, true above 1, low for an empty interval, and an unknown bounds
+// value counts as include_both. Proved by: rng_precondition_test.
 //
 // FORM. The structs are aggregates with public fields, so a saved state is
 // copied field by field and a copy duplicates the state (that is the replay

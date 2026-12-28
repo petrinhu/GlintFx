@@ -125,14 +125,27 @@ EXPECTED = {
         "comparar": "curta",
         "publicar": "imagem",
     },
+    # CI-IMAGEM-ARCH (ordem do lider de 26/12/2026): a construcao copia as fontes de
+    # cada pacote do Arch, e a classe imagem (150 min) cobre o pior caso.
+    "ci-imagem-arch.yml": {
+        "construir": "imagem",
+        "referencia": "imagem",
+        "comparar": "curta",
+        "publicar": "imagem",
+    },
     "ci.yml": {
         "mudancas": "curta",
         "linux": "compilacao",
+        "linux-camada2": "compilacao",
         "windows": "compilacao",
+        "windows-compila": "compilacao",
+        "windows-montagem": "compilacao",
         "parity": "dependente",
         "wayland-container": "compilacao",
+        "wayland-container-arch": "compilacao",
         "lint": "compilacao",
         "ps-syntax": "curta",
+        "sandbox": "curta",
         "windows-lint": "estatica_windows",
         "sanitizer": "compilacao",
         "gl-codegen-host-cross": "compilacao",
@@ -146,10 +159,12 @@ EXPECTED = {
         "fuzz": "compilacao",
         "texto": "curta",
         "gitleaks": "curta",
-        "leis": "curta",
         "version-tag": "curta",
         "fedora-lock": "compilacao",
         "cachyos-repo-gerar": "compilacao",
+        "mutante-linux": "compilacao",
+        "mutante-windows": "compilacao",
+        "final": "dependente",
     },
 }
 
@@ -677,7 +692,12 @@ def selftest_arvore_real(dir_path):
     muda a contagem real, nunca depois. 21 em wpng1-windebug-split: o job
     `windows-debug-varredura` (a varredura hostil sai do `windows-debug`).
     27 em CI-IMAGEM-UBUNTU F1: quatro jobs do workflow ci-imagem-ubuntu.yml.
-    28 em CI-TEXTO-LEVE (11/12/2026): job `texto`, classe `curta`, no ci.yml."""
+    28 em CI-TEXTO-LEVE (11/12/2026): job `texto`, classe `curta`, no ci.yml.
+    29 em W9 input-distros: o job `wayland-container-arch` entrou no ci.yml
+    sem atualizar este literal, no mesmo commit que o pos (rodada 2 do PR 383).
+    33 em CI-IMAGEM-ARCH (26/12/2026): quatro jobs do workflow ci-imagem-arch.yml.
+    38 em 28/12/2026: sai o job `leis`, que ja nao conferia lei nenhuma (os portoes dele rodam pelo ctest).
+    39 em SANDBOX-SYMLINK-CONSUMER: job `sandbox`, classe `curta`, no ci.yml."""
     if not os.path.isdir(dir_path):
         print(f"selftest: ARVORE REAL - diretorio nao encontrado ({dir_path}), controle pulado")
         return SELFTEST_SKIPPED
@@ -685,7 +705,7 @@ def selftest_arvore_real(dir_path):
     if rc != 0:
         print(f"selftest: ARVORE REAL FALHOU: rc={rc} saida={saida!r}", file=sys.stderr)
         return False
-    if "28 job(s), 28 com teto declarado" not in saida:
+    if "39 job(s), 39 com teto declarado" not in saida:
         print(f"selftest: ARVORE REAL FALHOU (contagem inesperada): {saida!r}", file=sys.stderr)
         return False
     print(f"selftest: ARVORE REAL OK: {saida.strip()}")

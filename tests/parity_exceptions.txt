@@ -203,6 +203,18 @@ pkgconfig_test|windows|nenhum|SEM-PENDENCIA
 # .so (so existe o modo compartilhado em UNIX); no Windows nao ha equivalente ainda.
 display_passkey_link_test|windows|nenhum|SEM-PENDENCIA
 display_passkey_link_selftest|windows|nenhum|SEM-PENDENCIA
+# DISPLAY-PASSKEY-CONTROL, metade estatica: as duas sondas so se registram em
+# if(UNIX AND NOT BUILD_SHARED_LIBS) (tests/CMakeLists.txt). Script sh contra o .a
+# com nm do GNU; no Windows nao ha equivalente por desenho, o mesmo caso do link compartilhado acima.
+display_passkey_static_link_test|windows|nenhum|SEM-PENDENCIA
+display_passkey_static_selftest|windows|nenhum|SEM-PENDENCIA
+# O modo estatico do Linux roda so' no Fedora (GL-04, 12/12/2026): as duas sondas nao se registram nas demais distros.
+display_passkey_static_link_test|arch|nenhum|SEM-PENDENCIA
+display_passkey_static_selftest|arch|nenhum|SEM-PENDENCIA
+display_passkey_static_link_test|cachyos|nenhum|SEM-PENDENCIA
+display_passkey_static_selftest|cachyos|nenhum|SEM-PENDENCIA
+display_passkey_static_link_test|ubuntu|nenhum|SEM-PENDENCIA
+display_passkey_static_selftest|ubuntu|nenhum|SEM-PENDENCIA
 
 # --- Achado do time-lead, 07/09/2026 (PARIDADE-3-BURACOS) -------------
 #
@@ -1137,13 +1149,10 @@ pointer_capture_test|ubuntu|parceiro Windows de uma fixture do job wayland-conta
 # (tests/container/Containerfile e a captura do exemplo walk em run_example_capture.sh), que hoje so roda no Fedora.
 # No Windows os dois existem como testes proprios (tests/CMakeLists.txt). Mesmo padrao da fatia CI-SPLIT-PER-OS A1:
 # gap real de cobertura nas outras distros, nao defeito de portao; morre quando a fatia A8 (container por sistema) fechar.
-input_parity_test|arch|caso do contêiner Wayland (binario input_parity_test do Containerfile), so no Fedora; no Windows e o proprio input_parity_test|CI-SPLIT-PER-OS
 input_parity_test|cachyos|caso do contêiner Wayland (binario input_parity_test do Containerfile), so no Fedora; no Windows e o proprio input_parity_test|CI-SPLIT-PER-OS
 input_parity_test|ubuntu|caso do contêiner Wayland (binario input_parity_test do Containerfile), so no Fedora; no Windows e o proprio input_parity_test|CI-SPLIT-PER-OS
-window_input_facade_test|arch|caso do contêiner Wayland (binario window_input_facade_test do Containerfile), so no Fedora; no Windows e o proprio window_input_facade_test|CI-SPLIT-PER-OS
 window_input_facade_test|cachyos|caso do contêiner Wayland (binario window_input_facade_test do Containerfile), so no Fedora; no Windows e o proprio window_input_facade_test|CI-SPLIT-PER-OS
 window_input_facade_test|ubuntu|caso do contêiner Wayland (binario window_input_facade_test do Containerfile), so no Fedora; no Windows e o proprio window_input_facade_test|CI-SPLIT-PER-OS
-walk|arch|captura do exemplo walk no contêiner Wayland (run_example_capture.sh), so no Fedora; no Windows e o registro walk de tests/CMakeLists.txt|CI-SPLIT-PER-OS
 walk|cachyos|captura do exemplo walk no contêiner Wayland (run_example_capture.sh), so no Fedora; no Windows e o registro walk de tests/CMakeLists.txt|CI-SPLIT-PER-OS
 walk|ubuntu|captura do exemplo walk no contêiner Wayland (run_example_capture.sh), so no Fedora; no Windows e o registro walk de tests/CMakeLists.txt|CI-SPLIT-PER-OS
 
@@ -1209,3 +1218,10 @@ draw2d_clip_parity_test|ubuntu|R2D-CLIP-RECT C3b (cto-clip-c3.md sec. 6): fixtur
 standard_stream_posix_test|windows|cano fechado (win32_closed_read_end_returns_broken_pipe) e entrega de carga maior que o buffer (win32_pipe_delivers_a_payload_larger_than_the_buffer_intact) ja cobertos do lado Windows; os casos de SIGPIPE (disposicao, mascara, pendencia) sao POSIX por natureza, sem analogo no Win32|TEXTO-SAIDA-AVISA-FALHA|PROVA-PARCIAL=win32_standard_stream_test
 standard_stream_posix_errno_test|windows|mapeamento de codigo do Win32 (win32_mapping_sends_broken_pipe_codes_to_broken_pipe, win32_mapping_sends_disk_full_codes_to_no_space) cobre a parte de mapeamento; EINTR e o syscall falso de write(2) sao POSIX por natureza, sem analogo no Win32|TEXTO-SAIDA-AVISA-FALHA|PROVA-PARCIAL=win32_standard_stream_test
 win32_standard_stream_test|linux|cano fechado, entrega de bytes e descritor invalido cobertos por standard_stream_posix_test (invalid_descriptor_returns_io_failure_with_ebadf); os codigos Win32 ERROR_NO_DATA, ERROR_DISK_FULL e ERROR_INVALID_HANDLE sao do Windows por natureza|TEXTO-SAIDA-AVISA-FALHA|PROVA-PARCIAL=standard_stream_posix_test
+
+# fonte_git_lock_selftest (tests/CMakeLists.txt, dentro de if(UNIX), CI-PIN-PKG-C): autoteste POSIX sh do
+# buscador de fonte git (tools/ci/env/lock/fonte_git.sh), com fixture local. O unico chamador do buscador e'
+# tools/ci/env/lock/gerar_cachyos_repo.sh, gerador do repositorio CachyOS que roda so no job Linux
+# (ci.yml, runs-on ubuntu-24.04). Sem chamador Windows, o autoteste do buscador nao tem o que provar la.
+# Lacuna permanente por desenho, declarada aqui e nao silenciosa.
+fonte_git_lock_selftest|windows|nenhum|SEM-PENDENCIA

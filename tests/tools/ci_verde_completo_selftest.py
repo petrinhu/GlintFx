@@ -55,6 +55,7 @@ def _verde_completo():
         _job("windows", "success"),
         _job("parity", "success"),
         _job("gitleaks", "success"),
+        _job("clang", "success"),
         _job(NOME_REAL_TRABALHO_SO_EM_TAG, "skipped"),
     ]
 

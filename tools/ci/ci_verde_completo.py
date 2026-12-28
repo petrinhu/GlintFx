@@ -5,9 +5,8 @@
 # ci_verde_completo.py - instrumento da linha CI-VERDE-<parte> (EFIC-CI-SELETIVO, E3, D-W8-1231;
 # GODS_LAWS.md GL-18 e GL-40 do projeto, L-36 global). Diz se um run do CI foi COMPLETO de verdade: o modo
 # decidido pelo trabalho `mudancas` tem de ser `completo`, e todo trabalho tem de ter saido `success`,
-# com excecoes por nome exato: o trabalho de etiqueta pode sair `skipped` (ele so roda em etiqueta), e os dois de
-# disparo manual (fedora-lock, cachyos-repo-gerar) podem sair `skipped` so' fora de `workflow_dispatch` (D-WP1-0024,
-# D1/D2). Evento ausente ou vazio e' guarda (rc 2). Zero trabalhos reprova (piso de varredura nao-vazia, GL-40 do
+# com excecoes por nome exato: o trabalho de etiqueta (so' roda em etiqueta) e os dois geradores (fedora-lock e
+# cachyos-repo-gerar, so' no disparo parcial que os pede) podem sair `skipped`. Evento ausente ou vazio e' guarda (rc 2). Zero trabalhos reprova (piso de varredura nao-vazia, GL-40 do
 # projeto). So biblioteca padrao (GL-07 do projeto).
 #
 # O trabalho de etiqueta e' identificado pelo NOME DE EXIBICAO exato (`name:` do job no ci.yml), que e' o
@@ -33,15 +32,11 @@ import tempfile
 
 SCRIPT_NAME = "ci_verde_completo.py"
 TRABALHO_SO_EM_TAG = "Versao == etiqueta (VERSION-TAG-SYNC)"  # `name:` do job `version-tag` no ci.yml
-# CI-PIN-PKG-B: o job que gera o lock Fedora so roda no disparo manual; em qualquer outro run sai `skipped`.
-# Excecao declarada igual a do trabalho de etiqueta: pode sair skipped, nunca falhar.
+# Geradores do lock Fedora e do repositorio CachyOS da onda: so' rodam quando pedidos pelo nome no disparo parcial
+# (ordem do lider, 27/12/2026). Excecao igual a do trabalho de etiqueta: podem sair skipped, nunca falhar.
 TRABALHO_SO_EM_DISPARO = "Gera o lock Fedora da onda (CI-PIN-PKG-B)"  # `name:` do job `fedora-lock` no ci.yml
-# CI-PIN-PKG-C: o job que gera o repositorio CachyOS da onda tambem so' roda no disparo manual, pelo mesmo motivo.
 TRABALHO_SO_EM_DISPARO_CACHYOS = "Gera o repositorio CachyOS da onda (CI-PIN-PKG-C)"  # `name:` do job `cachyos-repo-gerar`
 SO_EM_EVENTO_ESPECIAL = (TRABALHO_SO_EM_TAG, TRABALHO_SO_EM_DISPARO, TRABALHO_SO_EM_DISPARO_CACHYOS)
-# Os dois de disparo manual so' podem sair `skipped` FORA de `workflow_dispatch`. Num run de disparo, pulado reprova
-# (D-WP1-0024, D1/D2 do CTO): o job tem de rodar nele. O trabalho de etiqueta segue a regra antiga.
-TRABALHOS_DISPARO = (TRABALHO_SO_EM_DISPARO, TRABALHO_SO_EM_DISPARO_CACHYOS)
 # CI-TEXTO-LEVE (GL-04 do projeto, emenda de 11/12/2026): o trabalho `texto` roda so' no pedido so' de documento,
 # que nunca e' completo. Num run completo ele tem de sair `skipped`; qualquer outra conclusao reprova.
 TRABALHO_TEXTO = "Texto (pedido so de documento, Fedora estatico, sem compilar)"  # `name:` do job `texto` no ci.yml
@@ -56,7 +51,6 @@ FORA_DO_COMPLETO = {
     TRABALHO_MUTANTE_LINUX: "disparo parcial",
     TRABALHO_MUTANTE_WINDOWS: "disparo parcial",
 }
-EVENTO_DISPARO = "workflow_dispatch"
 MODOS_ACEITOS = ("completo",)
 
 
@@ -97,12 +91,8 @@ def veredito(trabalhos, modo, evento):
         if nome not in SO_EM_EVENTO_ESPECIAL:
             de_ci += 1
         if nome in SO_EM_EVENTO_ESPECIAL:
-            if conclusao == "success":
+            if conclusao in ("success", "skipped"):
                 verdes += 1
-            elif conclusao == "skipped" and (nome not in TRABALHOS_DISPARO or evento != EVENTO_DISPARO):
-                verdes += 1
-            elif conclusao == "skipped":
-                motivos.append(f"{nome} pulado (skipped) em run de workflow_dispatch (o disparo manual tem de rodar)")
             else:
                 motivos.append(f"{nome} saiu {conclusao or 'sem conclusao'}")
             continue

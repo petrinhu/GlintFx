@@ -62,6 +62,7 @@ PR, PUSH = ("pull_request", "branch", "", "", []), ("push", "branch", "", "", []
 PR_PARTE = PR[:4] + ([cc.ROTULO_PARTE],)
 COMPLETO = ("workflow_dispatch", "branch", "completo", "nenhum", [])
 PARCIAL = ("workflow_dispatch", "branch", "so-o-job-pedido", "mutante-wayland-asan", [])
+SO_LOCK = PARCIAL[:3] + ("fedora-lock", [])
 
 
 def _casos_conferir():
@@ -74,7 +75,7 @@ def _casos_conferir():
         ("so documento verde", _needs(cc.SEMPRE | cc.SO_DOCUMENTO, **S_DOC), PR, None),
         ("texto sem leitor verde", _needs(cc.SEMPRE, **S_SEM_LEITOR), PR, None),
         ("etiqueta verde", _needs(cc.SO_ETIQUETA), ("push", "tag", "", "", []), None),
-        ("disparo completo verde", _needs(TUDO | cc.DISPARO_COMPLETO, **S_TUDO), COMPLETO, None),
+        ("disparo completo verde", _needs(TUDO, **S_TUDO), COMPLETO, None),
         ("disparo parcial verde", _needs(cc.SEMPRE | {"wayland-container"}, **S_SEM_LEITOR), PARCIAL, None),
         ("main com a camada 1 reaproveitada", _needs(CAMADA2_JOBS, **S_REUSO1), PUSH, None),
         ("main com as duas reaproveitadas", _needs(cc.SEMPRE, **S_REUSO), PUSH, None),
@@ -82,9 +83,10 @@ def _casos_conferir():
         ("reaproveitado sem o trabalho texto", _needs(cc.SEMPRE, **dict(S_REUSO, texto_reuso="true")), PUSH, "texto e' pedido"),
         ("reuso da camada 1 sem a camada 2 rodar", _needs(cc.SEMPRE, **dict(S_REUSO, reuso_camada2="")), PUSH, "camada2 nem rodou"),
         ("reuso da camada 1 com o parity pulado", _needs(CAMADA2_JOBS - {"parity"}, **S_REUSO1), PUSH, "parity e' pedido"),
-        ("disparo completo nao reaproveita", _needs(cc.SEMPRE | cc.DISPARO_COMPLETO, **S_REUSO), COMPLETO, "tem de rodar as duas camadas"),
+        ("disparo completo nao reaproveita", _needs(cc.SEMPRE, **S_REUSO), COMPLETO, "tem de rodar as duas camadas"),
         ("etiqueta sem o version-tag", _needs(()), ("push", "tag", "", "", []), "version-tag e' pedido"),
-        ("disparo completo sem o lock", _needs(TUDO | {"cachyos-repo-gerar"}, **S_TUDO), COMPLETO, "fedora-lock e' pedido"),
+        ("disparo so' do gerador do Fedora, verde", _needs(cc.SEMPRE | {"fedora-lock"}, **S_SEM_LEITOR), SO_LOCK, None),
+        ("disparo so' do gerador do Fedora, pulado", _needs(cc.SEMPRE, **S_SEM_LEITOR), SO_LOCK, "fedora-lock e' pedido"),
         ("disparo parcial sem o trabalho pedido", _needs(cc.SEMPRE, **S_SEM_LEITOR), PARCIAL, "wayland-container e' pedido"),
         ("disparo parcial desconhecido", _needs(cc.SEMPRE, **S_SEM_LEITOR), PARCIAL[:3] + ("outro", []), "trabalho desconhecido"),
         ("so documento sem o trabalho texto", _needs(cc.SEMPRE, **S_DOC), PR, "texto e' pedido"),
@@ -138,6 +140,10 @@ def problemas_do_ci_yml(texto):
             condicao = next((l for l in trabalhos[job] if l.startswith("    if:")), "")
             if f"needs.mudancas.outputs.{trecho}" not in condicao:
                 problemas.append(f"o `if:` de {job} nao le needs.mudancas.outputs.{trecho}")
+    for job in sorted(cc.SO_NO_PARCIAL & outros):
+        condicao = next((l for l in trabalhos[job] if l.startswith("    if:")), "")
+        if "inputs.modo != 'completo'" not in condicao or "||" in condicao:
+            problemas.append(f"o `if:` de {job} nao fica so' no disparo parcial")
     corpo = "\n".join(trabalhos.get("final", []))
     achado = re.search(r"^    needs:\s*\[([^\]]*)\]", corpo, re.MULTILINE)
     depende = {n.strip() for n in achado.group(1).split(",")} if achado else set()
@@ -154,6 +160,8 @@ def _ci_yml_minimo():
                   if job in grupo]
         if job in cc.SO_NA_CAMADA1:
             partes.append("needs.mudancas.outputs.camada2 != 'true'")
+        if job in cc.SO_NO_PARCIAL:
+            partes.append("inputs.modo != 'completo'")
         linhas += [f"  {job}:", "    if: " + (" || ".join(partes) or "true"), "    steps:"]
     return "\n".join(linhas + ["  final:", f"    needs: [{', '.join(sorted(cc.CONHECIDOS))}]", "    steps:"])
 
@@ -168,6 +176,9 @@ def _casos_ci_yml():
         ("trabalho removido", bom.replace("  fuzz:\n", "  # fuzz\n"), "fuzz da tabela nao existe"),
         ("camada trocada", bom.replace("  windows-lint:\n    if: needs.mudancas.outputs.camada2", "  windows-lint:\n    if: needs.mudancas.outputs.camada1"),
          "windows-lint nao le needs.mudancas.outputs.camada2"),
+        ("gerador de volta no disparo completo", bom.replace("  fedora-lock:\n    if: inputs.modo != 'completo'",
+                                                            "  fedora-lock:\n    if: (inputs.modo == 'completo' || inputs.job == 'fedora-lock')"),
+         "fedora-lock nao fica so' no disparo parcial"),
         ("final sem um trabalho", bom.replace("cachyos-repo-gerar, clang", "clang"), "diferenca ['cachyos-repo-gerar']"),
     ]
 

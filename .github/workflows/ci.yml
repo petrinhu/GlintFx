@@ -87,7 +87,7 @@ on:
   workflow_dispatch:
     inputs:
       modo:
-        description: "so-o-job-pedido = roda so' o `job`; completo = roda tudo"
+        description: "so-o-job-pedido = roda so' o `job`; completo = roda tudo, menos os geradores"
         type: choice
         default: so-o-job-pedido
         options: [so-o-job-pedido, completo]
@@ -7873,7 +7873,7 @@ jobs:
         run: python3 tests/tools/check_version_matches_tag.py .
 
   # CI-PIN-PKG-B (D-W8-2090, ordem do CTO, item 3): gera o lock dos pacotes Fedora da onda. Roda SO no disparo
-  # manual (`workflow_dispatch`): instala numa imagem viva a UNIAO dos pontos de instalacao Fedora (lida de
+  # parcial que o pede: instala numa imagem viva a UNIAO dos pontos de instalacao Fedora (lida de
   # tools/ci/env/lock/uniao_fedora.py, nunca copiada a mao), trava cada pacote na versao instalada com o dnf5
   # (`versionlock add`) e sobe o lock como artifact. NAO escreve no repositorio: quem baixa o artifact commita o
   # lock. Fora do disparo o job sai `skipped`, e tools/ci/ci_verde_completo.py o aceita como excecao declarada
@@ -7882,7 +7882,7 @@ jobs:
     name: Gera o lock Fedora da onda (CI-PIN-PKG-B)
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.event_name == 'workflow_dispatch' && (inputs.modo == 'completo' || inputs.job == 'fedora-lock')
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.modo != 'completo' && inputs.job == 'fedora-lock' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -7924,7 +7924,7 @@ jobs:
           retention-days: 30
 
   # CI-PIN-PKG-C (D-W8-2094, opcao (d), ordem do CTO em .trabalho/cto-w8/decisao-ci-pin-pacotes.md, item 4): gera o
-  # repositorio local dos pacotes CachyOS da onda. Roda SO no disparo manual (`workflow_dispatch`): baixa, numa imagem
+  # repositorio local dos pacotes CachyOS da onda. Roda SO no disparo parcial que o pede: baixa, numa imagem
   # CachyOS viva e com digest fixado, o fecho da lista de hoje para um cache limpo, monta o banco com repo-add e sobe
   # um unico .tar como artifact com retention-days 90. NAO escreve no repositorio: quem baixa o artifact e commita o
   # run-id em tools/ci/wave-stamp.env. Fora do disparo o job sai `skipped`, aceito como excecao declarada em
@@ -7933,7 +7933,7 @@ jobs:
     name: Gera o repositorio CachyOS da onda (CI-PIN-PKG-C)
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.event_name == 'workflow_dispatch' && (inputs.modo == 'completo' || inputs.job == 'cachyos-repo-gerar')
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.modo != 'completo' && inputs.job == 'cachyos-repo-gerar' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

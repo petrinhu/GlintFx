@@ -104,3 +104,89 @@ Reversibilidade: esta revisão não altera código nem TODO.md; reverter o regis
 - **G4:** intocado, decisão do líder.
 
 Próximo passo, depois do envio liberado: empurrar `mut/utf8-1` e `mut/utf8-2`, disparar `gh workflow run ci.yml --ref mut/utf8-<n>` (o `ci.yml` tem `workflow_dispatch`, com `fail-fast` falso fora de `pull_request`), anotar run id e linha de falha aqui.
+
+---
+
+## Registro dos mutantes 1 e 2 (medido no CI em 27/12/2026, gravado em 28/12/2026)
+
+**Este registro substitui o "Estado: PARCIAL" do acompanhamento acima.** Os dois ramos foram empurrados e rodaram no CI às 00:23 de 27/12. Este texto guarda o diff completo de cada mutante. Assim, os ramos remotos `mut/utf8-1` e `mut/utf8-2` podem ser apagados sem perder o conteúdo. O líder aprovou a remoção em 28/12 ("Apagar os três (Recomendado)"). Nenhum dos dois ramos tem `refs/pull`. Fonte do resultado: o registro de decisões do PR 406 (`docs/decisions/decisoes-autonomas-2026-12.md`, seção "Os mutantes do FILE-UTF8 no servidor"), conferido de novo em 28/12 pelo `gh run view` e pelos logs dos jobs.
+
+| Mutante | Ramo | Commit | Pai | Run do CI | Lacuna | Resultado medido |
+|---|---|---|---|---|---|---|
+| 1 | `mut/utf8-1` | `fcb2c003630e17524cd81f623563cc1bed2d97df` | `be935b88` | `52050180172` | G3 | **morto**: no Windows, só o caso previsto falhou |
+| 2 | `mut/utf8-2` | `0a2a7778cde5b5199cd625b4dfb554b185f1d35c` | `be935b88` | `52050183486` | G2 | **sobreviveu**: todos os jobs do Windows ficaram verdes |
+
+### Mutante 1: recusa de namespace de dispositivo retirada (lacuna G3)
+
+**O que devia provar.** O caso `device_namespace_spellings_are_refused_before_open` depende da recusa feita por `check_path_encoding`. Sem a recusa, ele tem de ficar vermelho na linha 469 (`invalid_argument`), no primeiro nome, `\\?\GLOBALROOT`.
+
+Diff (`git diff be935b88 fcb2c003`):
+
+```diff
+diff --git a/include/glintfx/platform/asset/file.hpp b/include/glintfx/platform/asset/file.hpp
+index 31fc872a..d7bb8a62 100644
+--- a/include/glintfx/platform/asset/file.hpp
++++ b/include/glintfx/platform/asset/file.hpp
+@@ -406,9 +406,8 @@ struct unc_parts {
+     }
+     if constexpr (k_path_must_be_utf8) {
+         const bool refused_network = !allow_network_paths && path_names_network_share(path_view);
+-        if (!glintfx::gltfx_utf8_is_valid(path_view) || path_names_device_namespace(path_view) ||
+-            path_names_named_pipe_channel(path_view) || unc_name_is_malformed(path_view) ||
+-            refused_network) {
++        if (!glintfx::gltfx_utf8_is_valid(path_view) || path_names_named_pipe_channel(path_view) ||
++            unc_name_is_malformed(path_view) || refused_network) {
+             return gltfx_rslt<void>::err(
+                 gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("path"));
+         }
+```
+
+**Resultado medido (run `52050180172`).** Quatro jobs de teste do Windows reprovaram: compartilhado, estático, ASan e Debug. Em cada um, o único teste que falhou foi o previsto, o #62 do ctest: 1 de 654, 1 de 654, 1 de 397 e 1 de 629. Linha do log:
+
+```text
+62/654 Test  #62: asset_long_path_device_namespace_spellings_are_refused_before_open ........***Failed    0.03 sec
+D:\a\GlintFx\GlintFx\tests\asset_long_path_test.cpp:469: failed: result.err().code() == glintfx::gltfx_err_code::invalid_argument
+```
+
+Outros cinco jobs ficaram vermelhos, mas nenhum tem teste falho. São falhas de ambiente: o lock do Fedora, o repositório do CachyOS e o Gitleaks, que também falharam na run do mutante 2; o Arch estático, no download dos pacotes; e a paridade, que acusou testes faltando no Arch. Esses cinco não contam como prova do mutante.
+
+**Efeito sobre G3:** o caso tem agora vermelho no CI, pela razão certa. Os logs dos jobs ficam fora do git, em `.trabalho/w9/mut-utf8-1/`.
+
+### Mutante 2: exclusão de nome legado de dispositivo desligada (lacuna G2)
+
+**O que devia provar.** O caso `legacy_device_name_nul_outcome_is_pinned` fixa `err:3:0` para `NUL` em caminho longo. Se depender da exclusão de nome legado (`last_component_is_reserved`), ele tem de ficar vermelho na linha 559 quando a exclusão sai. A previsão escrita antes dizia: "Se sair `err:3:0` de novo, o teste não depende da exclusão, e isso vira achado."
+
+Diff (`git diff be935b88 0a2a7778`):
+
+```diff
+diff --git a/src/platform/asset/file_win.cpp b/src/platform/asset/file_win.cpp
+index bdc0acf9..438fc4f1 100644
+--- a/src/platform/asset/file_win.cpp
++++ b/src/platform/asset/file_win.cpp
+@@ -296,7 +296,7 @@ struct prefix_out {
+     }
+ 
+     // A legacy device name keeps the caller's own spelling: open_path stays the original path.
+-    if (last_component_is_reserved(full.get(), length)) {
++    if (last_component_is_reserved(full.get(), length) && length == 0) {
+         return true;
+     }
+ 
+```
+
+**Resultado medido (run `52050183486`).** Todos os jobs do Windows ficaram verdes. No job `Windows - estatico`, o #65 passou e a suíte deu 654 de 654:
+
+```text
+65/654 Test  #65: asset_long_path_legacy_device_name_nul_outcome_is_pinned ..................   Passed    0.01 sec
+100% tests passed, 0 tests failed out of 654
+```
+
+A run ficou vermelha só no lock do Fedora, no repositório do CachyOS e no Gitleaks, as mesmas falhas de ambiente da run do mutante 1.
+
+**Efeito sobre G2: a lacuna continua aberta.** No Windows, o teste fixado não percebe que a exclusão de nome legado foi retirada. Ele passa com o mutante e sem o mutante. O próximo passo é fazer o teste depender da exclusão e rodar o mutante 2 de novo. O diff acima serve para recriar o mutante. Enquanto G2 não fechar, `FILE-UTF8` não pode ser marcado como concluído (G1 também continua aberta).
+
+### English summary
+
+- Mutant 1 (`mut/utf8-1`, `fcb2c003`, parent `be935b88`, CI run `52050180172`, gap G3) removes `path_names_device_namespace(path_view)` from `check_path_encoding`. It was killed: on Windows (shared, static, ASan, Debug), the only failing test was the expected one, #62, at `asset_long_path_test.cpp:469`. The other red jobs failed for environment reasons, not tests.
+- Mutant 2 (`mut/utf8-2`, `0a2a7778`, parent `be935b88`, CI run `52050183486`, gap G2) disables the legacy device-name exclusion in `file_win.cpp`. It survived: every Windows job was green, and #65 `legacy_device_name_nul_outcome_is_pinned` passed (654 of 654). The pinned test does not depend on the exclusion, so G2 stays open.
+- The full diffs are kept above, so the remote branches can be deleted (the leader approved this on 28/12) without losing their content.

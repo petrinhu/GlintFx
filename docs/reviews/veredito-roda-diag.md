@@ -1,6 +1,8 @@
 # Veredito: revisão do PR 424, diagnóstico da fila no teste da roda do mouse (WIN32-MOUSE-WHEEL-DIAG)
 
-Commit revisado: 51465914ade02f689d4499070d94e71db4386217
+Commit revisado: c8db8db628069a8205eb631da1a5783100ed1739
+
+Conferência da resolução de conflito com o `main` `da80f20c` (28/12/2026), só ela, sem reabrir o conteúdo: as linhas do `TODO.md` dos dois lados estão inteiras, nenhuma linha nem estado se perdeu.
 
 Veredito: APROVADO
 

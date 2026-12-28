@@ -75,8 +75,15 @@ package. A source without that checksum is rejected.
 
 **Official second address:** if the download fails, `cmake` is fetched from
 `github.com/Kitware/CMake`, `gdbm` from `git.savannah.gnu.org` and `gmp` from
-`ftp.gnu.org`. The checksum of
-the signed `PKGBUILD` is the same for both addresses.
+`ftp.gnu.org`. `coreutils` and `gnulib` are fetched from the mirrors
+their maintainers keep at `github.com/coreutils`. The checksum of
+the signed `PKGBUILD` is the same for both addresses (for `gnulib`, the commit that
+the checked main source names).
+
+**Archives that GitLab builds on request** (`/-/archive/`) have been served for the same
+tag with another name for the top folder. When the file misses the signed checksum, only
+that folder name is changed back, and the file is accepted only if it then matches the
+signed checksum exactly. `MANIFESTO.txt` marks each such file.
 
 ## Packages whose exact source was not obtained
 

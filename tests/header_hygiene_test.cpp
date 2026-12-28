@@ -228,6 +228,7 @@
 #include <glintfx/platform/input/input.hpp>
 #include <glintfx/platform/input/input_event.hpp>
 #include <glintfx/platform/input/physical_key.hpp>
+#include <glintfx/platform/io/stdin_bytes.hpp>
 #include <glintfx/platform/loop/loop.hpp>
 #include <glintfx/platform/loop/loop_bind.hpp>
 #include <glintfx/platform/loop/loop_context_mark.hpp>

@@ -88,6 +88,12 @@ add_subdirectory(gl)
 # window_adapter.cpp and win32/window_adapter.cpp below.
 add_subdirectory(loop)
 
+# STDIN-BYTES: the standard input read to its end. The loop and the public bridge are the same on every
+# system; the one file with the system calls is chosen by the branch below (GODS_LAWS.md GL-19).
+target_sources(glintfx_library PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stdin/stdin_read_to_end.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/stdin/stdin_bytes.cpp")
+
 # UNIX: selects the Wayland backend (WL-PROTO, GODS_LAWS.md GL-05 -
 # Wayland is the only Linux surface this project targets). wayland/'s
 # own CMakeLists.txt wires in wayland_display_adapter and the internal
@@ -98,6 +104,7 @@ add_subdirectory(loop)
 # platform layer in silence (GODS_LAWS.md GL-40).
 if(UNIX)
     add_subdirectory(wayland)
+    target_sources(glintfx_library PRIVATE stdin/stdin_read_chunk_posix.cpp)
 
 # WIN32: WIN-DISPLAY (TODO.md, GODS_LAWS.md GL-04 reabertura de
 # ARCH-PORTS por paridade - "so entrego janela quando os dois sistemas
@@ -114,7 +121,7 @@ elseif(WIN32)
     add_subdirectory(win32)
     # ASSET-FILE-TETO (leader, 23/12/2026): the Win32 half of gltfx_load_file_bytes lives here, so
     # windows.h never reaches a consumer through include/glintfx/platform/asset/file.hpp.
-    target_sources(glintfx_library PRIVATE asset/file_win.cpp)
+    target_sources(glintfx_library PRIVATE asset/file_win.cpp stdin/stdin_read_chunk_win.cpp)
 
 # Any OTHER platform: FATAL_ERROR at configure time, on purpose. The
 # danger this branch exists to close is not "Windows has no backend

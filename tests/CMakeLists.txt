@@ -11723,6 +11723,18 @@ glintfx_apply_compile_options(stdin_read_to_end_test)
 add_test(NAME stdin_read_to_end_test COMMAND stdin_read_to_end_test)
 set_tests_properties(stdin_read_to_end_test PROPERTIES LABELS unit TIMEOUT 60)
 
+# STDIN-BYTES: a funcao publica gltfx_read_stdin_bytes le a entrada padrao do PROPRIO processo, entao cada caso
+# roda em um processo filho (stdin_bytes_probe, que nao cria processo algum) com a entrada montada pelo script.
+# Sem guarda de sistema (GL-04).
+add_executable(stdin_bytes_probe "${CMAKE_CURRENT_SOURCE_DIR}/stdin_bytes_probe.cpp")
+target_link_libraries(stdin_bytes_probe PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(stdin_bytes_probe)
+glintfx_copy_runtime_dlls_after_build(stdin_bytes_probe)
+add_test(NAME stdin_bytes_child_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/stdin_bytes_child_test.py"
+        "$<TARGET_FILE:stdin_bytes_probe>" "${CMAKE_CURRENT_BINARY_DIR}")
+set_tests_properties(stdin_bytes_child_test PROPERTIES LABELS unit TIMEOUT 120)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -

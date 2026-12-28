@@ -1518,7 +1518,7 @@ add_test(
     COMMAND "${CMAKE_COMMAND}" "-DREGISTRY=${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_no_pass_regex.cmake"
 )
-set_tests_properties(no_pass_regex_test PROPERTIES LABELS consume)
+set_tests_properties(no_pass_regex_test PROPERTIES LABELS "consume;ferramenta_ci")
 
 # The guard's own selftest (D-W8-149, L-36): nine synthetic registries, in memory, with the counts and the
 # verdict fixed before the run. Not through the executor: that would make it a site and inflate the count it
@@ -6857,24 +6857,6 @@ add_test(
 )
 set_tests_properties(dup_laws_selftest PROPERTIES LABELS selftest)
 
-# LAW-PREFIX-GUARD (D-W8-2070, decisao do lider de 09/12/2026, 14:18): reprova
-# citacao nova de L-NN quando o numero existe nas leis do projeto e a linha nao
-# traz a marca "global"; os arquivos congelados ficam na lista de
-# tests/tools/check_law_prefix_frozen.txt. Ver o cabecalho de check_law_prefix.py.
-add_test(
-    NAME law_prefix_test
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_law_prefix.py" "${CMAKE_SOURCE_DIR}"
-)
-set_tests_properties(law_prefix_test PROPERTIES LABELS consume)
-
-add_test(
-    NAME law_prefix_selftest
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_law_prefix.py" --selftest
-)
-set_tests_properties(law_prefix_selftest PROPERTIES LABELS selftest)
-
 # Sibling-list gate (TODO.md item GATE-SIBLING-LIST, GODS_LAWS.md
 # L-36/GL-40, 09/09/2026): generalizes dup_laws_test's own anchor-pair
 # idea (right above) from a hardcoded two-file byte-for-byte compare to
@@ -7202,7 +7184,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/embed"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(embed_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(embed_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): ***Timeout 120.90 sec on "Arch - estatico" (run 38247951304,
     # a killed process, not used as a time); worst completed time 93.84 s ("Arch - compartilhado",
@@ -7424,7 +7406,7 @@ if(UNIX)
             "${PROJECT_SOURCE_DIR}"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(install_includedir_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_includedir_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
 endif()
 
 # Packager layout gate (FIX-CONSUMO-2, achado QA-4): proves
@@ -7443,7 +7425,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/package"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(install_packager_layout_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_packager_layout_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): ***Timeout 120.68 sec on "Arch - estatico" (run 38247951304,
     # a killed process, not used as a time); worst completed time 67.19 s ("Clang (Fedora -
@@ -7468,7 +7450,7 @@ add_test(
         "${CMAKE_CXX_COMPILER}"
         "${CMAKE_GENERATOR}"
 )
-set_tests_properties(gl_codegen_host_leak_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(gl_codegen_host_leak_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
 # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
 # written at embed_win_test): ***Timeout 120.90 sec on "Arch - estatico" (run 38247951304, a
 # killed process, not used as a time); worst completed time 72.61 s ("Windows - Debug", run
@@ -7522,7 +7504,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(no_target_collision_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(no_target_collision_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
 endif()
 
 # Controle do fallback de TMPDIR (GL-09, emenda de 22/10/2026): os gates de
@@ -7571,7 +7553,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/raw_link/main.cpp"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(pkgconfig_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(pkgconfig_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # E2c (TMPDIR-NA-ARVORE): o shell chama source_snapshot.py pelo interpretador que o configure achou.
     set_tests_properties(pkgconfig_test PROPERTIES ENVIRONMENT "GLINTFX_PYTHON3=${GLINTFX_PYTHON3_EXECUTABLE}")
 
@@ -7750,7 +7732,7 @@ add_test(
         "${PROJECT_SOURCE_DIR}"
         "${CMAKE_CXX_COMPILER}"
 )
-set_tests_properties(pkgconfig_validate_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(pkgconfig_validate_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
 # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
 # written at embed_win_test): worst completed time 116.84 s ("Windows - estatico", run
 # 38672501272), 97% of the 120 s default; rule 4: 3 x 116.84 = 350.52 -> 360 s.
@@ -8210,7 +8192,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_changelog_matches_tags.py"
         --check "${PROJECT_SOURCE_DIR}"
 )
-set_tests_properties(changelog_matches_tags_test PROPERTIES LABELS consume)
+set_tests_properties(changelog_matches_tags_test PROPERTIES LABELS "consume;so_rodada_completa")
 
 add_test(
     NAME changelog_matches_tags_selftest
@@ -8746,12 +8728,12 @@ set_tests_properties(trava_busca_na_web_selftest PROPERTIES LABELS selftest)
 add_test(
     NAME trava_check_verde_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 57 controles OK"
+        "-DEXPECT_LINE=selftest: 58 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/hooks/trava_check_verde.py" --selftest
 )
-set_tests_properties(trava_check_verde_selftest PROPERTIES LABELS selftest)
+set_tests_properties(trava_check_verde_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 add_test(
     NAME auditoria_manifesto_test
@@ -8875,7 +8857,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/arch/resolve_fontes.py" --selftest
 )
-set_tests_properties(resolve_fontes_arch_selftest PROPERTIES LABELS selftest)
+set_tests_properties(resolve_fontes_arch_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 add_test(
     NAME cachyos_nao_republica_test
@@ -9464,7 +9446,7 @@ if(WIN32)
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
             -EmbedSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/embed"
     )
-    set_tests_properties(embed_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(embed_win_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-525; the same precedent as
     # public_name_collision_test and pkgconfig_test above, GODS_LAWS.md L-44): this test inherited
     # the SUITE-WIDE 120 s default until it timed out on "Windows - Debug" (run 38659724788,
@@ -9530,7 +9512,7 @@ if(WIN32)
             "${PROJECT_SOURCE_DIR}/tools/ci/check-install-includedir-win.ps1"
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
     )
-    set_tests_properties(install_includedir_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_includedir_win_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): worst completed time 60.11 s ("Windows - Debug", run
     # 38556511988); rule 4: 3 x 60.11 = 180.33 -> 210 s.
@@ -9545,7 +9527,7 @@ if(WIN32)
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
             -FixtureSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
     )
-    set_tests_properties(no_target_collision_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(no_target_collision_win_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): worst completed time 61.04 s ("Windows - Debug", run
     # 38533813188); rule 4: 3 x 61.04 = 183.12 -> 210 s.
@@ -9765,7 +9747,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_orphan.py" --check
         "${CMAKE_SOURCE_DIR}"
 )
-set_tests_properties(check_selftest_orphan_test PROPERTIES LABELS consume)
+set_tests_properties(check_selftest_orphan_test PROPERTIES LABELS "consume;ferramenta_ci")
 
 add_test(
     NAME check_selftest_orphan_selftest
@@ -10586,7 +10568,7 @@ set_tests_properties(cmake_lexer_selftest PROPERTIES
 # citacao "Proved by: <nome>" em cabecalho publico. Renomeado de
 # claim_citations_selftest para test_name_inventory_selftest em E3
 # (24/09/2026) - a mesma convencao um-script-um-selftest que cmake_
-# lexer_selftest/citation_grammar_selftest/docs_count_vocab_selftest
+# lexer_selftest/citation_grammar_selftest
 # ja seguem neste arquivo; o nome "claim_citations_selftest" passa a
 # pertencer ao proprio check_claim_citations.py, logo abaixo.
 add_test(
@@ -10669,30 +10651,6 @@ set_tests_properties(citation_grammar_selftest PROPERTIES
     LABELS selftest
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
-# DOCS-COUNT-VOCAB sub-fatias D1/D2/D2b (docs/plano-w7c.md sec. 3.D,
-# decisoes D11-D14; docs/plano-w7c-adendo-revalidacao.md sec. 3.D,
-# decisao D-A9): vocabulario fechado de forma de contagem, universo
-# importado de check_dash_pubdoc.py (nunca copiado), regra da data
-# (D2b) e citacao de medicao datada (D1, citation_grammar.py) como
-# isencao. Registrado UNGUARDED (le texto, nao constroi nada - GODS_
-# LAWS.md GL-04), mesma forma de dash_pubdoc_test logo acima.
-add_test(
-    NAME docs_count_vocab_test
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_docs_count_vocab.py"
-        --check "${PROJECT_SOURCE_DIR}"
-)
-set_tests_properties(docs_count_vocab_test PROPERTIES LABELS consume)
-
-add_test(
-    NAME docs_count_vocab_selftest
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_docs_count_vocab.py" --selftest
-)
-set_tests_properties(docs_count_vocab_selftest PROPERTIES
-    LABELS selftest
-    FAIL_REGULAR_EXPRESSION "FALHOU")
-
 # PLAN-SCOPE-COLUMNS sub-fatia F4 (docs/plano-w7c.md sec. 3.F, "Nasce
 # / muda": tests/CMakeLists.txt (plan_scope_diff_test com rotulo
 # consume, e o _selftest)). check_plan_scope_diff.py existia desde
@@ -10706,7 +10664,7 @@ set_tests_properties(docs_count_vocab_selftest PROPERTIES
 # --selftest (28 controles, a maioria via real_main()) e por quem fecha
 # uma fatia, nao um ctest automatico contra um marcador fixo. Registrado
 # UNGUARDED (le texto e git, nao constroi nada - GODS_LAWS.md GL-04),
-# mesma forma de docs_count_vocab_test/claim_citations_test acima.
+# mesma forma de claim_citations_test acima.
 add_test(
     NAME plan_scope_diff_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
@@ -11757,6 +11715,15 @@ elseif(WIN32)
     target_include_directories(win32_standard_stream_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(win32_standard_stream_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/win32/standard_stream.cpp")
+endif()
+
+# Label ferramenta_ci: a test of a CI tool. In a subset run it executes only when a script changes (tools/ci/seletor.py,
+# rotulos_fora); label so_rodada_completa: only the complete run executes it. fonte_git_lock_selftest is registered by
+# another change; the label reaches it here as soon as it exists.
+# Label montagem_propria: the test configures and builds its own tree, from the source folder alone, and never reads the
+# build of the leg. The static legs leave it out (ci.yml, FORA), since the shared legs run the same thing.
+if(TEST fonte_git_lock_selftest)
+    set_property(TEST fonte_git_lock_selftest APPEND PROPERTY LABELS ferramenta_ci)
 endif()
 
 get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)

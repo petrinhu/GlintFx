@@ -140,9 +140,7 @@ def in_scope(path):
 
 def in_scope_dash(path):
     """The universe of THIS gate: in_scope() plus the public headers
-    under include/. Kept apart from in_scope() on purpose:
-    check_docs_count_vocab.py imports in_scope() and its universe must
-    not grow with files it was never calibrated against."""
+    under include/."""
     if in_scope(path):
         return True
     return path.startswith("include/") and path.endswith(".hpp")

@@ -18,7 +18,8 @@ What it blocks unless the green check exists (the reason goes to stderr, exit 2)
   edit --draft=false): every CI run of the tagged commit on main, triggered by a push, must be completed with
   success, with at least one run of the main CI workflow (ci.yml);
 - merging a pull request (gh pr merge, the merge tool of the GitHub MCP server): every check of the head
-  commit must be pass or skipping, with at least one check and no run of that commit still going;
+  commit must be pass or skipping, with at least one check, no run of that commit still going and a successful
+  run of the main CI workflow from the pull_request event (a manual dispatch does not count);
 - a commit or a push in the bus clone, or a push to the wiki, that would publish a glintfx message to another
   project (or a wiki page) whose text announces a release (ready, closed, available, released, published,
   merged, or a four-part version), while the head of main of the framework has no green check (a completed
@@ -1850,7 +1851,13 @@ def pr_reasons(selector, cwd, match):
         reasons.append("%s: check do commit de cabeça %s sem verde: %s" % (label, head[:10], "; ".join(
             "%s %s" % (clean(check.get("name"), 60), BUCKET_PT.get(check.get("bucket"), clean(check.get("bucket"), 20)))
             if isinstance(check, dict) else "?" for check in bad[:6])))
-    still = [run for run in list_runs({"head_sha": head}) if run.get("status") != "completed"]
+    runs = list_runs({"head_sha": head})
+    # A partial workflow_dispatch of the CI also ends green, with the test jobs skipped: only the PR's own run counts.
+    if not any(run.get("event") == "pull_request" and run.get("conclusion") == "success"
+               and str(run.get("path") or "").split("@")[0] == CI_WORKFLOW for run in runs):
+        reasons.append("%s: o CI principal (%s) não tem execução verde do evento pull_request no commit de cabeça %s"
+                       % (label, CI_WORKFLOW, head[:10]))
+    still = [run for run in runs if run.get("status") != "completed"]
     if still:
         reasons.append("%s: execução do commit de cabeça %s ainda sem fim: %s" % (label, head[:10], runs_text(still)))
     gap = review_reason(framework_top(), head)
@@ -2638,6 +2645,17 @@ def _merge_running(lab):
     pr_spec(lab, [{"name": "Fedora", "bucket": "pass"}],
             runs=[run_rec(lab.fw_head, event="pull_request", branch="w9c-x", status="in_progress")])
     expect(lab, "gh pr merge 5 --merge", has="rodando")
+
+
+@control("disparo manual verde nao substitui o CI do PR no merge nem o do main na etiqueta")
+def _merge_dispatch(lab):
+    # A partial workflow_dispatch of ci.yml ends green with almost every job skipped.
+    pr_spec(lab, [{"name": "gitleaks", "bucket": "pass"}, {"name": "Fedora", "bucket": "skipping"}],
+            runs=[run_rec(lab.fw_head, event="workflow_dispatch", branch="w9c-x")])
+    expect(lab, "gh pr merge 5 --merge", has="pull_request")
+    lab.spec(runs=[run_rec(lab.fw_head, event="workflow_dispatch")], branches={"main": lab.fw_head},
+             commits={"main": lab.fw_head})
+    expect(lab, "git tag v9.1.0.7 " + lab.fw_head, has="contou zero")
 
 
 @control("merge com todo check aprovado ou pulado passa")

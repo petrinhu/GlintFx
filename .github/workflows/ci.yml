@@ -713,8 +713,8 @@ jobs:
       fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && !contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}
       matrix:
         include:
-          # A imagem pronta do Ubuntu é puxada por digest e traz uma marca, conferida em tools/ci/env/ubuntu.sh; sem a
-          # marca, o job instala tudo pelo caminho antigo.
+          # As imagens prontas do Ubuntu e do Arch são puxadas por digest e trazem uma marca, conferida em
+          # tools/ci/env/ubuntu.sh e tools/ci/env/arch.sh; sem a marca, o job instala tudo pelo caminho antigo.
           - nome: Ubuntu - compartilhado
             slug: ubuntu
             imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu@sha256:3fb4764f0ab729d32a3d15ee59dd356c659b0bdd1bd6b4edce4adf72470d4c2a
@@ -724,7 +724,7 @@ jobs:
             oracle_flag: "-DGLINTFX_LAYERS_ORACLE=ON"
           - nome: Arch - compartilhado
             slug: arch
-            imagem: archlinux:latest@sha256:d4594bb2300cba11f41c2f27923eb56f63d9988909c402f9c95517d1e362c899
+            imagem: ghcr.io/petrinhu/glintfx-ci-arch@sha256:8457c2cbe025aca9c616cd2544072e2d6aa58285373d588e696623b11b3dc612
             modo: compartilhado
             builddir: build-shared
             shared_flag: ""

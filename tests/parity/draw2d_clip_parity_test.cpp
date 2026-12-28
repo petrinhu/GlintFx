@@ -432,8 +432,8 @@ void case_p10_release_pass_under_a_clip(const cells_context &c) {
 // R2D-CLIP-SHAPE F5: push_clip_shape() read back as pixels, every pixel of a 320 by 240 window.
 //
 // THE ORACLE is written here, apart from the library: the signed distance from a pixel centre to
-// the rounded, turned rectangle, taken by brute force (the straight sides analytically, each corner
-// arc as k_arc_steps points). Nothing of the library's own distance code is used.
+// the rounded, turned rectangle (the straight sides analytically, each corner arc by bisection on
+// the angle). Nothing of the library's own distance code is used.
 //   - HARD edge: a pixel at d <= -k_margin shows the piece, one at d >= k_margin shows the ground;
 //     nearer the edge than that it is counted and not judged.
 //   - SMOOTH edge: every pixel is judged against coverage clamp(0.5 - d, 0, 1), within k_cov_slack
@@ -442,63 +442,96 @@ void case_p10_release_pass_under_a_clip(const cells_context &c) {
 
 constexpr double k_margin = 0.25;
 constexpr double k_cov_slack = 0.06;
-constexpr int k_arc_steps = 2048;
 constexpr double k_pi = 3.14159265358979323846;
+
+struct radius_pair {
+    double rx = 0.0;
+    double ry = 0.0;
+};
 
 struct oracle_shape {
     double x = 0.0;
     double y = 0.0;
     double w = 0.0;
     double h = 0.0;
-    double rx = 0.0; // one radius pair, the same on the four corners, small enough to fit
-    double ry = 0.0;
+    std::array<radius_pair, 4> r{}; // top left, top right, bottom right, bottom left
     double turn = 0.0;
+
+    // The same radius pair on the four corners.
+    oracle_shape(double x_in, double y_in, double w_in, double h_in, double rx, double ry,
+                 double turn_in)
+        : x(x_in), y(y_in), w(w_in), h(h_in), r{{{rx, ry}, {rx, ry}, {rx, ry}, {rx, ry}}},
+          turn(turn_in) {}
+
+    // One radius pair per corner, none of which the CSS rule scales.
+    oracle_shape(double x_in, double y_in, double w_in, double h_in,
+                 const std::array<radius_pair, 4> &corners)
+        : x(x_in), y(y_in), w(w_in), h(h_in), r(corners) {}
 };
 
+// Distance from (u, v), measured from the corner's centre towards the corner, to the quarter arc:
+// the angle of the closest point is bisected on the sign of the derivative.
+double arc_distance(const radius_pair &r, double u, double v) {
+    double lo = 0.0;
+    double hi = 0.5 * k_pi;
+    for (int i = 0; i < 60; ++i) {
+        const double a = 0.5 * (lo + hi);
+        const double slope = (r.rx * std::cos(a) - u) * (-r.rx * std::sin(a)) +
+                             (r.ry * std::sin(a) - v) * (r.ry * std::cos(a));
+        (slope > 0.0 ? hi : lo) = a;
+    }
+    const double a = 0.5 * (lo + hi);
+    return std::hypot(u - r.rx * std::cos(a), v - r.ry * std::sin(a));
+}
+
+// The least of the four straight sides and the four arcs, negative inside. A point is inside when
+// it is in the rectangle and inside EVERY corner's ellipse where that corner reaches it.
 double oracle_distance(const oracle_shape &s, double px, double py) {
     const double hw = s.w * 0.5;
     const double hh = s.h * 0.5;
     const double dx = px - (s.x + hw);
     const double dy = py - (s.y + hh);
-    const double cs = std::cos(s.turn);
-    const double sn = std::sin(s.turn);
-    const double qx = std::fabs(cs * dx + sn * dy);
-    const double qy = std::fabs(-sn * dx + cs * dy);
-    const double cx = hw - s.rx;
-    const double cy = hh - s.ry;
-    const bool square = s.rx <= 0.0 || s.ry <= 0.0;
-    if (square || qx <= cx - 2.0 || qy <= cy - 2.0) {
-        const double ox = qx - hw;
-        const double oy = qy - hh;
-        if (ox > 0.0 && oy > 0.0) {
-            return std::hypot(ox, oy);
-        }
-        return std::max(ox, oy);
-    }
+    const double lx = std::cos(s.turn) * dx + std::sin(s.turn) * dy;
+    const double ly = -std::sin(s.turn) * dx + std::cos(s.turn) * dy;
+    constexpr std::array<std::array<double, 2>, 4> side{
+        {{-1.0, -1.0}, {1.0, -1.0}, {1.0, 1.0}, {-1.0, 1.0}}};
+    bool inside = std::fabs(lx) <= hw && std::fabs(ly) <= hh;
     double best = 1.0e30;
-    // The two straight sides that end in this corner.
-    best = std::min(best, std::hypot(std::max(qx - cx, 0.0), qy - hh));
-    best = std::min(best, std::hypot(qx - hw, std::max(qy - cy, 0.0)));
-    for (int i = 0; i <= k_arc_steps; ++i) {
-        const double a = 0.5 * k_pi * i / k_arc_steps;
-        best = std::min(best,
-                        std::hypot(qx - (cx + s.rx * std::cos(a)), qy - (cy + s.ry * std::sin(a))));
-    }
-    bool inside = qx <= hw && qy <= hh;
-    if (inside && qx > cx && qy > cy) {
-        const double u = (qx - cx) / s.rx;
-        const double v = (qy - cy) / s.ry;
-        inside = u * u + v * v <= 1.0;
+    for (std::size_t i = 0; i < 4; ++i) {
+        const radius_pair r = s.r[i];
+        const double qx = side[i][0] * lx;
+        const double qy = side[i][1] * ly;
+        // The halves of the two straight sides that end in this corner.
+        const double end_x = hw - r.rx;
+        const double end_y = hh - r.ry;
+        best =
+            std::min(best, std::hypot(qx - std::clamp(qx, std::min(0.0, end_x), end_x), qy - hh));
+        best =
+            std::min(best, std::hypot(qx - hw, qy - std::clamp(qy, std::min(0.0, end_y), end_y)));
+        if (r.rx <= 0.0 || r.ry <= 0.0) {
+            continue;
+        }
+        const double u = qx - end_x;
+        const double v = qy - end_y;
+        best = std::min(best, arc_distance(r, u, v));
+        if (u > 0.0 && v > 0.0) {
+            inside = inside && (u / r.rx) * (u / r.rx) + (v / r.ry) * (v / r.ry) <= 1.0;
+        }
     }
     return inside ? -best : best;
 }
 
+glintfx::gltfx_clip_radius radius_of(const radius_pair &r) {
+    return glintfx::gltfx_clip_radius{static_cast<float>(r.rx), static_cast<float>(r.ry)};
+}
+
 glintfx::gltfx_clip_shape clip_of(const oracle_shape &s, glintfx::gltfx_clip_edge edge) {
-    const glintfx::gltfx_clip_radius r{static_cast<float>(s.rx), static_cast<float>(s.ry)};
-    return glintfx::gltfx_clip_shape{clip_rect(static_cast<float>(s.x), static_cast<float>(s.y),
-                                               static_cast<float>(s.w), static_cast<float>(s.h)),
-                                     glintfx::gltfx_clip_corners{r, r, r, r},
-                                     glintfx::gltfx_angle{s.turn}, edge};
+    return glintfx::gltfx_clip_shape{
+        clip_rect(static_cast<float>(s.x), static_cast<float>(s.y), static_cast<float>(s.w),
+                  static_cast<float>(s.h)),
+        glintfx::gltfx_clip_corners{radius_of(s.r[0]), radius_of(s.r[1]), radius_of(s.r[2]),
+                                    radius_of(s.r[3])},
+        glintfx::gltfx_angle{s.turn}, edge};
 }
 
 // The whole 320 by 240 drawing, top row first.
@@ -743,8 +776,33 @@ void case_p19_plain_hard_shape_is_the_rect(const cells_context &c) {
     report(c, "P19 forma dura sem giro nem raio igual ao retangulo", shaped == read_image(c));
 }
 
+// P20: four different corners, one radius above half the side: the arc of one corner crosses the
+// middle of the shape.
+void cases_p20_unequal_corners(const cells_context &c) {
+    const std::array<radius_pair, 4> one{{{200, 200}, {0, 0}, {0, 0}, {0, 0}}};
+    const std::array<radius_pair, 4> four{{{150, 150}, {40, 40}, {60, 60}, {20, 20}}};
+    check_hard(c, "P20 um canto maior que meio lado", {60, 20, 200, 200, one});
+    check_hard(c, "P20 quatro cantos diferentes", {60.25, 20.25, 200, 200, four});
+    check_smooth(c, "P20 quatro cantos diferentes, suave", {60.25, 20.25, 200, 200, four});
+}
+
+// P21: the radius ceiling of the public text, 65536 pixels, on the card: the arc crosses the
+// window.
+void cases_p21_radius_ceiling(const cells_context &c) {
+    constexpr double r = 65536.0;
+    const double back = r * (1.0 - std::cos(k_pi / 4.0));
+    const oracle_shape circle{160.3 - back, 120.7 - back, 2.0 * r, 2.0 * r, r, r, 0.0};
+    const oracle_shape flat{20.25, 40.3, 2.0 * r, 100, r, 2.0, 0.0};
+    check_hard(c, "P21 circulo no teto, borda dura", circle);
+    check_smooth(c, "P21 circulo no teto, borda suave", circle);
+    check_hard(c, "P21 elipse no teto por 2, borda dura", flat);
+    check_smooth(c, "P21 elipse no teto por 2, borda suave", flat);
+}
+
 void run_shape_cases(const cells_context &c) {
     cases_p11_to_p13_and_p18(c);
+    cases_p20_unequal_corners(c);
+    cases_p21_radius_ceiling(c);
     case_p14_shadows_around_a_shaped_piece(c, glintfx::gltfx_clip_edge::hard,
                                            "P14 sombras, borda dura");
     case_p14_shadows_around_a_shaped_piece(c, glintfx::gltfx_clip_edge::smooth,
@@ -868,9 +926,9 @@ int main() {
     std::fprintf(stdout, "draw2d_clip_parity_test: %d verificacao(oes), %d reprovada(s)\n", g_cells,
                  g_failures);
     // Piso de varredura nao-vazia (GODS_LAWS.md GL-40): a run that checked nothing is not a pass.
-    // Each mode runs 79 checks (22 of the rectangle, 57 of the shapes); the floor is the off
+    // Each mode runs 107 checks (22 of the rectangle, 85 of the shapes); the floor is the off
     // mode's count, so a missing mode also fails.
-    if (g_cells < 79) {
+    if (g_cells < 107) {
         return fail("menos verificacoes do que o piso (varredura quebrada)");
     }
     return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

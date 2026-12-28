@@ -337,14 +337,14 @@ void ninety_degree_turn_lands_on_the_known_pixel() {
 
 // --- Reduction: an edge at 1e30 px is brought to a bounded frame, and the visible edge stays. ---
 // Rect from x = 30.25 to x = 1e30 (w = 1e30 rounds to the same double), y = 0, h = 60, hard.
-// After reduction the right edge is at 100 + 102 = 202 (bound = max(100, 60) + 2 = 102), so the
-// rectangle is [30.25, 202). Columns 31..99 are inside (69 columns), columns 0..29 are outside,
+// After reduction the right edge is at 100 + 131074 (twice the radius ceiling, plus 2), so the
+// rectangle is [30.25, 131174). Columns 31..99 are inside (69 columns), columns 0..29 are outside,
 // and column 30 is the band: its centre 30.5 is 0.25 px inside the left edge, smooth coverage 0.75.
 void huge_rect_reduces_with_its_visible_edge_in_place() {
     clip_shape s = plain_rect(30.25, 0.0, 1e30, 60.0, clip_shape_edge::smooth);
     GLINTFX_CHECK(clip_shape_reduce_for_surface(s, 100.0, 60.0));
     GLINTFX_CHECK(near(s.x, 30.25));
-    GLINTFX_CHECK(near(s.x + s.w, 202.0));
+    GLINTFX_CHECK(near(s.x + s.w, 131174.0));
     const clip_shape f = clip_shape_fitted(s);
     int inside = 0;
     int outside = 0;
@@ -379,7 +379,7 @@ void turned_huge_shape_is_refused_by_the_reduction() {
     GLINTFX_CHECK(s.w == before.w && s.x == before.x);
 }
 
-// --- Turned reduction (R2D-CLIP-SHAPE F1b): a turned strip whose far ends lie 5e4 px beyond the
+// --- Turned reduction (R2D-CLIP-SHAPE F1b): a turned strip whose far ends lie 5e5 px beyond the
 // surface, while its long sides cross the surface, is brought to a bounded local frame. Every
 // surface pixel keeps its coverage. The reference is the shape itself in double: at this magnitude
 // the double error is about 1e-11 px, far below the float tolerance.
@@ -387,15 +387,15 @@ void turned_far_ends_reduce_and_keep_every_pixel() {
     constexpr double angles[] = {0.5235987755982988, 0.7853981633974483, 1.5707963267948966,
                                  2.9670597283903604};
     for (const double angle : angles) {
-        clip_shape before = plain_rect(50.0 - 5.0e4, 0.0, 1.0e5, 60.0, clip_shape_edge::smooth);
+        clip_shape before = plain_rect(50.0 - 5.0e5, 0.0, 1.0e6, 60.0, clip_shape_edge::smooth);
         before.corners = clip_shape_corners{radius(8.0, 8.0), radius(40.0, 20.0),
                                             radius(40.0, 20.0), radius(8.0, 8.0)};
         before.turn_radians = angle;
         clip_shape after = before;
         GLINTFX_CHECK(clip_shape_reduce_for_surface(after, 100.0, 60.0));
-        // Local bound: the surface box in the strip's frame, grown by hypot(100, 60) + 4 on each
-        // end.
-        GLINTFX_CHECK(after.w <= 400.0);
+        // Local bound: the surface box in the strip's frame, grown by 131074 (twice the radius
+        // ceiling, plus 2) on each end.
+        GLINTFX_CHECK(after.w <= 262600.0);
         GLINTFX_CHECK(after.h <= 400.0);
         const clip_shape fb = clip_shape_fitted(before);
         const clip_shape fa = clip_shape_fitted(after);
@@ -886,4 +886,33 @@ GLINTFX_TEST(clip_shape_named_elongated_points_match_oracle) {
 GLINTFX_TEST(clip_shape_degenerate_shapes_match_oracle) { degenerate_shapes_match_the_oracle(); }
 GLINTFX_TEST(clip_shape_directed_axis_points_match_oracle) {
     directed_axis_points_match_the_oracle();
+}
+
+// The radius ceiling is the same on every surface (leader, 28/12/2026): 65536 px is taken on a
+// small surface, one pixel more is refused.
+GLINTFX_TEST(clip_shape_radius_ceiling_does_not_depend_on_the_surface) {
+    clip_shape s = plain_rect(0.0, 0.0, 2.0e5, 2.0e5, clip_shape_edge::hard);
+    s.corners.top_left = radius(65536.0, 65536.0);
+    clip_shape over = s;
+    over.corners.top_left = radius(65537.0, 65537.0);
+    GLINTFX_CHECK(clip_shape_reduce_for_surface(s, 100.0, 60.0));
+    GLINTFX_CHECK(!clip_shape_reduce_for_surface(over, 100.0, 60.0));
+}
+
+// A circle that leaves by an edge of the surface keeps its radii (review of PR 380).
+GLINTFX_TEST(clip_shape_circle_leaving_the_surface_is_not_refused) {
+    clip_shape s = plain_rect(-900.0, 0.0, 1000.0, 1000.0, clip_shape_edge::hard);
+    const clip_shape_radius r = radius(500.0, 500.0);
+    s.corners = clip_shape_corners{r, r, r, r};
+    GLINTFX_CHECK(clip_shape_reduce_for_surface(s, 800.0, 600.0));
+    GLINTFX_CHECK(s.corners.top_left.rx == 500.0 && s.x + s.w == 100.0);
+}
+
+// A shape wholly beyond the surface is not refused: it becomes a shape of no area.
+GLINTFX_TEST(clip_shape_wholly_outside_the_surface_has_no_area) {
+    clip_shape s = plain_rect(-9.0e5, 10.0, 1000.0, 1000.0, clip_shape_edge::hard);
+    const clip_shape_radius r = radius(500.0, 500.0);
+    s.corners = clip_shape_corners{r, r, r, r};
+    GLINTFX_CHECK(clip_shape_reduce_for_surface(s, 800.0, 600.0));
+    GLINTFX_CHECK(s.w == 0.0 && s.h == 0.0);
 }

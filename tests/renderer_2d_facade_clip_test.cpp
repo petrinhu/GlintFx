@@ -696,3 +696,16 @@ GLINTFX_TEST(renderer_2d_facade_clip_shape_beyond_the_ceiling_counts_too_deep_on
     GLINTFX_CHECK_EQ(static_cast<int>(report.first_clip_refusal),
                      static_cast<int>(gltfx_clip_refusal::too_deep));
 }
+
+// Leader, 28/12/2026: the radius ceiling is fixed and large, the same on any screen. A radius of
+// 5000 pixels on a 100 x 60 surface is drawn.
+GLINTFX_TEST(renderer_2d_facade_clip_shape_radius_beyond_the_screen_is_accepted) {
+    gltfx_rslt<gltfx_renderer_2d> made = open_small_renderer();
+    GLINTFX_CHECK(!made.has_error());
+    gltfx_clip_shape shape = rounded_shape(5000.0F, gltfx_clip_edge::smooth);
+    shape.rect.size = gltfx_vec2_screen{10000.0F, 10000.0F};
+    shape.rect.corner = gltfx_vec2_screen{-1450.0F, -1450.0F};
+    const gltfx_frame_2d_report report = frame_under_shape(made.value(), shape);
+    GLINTFX_CHECK_EQ(report.clip_calls_refused, std::uint64_t{0});
+    GLINTFX_CHECK_EQ(card.range_binds, 1);
+}

@@ -28,6 +28,7 @@ CAMADA1 = {"linux", "wayland-container", "lint", "ps-syntax", "sanitizer", "gl-c
 CAMADA2 = {
     "linux-camada2", "windows", "wayland-container-arch", "windows-lint", "windows-sanitizer",
     "windows-sanitizer-poligono", "windows-debug", "windows-debug-poligono", "windows-debug-varredura",
+    "windows-montagem",
 }
 QUALQUER_CAMADA = {"parity", "debug"}
 SO_NA_CAMADA1 = {"windows-compila"}  # o job `windows` da camada 2 ja' compila tudo

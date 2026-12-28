@@ -731,9 +731,9 @@ jobs:
     if: github.ref_type != 'tag' && needs.mudancas.outputs.camada2 == 'true' && needs.mudancas.outputs.so_documento != 'true'  # VERSION-TAG-SYNC, ver on:push:tags acima; CI-TEXTO-LEVE: so' documento sai pelo trabalho `texto`
     needs: mudancas
     # Rotulos que o ctest desta perna nao executa (-LE). O registro e o inventario de paridade nao mudam.
-    # montagem_propria: monta a propria arvore, igual nos dois modos, e roda so' na perna compartilhada.
+    # montagem_propria: roda no windows-montagem; no pedido só de texto, que não tem esse job, na perna compartilhada.
     env:
-      FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', matrix.modo == 'estatico' && 'montagem_propria' || 'nenhum') }}
+      FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', (matrix.modo == 'estatico' || needs.mudancas.outputs.so_texto != 'true') && 'montagem_propria' || 'nenhum') }}
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && !contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}
       matrix:
@@ -1302,6 +1302,98 @@ jobs:
           name: parity-inv-windows-so-compila
           path: parity_inventory.txt
           if-no-files-found: error
+          retention-days: 7
+
+  # Os testes que montam a própria árvore (rótulo montagem_propria) não leem a compilação da perna: aqui basta o configure.
+  # Na perna compartilhada eles somavam 13,3 min num trinco só (rodada 52198221462). O inventário de paridade segue lá.
+  windows-montagem:
+    name: Windows - testes que montam a propria arvore (compartilhado)
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.camada2 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Mesmo passo CI-WIN-ENV do job `windows` acima.
+      - name: Preparar ambiente do compilador (MSVC x64)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $installPath = & $vswhere -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+          if (-not $installPath) {
+            Write-Error "Nenhuma instalacao do MSVC com o componente VC.Tools.x86.x64 foi encontrada por vswhere."
+            exit 1
+          }
+          $vcvarsall = Join-Path $installPath "VC\Auxiliary\Build\vcvarsall.bat"
+          if (-not (Test-Path $vcvarsall)) {
+            Write-Error "vcvarsall.bat nao encontrado em $vcvarsall"
+            exit 1
+          }
+          $envDump = cmd /c "`"$vcvarsall`" x64 && set"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "vcvarsall.bat x64 falhou com codigo $LASTEXITCODE"
+            exit 1
+          }
+          foreach ($line in $envDump) {
+            if ($line -match '^([^=]+)=(.*)$') {
+              Add-Content -Path $env:GITHUB_ENV -Value "$($matches[1])=$($matches[2])"
+            }
+          }
+
+      # Instala o CMake pinado e prova o piso de ferramentas (tools/ci/windows/prep.ps1, fonte única). Depois do MSVC
+      # x64 (precisa do cl.exe) e antes do marco `id: prep`.
+      - name: Piso de ferramentas (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1
+
+      # rerun_guard: a 1ª tentativa passa; a 2ª só segue se a 1ª falhou no preparo (antes do marco `id: prep`); a 3ª
+      # reprova. O script mora no repo: vem depois do checkout.
+      - name: Guarda de reexecucao (rerun_guard)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python tools/ci/rerun_guard.py
+
+      # Marco `id: prep`, logo depois do MSVC x64.
+      - name: Preparo concluido
+        id: prep
+        shell: pwsh
+        run: Write-Host "preparo concluido"
+
+
+      # `cmake --version` depois do marco prep tem de ser o CMake pinado, e não o do Visual Studio. Passo próprio de uma
+      # linha: com `exit` ou `$LASTEXITCODE` na frente de outro comando, um .ps1 sem `exit` deixava o passo verde sem
+      # fazer nada.
+      - name: CMake pinado (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1 -VerifyCmake
+
+      - name: Configurar (so o configure)
+        id: build
+        shell: pwsh
+        run: |
+          cmake -S . -B build-montagem -G Ninja -DCMAKE_BUILD_TYPE=Release -DGLINTFX_WERROR=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Um por vez: cada teste já ocupa os 4 núcleos com a própria compilação (PROCESSORS 3).
+      - name: Testes que montam a propria arvore
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          ctest --test-dir build-montagem -L '^montagem_propria$' --no-tests=error --output-on-failure --output-junit ctest-results-junit.xml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publicar JUnit do ctest (montagem propria)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ctest-junit-windows-montagem
+          path: build-montagem/ctest-results-junit.xml
+          if-no-files-found: warn
           retention-days: 7
 
   # PARITY-GATE (GL-04, GL-40): compara os testes registrados e as medidas de cada sistema. --compare vê Linux contra
@@ -5812,7 +5904,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45  # classe `dependente` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ !cancelled() }}
-    needs: [mudancas, linux, linux-camada2, windows, windows-compila, parity, wayland-container, wayland-container-arch, lint, ps-syntax, windows-lint, sanitizer, gl-codegen-host-cross, windows-sanitizer, windows-sanitizer-poligono, debug, windows-debug, windows-debug-poligono, windows-debug-varredura, clang, fuzz, texto, gitleaks, leis, version-tag, fedora-lock, cachyos-repo-gerar, mutante-linux, mutante-windows]
+    needs: [mudancas, linux, linux-camada2, windows, windows-compila, windows-montagem, parity, wayland-container, wayland-container-arch, lint, ps-syntax, windows-lint, sanitizer, gl-codegen-host-cross, windows-sanitizer, windows-sanitizer-poligono, debug, windows-debug, windows-debug-poligono, windows-debug-varredura, clang, fuzz, texto, gitleaks, leis, version-tag, fedora-lock, cachyos-repo-gerar, mutante-linux, mutante-windows]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

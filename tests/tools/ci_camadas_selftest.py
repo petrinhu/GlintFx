@@ -113,6 +113,10 @@ def _casos_conferir():
 # Work split between jobs: without both halves in the ci.yml, one half would run nowhere (GL-40).
 TRECHOS_DAS_DIVISOES = {
     "lint": ['parte: ["1/2", "2/2"]', "PRECI_LINT_PARTE: ${{ matrix.parte }}"],
+    "windows": ["FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', "
+                "(matrix.modo == 'estatico' || needs.mudancas.outputs.so_texto != 'true') && 'montagem_propria' || 'nenhum') }}"],
+    "windows-montagem": ["ctest --test-dir build-montagem -L '^montagem_propria$' --no-tests=error --output-on-failure "
+                         "--output-junit ctest-results-junit.xml"],
 }
 
 _JOB_RE = re.compile(r"^  ([a-z][\w-]*):\s*$")
@@ -189,6 +193,8 @@ def _casos_ci_yml():
                                                             "  fedora-lock:\n    if: (inputs.modo == 'completo' || inputs.job == 'fedora-lock')"),
          "fedora-lock nao fica so' no disparo parcial"),
         ("lint sem a parte 2", bom.replace('["1/2", "2/2"]', '["1/2"]'), "divisao: lint sem a linha `parte:"),
+        ("ninguem roda montagem_propria no Windows", bom.replace("-L '^montagem_propria$'", "-L '^outro$'"),
+         "divisao: windows-montagem sem a linha `ctest"),
         ("final sem um trabalho", bom.replace("cachyos-repo-gerar, clang", "clang"), "diferenca ['cachyos-repo-gerar']"),
     ]
 

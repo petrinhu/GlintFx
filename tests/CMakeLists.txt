@@ -5689,18 +5689,13 @@ target_compile_definitions(png_hostile_sweep_test PRIVATE GLINTFX_PNG_SWEEP_SHAR
 # sweep covers every fixture whole, with no exclusion by size and no sampled offset, under the sanitizers too.
 # TIMEOUT 1200 = 3 x 392.87 s under ASan+UBSan, rounded up to multiples of 30 s (54.41 s in Release); both
 # measured alone on the queue, with the decode calls in place. Half of it is 600 s, above both measures.
-# glintfx-nested-build: heavy - a varredura hostil de 343 fixtures mediu 57,5 s em Release e 522 s sob ASan+UBSan
-# nesta maquina (regua de 40 s do ctest_aggregate.py, GL-40); trinco por MEDICAO, vira `PROCESSORS n` medido.
 math(EXPR glintfx_png_sweep_last "${glintfx_png_sweep_shards} - 1")
 foreach(glintfx_png_sweep_shard RANGE ${glintfx_png_sweep_last})
-    # glintfx-nested-build: heavy - cada shard da varredura hostil (variantes intercaladas por indice global mod 6)
-    # mediu 11,9 a 16,0 s em Release isolado, na fila (.trabalho/wpng1/shard/release-shards-6.log); trinco por
-    # MEDICAO, vira `PROCESSORS n` medido.
     add_test(NAME png_hostile_sweep_test_shard_${glintfx_png_sweep_shard}
              COMMAND png_hostile_sweep_test --shard=${glintfx_png_sweep_shard}/${glintfx_png_sweep_shards}
                      every_cut_and_byte_swap_ends_in_success_or_refusal)
     set_tests_properties(png_hostile_sweep_test_shard_${glintfx_png_sweep_shard}
-                         PROPERTIES LABELS unit TIMEOUT 1200 RESOURCE_LOCK glintfx_nested_build)
+                         PROPERTIES LABELS unit TIMEOUT 1200)
 endforeach()
 glintfx_add_test(png_read_no_alloc_test)
 
@@ -9553,6 +9548,16 @@ if(WIN32)
     # primeiro caso encontrado, nao um dos dez originais.
 endif()
 
+# The nested builds use 3.5 of 4 cores each (27/12/2026, taskset -c 2-5), and two at a time take as long as one after the
+# other (83.9 s against 83.6 s): the lock stays, and PROCESSORS keeps ctest from starting more than one test beside them.
+foreach(glintfx_nested_test IN ITEMS embed_test install_includedir_test install_packager_layout_test
+        gl_codegen_host_leak_test no_target_collision_test pkgconfig_test pkgconfig_validate_test
+        embed_win_test install_includedir_win_test no_target_collision_win_test)
+    if(TEST ${glintfx_nested_test})
+        set_tests_properties(${glintfx_nested_test} PROPERTIES PROCESSORS 3)
+    endif()
+endforeach()
+
 # WAIT-POINTS gate (INBOX, drenagem 06/09/2026, GODS_LAWS.md L-17/L-36/
 # GL-40): "a promessa publica de que o desenho e o bombeamento de
 # eventos nunca prendem o aplicativo" foi furada duas vezes por um
@@ -10802,7 +10807,6 @@ target_sources(polygon_pair_test PRIVATE
 )
 
 # R2D-FILL-POLYGON, P4: a varredura com as rodadas de arredondamento e o teto interno (D-WP1-0215, D-WP1-0225).
-# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 118,22 s (Windows compartilhado), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_crossings_test)
 target_include_directories(polygon_crossings_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_crossings_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
@@ -10868,8 +10872,9 @@ target_sources(crossing_order_test PRIVATE
 # TIMEOUT 120 s (D-WP1-0284, Emenda 2 §5): teto de tempo da unidade, por cima do contador de custo.
 set_tests_properties(crossing_order_test PROPERTIES TIMEOUT 120)
 
-set_tests_properties(polygon_crossings_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,120>" RESOURCE_LOCK glintfx_nested_build)
-# glintfx-nested-build: heavy - a cena do teto (uma familia de cerca de 2^18 cruzamentos, recusada pelo teto interno), movida do polygon_crossings_test (Emenda 28); mediu 14 s sob ASan sozinha (run local de 07/12/2026), e o trinco vem da regua de 40 s do ctest_aggregate, por medicao, como os demais pesados deste arquivo.
+# The polygon and PNG tests below and above are CPU only (no file, port, display, thread or time limit in an assert), so
+# they take no RESOURCE_LOCK. TIMEOUT 210: 3 x 64.9 s (Windows static, run 52187524915), in steps of 30 s.
+set_tests_properties(polygon_crossings_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,210>")
 glintfx_add_test(polygon_crossings_ceiling_test)
 target_include_directories(polygon_crossings_ceiling_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_crossings_ceiling_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
@@ -10896,7 +10901,7 @@ target_sources(polygon_crossings_ceiling_test PRIVATE
 # um limite inferior de 60,01 s; 3 x 60,01 = 180,03, arredondado para cima em degraus de 30 s = 210 s.
 # Refazer com a duracao real quando um run terminar com este teste concluido. O TIMEOUT do
 # polygon_crossings_test nao muda.
-set_tests_properties(polygon_crossings_ceiling_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,210>" RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_crossings_ceiling_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,210>")
 
 # R2D-FILL-POLYGON, P4: medição das famílias hostis (D-WP1-0253, emendas 0281 e 0282). Mesmas fontes da
 # varredura de polygon_crossings_test; TIMEOUT 300 s em Release e 600 s em Debug (D-WP1-0304, ver o
@@ -10922,8 +10927,6 @@ target_sources(polygon_crossings_hostile_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
-# RESOURCE_LOCK glintfx_nested_build (D-WP1-0310, Emenda 9): medido em 59,0 s no agregado do ctest, acima da
-# régua de 40 s, no modelo de png_hostile_sweep_test; o lock põe o teste fora da disputa de núcleos.
 # TIMEOUT por configuração (D-WP1-0304, Emenda 5 de ordem-fill-polygon-p4-custo.md; líder, 06/12/2026 05:12,
 # verbatim: "600 s só em depuração (Recomendado)"). Medidas: o hostil em Debug levou 220 s e 300,1 s (o
 # segundo acima do TIMEOUT antigo de 300 s); a varredura da lib levou 213 s. Release continua em 300 s.
@@ -10936,14 +10939,11 @@ target_sources(polygon_crossings_hostile_test PRIVATE
 set(glintfx_polygon_hostile_shards 3)
 math(EXPR glintfx_polygon_hostile_last "${glintfx_polygon_hostile_shards} - 1")
 foreach(glintfx_polygon_hostile_shard RANGE ${glintfx_polygon_hostile_last})
-    # glintfx-nested-build: heavy - cada pedaco do hostil de P4 (um grupo de familias inteiras) roda uma
-    # varredura ASan de ate 75 s com a calibracao G4 incluida; trinco por MEDICAO, vira `PROCESSORS n` medido.
     add_test(NAME polygon_crossings_hostile_test_shard_${glintfx_polygon_hostile_shard}
              COMMAND polygon_crossings_hostile_test
                      --shard=${glintfx_polygon_hostile_shard}/${glintfx_polygon_hostile_shards})
     set_tests_properties(polygon_crossings_hostile_test_shard_${glintfx_polygon_hostile_shard}
-                         PROPERTIES LABELS unit TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
-                                    RESOURCE_LOCK glintfx_nested_build)
+                         PROPERTIES LABELS unit TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>")
 endforeach()
 
 # R2D-FILL-POLYGON, P3: as arestas dos contornos e a ordem de varredura (D-WP1-0225, posições float).
@@ -11011,7 +11011,6 @@ target_sources(polygon_boundary_test PRIVATE
 )
 set_tests_properties(polygon_boundary_test PROPERTIES TIMEOUT 120)
 
-# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 233,52 s (Sanitizer Fedora), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_corners_test)
 target_include_directories(polygon_corners_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_corners_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
@@ -11041,7 +11040,7 @@ target_sources(polygon_corners_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
-set_tests_properties(polygon_corners_test PROPERTIES TIMEOUT 240 RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_corners_test PROPERTIES TIMEOUT 240)
 
 # R2D-FILL-POLYGON, P5c-1 (Emenda 31): os quatro casos de custo do corners saem do polygon_corners_test,
 # movidos sem recorte, para tres registros (_shard_0 convexo, _shard_1 pente, _shard_2 espiral e faixas),
@@ -11084,12 +11083,10 @@ set(glintfx_corners_cost_shards 3)
 set(glintfx_corners_cost_timeouts 300 300 120)
 math(EXPR glintfx_corners_cost_last "${glintfx_corners_cost_shards} - 1")
 foreach(glintfx_corners_cost_shard RANGE ${glintfx_corners_cost_last})
-    # glintfx-nested-build: heavy - registro de custo do corners (Emenda 31): um grupo fixo de familias
-    # inteiras, medido sob ASan isolado; trinco por MEDICAO, vira `PROCESSORS n` medido.
     add_test(NAME polygon_corners_cost_test_shard_${glintfx_corners_cost_shard}
              COMMAND polygon_corners_cost_test --shard=${glintfx_corners_cost_shard}/${glintfx_corners_cost_shards})
     set_tests_properties(polygon_corners_cost_test_shard_${glintfx_corners_cost_shard}
-                         PROPERTIES LABELS unit RESOURCE_LOCK glintfx_nested_build)
+                         PROPERTIES LABELS unit)
     list(GET glintfx_corners_cost_timeouts ${glintfx_corners_cost_shard} glintfx_corners_cost_timeout)
     set_tests_properties(polygon_corners_cost_test_shard_${glintfx_corners_cost_shard}
                          PROPERTIES TIMEOUT ${glintfx_corners_cost_timeout})
@@ -11195,21 +11192,17 @@ set(GLINTFX_P7_SOURCES
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
-# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 110,10 s (Sanitizer Fedora), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_triangulation_test)
 target_include_directories(polygon_triangulation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_triangulation_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 target_sources(polygon_triangulation_test PRIVATE ${GLINTFX_P7_SOURCES})
-set_tests_properties(polygon_triangulation_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
-    RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_triangulation_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>")
 
-# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 52,01 s (Sanitizer Fedora), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_triangulation_scale_test)
 target_include_directories(polygon_triangulation_scale_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_triangulation_scale_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 target_sources(polygon_triangulation_scale_test PRIVATE ${GLINTFX_P7_SOURCES})
-set_tests_properties(polygon_triangulation_scale_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
-    RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_triangulation_scale_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>")
 
 # P8 (Emenda 21): the rule-6 refusal of fill_polygon, one star, in its own executable.
 glintfx_add_test(renderer_2d_impl_polygon_refusal_test)
@@ -11328,8 +11321,6 @@ target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
 )
 target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/textured_quad_corners.cpp")
 target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp")
-# glintfx-nested-build: heavy - medido no run 47968458398 (Emenda 38): 62,14 s no Windows ASan e 55,70 s
-# no Windows Debug, acima da regua de 40 s; trinco por medicao, como os demais pesados deste arquivo.
 # TIMEOUT pela regra 4 (Emenda 38): 3 x 62,14 s = 186,42 s, arredondado para cima em degraus de 30 s =
 # 210 s nos modos lentos (Debug e sanitizer, GLINTFX_SANITIZE definido); 30 s no normal. A recusa leva
 # a varredura ate o teto de 2^17 pontos, o mesmo caminho do polygon_crossings_ceiling_test.
@@ -11338,7 +11329,7 @@ if(GLINTFX_SANITIZE)
 else()
   set(glintfx_refusal_timeout "$<IF:$<CONFIG:Debug>,600,30>")
 endif()
-set_tests_properties(renderer_2d_impl_polygon_refusal_test PROPERTIES TIMEOUT "${glintfx_refusal_timeout}" RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(renderer_2d_impl_polygon_refusal_test PROPERTIES TIMEOUT "${glintfx_refusal_timeout}")
 
 # R2D-TEXTURE A1 (atlas draw, C1 of docs/auditoria-api-atlas-draw.md): the reasons about who reads an atlas texture,
 # in the order draw_atlas_image() asks them (texture_reader_check.cpp), proved one case per reason.

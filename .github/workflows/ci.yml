@@ -21,7 +21,7 @@ on:
   # uma rodada normal, no modo do meio; nunca se pula a rodada inteira por rotulo.
   pull_request:
     types: [opened, synchronize, reopened, labeled]
-  # Disparo manual: por padrao roda SO o trabalho pedido em `job` (mais mudancas, gitleaks e leis, que rodam em todo
+  # Disparo manual: por padrao roda SO o trabalho pedido em `job` (mais mudancas e gitleaks, que rodam em todo
   # envio). A rodada inteira pede `modo=completo`. Um disparo parcial nunca vale como CI verde: o artefato mudancas
   # grava `modo: parcial`, e a trava do merge (tools/hooks/trava_check_verde.py) exige a execucao do pull_request.
   workflow_dispatch:
@@ -5599,33 +5599,6 @@ jobs:
           if [ "$commits" -eq 0 ]; then echo "FALHOU: zero commits na faixa $faixa (GL-40)" >&2; exit 1; fi
           gitleaks detect --no-banner --redact --verbose --source . --log-opts="--remerge-diff $faixa"
 
-  leis:
-    name: Gate das leis
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10  # classe `curta` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # rerun_guard: a 1ª tentativa passa; a 2ª só segue se a 1ª falhou no preparo (antes do marco `id: prep`); a 3ª
-      # reprova. O script mora no repo: vem depois do checkout.
-      - name: Guarda de reexecucao (rerun_guard)
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
-        run: python3 tools/ci/rerun_guard.py
-
-      # A3c (D-A13): marco `id: prep` - job so' de portao/leitura, sem
-      # instalacao nem build proprio (a suite de verdade roda nos jobs
-      # `linux`/`windows`).
-      - name: Preparo concluido
-        id: prep
-        run: echo "preparo concluido"
-
-
-
-
-
   # VERSION-TAG-SYNC: único job que roda em push de etiqueta. Confere a etiqueta contra a versão do CMakeLists.txt do
   # commit.
   version-tag:
@@ -5948,7 +5921,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45  # classe `dependente` - ver o bloco de classes logo abaixo de `jobs:`
     if: ${{ !cancelled() }}
-    needs: [mudancas, linux, linux-camada2, windows, windows-compila, windows-montagem, parity, wayland-container, wayland-container-arch, lint, ps-syntax, sandbox, windows-lint, sanitizer, gl-codegen-host-cross, windows-sanitizer, windows-sanitizer-poligono, debug, windows-debug, windows-debug-poligono, windows-debug-varredura, clang, fuzz, texto, gitleaks, leis, version-tag, fedora-lock, cachyos-repo-gerar, mutante-linux, mutante-windows]
+    needs: [mudancas, linux, linux-camada2, windows, windows-compila, windows-montagem, parity, wayland-container, wayland-container-arch, lint, ps-syntax, sandbox, windows-lint, sanitizer, gl-codegen-host-cross, windows-sanitizer, windows-sanitizer-poligono, debug, windows-debug, windows-debug-poligono, windows-debug-varredura, clang, fuzz, texto, gitleaks, version-tag, fedora-lock, cachyos-repo-gerar, mutante-linux, mutante-windows]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

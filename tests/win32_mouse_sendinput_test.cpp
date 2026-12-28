@@ -16,6 +16,7 @@
 #include <cstdio>
 
 #include "harness/check.hpp"
+#include "harness/mouse_move_verdict.hpp"
 #include "harness/test_registry.hpp"
 #include "platform/input/input_slot.hpp"
 #include "platform/win32/display_adapter.hpp"
@@ -139,6 +140,20 @@ constexpr std::array<UINT, 6> k_counted_types = {WM_MOUSEMOVE, WM_NCMOUSEMOVE, W
 std::array<std::size_t, 6> g_type_count{};
 std::size_t g_other_count = 0;
 
+// Queue status samples and WM_MOUSEMOVE taken since the last SetCursorPos of the case
+// (WIN32-MOUSE-WHEEL-FLAKE; the rule that reads them is in harness/mouse_move_verdict.hpp).
+glintfx::test::move_tally g_since_set{};
+
+// Read just before the pump, whose PeekMessage(PM_REMOVE) drains the queue anyway, so clearing the
+// "new since last call" bits here changes nothing the waits see. The high word is what is in the
+// queue now. Microsoft calls the answer a hint: PeekMessage may filter a flagged message.
+void sample_queue_for_move() noexcept {
+    ++g_since_set.polls;
+    if ((HIWORD(::GetQueueStatus(QS_MOUSEMOVE)) & QS_MOUSEMOVE) != 0) {
+        ++g_since_set.flagged;
+    }
+}
+
 // A read that repeats the last sample is not recorded: the wait polls every 10 ms, and the ring
 // must keep the requests, not thousands of identical reads.
 void trace_pointer(bool requested, LONG x, LONG y) noexcept {
@@ -169,6 +184,7 @@ bool is_recorded(UINT msg) noexcept {
 // Dispatches every queued message, so the window procedure routes the mouse to window_input.
 void pump_messages() noexcept {
     MSG msg{};
+    sample_queue_for_move();
     while (::PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE) != FALSE) {
         if (is_recorded(msg.message)) {
             g_seen[g_seen_count % g_seen.size()] =
@@ -187,6 +203,7 @@ void pump_messages() noexcept {
         }
         if (msg.message == WM_MOUSEMOVE) {
             ++g_move_count;
+            ++g_since_set.taken;
             g_last_move =
                 mouse_move_seen{msg.hwnd, static_cast<LONG>(static_cast<short>(LOWORD(msg.lParam))),
                                 static_cast<LONG>(static_cast<short>(HIWORD(msg.lParam)))};
@@ -243,6 +260,11 @@ void report_pointer_cause(const char *what) noexcept {
                        "x=%ld y=%ld\n",
                        g_move_count, static_cast<void *>(g_last_move.hwnd),
                        static_cast<long>(g_last_move.x), static_cast<long>(g_last_move.y));
+    (void)std::fprintf(stderr,
+                       "  since the last SetCursorPos: queue samples=%zu, with a mouse move=%zu, "
+                       "WM_MOUSEMOVE taken=%zu\n  verdict: %s\n",
+                       g_since_set.polls, g_since_set.flagged, g_since_set.taken,
+                       glintfx::test::describe(glintfx::test::judge_move(g_since_set)));
     // Queued messages taken by the pump in this case, by type; the last line is every other type.
     for (std::size_t i = 0; i < k_counted_types.size(); ++i) {
         (void)std::fprintf(stderr, "  queued msg type 0x%04X taken by the pump: %zu\n",
@@ -390,6 +412,7 @@ bool set_pointer(HWND hwnd, LONG x, LONG y) {
     g_last_set = set_cursor_record{};
     g_last_set.valid = true;
     g_last_set.asked = point;
+    g_since_set = {};
     g_last_set.returned = ::SetCursorPos(point.x, point.y);
     if (g_last_set.returned == FALSE) {
         g_last_set.last_error = ::GetLastError();
@@ -492,6 +515,7 @@ struct fixture {
         g_before = pre_request_record{};
         g_type_count = {};
         g_other_count = 0;
+        g_since_set = {};
         win32_window_desc desc{};
         desc.logical_width = 320;
         desc.logical_height = 240;
@@ -708,6 +732,35 @@ GLINTFX_TEST(wheel_away_from_the_user_is_positive) {
     GLINTFX_CHECK(wheel_over_focused_window(f, static_cast<DWORD>(WHEEL_DELTA), seen));
     GLINTFX_CHECK_EQ(seen.matching, 1U);
     GLINTFX_CHECK(seen.positive_notch);
+}
+
+// Control of the queue diagnostic, on a real move: it goes red when the sample cannot see a move
+// that is there (wrong flag or wrong word), so "never in queue" in a failure report can be read.
+// The queue is not pumped between SetCursorPos and the samples, so the pump cannot take the move
+// first. Registered last, so the order of the three cases above, where the flake shows, does not
+// change.
+GLINTFX_TEST(the_queue_sample_sees_a_real_mouse_move) {
+    fixture f;
+    GLINTFX_CHECK(f.ready);
+    if (!f.ready || !f.show_inactive(f.window) || !f.focus(f.window) ||
+        !set_pointer(f.window.native_handle(), 100, 100)) {
+        GLINTFX_CHECK(false);
+        return;
+    }
+    pump_messages();
+    POINT target{120, 110};
+    GLINTFX_CHECK(::ClientToScreen(f.window.native_handle(), &target) != FALSE);
+    g_since_set = {};
+    GLINTFX_CHECK(::SetCursorPos(target.x, target.y) != FALSE);
+    const auto deadline = clock_type::now() + k_deadline;
+    while (g_since_set.flagged == 0 && clock_type::now() < deadline) {
+        sample_queue_for_move();
+        static_cast<void>(::MsgWaitForMultipleObjects(0, nullptr, FALSE, 10, QS_ALLINPUT));
+    }
+    GLINTFX_CHECK(g_since_set.flagged > 0);
+    GLINTFX_CHECK(wait_until(
+        [] { return g_since_set.taken > 0; },
+        "win32_mouse_sendinput_test: the queue showed a mouse move and the pump never took it"));
 }
 
 } // namespace

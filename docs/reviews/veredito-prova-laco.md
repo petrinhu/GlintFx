@@ -2,7 +2,9 @@
 
 Veredito: APROVADO
 
-Commit revisado: 7604a88ff65df61c977300cb4e50fe8db778565e
+Commit revisado: e56a0ef3ab0fe9c2588066d3bedc9107051430b3
+
+Conferência da resolução de conflito com o `main` `da80f20c` (28/12/2026), só ela, sem reabrir o conteúdo: as linhas do `TODO.md` dos dois lados estão inteiras; em `LOOP-OPEN-VALIDATION-GAP` ficou o texto concluído do ramo, no lugar da nota de pendência do `main`, que ele cumpre.
 
 Revisão por agente que não é o autor, rodada 2 e última (GL-12), sobre os mesmos critérios escritos da rodada 1: só o ponto que reprovou e a conferência de que nada mais mudou. Nada foi compilado nem executado nesta máquina.
 

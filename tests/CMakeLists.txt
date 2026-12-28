@@ -9564,7 +9564,7 @@ endif()
 # other (83.9 s against 83.6 s): the lock stays, and PROCESSORS keeps ctest from starting more than one test beside them.
 foreach(glintfx_nested_test IN ITEMS embed_test install_includedir_test install_packager_layout_test
         gl_codegen_host_leak_test no_target_collision_test pkgconfig_test pkgconfig_validate_test
-        embed_win_test install_includedir_win_test no_target_collision_win_test)
+        embed_win_test install_includedir_win_test no_target_collision_win_test public_name_collision_test)
     if(TEST ${glintfx_nested_test})
         set_tests_properties(${glintfx_nested_test} PROPERTIES PROCESSORS 3)
     endif()

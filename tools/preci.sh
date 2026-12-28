@@ -657,7 +657,8 @@ stage_build() {
 }
 
 # The CI lint does not compile the tree: the `linux` job builds the same sources with the same GCC and -Werror, in every
-# run. clang-tidy needs only the generated sources, asked to Ninja, so a new generator joins by itself.
+# run. clang-tidy needs only the generated sources (Ninja also builds what their generators need), asked to Ninja, so a
+# new generator joins by itself.
 stage_build_lint() {
     if [ -z "$LINT_PARTE" ]; then
         stage_build
@@ -1263,7 +1264,8 @@ stage_noexcept_alloc() {
 # and no other branch: without --log-opts gitleaks reads every local
 # branch, and a finding in another session's branch stopped this one
 # (decision of the leader, 27/12/2026). --remerge-diff also shows what was
-# written inside a merge commit itself.
+# written inside a merge commit itself, except in a merge of 3 or more
+# parents (the history has none).
 # .gitleaksignore carries the two known documentation false positives
 # (CONTRACT.md 7.1's deliberately-fake example key). gitleaks has no
 # option for its own parallelism: it gets the degree through the

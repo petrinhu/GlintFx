@@ -1520,6 +1520,7 @@ jobs:
           CAMADA: ${{ needs.mudancas.outputs.camada2 == 'true' && '2' || '1' }}
         run: |
           set -eu
+          python3 tests/tools/ci_systems.py --tool conferir-pernas inventarios/todos parity-inv- "$CAMADA"
           args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem "$CAMADA")
           python3 tests/tools/check_test_parity.py --per-system \
             tests/parity_exceptions.txt TODO.md \
@@ -5538,6 +5539,7 @@ jobs:
       # Alcance (decisão do líder, 27/12/2026): no PR, só os commits dele (base..cabeça); fora do PR, o histórico do
       # commit enviado. Nunca os outros ramos. O valor sai oculto (--redact). Zero commits reprova (GL-40).
       # --remerge-diff: sem ele o git log não mostra o que foi escrito dentro do próprio commit de mescla.
+      # Não alcança mescla de 3 ou mais pais (o histórico não tem nenhuma).
       - name: gitleaks detect
         env:
           EVENT_NAME: ${{ github.event_name }}

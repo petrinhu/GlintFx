@@ -8723,12 +8723,15 @@ set_tests_properties(trava_busca_na_web_selftest PROPERTIES LABELS selftest)
 add_test(
     NAME trava_check_verde_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 58 controles OK"
+        "-DEXPECT_LINE=selftest: 88 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/hooks/trava_check_verde.py" --selftest
 )
-set_tests_properties(trava_check_verde_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
+# TIMEOUT 360 = rule 4 (3 x 118.11 s, "Windows - estatico", run 52098846499, rounded up to multiples of
+# 30 s). The 120 s default killed it on "Windows - compartilhado" in that run (120.01 s, not used as a
+# time); Linux legs ran it in 27 to 44 s, because each control starts many git processes.
+set_tests_properties(trava_check_verde_selftest PROPERTIES LABELS "selftest;ferramenta_ci" TIMEOUT 360)
 
 add_test(
     NAME auditoria_manifesto_test

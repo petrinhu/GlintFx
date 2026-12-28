@@ -9,17 +9,26 @@
 #
 # Exit codes: 0 allows; 2 blocks, with the reason on stderr in pt-br, which Claude Code shows to the
 # model. The registration sets onFailure to block, so a crash or a timeout of this script also blocks.
+# `--confere-revisao <sha>` only prints the review judgement of a commit (it blocks nothing).
 
 """Release lock of GL-50 (the order and the orchestrator's reading are in the GL-50 section of GODS_LAWS.md).
+
+The review half of the green check judges the change being released, never the verdicts of old changes:
+the docs/reviews/veredito-*.md that the change adds or alters (a PR: from the merge-base with the main of GitHub
+to its head; a merge on main: from the merge-base of the parents to the second one; a one-parent commit: from the
+parent). A merge on main must be mechanical (same tree as git merge-tree). A tag, a release or a notice judges
+every first-parent commit since the previous version tag that GitHub has at that commit, or the cut RANGE_CUT, capped at RANGE_MAX. Only
+gh pr merge --merge is accepted. A change that touches only docs/reviews needs no verdict.
 
 What it blocks unless the green check exists (the reason goes to stderr, exit 2):
 - creating a tag (git tag, git update-ref refs/tags/...), pushing one (by name, refs/tags/..., the `tag`
   keyword, --tags, --follow-tags, push.followTags) and publishing a release (gh release create, gh release
   edit --draft=false): every CI run of the tagged commit on main, triggered by a push, must be completed with
-  success, with at least one run of the main CI workflow (ci.yml);
+  success, with at least one run of the main CI workflow (ci.yml), and the review of its range finished;
 - merging a pull request (gh pr merge, the merge tool of the GitHub MCP server): every check of the head
-  commit must be pass or skipping, with at least one check, no run of that commit still going and a successful
-  run of the main CI workflow from the pull_request event (a manual dispatch does not count);
+  commit must be pass or skipping, with at least one check, no run of that commit still going, a successful
+  run of the main CI workflow from the pull_request event (a manual dispatch does not count), the review of
+  the change finished and no conflict with main;
 - a commit or a push in the bus clone, or a push to the wiki, that would publish a glintfx message to another
   project (or a wiki page) whose text announces a release (ready, closed, available, released, published,
   merged, or a four-part version), while the head of main of the framework has no green check (a completed
@@ -45,9 +54,11 @@ python, make); the user's shell aliases and functions; the leader's own terminal
 of other projects and the GitHub web interface; an announcement written without the listed words; an
 announcement of something that is not yet in the head of main; and a verdict written as a file that is
 false: the lock checks that the file exists in the released commit and is well formed and covers the code, not
-that a person or an agent really reviewed it. A path or a value known only when the command runs blocks the release it feeds.
+that a person or an agent really reviewed it; nor a defect that only shows in the combination of two reviewed
+changes (the CI of the merge commit covers that). A path or a value known only when the command runs blocks the release it feeds.
 """
 
+import atexit
 import fnmatch
 import itertools
 import json
@@ -58,6 +69,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 import time
 import unicodedata
 import urllib.parse
@@ -109,7 +121,9 @@ def time_left():
 def child_env():
     env = dict(os.environ)
     env.update({"GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0", "LC_ALL": "C", "GH_PROMPT_DISABLED": "1",
-                "GH_NO_UPDATE_NOTIFIER": "1", "NO_COLOR": "1"})
+                "GH_NO_UPDATE_NOTIFIER": "1", "NO_COLOR": "1",
+                # The lock judges the real history: local replace refs and grafts rewrite what git shows.
+                "GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": os.devnull})
     return env
 
 
@@ -1153,8 +1167,8 @@ def framework_top():
 
 
 def main_green(sha, top):
-    """(True, "") when the commit sha is green for a release: its CI on main is green (ci_green) and its review is
-    finished (review_reason, read in the clone top); else (False, the reason in pt-br)."""
+    """(True, "") when the commit sha is green for a release: its CI on main is green (ci_green), it is on main and
+    the review of its range is finished (review_reason, read in the clone top); else (False, the reason in pt-br)."""
     key = (top, sha)
     if key not in GREEN:
         ok, why = ci_green(sha)
@@ -1167,44 +1181,276 @@ def main_green(sha, top):
 
 REVIEW_DIR = "docs/reviews"
 VERDICT_FILE_RE = re.compile(r"docs/reviews/veredito-[^/]+\.md")
-VERDICT_LINE_RE = re.compile(r"^Veredito:[ \t]*(\S*)[ \t]*$", re.MULTILINE)
-REVISED_LINE_RE = re.compile(r"^Commit revisado:[ \t]*([0-9a-f]{40})[ \t]*$", re.MULTILINE)
+VERDICT_LINE_RE = re.compile(r"^Veredito:(.*)$", re.MULTILINE)
+REVISED_LINE_RE = re.compile(r"^Commit revisado:(.*)$", re.MULTILINE)
+# The last commit of main before the review requirement: nothing up to it is judged by the range of a release.
+RANGE_CUT = "be935b88149760f292ed0413fa113d2004831efb"  # all 40 characters: git reads a short name as a ref first
+RANGE_MAX = 200
+VERSION_TAG_RE = re.compile(r"refs/tags/v\d+\.\d+\.\d+\.\d+")
+
+
+def selftest_value(name, default):
+    """A value that only the selftest may replace, through the environment."""
+    return (os.environ.get(name) if os.environ.get(SELFTEST_FLAG) else None) or default
+
+
+# The review reads history in a repository of its own that only borrows the objects of the clone, so that no local
+# or global setting of the machine changes what git computes: merge drivers, merge.default, info/attributes,
+# core.attributesFile, diff.ignoreSubmodules, commit-graph, shallow, replace refs, grafts. git reads attributes
+# from $GIT_DIR/info/attributes, core.attributesFile and the system file (https://git-scm.com/docs/gitattributes),
+# and GIT_CONFIG_GLOBAL, GIT_CONFIG_SYSTEM and GIT_ALTERNATE_OBJECT_DIRECTORIES are in https://git-scm.com/docs/git.
+ISOLATED = {}
+
+
+def isolated_env(home):
+    env = {key: value for key, value in os.environ.items() if not key.upper().startswith("GIT_")}
+    env.update({"HOME": home, "XDG_CONFIG_HOME": home, "GIT_CONFIG_NOSYSTEM": "1",
+                "GIT_CONFIG_GLOBAL": os.path.join(home, "gitconfig"), "GIT_ATTR_NOSYSTEM": "1",
+                "GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": os.path.join(home, "no-grafts"),
+                "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"})
+    return env
+
+
+def isolated_repo(top):
+    """(git directory, environment) of the isolated repository that borrows the objects of top."""
+    if top not in ISOLATED:
+        rc, common = git(["rev-parse", "--git-common-dir"], top)
+        format_rc, object_format = git(["rev-parse", "--show-object-format"], top)
+        if rc != 0 or format_rc != 0 or not common.strip():
+            raise CheckFailed("não achei os objetos do clone do framework")
+        objects = os.path.abspath(os.path.join(top, common.strip(), "objects"))
+        try:
+            base = os.path.join(ROOT, ".trabalho", "trava-verde")
+            os.makedirs(base, exist_ok=True)
+            home = tempfile.mkdtemp(prefix="iso-", dir=base)
+            atexit.register(remove_tree, home)
+            open(os.path.join(home, "gitconfig"), "w").close()
+            repo = os.path.join(home, "repo.git")
+            env = isolated_env(home)
+            subprocess.run(["git", "init", "-q", "--bare", "--template=",
+                            "--object-format=" + object_format.strip(), repo],
+                           check=True, capture_output=True, timeout=time_left(), env=env)
+            os.makedirs(os.path.join(repo, "objects", "info"), exist_ok=True)
+            with open(os.path.join(repo, "objects", "info", "alternates"), "w", encoding="utf-8",
+                      newline="\n") as handle:
+                handle.write(objects.replace("\\", "/") + "\n")
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise CheckFailed("não consegui montar o repositório isolado da revisão (%s)" % exc.__class__.__name__)
+        ISOLATED[top] = (repo, env)
+    return ISOLATED[top]
+
+
+def iso_git(args, top):
+    """Like git(), in the isolated repository of top."""
+    repo, env = isolated_repo(top)
+    try:
+        proc = subprocess.run(["git", "--git-dir=" + repo, "-c", "core.commitGraph=false",
+                               "-c", "core.attributesFile=" + os.path.join(os.path.dirname(repo), "no-attributes")]
+                              + args, capture_output=True, timeout=time_left(), env=env, cwd=repo)
+    except (OSError, subprocess.SubprocessError):
+        return None, ""
+    return proc.returncode, proc.stdout.decode("utf-8", "replace")
+
+
+def iso_commit(top, rev):
+    if not rev or rev.startswith("-"):
+        return None
+    rc, out = iso_git(["rev-parse", "--verify", "--quiet", rev + "^{commit}"], top)
+    sha = out.strip()
+    return sha if rc == 0 and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", sha) else None
+
+
+def need_commit(top, sha, what):
+    if iso_commit(top, sha) is None:
+        raise CheckFailed("%s %s não está no clone local (rode git fetch e tente de novo)" % (what, sha[:10]))
+
+
+def is_ancestor(top, older, newer):
+    rc, _ = iso_git(["merge-base", "--is-ancestor", older, newer], top)
+    if rc not in (0, 1):
+        raise CheckFailed("git merge-base falhou")
+    return rc == 0
+
+
+def merge_base(top, one, two):
+    rc, out = iso_git(["merge-base", one, two], top)
+    if rc != 0 or not out.strip():
+        raise CheckFailed("não achei o merge-base de %s e %s" % (one[:10], two[:10]))
+    return out.strip()
+
+
+def changed_files(top, base, head):
+    """[(status, path)] of the diff from base to head, renames shown as a delete and an add."""
+    rc, out = iso_git(["diff", "--no-renames", "--no-ext-diff", "--ignore-submodules=none", "--name-status", "-z",
+                       base, head], top)
+    if rc != 0:
+        raise CheckFailed("não consegui comparar %s com %s" % (base[:10], head[:10]))
+    fields = out.split("\0")
+    return list(zip(fields[0::2], fields[1::2]))
+
+
+def outside_reviews(changes):
+    return [path for _, path in changes if not path.startswith(REVIEW_DIR + "/")]
+
+
+def read_verdict(top, head, name):
+    """(value, reviewed commit, "") of a well formed verdict file of head; else (None, None, the reason)."""
+    rc, text = iso_git(["show", "%s:%s" % (head, name)], top)
+    if rc != 0:
+        return None, None, "não consegui ler %s no commit" % clean(name, 80)
+    values = [value.strip() for value in VERDICT_LINE_RE.findall(text)]
+    if len(values) != 1:
+        return None, None, "%s: precisa de exatamente uma linha Veredito (achei %d)" % (clean(name, 80), len(values))
+    revised = {value.strip() for value in REVISED_LINE_RE.findall(text)}
+    if len(revised) != 1 or not re.fullmatch(r"[0-9a-f]{40}", next(iter(revised), "")):
+        return None, None, ("%s: as linhas Commit revisado precisam existir e citar o mesmo commit de 40 caracteres"
+                            % clean(name, 80))
+    return values[0], revised.pop(), ""
+
+
+def change_reason(top, base, head):
+    """Empty string when the change from base to head carries a finished review; else the reason in pt-br. Only the
+    verdict files that the change itself adds or alters count. A change that touches only docs/reviews releases
+    no code and needs none."""
+    changes = changed_files(top, base, head)
+    if not outside_reviews(changes):
+        return ""
+    current, stale = [], None
+    for status, name in changes:
+        if status not in ("A", "M") or not VERDICT_FILE_RE.fullmatch(name):
+            continue
+        value, reviewed, why = read_verdict(top, head, name)
+        if why:
+            return why
+        if iso_commit(top, reviewed) is None or not is_ancestor(top, reviewed, head):
+            return ("%s: o commit revisado %s não está no clone ou não é ancestral deste (veredito fantasma; se o "
+                    "commit existe no GitHub, rode git fetch)" % (clean(name, 80), reviewed[:10]))
+        later = outside_reviews(changed_files(top, reviewed, head))
+        if later or reviewed == head:
+            stale = later[0] if later else name
+        else:
+            current.append((name, value))
+    if not current:
+        if stale is not None:
+            return "mudou depois da revisão, fora de docs/reviews: %s" % clean(stale, 80)
+        return "falta o veredito desta mudança em docs/reviews/veredito-*.md (contou zero, GL-40)"
+    for name, value in current:
+        if value != "APROVADO":
+            return "%s: o veredito não é APROVADO (%s)" % (clean(name, 80), clean(value, 40) or "vazio")
+    return ""
+
+
+def merge_tree(top, one, two):
+    """(exit code, tree) of the merge of two commits done by git alone: 0 clean, 1 conflict."""
+    rc, out = iso_git(["merge-tree", "--write-tree", one, two], top)
+    if rc not in (0, 1):
+        raise CheckFailed("git merge-tree falhou (precisa de git 2.38 ou mais novo)")
+    return rc, (out.splitlines() or [""])[0].strip()
+
+
+def pr_gap(top, head, main):
+    """Review of a PR head against the main it would be merged into."""
+    need_commit(top, main, "o commit do main")
+    need_commit(top, head, "o commit de cabeça")
+    why = change_reason(top, merge_base(top, main, head), head)
+    if why:
+        return why
+    if merge_tree(top, main, head)[0] != 0:
+        return "conflito com o main: resolva no ramo, e a cabeça nova precisa de veredito novo"
+    return ""
+
+
+def commit_gap(top, sha):
+    """Review of one commit of main."""
+    need_commit(top, sha, "o commit")
+    rc, out = iso_git(["rev-list", "--parents", "-n", "1", sha], top)
+    if rc != 0 or not out.split():
+        raise CheckFailed("não consegui ler os pais de %s" % sha[:10])
+    parents = out.split()[1:]
+    if len(parents) == 1:
+        return change_reason(top, parents[0], sha)
+    if len(parents) != 2:
+        return "commit com %d pais; a trava só julga um ou dois pais" % len(parents)
+    rc, tree = iso_git(["rev-parse", "--verify", "--quiet", sha + "^{tree}"], top)
+    code, mechanical = merge_tree(top, parents[0], parents[1])
+    if rc != 0 or code != 0 or tree.strip() != mechanical:
+        return "o merge tem mudança feita à mão (a árvore difere da do git merge-tree dos dois pais)"
+    return change_reason(top, merge_base(top, parents[0], parents[1]), parents[1])
+
+
+def range_gap(top, sha):
+    """Review of every first-parent commit from sha back to the previous version tag that GitHub has, or the
+    cut."""
+    limit = int(selftest_value("TRAVA_VERDE_RANGE_MAX", RANGE_MAX))
+    cut = selftest_value("TRAVA_VERDE_CUT", RANGE_CUT)
+    if iso_commit(top, cut) != cut:
+        raise CheckFailed("o corte da faixa %s não está no clone, ou o nome dele não resolve para ele mesmo"
+                          % clean(cut, 40))
+    rc, out = git(["for-each-ref", "--format=%(refname)%09%(objectname)%09%(*objectname)", "refs/tags"], top)
+    if rc != 0:
+        raise CheckFailed("não consegui listar as etiquetas locais")
+    tagged = {}
+    for line in out.splitlines():
+        name, direct, peeled = (line.split("\t") + ["", ""])[:3]
+        if VERSION_TAG_RE.fullmatch(name):
+            tagged.setdefault(peeled or direct, []).append(name[len("refs/tags/"):])
+    rc, out = iso_git(["rev-list", "--first-parent", "--max-count=%d" % (limit + 2), sha]
+                  + ["^" + cut], top)
+    if rc != 0:
+        raise CheckFailed("não consegui listar os commits até %s" % sha[:10])
+    chain = []
+    for commit in out.split():
+        # A local tag ends the range only when GitHub has it at this very commit.
+        if commit != sha and any(remote_tag_commit(tag) == commit for tag in tagged.get(commit, ())):
+            break
+        chain.append(commit)
+    if len(chain) > limit:
+        return "faixa acima do teto de %d commits desde a etiqueta anterior ou o corte" % limit
+    for commit in reversed(chain):
+        why = commit_gap(top, commit)
+        if why:
+            return "commit %s do main: %s" % (commit[:10], why)
+    return ""
 
 
 def review_reason(top, sha):
-    """Empty string when the commit sha carries a finished review; else the reason in pt-br. The review is finished when the
-    commit has at least one docs/reviews/veredito-*.md, and each such file has the line `Veredito: APROVADO` and one
-    line `Commit revisado: <40 hex>` where that commit is a strict ancestor of sha and the change from it to sha
-    touches only docs/reviews (so no code landed after the reviewed commit). Local git only, never gh."""
-    if top is None:
-        return "não achei o clone do framework para conferir a revisão"
-    rc, listing = git(["ls-tree", "-r", "--name-only", sha, "--", REVIEW_DIR], top)
-    if rc != 0:
-        return "o commit %s não está no clone local (rode git fetch e tente de novo)" % sha[:10]
-    names = [line for line in listing.splitlines() if VERDICT_FILE_RE.fullmatch(line)]
-    if not names:
-        return "falta o veredito da revisão (docs/reviews/veredito-*.md no commit; contou zero, GL-40)"
-    for name in names:
-        rc, text = git(["show", "%s:%s" % (sha, name)], top)
+    """Review of a release of sha (tag, release, notice): sha is on the main of GitHub and every commit of its
+    range has a finished review."""
+    main = main_head()
+    need_commit(top, main, "o commit do main")
+    need_commit(top, sha, "o commit")
+    if not is_ancestor(top, sha, main):
+        return "o commit %s não está no main do GitHub" % sha[:10]
+    return range_gap(top, sha)
+
+
+def review_report(sha_text):
+    """--confere-revisao: print the judgement of a commit; releases and blocks nothing. It reads local git, and
+    from GitHub only the version tags that would end the range."""
+    top = framework_top()
+    sha = commit_of(top, sha_text)
+    main = commit_of(top, "refs/remotes/origin/main")
+    if sha is None or main is None:
+        print("REVISÃO NÃO CONFERIDA: falta no clone o commit pedido ou o origin/main (rode git fetch)")
+        return 1
+    try:
+        rc, out = iso_git(["rev-list", "--first-parent", main], top)
         if rc != 0:
-            return "não consegui ler %s no commit" % clean(name, 80)
-        values = VERDICT_LINE_RE.findall(text)
-        if values != ["APROVADO"]:
-            return "%s: o veredito não é APROVADO (%s)" % (clean(name, 80), clean(", ".join(values), 40) or "sem linha")
-        revised = REVISED_LINE_RE.findall(text)
-        if len(revised) != 1:
-            return "%s: falta uma linha Commit revisado com um commit de 40 caracteres" % clean(name, 80)
-        rev = revised[0]
-        rc, _ = git(["merge-base", "--is-ancestor", rev, sha], top)
-        if rc != 0:
-            return "o commit revisado %s não é ancestral deste commit" % rev[:10]
-        rc, changed = git(["diff", "--no-renames", "--no-ext-diff", "--name-only", rev, sha], top)
-        if rc != 0:
-            return "não consegui comparar o commit revisado %s com este commit" % rev[:10]
-        outside = [path for path in changed.splitlines() if not path.startswith(REVIEW_DIR + "/")]
-        if outside:
-            return "mudou depois da revisão, fora de docs/reviews: %s" % clean(outside[0], 80)
-    return ""
+            raise CheckFailed("não consegui listar o main")
+        if sha in out.split():
+            what, why = "commit do main e a faixa dele", commit_gap(top, sha) or range_gap(top, sha)
+        elif is_ancestor(top, sha, main):
+            what, why = "commit já no main por um merge", "não é commit de primeiro pai; confira o commit de merge"
+        else:
+            what, why = "cabeça de PR contra o origin/main local", pr_gap(top, sha, main)
+    except CheckFailed as exc:
+        print("REVISÃO NÃO CONFERIDA: %s" % exc)
+        return 1
+    print("%s: %s (%s; origin/main local %s; o CI não foi consultado; do GitHub, só as etiquetas da faixa)"
+          % ("REVISÃO NÃO TERMINADA" if why else "REVISÃO TERMINADA", sha[:10], what, main[:10]))
+    if why:
+        print("motivo: " + why)
+    return 0
 
 
 def main_head():
@@ -1860,7 +2106,8 @@ def pr_reasons(selector, cwd, match):
     still = [run for run in runs if run.get("status") != "completed"]
     if still:
         reasons.append("%s: execução do commit de cabeça %s ainda sem fim: %s" % (label, head[:10], runs_text(still)))
-    gap = review_reason(framework_top(), head)
+    # The merge does not require main to be releasable, so that a fix can always get in.
+    gap = pr_gap(framework_top(), head, main_head())
     if gap:
         reasons.append("%s: revisão não terminada no commit de cabeça %s: %s" % (label, head[:10], gap))
     return reasons
@@ -1878,6 +2125,9 @@ def judge_merge(dirs, args):
     opts, positionals = gh_options(args, MERGE_VALUE_OPTIONS)
     if gh_bool(opts.get("--disable-auto")) is True:
         return []  # only switches auto-merge off; with a false value gh merges, and that is checked below
+    other = [opts[name] for name in ("--squash", "-s", "--rebase", "-r") if name in opts]
+    merge = gh_bool(opts.get("--merge", opts.get("-m"))) is True
+    plain = merge and all(gh_bool(value) is False for value in other)
     repo = opts.get("--repo", opts.get("-R"))
     selector = positionals[0] if positionals else ""
     if selector is None or (("--repo" in opts or "-R" in opts) and not isinstance(repo, str)):
@@ -1887,6 +2137,8 @@ def judge_merge(dirs, args):
         repo, selector = match.group(1), match.group(2)
     if gh_repo_kind(repo, dirs) != "framework":
         return []
+    if not plain:
+        return ["merge de PR no framework só com --merge (commit de merge); squash, rebase ou sem método não entram"]
     return pr_reasons(selector, None if selector else first_top(dirs), opts.get("--match-head-commit"))
 
 
@@ -1964,6 +2216,8 @@ def judge_mcp(tool, tool_input):
             number = int(number)
         except (TypeError, ValueError):
             return ["merge pelo servidor MCP do GitHub sem número de PR legível"]
+        if tool_input.get("merge_method") not in (None, "", "merge"):
+            return ["merge pelo servidor MCP do GitHub no framework só com merge_method merge"]
         return pr_reasons(str(number), None, None)
     if kind == "framework":
         if str(tool_input.get("branch") or "") in ("", "main", "refs/heads/main"):
@@ -2070,8 +2324,10 @@ def pre(event):
 
 
 def main(argv):
+    if len(argv) == 2 and argv[0] == "--confere-revisao":
+        return review_report(argv[1])
     if argv[:1] != ["pre"]:
-        sys.stderr.write("uso: trava_check_verde.py pre|--selftest\n")
+        sys.stderr.write("uso: trava_check_verde.py pre|--confere-revisao <sha>|--selftest\n")
         return 1
     try:
         event = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
@@ -2274,6 +2530,7 @@ class Lab(object):
         self.fw = self.seed("fw", {"README.md": "framework\n"})
         self.env["TRAVA_VERDE_FW_DIR"] = self.fw
         self.fw_code = self.head(self.fw)
+        self.env["TRAVA_VERDE_CUT"] = self.fw_code
         self.commit(self.fw, {REVIEW_PATH: verdict(self.fw_code)}, "docs(review): veredito da base")
         self.git(["push", "-q", "origin", "main"], cwd=self.fw)
         self.fw_head = self.head(self.fw)
@@ -2424,6 +2681,55 @@ def pr_spec(lab, checks, runs=None, head=None, **values):
              **values)
 
 
+def pr_branch(lab, repo, steps):
+    """A PR branch from HEAD of repo, one commit per step: ("code", files), ("veredito-<x>", value) for a verdict
+    on the commit before it, or ("veredito-<x>", value, text). Returns its head and leaves HEAD where it was."""
+    base = lab.head(repo)
+    for step in steps:
+        if step[0] == "code":
+            lab.commit(repo, step[1])
+        else:
+            text = step[2] if len(step) > 2 else verdict(lab.head(repo), step[1])
+            lab.commit(repo, {"docs/reviews/%s.md" % step[0]: text}, "docs(review): " + step[0])
+    head = lab.head(repo)
+    lab.git(["checkout", "-q", "--detach", base], cwd=repo)
+    return head
+
+
+def merge_commit(lab, repo, *heads):
+    """Merge commit of the heads into HEAD of repo, as gh pr merge --merge would do."""
+    lab.git(["merge", "-q", "--no-ff", "--no-edit"] + list(heads), cwd=repo)
+    return lab.head(repo)
+
+
+def reviewed_pr(lab, repo, name):
+    return pr_branch(lab, repo, [("code", {name + ".txt": name + "\n"}), ("veredito-" + name, "APROVADO")])
+
+
+def review_tag(lab, repo, env, sha, has=None, main=None, remote_tags=None):
+    """Tag sha with a green CI and main of GitHub at main (sha when not given); blocks when has is given."""
+    lab.spec(runs=green(sha), branches={"main": main or sha}, commits={"main": main or sha},
+             remote_tags=remote_tags or {})
+    return expect(lab, "git tag v9.2.0.1 " + sha, cwd=repo, env=env, block=has is not None, has=has)
+
+
+def review_merge(lab, repo, env, head, main, has=None, command="gh pr merge 5 --merge"):
+    pr_spec(lab, [{"name": "Fedora", "bucket": "pass"}], head=head, branches={"main": main})  # the PR's own CI run
+    return expect(lab, command, cwd=repo, env=env, block=has is not None, has=has)
+
+
+def confere(lab, repo, env, sha):
+    lab.spec(gh_fail=True)
+    log = os.path.join(LAB_DIR, "calls.log")
+    if os.path.exists(log):
+        os.remove(log)
+    proc = subprocess.run([sys.executable, "-I", SELF, "--confere-revisao", sha], cwd=repo, env=env,
+                          capture_output=True, timeout=180)
+    assert proc.returncode == 0, "rc %d: %r" % (proc.returncode, proc.stderr[:300])
+    assert lab.calls() == 0, "o modo de leitura chamou o gh"
+    return proc.stdout.decode("utf-8", "replace")
+
+
 CONTROLS = []
 
 
@@ -2445,7 +2751,7 @@ def _tag_running(lab):
 @control("etiqueta com o CI do main verde passa, depois de uma consulta ao gh")
 def _tag_green(lab):
     lab.spec(runs=green(lab.fw_head))
-    expect(lab, 'git tag -a v9.0.0.1 -m "versao 9"', block=False, calls=1)
+    expect(lab, 'git tag -a v9.0.0.1 -m "versao 9"', block=False, calls=2)
 
 
 @control("etiqueta em commit sem CI do main bloqueia (contou zero)")
@@ -2490,7 +2796,7 @@ def _tag_explicit_target(lab):
     second = lab.commit(repo, {"b.txt": "b\n"})
     lab.spec(runs=green(lab.fw_head))
     expect(lab, "git tag v9.0.0.1 " + second, cwd=repo, has="contou zero")
-    expect(lab, "git tag v9.0.0.1 HEAD~1", cwd=repo, block=False, calls=1)
+    expect(lab, "git tag v9.0.0.1 HEAD~1", cwd=repo, block=False, calls=2)
 
 
 @control("cd, git -C e variavel levam a etiqueta ao repositorio certo")
@@ -2540,7 +2846,7 @@ def _push_tags(lab):
                     "git push origin +v9:refs/tags/v9", "git push origin HEAD:refs/tags/v10"):
         expect(lab, command, cwd=repo, has="rodando")
     lab.spec(runs=green(lab.fw_head))
-    expect(lab, "git push origin v9", cwd=repo, block=False, calls=1)
+    expect(lab, "git push origin v9", cwd=repo, block=False, calls=2)
 
 
 @control("--tags sem etiqueta nova nao consulta o gh")
@@ -2629,7 +2935,7 @@ def _merge_failed(lab):
 def _merge_pending(lab):
     for bucket in ("pending", "cancel"):
         pr_spec(lab, [{"name": "Fedora", "bucket": bucket}])
-        expect(lab, "gh pr merge 5 --squash", has="Fedora")
+        expect(lab, "gh pr merge 5 --merge", has="Fedora")
 
 
 @control("merge sem check nenhum bloqueia (contou zero), em lista vazia ou na frase do gh")
@@ -2662,7 +2968,7 @@ def _merge_dispatch(lab):
 def _merge_green(lab):
     pr_spec(lab, [{"name": "Fedora", "bucket": "pass"}, {"name": "Debug", "bucket": "skipping"}])
     expect(lab, "CLAUDE_PUBLISH_OK=1 gh pr merge 5 --repo petrinhu/GlintFx --merge --match-head-commit " + lab.fw_head,
-           block=False, calls=3)
+           block=False, calls=4)
 
 
 @control("--match-head-commit diferente do commit de cabeca bloqueia")
@@ -2674,7 +2980,7 @@ def _merge_match(lab):
 @control("merge por URL e pelo ramo atual conferem o framework")
 def _merge_forms(lab):
     pr_spec(lab, [{"name": "Windows", "bucket": "fail"}])
-    expect(lab, "gh pr merge https://github.com/petrinhu/GlintFx/pull/5 --squash", has="Windows")
+    expect(lab, "gh pr merge https://github.com/petrinhu/GlintFx/pull/5 --merge", has="Windows")
     expect(lab, "gh pr merge --merge", has="Windows")
 
 
@@ -2714,29 +3020,31 @@ def _review_missing(lab):
 @control("veredito que nao diz APROVADO bloqueia, mesmo com o CI verde")
 def _review_changes(lab):
     repo, env = review_clone(lab)
-    base = lab.head(repo)
-    sha = lab.commit(repo, {REVIEW_PATH: verdict(base, "REPROVADO")}, "docs(review): reprovado")
-    lab.spec(runs=green(sha), branches={"main": sha}, commits={"main": sha})
-    expect(lab, "git tag v9.1.0.2 " + sha, cwd=repo, env=env, has="REPROVADO")
+    main = lab.head(repo)
+    head = pr_branch(lab, repo, [("code", {"x.txt": "x\n"}), ("veredito-a", "REPROVADO")])
+    merged = merge_commit(lab, repo, head)
+    review_tag(lab, repo, env, merged, has="REPROVADO")
+    review_merge(lab, repo, env, head, main, has="REPROVADO")
 
 
-@control("mudanca de codigo depois da revisao bloqueia; o commit do veredito passa")
+@control("codigo depois da revisao bloqueia; o merge revisado passa")
 def _review_after_change(lab):
     repo, env = review_clone(lab)
-    reviewed = lab.commit(repo, {"x.txt": "revisado\n"}, "feat: revisado")
-    approved = lab.commit(repo, {REVIEW_PATH: verdict(reviewed)}, "docs(review): aprovado")
-    later = lab.commit(repo, {"y.txt": "depois\n"}, "feat: depois da revisao")
-    lab.spec(runs=green(approved) + green(later), branches={"main": later}, commits={"main": later})
-    expect(lab, "git tag -a v9.1.0.3 -m ok " + approved, cwd=repo, env=env, block=False, calls=1)
-    expect(lab, "git tag v9.1.0.4 " + later, cwd=repo, env=env, has="mudou depois da revisão")
+    good = merge_commit(lab, repo, pr_branch(lab, repo, [("code", {"x.txt": "x\n"}), ("veredito-a", "APROVADO")]))
+    review_tag(lab, repo, env, good)
+    late = pr_branch(lab, repo, [("code", {"y.txt": "y\n"}), ("veredito-b", "APROVADO"),
+                                 ("code", {"z.txt": "depois\n"})])
+    review_merge(lab, repo, env, late, good, has="mudou depois da revisão")
+    review_tag(lab, repo, env, merge_commit(lab, repo, late), has="mudou depois da revisão")
 
 
-@control("veredito que cita commit que nao e ancestral bloqueia")
+@control("veredito que cita commit que nao existe bloqueia (fantasma)")
 def _review_unknown(lab):
     repo, env = review_clone(lab)
-    sha = lab.commit(repo, {REVIEW_PATH: verdict("9" * 40)}, "docs(review): fantasma")
-    lab.spec(runs=green(sha), branches={"main": sha}, commits={"main": sha})
-    expect(lab, "git tag v9.1.0.5 " + sha, cwd=repo, env=env, has="revisado")
+    main = lab.head(repo)
+    lab.commit(repo, {"x.txt": "x\n"})
+    head = lab.commit(repo, {REVIEW_PATH: verdict("9" * 40)}, "docs(review): fantasma")
+    review_merge(lab, repo, env, head, main, has="fantasma")
 
 
 @control("veredito fora de docs/reviews nao conta")
@@ -2764,6 +3072,318 @@ def _review_bus(lab):
         expect(lab, bus_commit(lab), env=env, has="veredito")
     finally:
         os.remove(draft)
+
+
+# --- review of the change being released (GL-50, second amendment of 27/12) ------------------------
+
+def two_lines(first, second):
+    return "Veredito: APROVADO\nCommit revisado: %s\n\nCommit revisado: %s\n" % (first, second)
+
+
+def one_pr(lab, steps):
+    repo, env = review_clone(lab)
+    return repo, env, lab.head(repo), pr_branch(lab, repo, steps)
+
+
+@control("T1: veredito antigo no main nao conta; o veredito novo da mudanca libera o merge")
+def _t1(lab):
+    repo, env = review_clone(lab)
+    main = merge_commit(lab, repo, reviewed_pr(lab, repo, "velho"))
+    review_merge(lab, repo, env, reviewed_pr(lab, repo, "novo"), main)
+
+
+@control("T2: PR com codigo e sem veredito novo bloqueia, apesar do veredito antigo")
+def _t2(lab):
+    repo, env, main, head = one_pr(lab, [("code", {"x.txt": "x\n"})])
+    review_merge(lab, repo, env, head, main, has="falta o veredito desta mudança")
+
+
+@control("T3: codigo depois do commit revisado bloqueia o merge")
+def _t3(lab):
+    repo, env, main, head = one_pr(lab, [("code", {"x.txt": "x\n"}), ("veredito-a", "APROVADO"),
+                                         ("code", {"y.txt": "y\n"})])
+    review_merge(lab, repo, env, head, main, has="mudou depois da revisão")
+
+
+@control("T4: rodada 1 reprovada e rodada 2 aprovada cobrindo a cabeca passa")
+def _t4(lab):
+    repo, env, main, head = one_pr(lab, [("code", {"x.txt": "x\n"}), ("veredito-r1", "REPROVADO"),
+                                         ("code", {"x.txt": "conserto\n"}), ("veredito-r2", "APROVADO")])
+    review_merge(lab, repo, env, head, main)
+    review_tag(lab, repo, env, merge_commit(lab, repo, head))
+
+
+@control("T5: veredito atual REPROVADO bloqueia, mesmo ao lado de um APROVADO")
+def _t5(lab):
+    repo, env, main, head = one_pr(lab, [("code", {"x.txt": "x\n"}), ("veredito-a", "APROVADO"),
+                                         ("veredito-b", "REPROVADO")])
+    reviewed = lab.git(["rev-parse", head + "~2"], cwd=repo)
+    lab.git(["checkout", "-q", "--detach", head], cwd=repo)
+    head = lab.commit(repo, {"docs/reviews/veredito-b.md": verdict(reviewed, "REPROVADO")})
+    review_merge(lab, repo, env, head, main, has="REPROVADO")
+
+
+@control("T6: duas linhas Commit revisado iguais passam, no merge e na etiqueta")
+def _t6(lab):
+    repo, env = review_clone(lab)
+    main = lab.head(repo)
+    code = lab.commit(repo, {"x.txt": "x\n"})
+    head = lab.commit(repo, {REVIEW_PATH: two_lines(code, code)})
+    lab.git(["checkout", "-q", "--detach", main], cwd=repo)
+    review_merge(lab, repo, env, head, main)
+    review_tag(lab, repo, env, merge_commit(lab, repo, head))
+
+
+@control("T7: duas linhas Commit revisado diferentes bloqueiam, citando o arquivo")
+def _t7(lab):
+    repo, env = review_clone(lab)
+    main = lab.head(repo)
+    code = lab.commit(repo, {"x.txt": "x\n"})
+    head = lab.commit(repo, {REVIEW_PATH: two_lines(code, main)})
+    review_merge(lab, repo, env, head, main, has=REVIEW_PATH)
+
+
+@control("T8: duas linhas Veredito bloqueiam")
+def _t8(lab):
+    for second in ("APROVADO", "REPROVADO com ressalva"):
+        repo, env = review_clone(lab)
+        main = lab.head(repo)
+        code = lab.commit(repo, {"x.txt": "x\n"})
+        head = lab.commit(repo, {REVIEW_PATH: verdict(code) + "Veredito: %s\n" % second})
+        review_merge(lab, repo, env, head, main, has="Veredito")
+
+
+@control("T10: main do GitHub fora do clone local bloqueia o merge")
+def _t10(lab):
+    repo, env, _, head = one_pr(lab, [("code", {"x.txt": "x\n"}), ("veredito-a", "APROVADO")])
+    review_merge(lab, repo, env, head, "d" * 40, has="git fetch")
+
+
+@control("T11: o julgamento usa o main do GitHub, nao o origin/main local atrasado")
+def _t11(lab):
+    repo, env = review_clone(lab)
+    main = lab.commit(repo, {"ja-no-main.txt": "x\n"})
+    head = pr_branch(lab, repo, [("code", {"docs/reviews/auditoria.md": "registro\n"})])
+    review_merge(lab, repo, env, head, main)
+
+
+@control("T12: main avancou sem conflito: merge e etiqueta no merge passam")
+def _t12(lab):
+    repo, env = review_clone(lab)
+    base = lab.head(repo)
+    head = reviewed_pr(lab, repo, "meu")
+    main = merge_commit(lab, repo, reviewed_pr(lab, repo, "outro"))
+    assert main != base
+    review_merge(lab, repo, env, head, main)
+    review_tag(lab, repo, env, merge_commit(lab, repo, head))
+
+
+@control("T13: conflito com o main bloqueia o merge")
+def _t13(lab):
+    repo, env = review_clone(lab)
+    head = pr_branch(lab, repo, [("code", {"c.txt": "um\n"}), ("veredito-a", "APROVADO")])
+    main = merge_commit(lab, repo, pr_branch(lab, repo, [("code", {"c.txt": "dois\n"}),
+                                                         ("veredito-b", "APROVADO")]))
+    review_merge(lab, repo, env, head, main, has="conflito")
+
+
+@control("T14: merge com edicao a mao bloqueia a etiqueta")
+def _t14(lab):
+    repo, env = review_clone(lab)
+    head = reviewed_pr(lab, repo, "meu")
+    lab.git(["merge", "-q", "--no-ff", "--no-commit", head], cwd=repo)
+    lab.write(repo, {"mao.txt": "escrito no merge\n"})
+    lab.git(["add", "--", "mao.txt"], cwd=repo)
+    lab.git(["commit", "-q", "--no-edit"], cwd=repo)
+    review_tag(lab, repo, env, lab.head(repo), has="feita à mão")
+
+
+def hand_resolved_merge(lab, repo):
+    """Two reviewed PRs on the same file; the second enters by a merge whose conflict was resolved by hand."""
+    one = pr_branch(lab, repo, [("code", {"c.txt": "um\n"}), ("veredito-a", "APROVADO")])
+    two = pr_branch(lab, repo, [("code", {"c.txt": "dois\n"}), ("veredito-b", "APROVADO")])
+    merge_commit(lab, repo, one)
+    proc = subprocess.run(["git", "merge", "-q", "--no-ff", "--no-commit", two], cwd=repo, env=lab.env,
+                          capture_output=True, timeout=120)
+    assert proc.returncode != 0, "o merge deveria dar conflito"
+    lab.write(repo, {"c.txt": "mao\n"})
+    lab.git(["add", "--", "c.txt"], cwd=repo)
+    lab.git(["commit", "-q", "--no-edit"], cwd=repo)
+    return lab.head(repo)
+
+
+@control("configuracao e atributos locais nao fazem um merge a mao parecer mecanico")
+def _local_merge_settings(lab):
+    driver = "printf 'mao\\n' > %A"
+    for setting in ("info", "attributesFile", "default"):
+        repo, env = review_clone(lab)
+        sha = hand_resolved_merge(lab, repo)
+        review_tag(lab, repo, env, sha, has="feita à mão")
+        lab.git(["config", "merge.evil.driver", driver], cwd=repo)
+        if setting == "info":
+            lab.write(repo, {".git/info/attributes": "c.txt merge=evil\n"})
+        elif setting == "attributesFile":
+            lab.write(repo, {".git/evil-attributes": "c.txt merge=evil\n"})
+            lab.git(["config", "core.attributesFile", os.path.join(repo, ".git", "evil-attributes")], cwd=repo)
+        else:
+            lab.git(["config", "merge.default", "evil"], cwd=repo)
+        review_tag(lab, repo, env, sha, has="feita à mão")
+
+
+@control("configuracao local de diff nao esconde a mudanca de um submodulo")
+def _local_diff_settings(lab):
+    repo, env = review_clone(lab)
+    lab.git(["update-index", "--add", "--cacheinfo", "160000," + lab.fw_code + ",sub"], cwd=repo)
+    lab.git(["commit", "-q", "-m", "gitlink"], cwd=repo)
+    lab.git(["config", "diff.ignoreSubmodules", "all"], cwd=repo)
+    review_tag(lab, repo, env, lab.head(repo), has="falta o veredito")
+
+
+@control("T15: merge que nao e --merge bloqueia sem consultar o gh, no gh e no MCP")
+def _t15(lab):
+    lab.spec(gh_fail=True)
+    for flags in ("--squash", "--rebase", "-s", "-r", "", "--merge=false", "--merge --squash"):
+        expect(lab, "gh pr merge 5 " + flags, has="--merge", calls=0)
+    for method in ("squash", "rebase"):
+        expect(lab, tool=MCP_MERGE, tool_input={"owner": "petrinhu", "repo": "GlintFx", "pullNumber": 5,
+                                                "merge_method": method}, has="merge", calls=0)
+
+
+@control("T16: commit de um pai so, com codigo e sem veredito, bloqueia a etiqueta")
+def _t16(lab):
+    repo, env = review_clone(lab)
+    review_tag(lab, repo, env, lab.commit(repo, {"x.txt": "direto\n"}), has="falta o veredito")
+
+
+@control("T17: mudanca so de docs/reviews dispensa veredito, no merge e na etiqueta")
+def _t17(lab):
+    repo, env, main, head = one_pr(lab, [("code", {"docs/reviews/auditoria.md": "registro\n"})])
+    review_merge(lab, repo, env, head, main)
+    review_tag(lab, repo, env, merge_commit(lab, repo, head))
+
+
+@control("T18: veredito REPROVADO antigo, fora da mudanca, nao conta contra")
+def _t18(lab):
+    repo, env = review_clone(lab)
+    old = merge_commit(lab, repo, pr_branch(lab, repo, [("code", {"docs/reviews/veredito-velho.md":
+                                                                  verdict(lab.fw_code, "REPROVADO")})]))
+    review_tag(lab, repo, env, merge_commit(lab, repo, reviewed_pr(lab, repo, "novo")), main=None)
+    assert old
+
+
+@control("T19: a faixa desde a etiqueta anterior acusa o merge sem veredito")
+def _t19(lab):
+    repo, env = review_clone(lab)
+    lab.git(["tag", "v9.0.0.1"], cwd=repo)
+    bad = merge_commit(lab, repo, pr_branch(lab, repo, [("code", {"x.txt": "x\n"})]))
+    last = merge_commit(lab, repo, reviewed_pr(lab, repo, "novo"))
+    review_tag(lab, repo, env, last, has=bad[:10])
+    lab.git(["tag", "v9.1.0.1", bad], cwd=repo)
+    review_tag(lab, repo, env, last, remote_tags={"v9.1.0.1": {"sha": bad, "type": "commit"}})
+
+
+@control("corte: um ramo com o nome do corte nao esvazia a faixa")
+def _cut_shadowed(lab):
+    repo, env = review_clone(lab)
+    bad = lab.commit(repo, {"x.txt": "sem revisao\n"})
+    # The real constant, with no override: a branch named as its short form must change nothing.
+    real = {key: value for key, value in env.items() if key != "TRAVA_VERDE_CUT"}
+    lab.git(["branch", "be935b88", bad], cwd=repo)
+    review_tag(lab, repo, real, bad, has="corte")
+    # A cut that resolves to anything but itself (here a branch shadowing a short name) blocks.
+    short = lab.fw_code[:8]
+    lab.git(["branch", short, bad], cwd=repo)
+    review_tag(lab, repo, dict(env, TRAVA_VERDE_CUT=short), bad, has="corte")
+
+
+@control("faixa: etiqueta local que o GitHub nao tem nesse commit nao encurta a faixa")
+def _local_only_tag(lab):
+    repo, env = review_clone(lab)
+    bad = merge_commit(lab, repo, pr_branch(lab, repo, [("code", {"x.txt": "x\n"})]))
+    last = merge_commit(lab, repo, reviewed_pr(lab, repo, "novo"))
+    lab.git(["tag", "v9.9.9.9", bad], cwd=repo)
+    review_tag(lab, repo, env, last, has=bad[:10])
+    review_tag(lab, repo, env, last, has=bad[:10], remote_tags={"v9.9.9.9": {"sha": last, "type": "commit"}})
+
+
+@control("git replace e grafts locais nao mudam o que a trava julga")
+def _local_rewrite(lab):
+    repo, env = review_clone(lab)
+    bad = lab.commit(repo, {"x.txt": "sem revisao\n"})
+    # A replace ref that shows the unreviewed commit as the record-only commit of the base.
+    lab.git(["replace", bad, lab.fw_head], cwd=repo)
+    review_tag(lab, repo, env, bad, has="falta o veredito")
+    lab.git(["replace", "-d", bad], cwd=repo)
+    # A graft that makes the unreviewed commit a parent of the cut would empty the range.
+    lab.write(repo, {".git/info/grafts": "%s %s\n" % (lab.fw_code, bad)})
+    review_tag(lab, repo, env, bad, has="falta o veredito")
+
+
+@control("T20: commits anteriores ao corte nao sao julgados")
+def _t20(lab):
+    repo, env = review_clone(lab)
+    cut = lab.commit(repo, {"x.txt": "antes do corte\n"})
+    last = merge_commit(lab, repo, reviewed_pr(lab, repo, "novo"))
+    review_tag(lab, repo, env, last, has="falta o veredito")
+    review_tag(lab, repo, dict(env, TRAVA_VERDE_CUT=cut), last)
+
+
+@control("T21: faixa acima do teto bloqueia")
+def _t21(lab):
+    repo, env = review_clone(lab)
+    for name in ("um", "dois", "tres"):
+        last = merge_commit(lab, repo, reviewed_pr(lab, repo, name))
+    review_tag(lab, repo, dict(env, TRAVA_VERDE_RANGE_MAX="2"), last, has="teto")
+
+
+@control("T22: main nao liberavel nao impede o merge do PR de conserto")
+def _t22(lab):
+    repo, env = review_clone(lab)
+    main = merge_commit(lab, repo, pr_branch(lab, repo, [("code", {"x.txt": "x\n"})]))
+    review_tag(lab, repo, env, main, has="falta o veredito")
+    review_merge(lab, repo, env, reviewed_pr(lab, repo, "conserto"), main)
+
+
+@control("T23: merge de tres pais bloqueia")
+def _t23(lab):
+    repo, env = review_clone(lab)
+    one, two = reviewed_pr(lab, repo, "um"), reviewed_pr(lab, repo, "dois")
+    lab.commit(repo, {"base.txt": "x\n"})
+    review_tag(lab, repo, dict(env, TRAVA_VERDE_CUT=lab.head(repo)), merge_commit(lab, repo, one, two),
+               has="pais")
+
+
+@control("T24: --confere-revisao imprime o julgamento, sem bloquear e sem chamar o gh")
+def _t24(lab):
+    repo, env = review_clone(lab)
+    good = reviewed_pr(lab, repo, "bom")
+    bad = pr_branch(lab, repo, [("code", {"x.txt": "x\n"})])
+    assert "REVISÃO TERMINADA" in confere(lab, repo, env, good)
+    assert "REVISÃO NÃO TERMINADA" in confere(lab, repo, env, bad)
+    assert "REVISÃO TERMINADA" in confere(lab, repo, env, lab.fw_head)
+
+
+@control("T25: aviso no bus com o main avancado: passa com CI verde, bloqueia com CI rodando")
+def _t25(lab):
+    repo, env = review_clone(lab)
+    head = reviewed_pr(lab, repo, "meu")
+    merge_commit(lab, repo, reviewed_pr(lab, repo, "outro"))
+    main = merge_commit(lab, repo, head)
+    draft = bus_draft(lab, "Pronto.")
+    try:
+        lab.spec(runs=green(main), branches={"main": main})
+        expect(lab, bus_commit(lab), env=env, block=False)
+        lab.spec(runs=running(main), branches={"main": main})
+        expect(lab, bus_commit(lab), env=env, has="rodando")
+    finally:
+        os.remove(draft)
+
+
+@control("etiqueta em commit verde que nao esta no main do GitHub bloqueia")
+def _tag_off_main(lab):
+    repo, env = review_clone(lab)
+    main = lab.head(repo)
+    review_tag(lab, repo, env, reviewed_pr(lab, repo, "fora"), main=main, has="não está no main")
 
 
 @control("aviso novo no bus com o main sem verde bloqueia o commit; com verde passa")

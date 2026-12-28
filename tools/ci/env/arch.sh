@@ -137,8 +137,14 @@ if [ "$MODO_IMAGEM" -eq 1 ]; then
     # nos dois sentidos. A identidade da imagem so' existe pelo digest no ci.yml.
     lista_viva="$(mktemp)"
     pacman -Q | sort > "$lista_viva"
-    python3 "$(dirname "$0")/../../../tests/tools/check_wave_manifest.py" --slug arch \
-        --manifesto /etc/glintfx-ci/pacman-arch.txt --instalado-fixture "$lista_viva"
+    # O portao percorre so' o manifesto: cada sentido e' uma chamada.
+    portao="$(dirname "$0")/../../../tests/tools/check_wave_manifest.py"
+    gravada=/etc/glintfx-ci/pacman-arch.txt
+    if ! python3 "$portao" --slug arch --manifesto "$gravada" --instalado-fixture "$lista_viva" \
+        || ! python3 "$portao" --slug arch --manifesto "$lista_viva" --instalado-fixture "$gravada"; then
+        echo "FALHOU: guarda de integridade: a lista gravada na imagem e a instalada nao batem" >&2
+        exit 1
+    fi
     echo "guarda de integridade: lista gravada ($(wc -l < /etc/glintfx-ci/pacman-arch.txt) linhas) e instalada ($(wc -l < "$lista_viva") linhas) batem"
     rm -f "$lista_viva"
 fi

@@ -49,6 +49,7 @@
 #   check_ci_systems_source.py --check <ci.yml> <systems.txt>
 #   check_ci_systems_source.py --selftest
 
+import fnmatch
 import os
 import re
 import sys
@@ -60,7 +61,7 @@ from ci_systems import extract_job_block  # noqa: E402
 from check_ci_system_uniformity import extract_matrix_entries  # noqa: E402
 
 SCRIPT_NAME = "check_ci_systems_source.py"
-SELFTEST_EXPECTED_CONTROLS = 33
+SELFTEST_EXPECTED_CONTROLS = 34
 _MODOS_ESPERADOS = frozenset({"compartilhado", "estatico"})
 
 
@@ -249,6 +250,20 @@ def _args_per_system_errors(ci_yml_text):
             for call in calls if len(call) != 2 or call[1].strip('"') not in ("1", "2", "$CAMADA")]
 
 
+# Two ways the parity job passed with something missing (27/12/2026): an error hidden by `| tee`, and the origin run's
+# Windows list standing in for the one this run has to bring.
+_REUSED_LISTS_RE = re.compile(r"pattern: (parity-inv-\S+)\n\s+path: \S+\n\s+run-id:")
+
+
+def _silent_pass_errors(parity_job_block):
+    errors = [f"job 'parity': `| tee` sem pipefail esconde o erro do comando: {block.strip().splitlines()[0]!r}"
+              for block in extract_run_blocks(parity_job_block)
+              if "| tee" in block and not re.search(r"^\s*set -\w*o pipefail", block, re.MULTILINE)]
+    return errors + [f"job 'parity': o padrao {pattern!r} traz a lista do Windows da rodada reaproveitada"
+                     for pattern in _REUSED_LISTS_RE.findall(parity_job_block)
+                     if fnmatch.fnmatchcase("parity-inv-windows-so-compila", pattern)]
+
+
 # --- veredito completo ----------------------------------------------
 
 
@@ -260,6 +275,7 @@ def run_check(ci_yml_text, systems, flags=None):
         fail("job 'parity' nao encontrado no ci.yml")
     errors.extend(_hardcoded_slug_assignment_errors(parity_block, systems))
     errors.extend(_args_per_system_errors(ci_yml_text))
+    errors.extend(_silent_pass_errors(parity_block))
     return errors
 
 
@@ -376,6 +392,20 @@ def selftest_layer_flags():
         return True
     print("selftest: MARCAS-DE-CAMADA FALHOU (job linux-camada2 ausente deveria reprovar)", file=sys.stderr)
     return False
+
+
+def selftest_silent_pass():
+    tee = "  - name: a\n    run: |\n      {}\n      x \\\n        | tee /tmp/y\n"
+    reused = "  - with:\n      pattern: {}\n      path: p\n      run-id: 1\n"
+    cases = [(tee.format("set -euo pipefail") + tee.format("set -o pipefail") + reused.format("parity-inv-[!w]*"), 0),
+             (tee.format("set -eu"), 1), (tee.format("# set -o pipefail"), 1), (reused.format("parity-inv-*"), 1)]
+    for text, expected in cases:
+        errors = _silent_pass_errors(text)
+        if len(errors) != expected:
+            print(f"selftest: PASSA-CALADO FALHOU (esperava {expected} erro(s)): {errors}", file=sys.stderr)
+            return False
+    print("selftest: PASSA-CALADO OK (tee sem pipefail e lista do Windows da rodada reaproveitada reprovam)")
+    return True
 
 
 def selftest_args_per_system_needs_layer():
@@ -986,6 +1016,7 @@ def selftest_main():
         _run_control(selftest_positive_control),
         _run_control(selftest_layer_flags),
         _run_control(selftest_args_per_system_needs_layer),
+        _run_control(selftest_silent_pass),
         _run_control(selftest_wrong_name_same_count_reproves),
         _run_control(selftest_extra_matrix_slug_reproves),
         _run_control(selftest_missing_matrix_slug_reproves),

@@ -7724,6 +7724,7 @@ jobs:
       # Alcance (decisao do lider, 27/12/2026): no PR, so' os commits dele (base..cabeca); fora do PR, o historico
       # do commit enviado, que contem a faixa do envio. Nunca os outros ramos: o achado num ramo reprovava os PRs dos
       # outros. O log mostra regra, arquivo e commit, com o valor oculto (--redact). Zero commits reprova (GL-40).
+      # --remerge-diff: sem ele o git log nao mostra o que foi escrito dentro do proprio commit de mescla.
       - name: gitleaks detect
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -7739,7 +7740,7 @@ jobs:
           commits="$(git rev-list --count "$faixa")"
           echo "faixa: $faixa ($commits commits)"
           if [ "$commits" -eq 0 ]; then echo "FALHOU: zero commits na faixa $faixa (GL-40)" >&2; exit 1; fi
-          gitleaks detect --no-banner --redact --verbose --source . --log-opts="$faixa"
+          gitleaks detect --no-banner --redact --verbose --source . --log-opts="--remerge-diff $faixa"
 
   leis:
     name: Gate das leis

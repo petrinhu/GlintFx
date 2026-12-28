@@ -1187,13 +1187,14 @@ stage_noexcept_alloc() {
 # (a secret added in one commit and removed in the next is still found)
 # and no other branch: without --log-opts gitleaks reads every local
 # branch, and a finding in another session's branch stopped this one
-# (decision of the leader, 27/12/2026).
+# (decision of the leader, 27/12/2026). --remerge-diff also shows what was
+# written inside a merge commit itself.
 # .gitleaksignore carries the two known documentation false positives
 # (CONTRACT.md 7.1's deliberately-fake example key). gitleaks has no
 # option for its own parallelism: it gets the degree through the
 # GOMAXPROCS that apply_preci_jobs exports.
 stage_gitleaks() {
-    gitleaks detect --no-banner --source "$ROOT_DIR" --log-opts=HEAD
+    gitleaks detect --no-banner --source "$ROOT_DIR" --log-opts="--remerge-diff HEAD"
 }
 
 # GATE-CONT-LINK (CONT-WARMUP C-7, revisao-cont-warmup-c6.md CRITICO-3,
@@ -3275,7 +3276,7 @@ run_selftest_preci_jobs_reach_controls() {
         "run-clang-tidy cbpl=13 -p /selftest-build -quiet -j 13 a.cpp b.cpp" \
         "cppcheck cbpl=13 -j 13 --enable=warning,performance,portability" \
         "cmake cbpl=13 --build $BUILD_DIR" \
-        "gitleaks gmp=13 detect --no-banner --source $ROOT_DIR --log-opts=HEAD" \
+        "gitleaks gmp=13 detect --no-banner --source $ROOT_DIR --log-opts=--remerge-diff HEAD" \
         "run-clang-tidy cbpl=6 -p /selftest-build -quiet -j 6 c.cpp"; do
         case "$chamadas" in
             *"$esperado_linha"*) echo "selftest: preci_jobs chegou: '$esperado_linha' OK" ;;

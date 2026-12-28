@@ -16,6 +16,9 @@
 #   5. Every copied file is checked again here with hashlib against .SRCINFO, and a
 #      VCS source becomes an archive with the same recipe makepkg uses.
 #   6. The packaging repository itself (PKGBUILD, patches) is part of the copy.
+# GitLab builds /-/archive/ tarballs on request and has served the same tag with another
+# top folder name (`name-<commit>/` instead of `name/`), so the signed sum stops matching.
+# Only that name is rewritten back, and the result is used only if it matches the signed sum.
 # The PKGBUILD is third-party shell code: this script runs only inside a disposable
 # unprivileged container (see ci-imagem-arch.yml), never on a host.
 #
@@ -40,6 +43,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 import time
 from pathlib import Path
@@ -59,6 +63,10 @@ EXT_ASSINATURA = (".sig", ".sign", ".asc")
 ESPELHOS = {
     "https://gitlab.kitware.com/cmake/cmake.git": "https://github.com/Kitware/CMake.git",
     "https://git.gnu.org.ua/gdbm.git": "https://git.savannah.gnu.org/git/gdbm.git",
+    # The mirrors the coreutils maintainers keep; the signed tag, the sums and the gitlink
+    # of the main source fix the content.
+    "https://git.savannah.gnu.org/git/coreutils.git": "https://github.com/coreutils/coreutils.git",
+    "https://git.savannah.gnu.org/git/gnulib.git": "https://github.com/coreutils/gnulib.git",
 }
 
 
@@ -96,7 +104,6 @@ def projeto_de(pkgbase):
     return re.sub(r"([a-zA-Z0-9]+)\+([a-zA-Z]+)", r"\1-\2", pkgbase).replace("+", "plus")
 
 
-# Official second address of a plain file (URL prefix). gmplib.org refuses the CI runners.
 # makepkg reads --config instead of /etc/makepkg.conf: the image's own file, then every curl agent
 # gets a connect cap, a minimum speed and a total cap. A stalled host fails in minutes, not in the
 # ~50 min the job lost before. The sums and signatures are still checked; only the wait shrinks.
@@ -108,9 +115,84 @@ MAKEPKG_CONF_FALHA_RAPIDA = (
 # git over HTTP: abort a transfer below 1000 B/s for 60 s (the same stall rule as curl).
 GIT_FALHA_RAPIDA = {"GIT_HTTP_LOW_SPEED_LIMIT": "1000", "GIT_HTTP_LOW_SPEED_TIME": "60"}
 
-ESPELHOS_ARQUIVO = {
-    "https://gmplib.org/download/gmp/": "https://ftp.gnu.org/gnu/gmp/",
-}
+# Second address of a plain file, (URL pattern, replacement). The signed sum decides what is
+# accepted. gmplib.org refuses the CI runners. libedit: Debian's copy, under Debian's file name
+# (leader's approval of 28/12/2026).
+ESPELHOS_ARQUIVO = (
+    (r"^https://gmplib\.org/download/gmp/(.+)$", r"https://ftp.gnu.org/gnu/gmp/\1"),
+    (r"^https://thrysoee\.dk/editline/+libedit-(\d+)-([\d.]+)\.tar\.gz$",
+     r"https://deb.debian.org/debian/pool/main/libe/libedit/libedit_\2-\1.orig.tar.gz"),
+)
+
+
+ARQUIVO_GITLAB = re.compile(r"^https://[^?#]+/-/archive/[^?#]+/([^/?#]+)\.tar\.gz$")
+
+
+# The rebuild reads a file that just missed its signed sum: untrusted bytes, so bounded.
+TETO_TAR = 512 * 1024 * 1024
+
+
+def descomprimir(arquivo):
+    """The content of a single-member gzip file, at most TETO_TAR bytes; ValueError otherwise."""
+    fluxo, saida = zlib.decompressobj(wbits=31), bytearray()
+    with open(arquivo, "rb") as f:
+        while not fluxo.eof:
+            bloco = f.read(1 << 20)
+            if not bloco:
+                raise ValueError("truncated gzip")
+            saida += fluxo.decompress(bloco, TETO_TAR + 1 - len(saida))
+            if len(saida) > TETO_TAR:
+                raise ValueError("archive larger than the cap")
+        if fluxo.unused_data or f.read(1):
+            raise ValueError("data after the gzip member")
+    return saida
+
+
+def renomear_topo(tar, novo_de):
+    """The bytes of a `git archive` tar with its top folder renamed, header by header, the way
+    git writes them (ustar name and prefix). `novo_de(old, commit)` gives the new name.
+    ValueError for anything else, such as a path that needs a pax record."""
+    saida, i, antigo, novo, commit = bytearray(), 0, None, None, ""
+    while i + 512 <= len(tar) and tar[i:i + 512] != bytes(512):
+        cab = bytearray(tar[i:i + 512])
+        campo = bytes(cab[124:136]).rstrip(b"\0 ")
+        if not re.fullmatch(rb"[0-7]*", campo):  # int() would take a sign: -512 never advances
+            raise ValueError("size field is not octal")
+        fim = i + 512 + (int(campo or b"0", 8) + 511) // 512 * 512
+        if fim > len(tar):
+            raise ValueError("size past the end of the archive")
+        corpo = tar[i + 512:fim]
+        tipo = bytes(cab[156:157])
+        if tipo == b"g":  # global pax header: its comment is the commit id
+            achado = re.search(rb"comment=([0-9a-f]{40})\n", corpo)
+            commit = achado.group(1).decode() if achado else ""
+        elif tipo == b"x":
+            raise ValueError("pax record")
+        else:
+            nome, prefixo = bytes(cab[:100]).split(b"\0")[0], bytes(cab[345:500]).split(b"\0")[0]
+            caminho = prefixo + b"/" + nome if prefixo else nome
+            if antigo is None:
+                antigo = caminho.split(b"/")[0]
+                novo = novo_de(antigo.decode(), commit).encode()
+            if not caminho.startswith(antigo + b"/"):
+                raise ValueError("more than one top folder")
+            caminho = novo + caminho[len(antigo):]
+            nome, prefixo = caminho, b""
+            if len(caminho) > 100:
+                corte = caminho.rfind(b"/", 0, min(len(caminho) - 1, 156))
+                prefixo, nome = caminho[:max(corte, 0)], caminho[corte + 1:]
+                if corte <= 0 or len(nome) > 100:
+                    raise ValueError("path too long for ustar")
+            cab[:100], cab[345:500] = nome.ljust(100, b"\0"), prefixo.ljust(155, b"\0")
+            cab[148:156] = b" " * 8
+            cab[148:156] = b"%07o\0" % sum(cab)
+        saida += cab + corpo
+        i = fim
+    if antigo is None:
+        raise ValueError("empty archive")
+    registro = 512 * 20  # git pads with zeros to a whole record, after two empty blocks
+    saida += bytes((len(saida) + 1024 + registro - 1) // registro * registro - len(saida))
+    return bytes(saida)
 
 
 def resumo_de(caminho, algoritmo="sha256"):
@@ -214,6 +296,7 @@ class Pacote:
         self.log = Path(cfg["logs"]) / f"{pkgbase}.log"
         self.linhas = []
         self.pgp = ""  # why the upstream PGP did not verify, when it did not
+        self.refeitos = set()  # archives whose top folder was renamed to match the signed sum
         self.env = {**os.environ, "GNUPGHOME": str(self.gnupg), "SRCDEST": str(self.srcdest),
                     "GIT_TERMINAL_PROMPT": "0", **GIT_FALHA_RAPIDA}
 
@@ -287,10 +370,41 @@ class Pacote:
         """makepkg keeps a file already in SRCDEST, and still checks its sums."""
         for f in fontes:
             destino = self.srcdest / f.nome
-            for velho, novo in ESPELHOS_ARQUIVO.items():
-                if f.url.startswith(velho) and not destino.is_file():
+            for padrao, novo in ESPELHOS_ARQUIVO:
+                if re.match(padrao, f.url) and not destino.is_file():
                     self.rodar(["curl", "--fail", "--location", "--silent", "--show-error", "--proto", "=https",
-                                "--max-time", "600", "-o", str(destino), novo + f.url[len(velho):]])
+                                "--max-time", "600", "-o", str(destino), re.sub(padrao, novo, f.url)])
+
+    def refazer_arquivos(self, fontes):
+        """For each GitLab archive that misses its signed sum: the two names GitLab gives the top
+        folder, `name` and `name-<commit>`. Replaces the file only on an exact match."""
+        refez = False
+        for f in fontes:
+            arquivo, forte = self.srcdest / f.nome, f.forte()
+            achado = ARQUIVO_GITLAB.match(f.url)
+            if not (achado and forte and arquivo.is_file()) or resumo_de(arquivo, forte[0]) == forte[1]:
+                continue
+            base = achado.group(1)
+            tar, novo = self.raiz / "refeito.tar", self.raiz / "refeito.tar.gz"
+            for com_commit in (False, True):
+                def nome_novo(antigo, commit, com_commit=com_commit):
+                    if antigo not in (base, f"{base}-{commit}") or (com_commit and not commit):
+                        raise ValueError(f"unexpected top folder {antigo}")
+                    return f"{base}-{commit}" if com_commit else base
+
+                try:
+                    tar.write_bytes(renomear_topo(descomprimir(arquivo), nome_novo))
+                except (ValueError, OSError, zlib.error):
+                    continue  # not such an archive: the sum failure stands
+                # GNU gzip, not zlib: the signed sum is over the compressed bytes
+                rc = self.rodar(["gzip", "-c", "-n", "-6", str(tar)], saida=str(novo))[0]
+                if rc == 0 and resumo_de(novo, forte[0]) == forte[1]:
+                    novo.replace(arquivo)
+                    self.refeitos.add(f.nome)
+                    refez = True
+                    print(f"ARQUIVO {self.pkgbase} {f.nome}: top folder renamed, signed {forte[0]} matches")
+                    break
+        return refez
 
     def makepkg(self, fontes):
         self.srcdest.mkdir(exist_ok=True)
@@ -299,10 +413,12 @@ class Pacote:
         # wait a package took about 52 min. The image's config, with curl's connect capped.
         config_curl = self.raiz / "makepkg.conf"
         config_curl.write_text(MAKEPKG_CONF_FALHA_RAPIDA, encoding="utf-8")
+        comando = ["makepkg", "--config", str(config_curl), "--verifysource", "--noconfirm", "--nodeps"]
         for espera in self.cfg["esperas"] + (0,):
             time.sleep(espera)
-            rc, out, err = self.rodar(["makepkg", "--config", str(config_curl), "--verifysource",
-                                       "--noconfirm", "--nodeps"], cwd=str(self.repo), env=ambiente)
+            rc, out, err = self.rodar(comando, cwd=str(self.repo), env=ambiente)
+            if rc != 0 and "did not pass the validity check" in out + err and self.refazer_arquivos(fontes):
+                rc, out, err = self.rodar(comando, cwd=str(self.repo), env=ambiente)  # it checks again
             # only a download failure is worth another try; a sum or signature failure is final
             if rc == 0 or "Failure while downloading" not in out + err:
                 break
@@ -344,7 +460,8 @@ class Pacote:
             classe = "OK_PGP"  # makepkg verified the detached signature
         else:
             raise Falha(f"fonte sem soma forte e sem assinatura: {f.nome}")
-        self.copiar(classe, caminho, f.url)
+        nota = " (top folder of the archive renamed)" if f.nome in self.refeitos else ""
+        self.copiar(classe, caminho, f.url + nota)
         conferidos.add(f.nome)
 
     def copiar(self, classe, origem, endereco):
@@ -754,12 +871,19 @@ class _Duble:
                 return 1, "", "==> ERROR: Failure while downloading alvo git repo"
             destino = Path(env["SRCDEST"])
             for nome, dados in c["baixados"].items():
-                (destino / nome).write_bytes(dados)
+                if not (destino / nome).is_file():  # like makepkg: a file already there is kept
+                    (destino / nome).write_bytes(dados)
+            for nome, soma in c.get("confere_soma", {}).items():
+                if _soma((destino / nome).read_bytes()) != soma:
+                    return 1, "", (f"    {nome} ... FAILED\n"
+                                   "==> ERROR: One or more files did not pass the validity check!")
             for nome in c["repos"]:
                 (destino / nome).mkdir(exist_ok=True)
             if c.get("pgp_falha"):
                 return 1, "", "==> ERROR: One or more PGP signatures could not be verified!"
             return 0, "", ""
+        if cmd[0] == "gzip":  # real tool: the exact bytes are what is under test
+            return executar_real(cmd, cwd=cwd, env=env, timeout=timeout, saida=saida)
         if cmd[0] == "curl":
             Path(cmd[cmd.index("-o") + 1]).write_bytes(c["espelho"][cmd[-1]])
             return 0, "", ""
@@ -878,6 +1002,102 @@ def _controle_pgp_declarada(c):
         rc, texto, _ = _rodar(c, tmp)
         resumo = (Path(tmp) / "copia" / "RESUMO.md").read_text(encoding="utf-8")
     return rc == 0 and "OK_SOMA alvo" in texto and "PGP upstream not verified: alvo" in resumo
+
+
+_URL_ARQUIVO = "https://gitlab.exemplo.invalid/g/a/-/archive/v1/a-v1.tar.gz"
+
+
+def _arquivos_gitlab(tmp, conteudo="content"):
+    """Real `git archive` as the oracle: the same commit under both top folder names GitLab
+    has served, as ({name: gzip bytes}). One path is long enough to use the ustar prefix."""
+    repo = Path(tmp) / "r"
+    longo = repo / ("d" * 60) / ("e" * 45)
+    longo.mkdir(parents=True)
+    (longo / "f.c").write_text(conteudo, encoding="utf-8")
+    (repo / "README").write_text("readme", encoding="utf-8")
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull,
+           "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
+           "GIT_AUTHOR_DATE": "1700000000 +0000", "GIT_COMMITTER_DATE": "1700000000 +0000"}
+
+    def git(*args):
+        return subprocess.run(["git", "-C", str(repo), *args], env=env, capture_output=True, check=True,
+                              timeout=60).stdout
+
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-q", "-m", "c")
+    commit = git("rev-parse", "HEAD").decode().strip()
+    saida = {}
+    for chave, topo in (("curto", "a-v1"), ("longo", f"a-v1-{commit}")):
+        tar = git("archive", "--format", "tar", f"--prefix={topo}/", "HEAD")
+        saida[chave] = subprocess.run(["gzip", "-cn", "-6"], input=tar, capture_output=True, check=True,
+                                      timeout=60).stdout
+    return saida
+
+
+def _controle_arquivo_gitlab(fixado, servido, url=_URL_ARQUIVO, outro_conteudo=False, aceita=True):
+    """The signed sum pins the `fixado` archive; the server answers with the `servido` one."""
+    with tempfile.TemporaryDirectory() as tmp:
+        certos = _arquivos_gitlab(Path(tmp) / "1")
+        dados = _arquivos_gitlab(Path(tmp) / "2", "tampered")[servido] if outro_conteudo else certos[servido]
+    nome = url.rsplit("/", 1)[-1]
+    soma = _soma(certos[fixado])
+    c = _cenario(srcinfo=_srcinfo([url], [soma]), baixados={nome: dados}, confere_soma={nome: soma})
+    with tempfile.TemporaryDirectory() as tmp:
+        rc, texto, _ = _rodar(c, tmp)
+        copia = Path(tmp) / "copia" / "alvo" / _T / nome
+        if not aceita:
+            return rc != 0 and "validity check" in texto and not copia.is_file()
+        return (rc == 0 and copia.read_bytes() == certos[fixado]
+                and f"{url} (top folder of the archive renamed)" in texto)
+
+
+def _tar_com_tamanho(campo):
+    """One ustar file header whose size field is `campo`, then the two end blocks."""
+    cab = bytearray(512)
+    cab[:6], cab[156:157] = b"a-v1/f", b"0"
+    cab[124:124 + len(campo)] = campo
+    return bytes(cab) + bytes(1024)
+
+
+def _controle_tamanho_recusado(campo):
+    try:
+        renomear_topo(_tar_com_tamanho(campo), lambda antigo, commit: "a-v1")
+    except ValueError:
+        return True
+    return False
+
+
+def _controle_arquivo_hostil_nao_derruba_a_copia():
+    """A served archive with a negative size: a FALHA line in the manifest, not a dead run."""
+    dados = subprocess.run(["gzip", "-cn"], input=_tar_com_tamanho(b"-1000"), capture_output=True,
+                           check=True, timeout=60).stdout
+    soma = _soma(b"signed")
+    c = _cenario(srcinfo=_srcinfo([_URL_ARQUIVO], [soma]), baixados={"a-v1.tar.gz": dados},
+                 confere_soma={"a-v1.tar.gz": soma})
+    return _espera(c, falha="validity check")
+
+
+def _controle_teto_de_descompressao():
+    """An archive that opens past the cap is not rebuilt: the checksum failure stands."""
+    antes = globals().get("TETO_TAR")
+    globals()["TETO_TAR"] = 1024
+    try:
+        return _controle_arquivo_gitlab("curto", "longo", aceita=False)
+    finally:
+        globals()["TETO_TAR"] = antes
+
+
+def _controle_libedit_no_debian(conteudo, aceita):
+    """thrysoee.dk is down: Debian keeps the same tarball under its own file name."""
+    url = "https://thrysoee.dk/editline//libedit-20260512-3.1.tar.gz"
+    debian = "https://deb.debian.org/debian/pool/main/libe/libedit/libedit_3.1-20260512.orig.tar.gz"
+    c = _cenario(srcinfo=_srcinfo([url], [_soma(b"libedit")]), baixados={},
+                 so_curl=["libedit-20260512-3.1.tar.gz"], espelho={debian: conteudo})
+    if aceita:
+        return _espera(c, ["OK_SOMA"])
+    return _espera(c, falha="libedit-20260512-3.1.tar.gz")
 
 
 def _controle_curl_falha_rapida():
@@ -1003,6 +1223,25 @@ def _controles():
             _cenario(srcinfo=_srcinfo(["https://gmplib.org/download/gmp/a.tar.lz"], [_soma(b"gmp")]),
                      baixados={}, so_curl=["a.tar.lz"],
                      espelho={"https://ftp.gnu.org/gnu/gmp/a.tar.lz": b"other"}), falha="a.tar.lz")),
+        ("GitLab archive served with the commit in the top folder is rebuilt to the signed sum",
+         lambda: _controle_arquivo_gitlab("curto", "longo")),
+        ("GitLab archive served without the commit is rebuilt to the signed sum",
+         lambda: _controle_arquivo_gitlab("longo", "curto")),
+        ("GitLab archive with other content still fails",
+         lambda: _controle_arquivo_gitlab("curto", "longo", outro_conteudo=True, aceita=False)),
+        ("an archive that is not from GitLab is never rewritten", lambda: _controle_arquivo_gitlab(
+            "curto", "longo", url="https://exemplo.invalid/a-v1.tar.gz", aceita=False)),
+        *[(f"download failure of {repo} has its official second address",
+           lambda repo=repo: ESPELHOS.get(f"https://git.savannah.gnu.org/git/{repo}.git")
+           == f"https://github.com/coreutils/{repo}.git") for repo in ("coreutils", "gnulib")],
+        ("tar header with a size of -1000 is refused", lambda: _controle_tamanho_recusado(b"-1000")),
+        ("tar header with a size of -7 is refused", lambda: _controle_tamanho_recusado(b"-7")),
+        ("tar header with a size past the end is refused", lambda: _controle_tamanho_recusado(b"77777777")),
+        ("a hostile archive is a FALHA, not a dead run", _controle_arquivo_hostil_nao_derruba_a_copia),
+        ("an archive over the decompression cap is not rebuilt", _controle_teto_de_descompressao),
+        ("libedit download failure falls back to Debian's copy",
+         lambda: _controle_libedit_no_debian(b"libedit", True)),
+        ("another content from Debian fails", lambda: _controle_libedit_no_debian(b"other", False)),
         ("makepkg runs with the fail-fast curl config", _controle_curl_falha_rapida),
         ("git over HTTP runs with the low-speed limits", _controle_git_falha_rapida),
         ("packages resolve in parallel and keep input order", _controle_paralelo_sem_bloqueio_e_em_ordem),

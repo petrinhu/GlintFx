@@ -1,80 +1,55 @@
 # Veredito: revisão N1 pesada do PR 380, recorte com cantos arredondados e giro (R2D-CLIP-SHAPE)
 
-Commit revisado: 1563818f35aa687514d265de2a209f7bb2cdd23d
+Commit revisado: f53f1c7cda36d8ccc4735e3c0f1183c054f0b33c
 
 Veredito: REPROVADO
 
-Rodada 1 de no máximo 2 (GL-12). A revisão de API dedicada está em `docs/reviews/auditoria-api-clip-shape.md`.
+Rodada 2 e última (GL-12), 28/12/2026, pelo critério da rodada 1. A rodada 1 reprovou `1563818f`; o texto dela está no commit `5d5cdcfa`, neste mesmo caminho. A revisão de API está em `docs/reviews/auditoria-api-clip-shape.md`.
 
-## Critério de pronto, escrito antes de ler a implementação
+Como é a segunda rodada, **não há terceira**: a quebra que sobrou sobe ao líder (GL-10).
 
-Ao escrevê-lo eu já tinha visto o cabeçalho público e o diff dos comentários públicos, e nada da implementação.
+## A quebra que sobrou: o commit não compila (C2)
 
-- C1: `push_clip_shape()` faz o que o comentário público promete.
-- C2: o CI do commit exato executa e conta os testes novos, inclusive P11 a P19, nos sistemas que a promessa alcança.
-- C3: nenhum comportamento indefinido, exceção cruzando a API ou `noexcept` falso a partir de dado do jogo.
-- C4: a API cumpre R1 a R12 e a regra de recusa é a que um jogo espera.
-- C5: GL-17 (40 linhas, 4 parâmetros, 3 níveis) no código de produto mudado.
-- C6: a perna vermelha foi vista ou pode ser mostrada; nenhum portão conta zero como sucesso.
+`src/draw2d/clip_shape.cpp`, linhas 59 a 66: `same_radius` e `same_corners` ficaram sem uso depois que a redução deixou de recusar por ajuste do CSS. Medido nesta máquina, um arquivo só:
 
-## Quebras
+```
+g++ -std=c++23 -Wall -Wextra -Werror -c src/draw2d/clip_shape.cpp
+error: 'same_corners(...)' defined but not used [-Werror=unused-function]
+```
 
-### 1. O programa da placa pinta fora do recorte quando os cantos são diferentes (C1)
+O projeto compila com `-Werror`, então a biblioteca não constrói e nenhum teste roda sobre este commit, inclusive os de pixel. Uma cópia do mesmo arquivo sem as duas funções compila; `clip_shape_buffer.cpp`, `clip_shape_glsl.cpp` e `tests/clip_shape_test.cpp` compilam. Os outros arquivos mudados não foram compilados aqui.
 
-`src/draw2d/clip_shape_glsl.cpp`, função `clip_shape_distance`, escolhe o raio só pelo quadrante do pixel. A regra do CSS permite que um raio passe da metade do lado, desde que o vizinho seja menor (por exemplo, só o canto superior esquerdo com raio igual ao quadrado inteiro). Nesse caso o arco atravessa o meio da forma, e os pixels do outro lado são julgados com o raio do canto errado. O código da CPU trata isso (`inside_shape`: "Every corner is tested"); o da placa não.
+Para fechar: apagar as duas funções e ter o CI verde do commit resultante, com o rótulo `fecha-parte`.
 
-Conta feita com a função da placa transcrita para Python: forma de 200 x 200, canto superior esquerdo 200, os outros 0. São 1732 pixels pintados que o recorte deveria cortar. Exemplo: o pixel (105,5; 1,5) fica 19,8 pixels fora do arco, e a placa o dá como 1,5 pixel dentro.
+## As recusas da rodada 1
 
-Nenhum teste vê isso: `tests/clip_shape_glsl_test.cpp` confere só a estrutura do texto, e em P11 a P19 o oráculo usa um único par de raios nos quatro cantos.
+| Recusa | Situação |
+|---|---|
+| 1. Placa pinta fora do recorte com cantos diferentes | **Fechada pela leitura e pela conta.** O programa testa os quatro cantos. A mesma transcrição em Python, forma de 200 x 200 com um canto em 200: 1732 pixels errados antes, 0 agora. P20 prova na placa, ainda sem execução |
+| 2. Forma que sai da tela era recusada | **Fechada pela leitura.** O lado cortado fica com pelo menos duas vezes o teto de raio, então o ajuste do CSS nunca muda nada; a forma inteiramente fora vira forma sem área, sem contar recusa. Casos de CPU cobrem os dois; o texto público agora diz |
+| 3. Limite de raio preso ao tamanho da tela | **Fechada.** Teto fixo de 65536 pixels, escolha do líder "Teto fixo e grande (Recomendado)" |
+| 4. GL-17 | **Fechada.** `build` com 35 linhas, `build_clip_programs` com 14, `pack_one` com 4 parâmetros |
 
-Para fechar: testar todos os cantos na placa, como a CPU, e acrescentar um caso de pixel com quatro raios diferentes, um deles maior que a metade do lado, visto vermelho sobre o programa atual.
+## O número 65536
 
-### 2. Recusa que o texto público não diz, em formas comuns cortadas pela borda da tela (C1, C4)
+Refiz a conta por conta própria: a função de distância à elipse do programa, em precisão simples simulada, contra a dupla, 20 mil pixels por caso, sete formas de eixo até 65536. Maior erro junto à borda: **0,0091 pixel** (círculo no teto). Confere com o "cerca de 0,01" da D-WP1-0639 e cabe na folga de 0,06 do teste. Limite da conta: ela não simula o arredondamento de uma placa real nem o do centro da forma (até cerca de 0,016 pixel numa forma encurtada). A medida na placa é o P21, que só o CI roda, em desenho por software. O líder pediu a medida no caminho da placa antes de publicar: ela **ainda não existe**.
 
-`clip_shape_reduce_for_surface` também recusa quando, depois de encurtar os lados que saem da tela, os raios deixam de caber. O texto público de `push_clip_shape()` lista só raio grande demais e forma girada acima de 2^21. Superfície de 800 x 600: um círculo de raio 500 com `x = -900` (o raio está abaixo do limite de 802) tem a largura encurtada de 1000 para 902, os dois raios somam 1000, e o recorte vira vazio, contado como `invalid_value`. Um círculo que sai pela borda esquerda simplesmente some.
+Número da decisão: `D-WP1-0639` não colide. Os ramos abertos usam 0635 a 0638, e nenhum outro usa 0639.
 
-Para fechar: não recusar esse caso. Se a decisão for recusar, o texto público tem de dizê-lo.
+## Borda suave onde dois arcos se cruzam
 
-### 3. Limite de raio amarrado ao tamanho da tela (C4)
+Aceitável sem nota no texto público. O programa toma o maior das distâncias, que num vértice pinta um pouco mais que a distância exata. Entre arcos de cantos opostos, numa amostra de 20 mil formas, não achei cruzamento no meio do arco: eles só se encontram nas pontas, em ângulo de 90 graus, como num canto reto. O excesso fica a menos de um pixel do vértice, dentro da faixa de um pixel que o texto já declara, e não passa de cerca de 0,15 de cobertura. Os cantos retos já se comportavam assim.
 
-Ver o achado A1 da auditoria de API. O número do limite precisa de decisão do líder antes do conserto.
+## CI
 
-### 4. GL-17 (C5)
+- `52397753998` (este commit, PR com `fecha-parte`): na fila às 19:22. **Vai reprovar na construção.**
+- `52397249214` (vermelho do programa antigo, ramo `mut/clip-quadrante`, commit `d524996c`): na fila às 19:22. **Vermelho ainda não visto.** O P20 suave daquele commit não vale como prova, segundo o implementador; valem os casos duros.
+- Falta, depois do conserto: construção e suíte verdes nos sistemas do `fecha-parte`; P1 a P21 no contêiner do Fedora (`plain` e `asan`) e no Windows, com o piso de 107 verificações; CachyOS, Ubuntu e Arch não rodam casos de pixel de recorte.
 
-- `gl_frame_output::build` (`src/draw2d/gl_frame_output.cpp`) passou de 35 para 54 linhas.
-- `pack_one` (`src/draw2d/clip_shape_buffer.cpp`) tem 5 parâmetros.
+## Unidades e GL-17
 
-## CI do commit revisado (C2, C6)
-
-Execução 52393817493 (PR, sem rótulo). Às 18:59 de 28/12 só `Mudancas` e `Gitleaks` tinham terminado; o resto estava na fila ou em andamento. **Nada aqui é verde medido.**
-
-Pela leitura do `ci.yml` e de `tools/ci/ci_camadas.py`:
-
-| Onde | P11 a P19 (pixels) | Como conta |
-|---|---|---|
-| Contêiner Wayland do Fedora, `plain` e `asan` | executa nesta execução | código de saída em `results.tsv`; piso de 79 verificações dentro do teste |
-| Windows | **não executa neste PR** (só compila; camada 2 exige o rótulo `fecha-parte` ou o envio ao `main`) | na camada 2: `ctest`, mais o passo que lê as linhas `PIXELS` (piso 11, o antigo; quem segura os casos novos é o piso 79 do teste) |
-| CachyOS, Ubuntu, Arch | não executam, como P1 a P10 | não há |
-
-Antes da mescla: a rodada 2 deve rodar com o rótulo `fecha-parte`, senão a promessa de pixel vai ao `main` sem nunca ter rodado no Windows.
-
-Perna vermelha: não foi executada, e é barata de mostrar. Um ramo mutante que apague a linha `color *= clip_coverage(...)` dos dois programas, disparado com `gh workflow run ci.yml --ref <ramo mutante> -f modo=so-o-job-pedido -f job=mutante-wayland-plain`, roda só o contêiner. Atenção: pela expressão da matriz do trabalho `wayland-container`, o `job` escolhido define qual perna sobra; conferir no log qual das duas rodou. O vermelho do caso de quatro raios (quebra 1) sai do próprio programa atual, sem mutante.
-
-## Unidades novas e as cinco perguntas da GL-17
-
-| Unidade | Leis que a mudariam | Frase sem "e" | Teste monta o mundo | `#include` | Quem paga a próxima |
-|---|---|---|---|---|---|
-| `draw2d/clip_shape.hpp` (público) | GL-26 | os valores da forma de recorte | não | só `core` | ele mesmo |
-| `renderer_2d_impl_clip.cpp`, `renderer_2d_facade_clip.cpp` | GL-22 | as chamadas de recorte | usa placa falsa | curto | arquivos próprios |
-| `clip_shape_buffer.cpp` | GL-31 | empacota a cadeia no bloco | não | curto | ele mesmo |
-| `clip_block_binding.cpp`, `clip_chain_binding.cpp`, `clip_chain_upload.cpp` | GL-31 | liga ou envia o bloco | placa falsa | curto | ficam parados |
-| `clip_chain_segment.cpp` | GL-22 | monta a carga de um trecho | não | curto | ele mesmo |
-| `clip_shape_glsl.cpp` | GL-31 | o texto do programa de cobertura | não | nenhum | ele mesmo |
-| `buffer_upload.hpp` | GL-31 | o único caminho de envio | placa falsa | GL e erro | ele mesmo |
-| `gl_frame_output.cpp` (cresceu) | GL-31, GL-22 | emite o trecho na placa | placa falsa | vários do `draw2d` | recebeu quase toda a fatia; `build` já estourou (quebra 4) |
-
-Fora o que está nas quebras, nenhuma unidade reprova.
+As respostas da rodada 1 continuam valendo. Unidades novas desta rodada: `release_base` e `build_clip_programs` (mudam com a GL-31, frase sem "e", placa falsa, sem inclusão nova, ficam em `gl_frame_output.cpp`); `clip_corner` no texto do programa (GL-31, corta a caixa por um canto, sem inclusão).
 
 ## Fora deste veredito
 
-Não rodei construção, suíte nem pixels nesta máquina (dispensa do líder de 28/12). As contas das quebras 1 e 2 são leitura do código com aritmética em Python, não execução da biblioteca. A linha do `TODO.md` não foi tocada.
+Não rodei construção completa, suíte nem pixels (dispensa do líder de 28/12, "Confirmo (Recomendado)"). As contas em Python transcrevem o programa, não o executam. `TODO.md` não foi tocado.

@@ -2,7 +2,21 @@
 
 **Árvore revisada:** `1563818f35aa687514d265de2a209f7bb2cdd23d` (PR 380). **Regras:** `docs/api-conventions.md`. **Data:** 28/12/2026. O veredito do PR está em `docs/reviews/veredito-clip-shape.md`.
 
-**Parecer: a forma pública pode congelar; o comportamento de recusa, ainda não.**
+**Parecer (rodada 2, sobre `f53f1c7cda36d8ccc4735e3c0f1183c054f0b33c`): a API pode congelar, com a recusa como está agora.** Os achados A1 a A3 abaixo, escritos sobre `1563818f`, estão fechados. O PR continua reprovado por outro motivo (o commit não compila, ver o veredito), e o teto ainda não foi medido na placa.
+
+## Rodada 2
+
+| Achado | Situação |
+|---|---|
+| A1, limite preso à tela | fechado: teto fixo de 65536 pixels, igual em qualquer tela, escolha do líder (D-WP1-0639). Todos os exemplos do A1 passam a ser aceitos. O comentário público diz o número |
+| A2, recusa não dita | fechado: forma que sai da superfície não é recusada, e o comentário diz |
+| A3, borda e raios desiguais | fechado pela leitura: os quatro cantos são testados; prova de pixel P20 pendente |
+
+Regra por regra, sem mudança: a assinatura e os tipos públicos não mudaram desde a rodada 1. Mudou o comportamento (menos recusas, o que é compatível) e o texto de `invalid_value` em `frame_2d_report.hpp`.
+
+O que se congela: publicado o teto, subir é compatível e descer não é. A recusa de forma girada com posição ou tamanho acima de 2^21 pixels continua, e está escrita.
+
+# Rodada 1, registro (sobre `1563818f35aa687514d265de2a209f7bb2cdd23d`)
 
 ## Superfície nova
 

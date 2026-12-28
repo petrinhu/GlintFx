@@ -380,7 +380,7 @@ GLINTFX_TEST(every_byte_value_lets_the_stream_stop) {
             stopped += stops_within_its_size(source);
         }
     }
-    GLINTFX_CHECK(swept == 256 * 9);
+    GLINTFX_CHECK(swept == std::size_t{256} * 9);
     GLINTFX_CHECK(stopped == swept);
 }
 

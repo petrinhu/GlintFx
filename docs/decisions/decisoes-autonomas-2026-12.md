@@ -4127,3 +4127,13 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Pergunta (06:42:29), verbatim:** *"CachyOS: publiquei nada ainda. O pacote cachyos-hooks não tem arquivo de licença no repositório dele; só a receita diz GPL 3 ou posterior. O que faço?"*
 - **Resposta (06:44:02), verbatim:** *"Publicar"*. Fora da opção recomendada, que era *"Ouvir o jurídico (Recomendado)"*. Descrição da opção escolhida: *"Aceito a declaração da receita como licença e publico com a ressalva escrita."*
 - **O que fica decidido:** publicar o código-fonte do `cachyos-hooks`, um dos quatro da D-WP1-0633, com a ressalva escrita. A licença vem só da receita (GPL 3 ou posterior), e o repositório dele não tem arquivo de licença. Relato do main; este registro não confirma a publicação.
+
+## 28/12/2026 | Leitura da entrada padrão: terminar inteira, com o cabeçalho público (D-WP1-0638)
+
+### D-WP1-0638 - A leitura da entrada padrão é terminada, inclusive a parte que o jogo consegue chamar
+
+- **Quem decidiu:** o líder, por `AskUserQuestion` (repasse do main; a hora da resposta não veio no repasse).
+- **Pergunta, verbatim:** *"Na leitura da entrada padrão (#392), termino também a parte que o jogo consegue chamar? Em 26/12 você mandou deixá-la de fora."*
+- **Resposta, verbatim:** *"Terminar (Recomendado)"*.
+- **O que muda:** substitui, só para a linha `STDIN-BYTES`, a ordem de 26/12/2026, 12:04, de registrar sem construir o cabeçalho público. O nome (`gltfx_read_stdin_bytes`), o teto de 512 MiB e a recusa do terminal são os de 25/12/2026.
+- **Técnico, sem decisão do líder:** espaço de nomes `glintfx::io`, cabeçalho `platform/io/stdin_bytes.hpp`, marcado como experimental.

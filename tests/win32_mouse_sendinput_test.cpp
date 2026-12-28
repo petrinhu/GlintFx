@@ -260,11 +260,14 @@ void report_pointer_cause(const char *what) noexcept {
                        "x=%ld y=%ld\n",
                        g_move_count, static_cast<void *>(g_last_move.hwnd),
                        static_cast<long>(g_last_move.x), static_cast<long>(g_last_move.y));
-    (void)std::fprintf(stderr,
-                       "  since the last SetCursorPos: queue samples=%zu, with a mouse move=%zu, "
-                       "WM_MOUSEMOVE taken=%zu\n  verdict: %s\n",
-                       g_since_set.polls, g_since_set.flagged, g_since_set.taken,
-                       glintfx::test::describe(glintfx::test::judge_move(g_since_set)));
+    // Only after a SetCursorPos: before the first one (a focus timeout) no move was asked for.
+    if (g_last_set.valid) {
+        (void)std::fprintf(stderr,
+                           "  since the last SetCursorPos: queue samples=%zu, with a mouse "
+                           "move=%zu, WM_MOUSEMOVE taken=%zu\n  verdict: %s\n",
+                           g_since_set.polls, g_since_set.flagged, g_since_set.taken,
+                           glintfx::test::describe(glintfx::test::judge_move(g_since_set)));
+    }
     // Queued messages taken by the pump in this case, by type; the last line is every other type.
     for (std::size_t i = 0; i < k_counted_types.size(); ++i) {
         (void)std::fprintf(stderr, "  queued msg type 0x%04X taken by the pump: %zu\n",
@@ -735,7 +738,7 @@ GLINTFX_TEST(wheel_away_from_the_user_is_positive) {
 }
 
 // Control of the queue diagnostic, on a real move: it goes red when the sample cannot see a move
-// that is there (wrong flag or wrong word), so "never in queue" in a failure report can be read.
+// that is there (wrong flag), so "never in queue" in a failure report can be read.
 // The queue is not pumped between SetCursorPos and the samples, so the pump cannot take the move
 // first. Registered last, so the order of the three cases above, where the flake shows, does not
 // change.

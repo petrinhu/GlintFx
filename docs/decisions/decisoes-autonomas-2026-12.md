@@ -4127,3 +4127,13 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Pergunta (06:42:29), verbatim:** *"CachyOS: publiquei nada ainda. O pacote cachyos-hooks não tem arquivo de licença no repositório dele; só a receita diz GPL 3 ou posterior. O que faço?"*
 - **Resposta (06:44:02), verbatim:** *"Publicar"*. Fora da opção recomendada, que era *"Ouvir o jurídico (Recomendado)"*. Descrição da opção escolhida: *"Aceito a declaração da receita como licença e publico com a ressalva escrita."*
 - **O que fica decidido:** publicar o código-fonte do `cachyos-hooks`, um dos quatro da D-WP1-0633, com a ressalva escrita. A licença vem só da receita (GPL 3 ou posterior), e o repositório dele não tem arquivo de licença. Relato do main; este registro não confirma a publicação.
+
+---
+
+## 28/12/2026, por volta de 18:57 (hora informada pelo main) | Caminho longo: ligar na máquina de teste do Windows e provar (D-WP1-0637) | decisão do líder, por AskUserQuestion, na opção recomendada
+
+### D-WP1-0637 - Suporte a caminho longo ligado no CI do Windows
+
+- **Pergunta:** o que fazer com o caso de caminho longo do PR 405, que nunca rodou de verdade no Windows. O texto verbatim da pergunta não chegou a quem registrou.
+- **Resposta, verbatim:** *"Ligar e provar (Recomendado)"*. A opção, no relato do main: ligar o suporte a caminho longo na máquina de teste do Windows e provar o caso; muda essa máquina no meio da onda, o que cobre o congelamento da GL-04 para esta única mudança.
+- **Como foi feito:** `tools/ci/windows/prep.ps1` põe `LongPathsEnabled` em 1; só o executável `asset_long_path_cwd_test` leva o manifesto `longPathAware`. Relato de quem implementou; a prova é o CI.

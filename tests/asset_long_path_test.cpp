@@ -494,7 +494,9 @@ GLINTFX_TEST(path_over_32767_units_fails_without_abort) {
 
 // A relative name read from a long current directory. Windows must resolve the long directory
 // through the same normalisation as an absolute path; where the system refuses to change into it
-// (no long-path opt-in), that is declared.
+// (no long-path opt-in), that is declared, unless the build requires it (GLINTFX_REQUIRE_LONG_CWD,
+// set on CI). This case runs from asset_long_path_cwd_test, the opted-in executable. In an opted-in
+// process it proves that the loader reads the name, not that the prefix is what makes it work.
 GLINTFX_TEST(long_cwd_relative_path_reads_exact_bytes) {
     const std::filesystem::path base = unique_base("cwd");
     const scratch_tree scratch(base);
@@ -506,7 +508,7 @@ GLINTFX_TEST(long_cwd_relative_path_reads_exact_bytes) {
 
     const cwd_guard restore;
     if (!cwd_guard::enter(deepest)) {
-#if defined(_WIN32)
+#if defined(_WIN32) && !defined(GLINTFX_REQUIRE_LONG_CWD)
         declare_downgrade("long_cwd_relative_path_reads_exact_bytes",
                           "runner refuses a long current directory (no long-path opt-in)");
         return;

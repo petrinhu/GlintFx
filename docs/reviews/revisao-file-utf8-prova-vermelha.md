@@ -213,3 +213,15 @@ Diff do mutante, igual ao do mutante 2:
 ## English summary of the second attempt
 
 The `NUL` case now creates a real file named `NUL` in the long directory, and mutant 2 survived again (CI run `52391076981`, mutant commit `57f54545`). Gap G2 stays open. Inference from reading the code, not measured: `GetFullPathNameW` already turns `...\NUL` into `\\.\NUL`, which is never prefixed, so the exclusion changes nothing for that name.
+
+---
+
+## Lacuna G1 (28/12/2026): suporte a caminho longo ligado no CI do Windows
+
+Decisão do líder (D-WP1-0637). O caso `long_cwd_relative_path_reads_exact_bytes` passa a rodar em um executável próprio, `asset_long_path_cwd_test`, com o manifesto `longPathAware`; o `prep.ps1` liga `LongPathsEnabled`, e no CI uma recusa de entrar na pasta longa reprova em vez de pular. Os outros casos continuam sem o manifesto.
+
+**Limite, por inferência e não medido:** num processo com o manifesto, o Windows aceita o caminho longo sem o prefixo que o leitor acrescenta. O caso prova que o leitor lê um nome relativo estando numa pasta longa, não que o prefixo é o que faz isso funcionar. O mutante que mostra que o caso morde recusa todo caminho resolvido acima de `MAX_PATH`; o run dele é anotado no PR.
+
+## English summary of gap G1
+
+The long current directory case now runs from its own opted-in executable, with long paths enabled on the Windows CI. By inference, not measured: in an opted-in process it does not prove that the loader's prefix is what makes the read work.

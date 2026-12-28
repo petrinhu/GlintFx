@@ -1,0 +1,13 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md -->
+<!-- Opts ONLY asset_long_path_cwd_test into long paths, so it can stand in a current directory
+     longer than MAX_PATH. The system value LongPathsEnabled must be 1 too
+     (tools/ci/windows/prep.ps1). The other long-path cases must NOT carry this: in an opted-in
+     process CreateFileW takes a long path without the loader's prefix. -->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings xmlns:ws2="http://schemas.microsoft.com/SMI/2016/WindowsSettings">
+      <ws2:longPathAware>true</ws2:longPathAware>
+    </windowsSettings>
+  </application>
+</assembly>

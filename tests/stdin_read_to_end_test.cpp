@@ -79,7 +79,8 @@ void write_all(int fd, std::span<const std::byte> data) {
 // Runs read_fd_to_end on the read end of a pipe that a jthread fills with `input`. The writer is a
 // thread because a pipe holds only 64 KiB: writing more on the same thread would block forever.
 glintfx::platform::read_result read_through_pipe(std::span<const std::byte> input,
-                                                 std::size_t chunk_bytes) {
+                                                 std::size_t chunk_bytes,
+                                                 std::size_t max_bytes = 0) {
     // A reader that stops early must not kill the process with SIGPIPE; the writer then just stops.
     std::signal(SIGPIPE, SIG_IGN);
     int fds[2] = {-1, -1};
@@ -93,7 +94,7 @@ glintfx::platform::read_result read_through_pipe(std::span<const std::byte> inpu
         write_all(fd, input);
         ::close(fd);
     });
-    auto result = glintfx::platform::read_fd_to_end(read_end.get(), chunk_bytes);
+    auto result = glintfx::platform::read_fd_to_end(read_end.get(), chunk_bytes, max_bytes);
     // Close the reader BEFORE joining: a writer still blocked on a full pipe then gets EPIPE and
     // ends. Joining first with the reader open is a deadlock (a partial read leaves the writer
     // stuck).
@@ -203,4 +204,30 @@ GLINTFX_TEST(impossible_chunk_size_reports_enomem_without_throwing) {
     const auto result = glintfx::platform::read_fd_to_end(read_end.get(), SIZE_MAX);
     GLINTFX_CHECK(!result.has_value());
     GLINTFX_CHECK(!result.has_value() && result.error() == ENOMEM);
+}
+
+// F2: an input of exactly the ceiling passes; the ceiling is inclusive. A 7-byte chunk makes the
+// check run on several pieces, so the count is the running total, not one piece.
+GLINTFX_TEST(input_exactly_at_the_ceiling_passes) {
+    const std::vector<std::byte> input = patterned_input(1000);
+    const auto result = read_through_pipe(input, 7, 1000);
+    GLINTFX_CHECK(result.has_value());
+    GLINTFX_CHECK(result.has_value() && *result == input);
+}
+
+// F2: one byte past the ceiling is EFBIG, and no byte of the input comes back: the error replaces
+// the whole result, it never returns a prefix.
+GLINTFX_TEST(input_one_byte_over_the_ceiling_is_refused_with_no_bytes) {
+    const std::vector<std::byte> input = patterned_input(1001);
+    const auto result = read_through_pipe(input, 7, 1000);
+    GLINTFX_CHECK(!result.has_value());
+    GLINTFX_CHECK(!result.has_value() && result.error() == EFBIG);
+}
+
+// F2: a ceiling of zero means the default ceiling, not a limit of zero bytes: a small input passes.
+GLINTFX_TEST(zero_ceiling_means_the_default_and_small_input_passes) {
+    const std::vector<std::byte> input = patterned_input(100);
+    const auto result = read_through_pipe(input, k_pipe_chunk_bytes, 0);
+    GLINTFX_CHECK(result.has_value());
+    GLINTFX_CHECK(result.has_value() && *result == input);
 }

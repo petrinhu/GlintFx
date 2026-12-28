@@ -4047,13 +4047,14 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 
 ## 27/12/2026, por volta de 06:33 a 06:45 (relato do main) | Apagar os ramos já mesclados, a mudança da lei GL-50 e a trava nova, o CachyOS e o registro da tabela de tarefas (D-WP1-0623 a D-WP1-0634) | decisões do líder, por AskUserQuestion, na opção recomendada, salvo onde o texto diz outra coisa
 
-- **Fonte:** relato do main, que repassou as respostas do líder entre 06:33 e 06:45 de 27/12/2026 (hora -03). Este registro não tem transcrição própria. Onde o texto da pergunta não chegou a este registro, a entrada diz isso e não reconstrói a pergunta. Registro feito em 27/12/2026, às 06:47 (hora do `date`).
+- **Fonte:** relato do main, que repassou as respostas do líder entre 06:33 e 06:45 de 27/12/2026 (hora -03). Registro feito em 27/12/2026, às 06:47 (hora do `date`).
+- **Corrigido em 28/12/2026, às 15:21 (hora do `date`), antes da mesclagem, pela rodada 1 de revisão do PR 406 (`docs/reviews/veredito-registro.md`):** as entradas D-WP1-0623, 0625, 0629 a 0634 foram conferidas contra o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. As perguntas saíram em quatro blocos, às 06:33:28, 06:36:45, 06:38:49 e 06:42:29, e as respostas chegaram às 06:35:39, 06:38:28, 06:41:55 e 06:44:02. As perguntas que antes constavam como não disponíveis agora estão escritas, verbatim. Foram corrigidas a D-WP1-0625, a 0630, a 0632 e a 0633, que diziam outra coisa que o decidido.
 - **Autor:** agente `technical-writer`, a pedido do main. Ramo `w9c-registro-2712`, PR 406.
 - **Este registro não muda nenhuma lei:** `GODS_LAWS.md` e a GL-50 ficam como estão. A redação da lei, se for alterada, é tarefa do líder.
 
 ### D-WP1-0623 - Apagar os quatro ramos já mesclados
 
-- **Pergunta:** texto não disponível a este registro (relato do main).
+- **Pergunta (06:33:28), verbatim:** *"Apago os 4 ramos do GitHub cujo conteúdo já está todo no main (drain-inbox, revisao-rng, trava-revisao e trava-verde)?"*. A mesma pergunta saiu antes, às 06:32:36, e não chegou ao líder: o gancho da sessão a recusou porque o modo autônomo marcava o líder como dormindo.
 - **Resposta, verbatim:** *"Apagar os 4 (Recomendado)"*.
 - **O que fica decidido:** apagar os quatro ramos já mesclados. Relato do main: a ação já foi feita. Este registro não conferiu a remoção.
 
@@ -4066,9 +4067,9 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 
 ### D-WP1-0625 - Quem desbloqueia a trava: a questão vai a `@configs`
 
-- **Pergunta, verbatim, do líder a `@configs`:** *"mande o problema e a opção um para `@configs`"* e *"pergunte a `@configs` quem faz"*.
-- **Resposta registrada pelo main:** GlintFx implementa, e o líder mescla.
-- **Classificação:** a resposta é de `@configs`, repassada pelo main, e não uma resposta do líder. Só o trecho "o líder mescla" é a ordem dele, por D-WP1-0624.
+- **Perguntas (06:33:28), verbatim:** *"A trava GL-50 recusa hoje toda mesclagem de código. Mudo a lei para que ela confira só a revisão da mudança que está entrando, e não as revisões antigas?"* (opções: *"Mudar a lei (Recomendado)"*, *"Manter como está"*, *"Outra regra"*) e *"Como destravar o main para o conserto da trava entrar?"* (opções: *"Eu mesclo (Recomendado)"*, *"Arquivar o registro"*).
+- **Respostas do líder (06:35:39), em texto livre, fora das opções, verbatim:** à primeira, *"mande o problema e a opcao um para @configs"*; à segunda, *"pergunte a @configs quem faz"*. A "opção um" da primeira pergunta é *"Mudar a lei (Recomendado)"*.
+- **Resposta de `@configs`, repassada pelo main:** GlintFx implementa, e o líder mescla. Essa resposta não é do líder. Só o trecho "o líder mescla" é ordem dele, por D-WP1-0624.
 - **O que fica decidido:** quem faz a mudança da trava é o GlintFx. A mesclagem fica com o líder.
 
 ### D-WP1-0626 - Trava nova: se o `main` avança sem conflito, a mudança entra sem nova revisão
@@ -4091,37 +4092,38 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 
 ### D-WP1-0629 - Quatro testes de caminho longo, pré-verdes, aceitos como guardas
 
-- **Pergunta:** texto não disponível a este registro (relato do main).
+- **Pergunta (06:36:45), verbatim:** *"Na leitura de arquivo com nome longo, quatro testes já passavam antes do conserto (arquivo que não existe, duas grafias especiais do Windows e nome grande demais). Aceito como testes de guarda?"*
 - **Resposta, verbatim:** *"Aceitar (Recomendado)"*.
 - **O que fica decidido:** os quatro testes de caminho longo que já passavam antes do conserto ficam como guardas aceitas. Relato do main; este registro não reabriu os testes.
 
-### D-WP1-0630 - Ausência de selftest do buscador, só no Linux, aceita
+### D-WP1-0630 - O autoteste novo do baixador de fontes roda só no Linux, e a falta dele no Windows fica aceita
 
-- **Pergunta:** texto não disponível a este registro (relato do main).
-- **Resposta, verbatim:** *"Aceitar (Recomendado)"*.
-- **O que fica decidido:** fica aceita a falta de selftest do buscador (fetcher) que roda só no Linux. Relato do main.
+- **Pergunta (06:36:45), verbatim:** *"Um autoteste novo do baixador de fontes roda só no Linux, porque quem usa o baixador só roda no Linux. Aceito que ele falte no Windows?"* Descrição da opção recomendada: *"A falta fica declarada e contada; o baixador não é usado no Windows."*
+- **Resposta (06:38:28), verbatim:** *"Aceitar (Recomendado)"*.
+- **O que fica decidido:** o autoteste existe e roda no Linux. O que fica aceito é ele faltar no Windows, com a falta declarada e contada, porque o baixador de fontes não é usado no Windows.
 
 ### D-WP1-0631 - PR 373: refazer
 
-- **Pergunta:** texto não disponível a este registro (relato do main).
+- **Pergunta (06:36:45), verbatim:** *"A queda intermitente do teste da roda do mouse no Windows voltou em 26/12, e a proposta antiga (373) foi reprovada 3 vezes. O que faço com ela?"* Descrição da opção recomendada: *"Fecho a 373 como superada e abro uma nova a partir do main de hoje, só com o diagnóstico que separa a causa."*
 - **Resposta, verbatim:** *"Refazer (Recomendado)"*.
 - **O que fica decidido:** o PR 373 é refeito. Este registro não verificou o estado do PR.
 
 ### D-WP1-0632 - Registro da tabela de tarefas (PR 399): o item das supressões fica como terminado
 
-- **Pergunta livre do líder, verbatim:** *"isso estaria correto? está pronto ou não?"*. É mensagem em texto, não AskUserQuestion.
-- **Pergunta por AskUserQuestion, verbatim:** *"A tabela de tarefas (proposta 399) está certa ao marcar o item das supressões como parcial. Uma atualização assim, que só registra a situação, pode entrar?"*
-- **Resposta, verbatim:** *"Terminar o item (Recomendado)"*.
+- **Primeira pergunta, por AskUserQuestion (06:36:45), verbatim:** *"Uma atualização da tabela de tarefas (proposta 399) cita um item parcial e a lei nova barrou. Ela conta como proposta sem fatia?"*
+- **Resposta do líder (06:38:28), em texto livre no campo da resposta, fora das opções, verbatim:** *"isso estaria correto? está pronto ou não?"*
+- **Segunda pergunta, por AskUserQuestion (06:38:49), verbatim:** *"A tabela de tarefas (proposta 399) está certa ao marcar o item das supressões como parcial. Uma atualização assim, que só registra a situação, pode entrar?"*
+- **Resposta (06:41:55), verbatim:** *"Terminar o item (Recomendado)"*. Descrição da opção: *"Implemento a regra que você já aprovou; com o item concluido, a 399 entra sem precisar de exceção."*
 - **O que fica decidido:** o item NOLINT-INERTE é terminado, e não só registrado como parcial. Relato do main.
 
-### D-WP1-0633 - CachyOS: conferir e publicar
+### D-WP1-0633 - CachyOS: conferir a licença e republicar o código-fonte de quatro pacotes
 
-- **Pergunta:** texto não disponível a este registro (relato do main).
-- **Resposta, verbatim:** *"Conferir e publicar (Recomendado)"*.
-- **O que fica decidido:** conferir e publicar o pacote do CachyOS. Publicação é ação irreversível (GL-11). Este registro não confirma que a publicação foi feita.
+- **Pergunta (06:33:28), verbatim:** *"A rotina do CachyOS precisa republicar o código-fonte de 4 pacotes (archlinux-keyring, cachyos-hooks, xz e zstd). Posso publicar?"* Descrição da opção recomendada: *"Confiro a licença dos quatro e publico as fontes com as notas. Se alguma licença impedir, volto a você antes."*
+- **Resposta (06:35:39), verbatim:** *"Conferir e publicar (Recomendado)"*.
+- **O que fica decidido:** conferir a licença de `archlinux-keyring`, `cachyos-hooks`, `xz` e `zstd` e republicar o código-fonte dos quatro, com as notas. Se alguma licença impedir, a questão volta ao líder antes. Não é autorização para publicar um pacote do CachyOS. Publicação é ação irreversível (GL-11). Este registro não confirma que a publicação foi feita.
 
 ### D-WP1-0634 - CachyOS: pacote `cachyos-hooks` sem arquivo de licença no repositório dele
 
-- **Pergunta, verbatim:** *"CachyOS: publiquei nada ainda. O pacote cachyos-hooks não tem arquivo de licença no repositório dele; só a receita diz GPL 3 ou posterior. O que faço?"*
-- **Resposta, verbatim:** *"Publicar"*.
-- **O que fica decidido:** publicar o `cachyos-hooks`. A licença vem só da receita (GPL 3 ou posterior), e o repositório dele não tem arquivo de licença. Relato do main; este registro não confirma a publicação.
+- **Pergunta (06:42:29), verbatim:** *"CachyOS: publiquei nada ainda. O pacote cachyos-hooks não tem arquivo de licença no repositório dele; só a receita diz GPL 3 ou posterior. O que faço?"*
+- **Resposta (06:44:02), verbatim:** *"Publicar"*. Fora da opção recomendada, que era *"Ouvir o jurídico (Recomendado)"*. Descrição da opção escolhida: *"Aceito a declaração da receita como licença e publico com a ressalva escrita."*
+- **O que fica decidido:** publicar o código-fonte do `cachyos-hooks`, um dos quatro da D-WP1-0633, com a ressalva escrita. A licença vem só da receita (GPL 3 ou posterior), e o repositório dele não tem arquivo de licença. Relato do main; este registro não confirma a publicação.

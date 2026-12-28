@@ -87,7 +87,7 @@ import os
 import re
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -1250,13 +1250,14 @@ class PerSystemInputs:
     exceptions: list
     aliases: list
     todo_status: dict
+    esperados: frozenset | None = None  # sistemas que esta rodada tem de entregar (camadas, GL-04); None = todos
 
 
 def _parse_per_system_args(args):
     if len(args) < 3:
         fail(
             "usage: check_test_parity.py --per-system <exceptions.txt> <TODO.md> "
-            "<slug>=<inventario> [<slug>=<inventario> ...] [--aliases <arquivo>]"
+            "<slug>=<inventario> [<slug>=<inventario> ...] [--aliases <arquivo>] [--camada 1|2]"
         )
     exceptions_path, todo_path = args[0], args[1]
     aliases_path = None
@@ -1267,6 +1268,13 @@ def _parse_per_system_args(args):
         if idx + 1 >= len(resto):
             fail("--per-system: --aliases exige um caminho de arquivo")
         aliases_path = resto[idx + 1]
+        del resto[idx:idx + 2]
+    camada = "2"
+    if "--camada" in resto:
+        idx = resto.index("--camada")
+        camada = resto[idx + 1] if idx + 1 < len(resto) else ""
+        if camada not in ("1", "2"):
+            fail(f"--per-system: --camada exige 1 ou 2, veio {camada!r}")
         del resto[idx:idx + 2]
     for entry in resto:
         if "=" not in entry:
@@ -1282,10 +1290,15 @@ def _parse_per_system_args(args):
         if slug in system_paths:
             fail(f"--per-system: slug {slug!r} repetido")
         system_paths[slug] = path
-    return exceptions_path, todo_path, system_paths, aliases_path
+    return exceptions_path, todo_path, system_paths, aliases_path, camada
 
 
-def _load_per_system_inputs(exceptions_path, todo_path, system_paths, aliases_path):
+def _esperados_da_camada(camada):
+    systems_path = Path(__file__).resolve().parents[2] / "tools" / "ci" / "systems.txt"
+    return ci_systems.slugs_da_camada(ci_systems.parse_flags_text(_read_file(systems_path)), camada)
+
+
+def _load_per_system_inputs(exceptions_path, todo_path, system_paths, aliases_path, camada):
     system_texts = {slug: _read_file(path) for slug, path in system_paths.items()}
     system_inventories = {slug: frozenset(parse_inventory_text(text)) for slug, text in system_texts.items()}
     system_status = {slug: parse_inventory_status(text) for slug, text in system_texts.items()}
@@ -1296,6 +1309,7 @@ def _load_per_system_inputs(exceptions_path, todo_path, system_paths, aliases_pa
         exceptions=parse_exceptions_text(_read_file(exceptions_path)),
         aliases=aliases,
         todo_status=parse_todo_status_text(_read_file(todo_path)),
+        esperados=_esperados_da_camada(camada),
     )
 
 
@@ -1309,6 +1323,9 @@ def _print_per_system_counts(inputs):
         f"{SCRIPT_NAME} --per-system: {len(inputs.system_inventories)} sistema(s) recebido(s), "
         f"{len(inputs.exceptions)} excecao(oes), {len(inputs.todo_status)} item(ns) lido(s) de TODO.md"
     )
+    fora = sorted(set(_sistemas_per_system_esperados()) - inputs.esperados)
+    if fora:
+        print(f"{SCRIPT_NAME} --per-system: fora desta rodada pela camada 1 (GL-04), nao comparado(s): {fora}")
 
 
 # GODS_LAWS.md GL-04 item 2 ("fatia nao fecha com paridade parcial") +
@@ -1319,10 +1336,10 @@ def _print_per_system_counts(inputs):
 # slug que faltou, nunca ser pulado em silencio. Inventario recebido
 # mas VAZIO (0 testes) e' o mesmo defeito que _empty_inventory_errors()
 # ja cobre para --compare, generalizado por sistema aqui.
-def _per_system_piso_errors(system_inventories):
+def _per_system_piso_errors(system_inventories, esperados=None):
     errors = []
     recebidos = set(system_inventories)
-    esperados = set(_sistemas_per_system_esperados())
+    esperados = set(_sistemas_per_system_esperados() if esperados is None else esperados)
     faltando = sorted(esperados - recebidos)
     if faltando:
         errors.append(
@@ -1332,7 +1349,7 @@ def _per_system_piso_errors(system_inventories):
     inesperados = sorted(recebidos - esperados)
     if inesperados:
         errors.append(
-            f"sistema(s) fora da lista de alvos deste portao ({_sistemas_per_system_esperados()}): "
+            f"sistema(s) fora da lista de alvos desta rodada ({sorted(esperados)}): "
             f"{inesperados} - amplie tools/ci/systems.txt antes de usar um slug novo"
         )
     for slug in sorted(system_inventories):
@@ -1552,7 +1569,7 @@ def _print_per_system_scope_line(system_inventories, exceptions, aliases, lacuna
 # remedio que o resto do arquivo ja usa (AliasSiblingContext,
 # RealMainInputs) quando um conjunto de dados cresce junto.
 def run_per_system_comparison(inputs):
-    errors = _per_system_piso_errors(inputs.system_inventories)
+    errors = _per_system_piso_errors(inputs.system_inventories, inputs.esperados)
     errors.extend(_per_system_incomplete_errors(inputs.system_status))
     if errors:
         # Sistema faltando, vazio ou incompleto: a uniao ficaria
@@ -1571,8 +1588,7 @@ def run_per_system_comparison(inputs):
 
 
 def per_system_main(args):
-    exceptions_path, todo_path, system_paths, aliases_path = _parse_per_system_args(args)
-    inputs = _load_per_system_inputs(exceptions_path, todo_path, system_paths, aliases_path)
+    inputs = _load_per_system_inputs(*_parse_per_system_args(args))
     _print_per_system_counts(inputs)
     errors = run_per_system_comparison(inputs)
     _exit_with_verdict(
@@ -3593,6 +3609,33 @@ def selftest_per_system_missing_system_reproves():
     return True
 
 
+# Camada 1 (GL-04, 27/12/2026): Ubuntu e Arch fora por camada passam; a mesma falta na camada 2, um sistema da
+# camada 1 sem lista, e um sistema de fora que apareceu, reprovam. A lacuna entre os presentes continua pega.
+def selftest_per_system_layer_one():
+    camada1 = frozenset({"fedora", "cachyos", "windows"})
+    todos = _per_system_full_inventory()
+    so_camada1 = {slug: nomes for slug, nomes in todos.items() if slug in camada1}
+    sem_windows = {slug: nomes for slug, nomes in so_camada1.items() if slug != "windows"}
+    com_lacuna = dict(so_camada1, windows=frozenset({"a_test"}))
+    casos = [
+        ("camada 1 completa", so_camada1, camada1, None),
+        ("camada 2 sem ubuntu e arch", so_camada1, None, "['arch', 'ubuntu']"),
+        ("camada 1 sem windows", sem_windows, camada1, "['windows']"),
+        ("sistema de fora na camada 1", todos, camada1, "fora da lista de alvos desta rodada"),
+        ("lacuna no windows", com_lacuna, camada1, "b_test"),
+    ]
+    for nome, inventario, esperados, trecho in casos:
+        errors = run_per_system_comparison(replace(_per_system_inputs(inventario), esperados=esperados))
+        if (trecho is None and errors) or (trecho is not None and not any(trecho in e for e in errors)):
+            print(f"selftest: PER-SYSTEM-CAMADA-1 FALHOU ({nome}): {errors}", file=sys.stderr)
+            return False
+    if not _expect_fail_exit(_parse_per_system_args, ["e.txt", "TODO.md", "fedora=/x", "--camada", "3"]):
+        print("selftest: PER-SYSTEM-CAMADA-1 FALHOU (--camada 3 deveria reprovar)", file=sys.stderr)
+        return False
+    print("selftest: PER-SYSTEM-CAMADA-1 OK (fora por camada passa; sumido, inesperado e lacuna reprovam)")
+    return True
+
+
 def selftest_per_system_empty_inventory_reproves():
     inventario = _per_system_full_inventory()
     inventario["arch"] = frozenset()
@@ -3915,6 +3958,7 @@ def _per_system_mode_controls():
         selftest_per_system_windows_exception_never_covers_linux_slug(),
         selftest_per_system_missing_system_reproves(),
         selftest_per_system_empty_inventory_reproves(),
+        selftest_per_system_layer_one(),
         selftest_per_system_unexpected_slug_rejected(),
         selftest_per_system_exception_pointing_to_concluded_item_reproves(),
         selftest_per_system_status_completo_is_not_an_error(),

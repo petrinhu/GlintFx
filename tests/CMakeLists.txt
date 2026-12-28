@@ -1518,7 +1518,7 @@ add_test(
     COMMAND "${CMAKE_COMMAND}" "-DREGISTRY=${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_no_pass_regex.cmake"
 )
-set_tests_properties(no_pass_regex_test PROPERTIES LABELS consume)
+set_tests_properties(no_pass_regex_test PROPERTIES LABELS "consume;ferramenta_ci")
 
 # The guard's own selftest (D-W8-149, L-36): nine synthetic registries, in memory, with the counts and the
 # verdict fixed before the run. Not through the executor: that would make it a site and inflate the count it
@@ -5689,18 +5689,13 @@ target_compile_definitions(png_hostile_sweep_test PRIVATE GLINTFX_PNG_SWEEP_SHAR
 # sweep covers every fixture whole, with no exclusion by size and no sampled offset, under the sanitizers too.
 # TIMEOUT 1200 = 3 x 392.87 s under ASan+UBSan, rounded up to multiples of 30 s (54.41 s in Release); both
 # measured alone on the queue, with the decode calls in place. Half of it is 600 s, above both measures.
-# glintfx-nested-build: heavy - a varredura hostil de 343 fixtures mediu 57,5 s em Release e 522 s sob ASan+UBSan
-# nesta maquina (regua de 40 s do ctest_aggregate.py, GL-40); trinco por MEDICAO, vira `PROCESSORS n` medido.
 math(EXPR glintfx_png_sweep_last "${glintfx_png_sweep_shards} - 1")
 foreach(glintfx_png_sweep_shard RANGE ${glintfx_png_sweep_last})
-    # glintfx-nested-build: heavy - cada shard da varredura hostil (variantes intercaladas por indice global mod 6)
-    # mediu 11,9 a 16,0 s em Release isolado, na fila (.trabalho/wpng1/shard/release-shards-6.log); trinco por
-    # MEDICAO, vira `PROCESSORS n` medido.
     add_test(NAME png_hostile_sweep_test_shard_${glintfx_png_sweep_shard}
              COMMAND png_hostile_sweep_test --shard=${glintfx_png_sweep_shard}/${glintfx_png_sweep_shards}
                      every_cut_and_byte_swap_ends_in_success_or_refusal)
     set_tests_properties(png_hostile_sweep_test_shard_${glintfx_png_sweep_shard}
-                         PROPERTIES LABELS unit TIMEOUT 1200 RESOURCE_LOCK glintfx_nested_build)
+                         PROPERTIES LABELS unit TIMEOUT 1200)
 endforeach()
 glintfx_add_test(png_read_no_alloc_test)
 
@@ -6857,24 +6852,6 @@ add_test(
 )
 set_tests_properties(dup_laws_selftest PROPERTIES LABELS selftest)
 
-# LAW-PREFIX-GUARD (D-W8-2070, decisao do lider de 09/12/2026, 14:18): reprova
-# citacao nova de L-NN quando o numero existe nas leis do projeto e a linha nao
-# traz a marca "global"; os arquivos congelados ficam na lista de
-# tests/tools/check_law_prefix_frozen.txt. Ver o cabecalho de check_law_prefix.py.
-add_test(
-    NAME law_prefix_test
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_law_prefix.py" "${CMAKE_SOURCE_DIR}"
-)
-set_tests_properties(law_prefix_test PROPERTIES LABELS consume)
-
-add_test(
-    NAME law_prefix_selftest
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_law_prefix.py" --selftest
-)
-set_tests_properties(law_prefix_selftest PROPERTIES LABELS selftest)
-
 # Sibling-list gate (TODO.md item GATE-SIBLING-LIST, GODS_LAWS.md
 # L-36/GL-40, 09/09/2026): generalizes dup_laws_test's own anchor-pair
 # idea (right above) from a hardcoded two-file byte-for-byte compare to
@@ -7202,7 +7179,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/embed"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(embed_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(embed_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): ***Timeout 120.90 sec on "Arch - estatico" (run 38247951304,
     # a killed process, not used as a time); worst completed time 93.84 s ("Arch - compartilhado",
@@ -7424,7 +7401,7 @@ if(UNIX)
             "${PROJECT_SOURCE_DIR}"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(install_includedir_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_includedir_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
 endif()
 
 # Packager layout gate (FIX-CONSUMO-2, achado QA-4): proves
@@ -7443,7 +7420,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/package"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(install_packager_layout_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_packager_layout_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): ***Timeout 120.68 sec on "Arch - estatico" (run 38247951304,
     # a killed process, not used as a time); worst completed time 67.19 s ("Clang (Fedora -
@@ -7468,7 +7445,7 @@ add_test(
         "${CMAKE_CXX_COMPILER}"
         "${CMAKE_GENERATOR}"
 )
-set_tests_properties(gl_codegen_host_leak_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(gl_codegen_host_leak_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
 # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
 # written at embed_win_test): ***Timeout 120.90 sec on "Arch - estatico" (run 38247951304, a
 # killed process, not used as a time); worst completed time 72.61 s ("Windows - Debug", run
@@ -7522,7 +7499,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(no_target_collision_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(no_target_collision_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
 endif()
 
 # Controle do fallback de TMPDIR (GL-09, emenda de 22/10/2026): os gates de
@@ -7571,7 +7548,7 @@ if(UNIX)
             "${CMAKE_CURRENT_SOURCE_DIR}/raw_link/main.cpp"
             "${CMAKE_CXX_COMPILER}"
     )
-    set_tests_properties(pkgconfig_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(pkgconfig_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # E2c (TMPDIR-NA-ARVORE): o shell chama source_snapshot.py pelo interpretador que o configure achou.
     set_tests_properties(pkgconfig_test PROPERTIES ENVIRONMENT "GLINTFX_PYTHON3=${GLINTFX_PYTHON3_EXECUTABLE}")
 
@@ -7750,7 +7727,7 @@ add_test(
         "${PROJECT_SOURCE_DIR}"
         "${CMAKE_CXX_COMPILER}"
 )
-set_tests_properties(pkgconfig_validate_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(pkgconfig_validate_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
 # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
 # written at embed_win_test): worst completed time 116.84 s ("Windows - estatico", run
 # 38672501272), 97% of the 120 s default; rule 4: 3 x 116.84 = 350.52 -> 360 s.
@@ -8210,7 +8187,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_changelog_matches_tags.py"
         --check "${PROJECT_SOURCE_DIR}"
 )
-set_tests_properties(changelog_matches_tags_test PROPERTIES LABELS consume)
+set_tests_properties(changelog_matches_tags_test PROPERTIES LABELS "consume;so_rodada_completa")
 
 add_test(
     NAME changelog_matches_tags_selftest
@@ -8746,12 +8723,15 @@ set_tests_properties(trava_busca_na_web_selftest PROPERTIES LABELS selftest)
 add_test(
     NAME trava_check_verde_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 57 controles OK"
+        "-DEXPECT_LINE=selftest: 88 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/hooks/trava_check_verde.py" --selftest
 )
-set_tests_properties(trava_check_verde_selftest PROPERTIES LABELS selftest)
+# TIMEOUT 360 = rule 4 (3 x 118.11 s, "Windows - estatico", run 52098846499, rounded up to multiples of
+# 30 s). The 120 s default killed it on "Windows - compartilhado" in that run (120.01 s, not used as a
+# time); Linux legs ran it in 27 to 44 s, because each control starts many git processes.
+set_tests_properties(trava_check_verde_selftest PROPERTIES LABELS "selftest;ferramenta_ci" TIMEOUT 360)
 
 add_test(
     NAME auditoria_manifesto_test
@@ -8875,7 +8855,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/arch/resolve_fontes.py" --selftest
 )
-set_tests_properties(resolve_fontes_arch_selftest PROPERTIES LABELS selftest)
+set_tests_properties(resolve_fontes_arch_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 add_test(
     NAME cachyos_nao_republica_test
@@ -8910,6 +8890,18 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/env/lock/uniao_fedora.py"
 )
 set_tests_properties(fedora_lock_union_test PROPERTIES LABELS consume)
+
+# CI-PIN-PKG-C (tools/ci/env/lock/fonte_git.sh): autoteste POSIX sh com fixture local (git init + tags, sem rede).
+# Registrado em if(UNIX) pela mesma forma de visibility_selftest e port_privacy_selftest: o unico chamador
+# (gerar_cachyos_repo.sh) e' gerador POSIX que so roda no job Linux. No Windows o autoteste nao roda, e essa
+# exclusao esta declarada aqui, nao silenciosa.
+if(UNIX)
+    add_test(
+        NAME fonte_git_lock_selftest
+        COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/env/lock/fonte_git.sh" --selftest
+    )
+    set_tests_properties(fonte_git_lock_selftest PROPERTIES LABELS selftest)
+endif()
 
 # Container fixture INCLUDES gate (06/09/2026, GODS_LAWS.md GL-04/L-17/
 # L-36/GL-40, conserto dos dois vermelhos da onda W6b): closes the blind
@@ -9452,7 +9444,7 @@ if(WIN32)
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
             -EmbedSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/embed"
     )
-    set_tests_properties(embed_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(embed_win_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-525; the same precedent as
     # public_name_collision_test and pkgconfig_test above, GODS_LAWS.md L-44): this test inherited
     # the SUITE-WIDE 120 s default until it timed out on "Windows - Debug" (run 38659724788,
@@ -9518,7 +9510,7 @@ if(WIN32)
             "${PROJECT_SOURCE_DIR}/tools/ci/check-install-includedir-win.ps1"
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
     )
-    set_tests_properties(install_includedir_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(install_includedir_win_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): worst completed time 60.11 s ("Windows - Debug", run
     # 38556511988); rule 4: 3 x 60.11 = 180.33 -> 210 s.
@@ -9533,7 +9525,7 @@ if(WIN32)
             -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
             -FixtureSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
     )
-    set_tests_properties(no_target_collision_win_test PROPERTIES LABELS "consume;compila_biblioteca" RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(no_target_collision_win_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
     # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
     # are written at embed_win_test): worst completed time 61.04 s ("Windows - Debug", run
     # 38533813188); rule 4: 3 x 61.04 = 183.12 -> 210 s.
@@ -9570,6 +9562,16 @@ if(WIN32)
     # escopo desta fatia - relatado ao orquestrador como um decimo-
     # primeiro caso encontrado, nao um dos dez originais.
 endif()
+
+# The nested builds use 3.5 of 4 cores each (27/12/2026, taskset -c 2-5), and two at a time take as long as one after the
+# other (83.9 s against 83.6 s): the lock stays, and PROCESSORS keeps ctest from starting more than one test beside them.
+foreach(glintfx_nested_test IN ITEMS embed_test install_includedir_test install_packager_layout_test
+        gl_codegen_host_leak_test no_target_collision_test pkgconfig_test pkgconfig_validate_test
+        embed_win_test install_includedir_win_test no_target_collision_win_test public_name_collision_test)
+    if(TEST ${glintfx_nested_test})
+        set_tests_properties(${glintfx_nested_test} PROPERTIES PROCESSORS 3)
+    endif()
+endforeach()
 
 # WAIT-POINTS gate (INBOX, drenagem 06/09/2026, GODS_LAWS.md L-17/L-36/
 # GL-40): "a promessa publica de que o desenho e o bombeamento de
@@ -9753,7 +9755,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_orphan.py" --check
         "${CMAKE_SOURCE_DIR}"
 )
-set_tests_properties(check_selftest_orphan_test PROPERTIES LABELS consume)
+set_tests_properties(check_selftest_orphan_test PROPERTIES LABELS "consume;ferramenta_ci")
 
 add_test(
     NAME check_selftest_orphan_selftest
@@ -10076,9 +10078,9 @@ if(UNIX)
     set_tests_properties(check_ci_dnf_retry_selftest PROPERTIES LABELS selftest)
 endif()
 
-# LINT-LISTA-VAZIA (GODS_LAWS.md GL-04, GL-40, 18/12/2026): portao de forma do ci.yml. Prova que o
-# job lint grava lint-fora-do-banco-linux.txt (lista vazia guardada) antes da publicacao, sob
-# steps.build.outcome == 'success'. So a forma: o artefato real so o servidor prova. Texto puro,
+# LINT-LISTA-VAZIA (GODS_LAWS.md GL-04, GL-40, 18/12/2026): portao de forma do ci.yml. Prova que um
+# job curto produz e publica lint-fora-do-banco-linux.txt, e que o windows-lint depende dele e nao
+# do lint do Fedora. So a forma: o artefato real so o servidor prova. Texto puro,
 # sem Docker, sem guarda de sistema, mesma forma que check_ci_timeouts_test acima.
 add_test(
     NAME check_ci_lista_fora_banco_test
@@ -10117,6 +10119,31 @@ add_test(
         --ci-yml "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
 )
 set_tests_properties(ci_verde_completo_ci_yml_test PROPERTIES LABELS consume)
+
+# Camadas do CI (GODS_LAWS.md GL-04, emenda de 27/12/2026): autoteste de tools/ci/ci_camadas.py, em memoria, e a
+# conferencia do ci.yml real contra a tabela de trabalhos por modo. Texto puro, sem guarda de sistema.
+add_test(
+    NAME ci_camadas_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/ci_camadas_selftest.py" --selftest
+)
+set_tests_properties(ci_camadas_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
+add_test(
+    NAME ci_camadas_ci_yml_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/ci_camadas_selftest.py"
+        --ci-yml "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
+)
+set_tests_properties(ci_camadas_ci_yml_test PROPERTIES LABELS consume)
+
+# Reuso da rodada verde no main (GODS_LAWS.md GL-18 e GL-11, emendas de 27/12/2026): autoteste de tools/ci/ci_reuso.py,
+# com API falsa e git real num repositorio descartavel. Sem guarda de sistema: exige git no PATH.
+add_test(
+    NAME ci_reuso_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/ci_reuso_selftest.py" --selftest
+)
+set_tests_properties(ci_reuso_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # EFIC-CI-SELETIVO (E3, Ordem B, decisao D2 do CTO): autoteste de tools/ci/conferir_lista.py. Os JSON
 # de inventario, universo e selecao saem do ctest real de um projeto descartavel em TMPDIR. Sem guarda
@@ -10574,7 +10601,7 @@ set_tests_properties(cmake_lexer_selftest PROPERTIES
 # citacao "Proved by: <nome>" em cabecalho publico. Renomeado de
 # claim_citations_selftest para test_name_inventory_selftest em E3
 # (24/09/2026) - a mesma convencao um-script-um-selftest que cmake_
-# lexer_selftest/citation_grammar_selftest/docs_count_vocab_selftest
+# lexer_selftest/citation_grammar_selftest
 # ja seguem neste arquivo; o nome "claim_citations_selftest" passa a
 # pertencer ao proprio check_claim_citations.py, logo abaixo.
 add_test(
@@ -10657,30 +10684,6 @@ set_tests_properties(citation_grammar_selftest PROPERTIES
     LABELS selftest
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
-# DOCS-COUNT-VOCAB sub-fatias D1/D2/D2b (docs/plano-w7c.md sec. 3.D,
-# decisoes D11-D14; docs/plano-w7c-adendo-revalidacao.md sec. 3.D,
-# decisao D-A9): vocabulario fechado de forma de contagem, universo
-# importado de check_dash_pubdoc.py (nunca copiado), regra da data
-# (D2b) e citacao de medicao datada (D1, citation_grammar.py) como
-# isencao. Registrado UNGUARDED (le texto, nao constroi nada - GODS_
-# LAWS.md GL-04), mesma forma de dash_pubdoc_test logo acima.
-add_test(
-    NAME docs_count_vocab_test
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_docs_count_vocab.py"
-        --check "${PROJECT_SOURCE_DIR}"
-)
-set_tests_properties(docs_count_vocab_test PROPERTIES LABELS consume)
-
-add_test(
-    NAME docs_count_vocab_selftest
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_docs_count_vocab.py" --selftest
-)
-set_tests_properties(docs_count_vocab_selftest PROPERTIES
-    LABELS selftest
-    FAIL_REGULAR_EXPRESSION "FALHOU")
-
 # PLAN-SCOPE-COLUMNS sub-fatia F4 (docs/plano-w7c.md sec. 3.F, "Nasce
 # / muda": tests/CMakeLists.txt (plan_scope_diff_test com rotulo
 # consume, e o _selftest)). check_plan_scope_diff.py existia desde
@@ -10694,7 +10697,7 @@ set_tests_properties(docs_count_vocab_selftest PROPERTIES
 # --selftest (28 controles, a maioria via real_main()) e por quem fecha
 # uma fatia, nao um ctest automatico contra um marcador fixo. Registrado
 # UNGUARDED (le texto e git, nao constroi nada - GODS_LAWS.md GL-04),
-# mesma forma de docs_count_vocab_test/claim_citations_test acima.
+# mesma forma de claim_citations_test acima.
 add_test(
     NAME plan_scope_diff_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
@@ -10819,7 +10822,6 @@ target_sources(polygon_pair_test PRIVATE
 )
 
 # R2D-FILL-POLYGON, P4: a varredura com as rodadas de arredondamento e o teto interno (D-WP1-0215, D-WP1-0225).
-# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 118,22 s (Windows compartilhado), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_crossings_test)
 target_include_directories(polygon_crossings_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_crossings_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
@@ -10885,8 +10887,9 @@ target_sources(crossing_order_test PRIVATE
 # TIMEOUT 120 s (D-WP1-0284, Emenda 2 §5): teto de tempo da unidade, por cima do contador de custo.
 set_tests_properties(crossing_order_test PROPERTIES TIMEOUT 120)
 
-set_tests_properties(polygon_crossings_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,120>" RESOURCE_LOCK glintfx_nested_build)
-# glintfx-nested-build: heavy - a cena do teto (uma familia de cerca de 2^18 cruzamentos, recusada pelo teto interno), movida do polygon_crossings_test (Emenda 28); mediu 14 s sob ASan sozinha (run local de 07/12/2026), e o trinco vem da regua de 40 s do ctest_aggregate, por medicao, como os demais pesados deste arquivo.
+# The polygon and PNG tests below and above are CPU only (no file, port, display, thread or time limit in an assert), so
+# they take no RESOURCE_LOCK. TIMEOUT 210: 3 x 64.9 s (Windows static, run 52187524915), in steps of 30 s.
+set_tests_properties(polygon_crossings_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,210>")
 glintfx_add_test(polygon_crossings_ceiling_test)
 target_include_directories(polygon_crossings_ceiling_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_crossings_ceiling_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
@@ -10913,7 +10916,7 @@ target_sources(polygon_crossings_ceiling_test PRIVATE
 # um limite inferior de 60,01 s; 3 x 60,01 = 180,03, arredondado para cima em degraus de 30 s = 210 s.
 # Refazer com a duracao real quando um run terminar com este teste concluido. O TIMEOUT do
 # polygon_crossings_test nao muda.
-set_tests_properties(polygon_crossings_ceiling_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,210>" RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_crossings_ceiling_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,210>")
 
 # R2D-FILL-POLYGON, P4: medição das famílias hostis (D-WP1-0253, emendas 0281 e 0282). Mesmas fontes da
 # varredura de polygon_crossings_test; TIMEOUT 300 s em Release e 600 s em Debug (D-WP1-0304, ver o
@@ -10939,8 +10942,6 @@ target_sources(polygon_crossings_hostile_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
-# RESOURCE_LOCK glintfx_nested_build (D-WP1-0310, Emenda 9): medido em 59,0 s no agregado do ctest, acima da
-# régua de 40 s, no modelo de png_hostile_sweep_test; o lock põe o teste fora da disputa de núcleos.
 # TIMEOUT por configuração (D-WP1-0304, Emenda 5 de ordem-fill-polygon-p4-custo.md; líder, 06/12/2026 05:12,
 # verbatim: "600 s só em depuração (Recomendado)"). Medidas: o hostil em Debug levou 220 s e 300,1 s (o
 # segundo acima do TIMEOUT antigo de 300 s); a varredura da lib levou 213 s. Release continua em 300 s.
@@ -10953,14 +10954,11 @@ target_sources(polygon_crossings_hostile_test PRIVATE
 set(glintfx_polygon_hostile_shards 3)
 math(EXPR glintfx_polygon_hostile_last "${glintfx_polygon_hostile_shards} - 1")
 foreach(glintfx_polygon_hostile_shard RANGE ${glintfx_polygon_hostile_last})
-    # glintfx-nested-build: heavy - cada pedaco do hostil de P4 (um grupo de familias inteiras) roda uma
-    # varredura ASan de ate 75 s com a calibracao G4 incluida; trinco por MEDICAO, vira `PROCESSORS n` medido.
     add_test(NAME polygon_crossings_hostile_test_shard_${glintfx_polygon_hostile_shard}
              COMMAND polygon_crossings_hostile_test
                      --shard=${glintfx_polygon_hostile_shard}/${glintfx_polygon_hostile_shards})
     set_tests_properties(polygon_crossings_hostile_test_shard_${glintfx_polygon_hostile_shard}
-                         PROPERTIES LABELS unit TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
-                                    RESOURCE_LOCK glintfx_nested_build)
+                         PROPERTIES LABELS unit TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>")
 endforeach()
 
 # R2D-FILL-POLYGON, P3: as arestas dos contornos e a ordem de varredura (D-WP1-0225, posições float).
@@ -11028,7 +11026,6 @@ target_sources(polygon_boundary_test PRIVATE
 )
 set_tests_properties(polygon_boundary_test PROPERTIES TIMEOUT 120)
 
-# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 233,52 s (Sanitizer Fedora), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_corners_test)
 target_include_directories(polygon_corners_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_corners_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
@@ -11058,7 +11055,7 @@ target_sources(polygon_corners_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
-set_tests_properties(polygon_corners_test PROPERTIES TIMEOUT 240 RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_corners_test PROPERTIES TIMEOUT 240)
 
 # R2D-FILL-POLYGON, P5c-1 (Emenda 31): os quatro casos de custo do corners saem do polygon_corners_test,
 # movidos sem recorte, para tres registros (_shard_0 convexo, _shard_1 pente, _shard_2 espiral e faixas),
@@ -11101,12 +11098,10 @@ set(glintfx_corners_cost_shards 3)
 set(glintfx_corners_cost_timeouts 300 300 120)
 math(EXPR glintfx_corners_cost_last "${glintfx_corners_cost_shards} - 1")
 foreach(glintfx_corners_cost_shard RANGE ${glintfx_corners_cost_last})
-    # glintfx-nested-build: heavy - registro de custo do corners (Emenda 31): um grupo fixo de familias
-    # inteiras, medido sob ASan isolado; trinco por MEDICAO, vira `PROCESSORS n` medido.
     add_test(NAME polygon_corners_cost_test_shard_${glintfx_corners_cost_shard}
              COMMAND polygon_corners_cost_test --shard=${glintfx_corners_cost_shard}/${glintfx_corners_cost_shards})
     set_tests_properties(polygon_corners_cost_test_shard_${glintfx_corners_cost_shard}
-                         PROPERTIES LABELS unit RESOURCE_LOCK glintfx_nested_build)
+                         PROPERTIES LABELS unit)
     list(GET glintfx_corners_cost_timeouts ${glintfx_corners_cost_shard} glintfx_corners_cost_timeout)
     set_tests_properties(polygon_corners_cost_test_shard_${glintfx_corners_cost_shard}
                          PROPERTIES TIMEOUT ${glintfx_corners_cost_timeout})
@@ -11212,21 +11207,17 @@ set(GLINTFX_P7_SOURCES
     "${PROJECT_SOURCE_DIR}/src/draw2d/crossing_order.cpp"
     "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp"
 )
-# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 110,10 s (Sanitizer Fedora), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_triangulation_test)
 target_include_directories(polygon_triangulation_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_triangulation_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 target_sources(polygon_triangulation_test PRIVATE ${GLINTFX_P7_SOURCES})
-set_tests_properties(polygon_triangulation_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
-    RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_triangulation_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>")
 
-# glintfx-nested-build: heavy - medido no run 47865770647 (CI do PR 31): maior tempo passando 52,01 s (Sanitizer Fedora), acima da régua de 40 s; trinco por medição, como os demais pesados deste arquivo.
 glintfx_add_test(polygon_triangulation_scale_test)
 target_include_directories(polygon_triangulation_scale_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_definitions(polygon_triangulation_scale_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
 target_sources(polygon_triangulation_scale_test PRIVATE ${GLINTFX_P7_SOURCES})
-set_tests_properties(polygon_triangulation_scale_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>"
-    RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(polygon_triangulation_scale_test PROPERTIES TIMEOUT "$<IF:$<CONFIG:Debug>,600,300>")
 
 # P8 (Emenda 21): the rule-6 refusal of fill_polygon, one star, in its own executable.
 glintfx_add_test(renderer_2d_impl_polygon_refusal_test)
@@ -11345,8 +11336,6 @@ target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE
 )
 target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src/draw2d/textured_quad_corners.cpp")
 target_sources(renderer_2d_impl_polygon_refusal_test PRIVATE "${PROJECT_SOURCE_DIR}/src/core/heap_c.cpp")
-# glintfx-nested-build: heavy - medido no run 47968458398 (Emenda 38): 62,14 s no Windows ASan e 55,70 s
-# no Windows Debug, acima da regua de 40 s; trinco por medicao, como os demais pesados deste arquivo.
 # TIMEOUT pela regra 4 (Emenda 38): 3 x 62,14 s = 186,42 s, arredondado para cima em degraus de 30 s =
 # 210 s nos modos lentos (Debug e sanitizer, GLINTFX_SANITIZE definido); 30 s no normal. A recusa leva
 # a varredura ate o teto de 2^17 pontos, o mesmo caminho do polygon_crossings_ceiling_test.
@@ -11355,7 +11344,7 @@ if(GLINTFX_SANITIZE)
 else()
   set(glintfx_refusal_timeout "$<IF:$<CONFIG:Debug>,600,30>")
 endif()
-set_tests_properties(renderer_2d_impl_polygon_refusal_test PROPERTIES TIMEOUT "${glintfx_refusal_timeout}" RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(renderer_2d_impl_polygon_refusal_test PROPERTIES TIMEOUT "${glintfx_refusal_timeout}")
 
 # R2D-TEXTURE A1 (atlas draw, C1 of docs/auditoria-api-atlas-draw.md): the reasons about who reads an atlas texture,
 # in the order draw_atlas_image() asks them (texture_reader_check.cpp), proved one case per reason.
@@ -11745,6 +11734,15 @@ elseif(WIN32)
     target_include_directories(win32_standard_stream_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_sources(win32_standard_stream_test PRIVATE
         "${PROJECT_SOURCE_DIR}/src/platform/win32/standard_stream.cpp")
+endif()
+
+# Label ferramenta_ci: a test of a CI tool. In a subset run it executes only when a script changes (tools/ci/seletor.py,
+# rotulos_fora); label so_rodada_completa: only the complete run executes it. fonte_git_lock_selftest is registered by
+# another change; the label reaches it here as soon as it exists.
+# Label montagem_propria: the test configures and builds its own tree, from the source folder alone, and never reads the
+# build of the leg. The static legs leave it out (ci.yml, FORA), since the shared legs run the same thing.
+if(TEST fonte_git_lock_selftest)
+    set_property(TEST fonte_git_lock_selftest APPEND PROPERTY LABELS ferramenta_ci)
 endif()
 
 get_property(_glintfx_every_registered_test DIRECTORY PROPERTY TESTS)

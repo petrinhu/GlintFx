@@ -7,7 +7,7 @@
 # (republicar pacote do Arch), em GODS_LAWS.md.
 #
 # Constroi a imagem pronta do preparo Arch (tools/ci/imagem/arch/Dockerfile), roda
-# os controles de fonte e o positivo do arch.sh, copia as fontes (resolve_fontes.py),
+# os controles de fonte e os do modo imagem pronta do arch.sh, copia as fontes (resolve_fontes.py),
 # compara a lista de pacotes com a do preparo de hoje e so' em push ao main publica
 # a imagem e a copia das fontes por digest.
 # Pull request: constroi, confere e sobe os artefatos; NAO publica.
@@ -96,17 +96,85 @@ jobs:
             -t candidata:local \
             -f tools/ci/imagem/arch/Dockerfile .
 
-      - name: Positivo do arch.sh dentro da imagem (rc 0)
+      - name: Controles do modo imagem pronta do arch.sh (positivo, negativos, vazio), sem rede
         run: |
           set -uo pipefail
+          falhas=0
+
+          roda() {
+            arvore="$1"; log="$2"; shift 2
+            docker run --rm --network=none -e GITHUB_ENV=/tmp/ghenv -v "$arvore":/repo:ro "$@" -w /repo candidata:local \
+              bash -c 'touch /tmp/ghenv && bash /repo/tools/ci/env/arch.sh' > "$log" 2>&1
+          }
+
           rc=0
-          docker run --rm -e GITHUB_ENV=/tmp/ghenv -v "$PWD":/repo:ro -w /repo candidata:local \
-            bash -c 'touch /tmp/ghenv && bash /repo/tools/ci/env/arch.sh' > positivo.log 2>&1 || rc=$?
+          roda "$PWD" positivo.log || rc=$?
           cat positivo.log
-          if [ "$rc" -ne 0 ]; then
-            echo "CONTROLE positivo: FALHOU (rc $rc)"; exit 1
+          if [ "$rc" -eq 0 ] && grep -q 'modo: imagem pronta' positivo.log \
+            && grep -Eq 'guarda de conteudo: [0-9]+ de [0-9]+ pacotes' positivo.log \
+            && grep -Eq 'guarda de integridade: lista gravada \([0-9]+ linhas\) e instalada \([0-9]+ linhas\)' positivo.log; then
+            echo "CONTROLE positivo: OK (rc 0, sem rede, as tres guardas imprimiram o sucesso)"
+          else
+            echo "CONTROLE positivo: FALHOU (rc $rc)"; falhas=1
           fi
-          echo "CONTROLE positivo: OK (rc 0)"
+
+          # Copia da arvore com um pacote a mais na linha de instalacao. O sed tem de
+          # mudar o arquivo: se nao mudou, nenhum negativo foi exercido (GL-40).
+          rm -rf neg && mkdir neg && cp -r tools tests neg/
+          sed -i 's/libglvnd python$/libglvnd python htop/' neg/tools/ci/env/arch.sh
+          if cmp -s tools/ci/env/arch.sh neg/tools/ci/env/arch.sh; then
+            echo "CONTROLE negativo: FALHOU (o sed nao mudou o arch.sh)"; falhas=1
+          fi
+
+          rc=0
+          roda "$PWD/neg" negativo-marca.log || rc=$?
+          cat negativo-marca.log
+          if [ "$rc" -ne 0 ] && grep -q 'FALHOU: imagem velha: a marca nao bate' negativo-marca.log; then
+            echo "CONTROLE negativo (marca): OK (rc $rc)"
+          else
+            echo "CONTROLE negativo (marca): FALHOU (rc $rc)"; falhas=1
+          fi
+
+          # A marca recebe o sha do arch.sh alterado, para a guarda 1 passar e a de
+          # conteudo reprovar.
+          docker run --rm candidata:local cat /etc/glintfx-ci/arch-pronta.env > marca-real.env
+          sed "s/^ARCH_SH_SHA=.*/ARCH_SH_SHA=$(sha256sum neg/tools/ci/env/arch.sh | cut -c1-64)/" marca-real.env > marca-neg.env
+          rc=0
+          roda "$PWD/neg" negativo.log -v "$PWD/marca-neg.env":/etc/glintfx-ci/arch-pronta.env:ro || rc=$?
+          cat negativo.log
+          if [ "$rc" -ne 0 ] && grep -q 'FALHOU: guarda de conteudo' negativo.log; then
+            echo "CONTROLE negativo (conteudo): OK (rc $rc)"
+          else
+            echo "CONTROLE negativo (conteudo): FALHOU (rc $rc)"; falhas=1
+          fi
+
+          # Integridade: a lista gravada sem a primeira linha deixa um pacote instalado
+          # que ela nao cita; a guarda 3 confere os dois sentidos e tem de reprovar.
+          docker run --rm candidata:local cat /etc/glintfx-ci/pacman-arch.txt > lista-real.txt
+          sed '1d' lista-real.txt > lista-curta.txt
+          if [ ! -s lista-curta.txt ] || cmp -s lista-real.txt lista-curta.txt; then
+            echo "CONTROLE negativo (integridade): FALHOU (a lista nao foi encurtada, GL-40)"; falhas=1
+          fi
+          rc=0
+          roda "$PWD" integridade.log -v "$PWD/lista-curta.txt":/etc/glintfx-ci/pacman-arch.txt:ro || rc=$?
+          cat integridade.log
+          if [ "$rc" -ne 0 ] && grep -q 'FALHOU: guarda de integridade' integridade.log; then
+            echo "CONTROLE negativo (integridade): OK (rc $rc)"
+          else
+            echo "CONTROLE negativo (integridade): FALHOU (rc $rc)"; falhas=1
+          fi
+
+          printf 'ONDA_STAMP=\nBASE=\nDOCKERFILE_SHA=\n' > marca-vazia.env
+          rc=0
+          roda "$PWD" vazio.log -v "$PWD/marca-vazia.env":/etc/glintfx-ci/arch-pronta.env:ro || rc=$?
+          cat vazio.log
+          if [ "$rc" -ne 0 ] && grep -q 'FALHOU: imagem velha ou vazia' vazio.log; then
+            echo "CONTROLE vazio: OK (rc $rc)"
+          else
+            echo "CONTROLE vazio: FALHOU (rc $rc)"; falhas=1
+          fi
+
+          exit "$falhas"
 
       - name: Conferir os rotulos de fonte da imagem contra o ONDA_STAMP
         env:

@@ -3882,3 +3882,25 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Decisão técnica do agente, a rever por quem revisa o PR:** 7 pkgbases (`e2fsprogs`, `libgcrypt`, `libnghttp3`, `libxcb`, `procps-ng`, `shadow`, `xcb-proto`) passam sem a PGP do upstream, porque a chave não está no repositório de empacotamento. A PGP continua sendo pedida ao `makepkg` (nada de `--skippgpcheck`); o conteúdo só é aceito com soma forte do `PKGBUILD` de tag assinada, e o `RESUMO.md` nomeia cada um. `cmake` e `gdbm` usam o endereço oficial secundário quando o primeiro falha.
 - **Licença (texto na imagem):** três lacunas nomeadas em `confere_fonte.py` (`e2fsprogs` MIT, `libassuan` FSFULLR, `licenses` LicenseRef-None), impressas a cada construção.
 - **Autor:** agente `devops-sre`, a pedido do main. Ramo `w9c-imagem-arch-2612`.
+
+## 26/12/2026, após a run 52025714114 cancelada | Imagem do Arch: a cópia das fontes estoura o limite do job | decisão do CTO (autopiloto), classe R, a ratificar
+
+### D-WP1-0613 - Fonte que trava: falhar rápido em vez de esperar, resolver em paralelo, e não subir o limite do job
+
+- **Quem decidiu:** o CTO (C-level, modo autopiloto), por ordem repassada pelo main. Classe R: a ratificar pelo líder antes de mesclar; este ramo não mescla.
+- **Medido (FATO, run 52025714114, `ci-imagem-arch` em `ebcc54d4`):** o job foi cancelado após 150 min na etapa de cópia. Ele copiou 81 de 158 pkgbases. Dois pacotes consumiram ~98 min: `libdrm` (`dri.freedesktop.org`) levou 3127 s até a falha e `libpciaccess` (`xorg.freedesktop.org`) ficou ~47 min sem saída. Nos logs, a causa é `curl: (28) Failed to connect ... after 136260 ms`: o runner não completa o TCP connect a esses hosts. O `makepkg` roda 5 vezes (`ESPERAS` + 1) e o curl interno tenta 4 vezes, cada tentativa esperando ~136 s. O limite de 1800 s por comando nunca disparou (nenhuma linha `rc 124`), porque cada `makepkg` acaba antes.
+- **Por que não só subir o limite:** o custo por host morto é ~52 min por pacote, sem teto. Dois hosts mortos já passam de 150 min.
+- **Decisão (o que foi implementado neste ramo):**
+  1. Falha rápida no curl: `makepkg --config` com o `/etc/makepkg.conf` da imagem e `DLAGENTS` com `--connect-timeout 30 --speed-limit 1000 --speed-time 60 --max-time 1200`. Não altera checksum nem assinatura.
+  2. Falha rápida no git sobre HTTP: `GIT_HTTP_LOW_SPEED_LIMIT=1000` e `GIT_HTTP_LOW_SPEED_TIME=60`.
+  3. Resolução em paralelo: `--paralelo` padrão 3 (limite de clones anônimos do GitLab, `ESPERAS`), com a saída na ordem da lista, para o manifesto não depender do tempo.
+- **Ainda não feito (pendente, não decidido aqui):**
+  - (b) espelho de conteúdo idêntico para `dri`, `xorg` e `gmplib` (`ESPELHOS_ARQUIVO`, conferido pela soma do `.SRCINFO` assinado). Não foi achado espelho verificado de conteúdo idêntico; o `gitlab.freedesktop.org` gera tarball diferente do de distribuição.
+  - (c) fragmentação em matriz de 6 a 8 shards com junção que falha sem `always()`. É mudança de workflow maior que a correção mínima.
+  - (d) cache entre execuções: fica para depois.
+- **Fontes:** https://lists.buildroot.org/pipermail/buildroot/2016-April/159261.html ; https://docs.yoctoproject.org/dev-manual/efficiently-fetching-sources.html ; https://docs.github.com/en/actions/reference/limits ; `man makepkg` (`--config`, `MAKEPKG_CONF`): https://man.archlinux.org/man/makepkg.8
+- **Porta de mão única:** não. Reverter é remover as linhas; não altera publicação nem visibilidade.
+- **Custo de reverter:** baixo (código, ramo).
+- **Não mexe em:** `timeout-minutes: 150`, `check_ci_timeouts.py`, a trava `--conferir` e o aviso de licença. Nenhum portão foi afrouxado.
+- **Autor:** agente `devops-sre`, ramo `w9c-arch-tempo-2612`.
+- **Ratificada pelo líder em 28/12/2026, por `AskUserQuestion`** (repasse do main; a hora da resposta não veio no repasse; registro feito às 14:17, hora do `date`). Pergunta, como repassada: *"A imagem do Arch precisa de um sim seu. A cópia dos fontes estourava o limite de 150 minutos porque dois servidores não respondiam. O diretor técnico fez o programa desistir logo de um download travado e baixar três pacotes por vez, sem aumentar o limite nem relaxar conferência; depois disso levou 24 minutos, com os 158 pacotes. Aprova?"* Resposta, verbatim: *"Aprovo (Recomendado)"*. A pergunta trata da correção de tempo desta entrada; o modo imagem pronta do `arch.sh` não foi perguntado.

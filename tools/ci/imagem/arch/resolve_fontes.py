@@ -39,6 +39,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+from concurrent.futures import ThreadPoolExecutor
 import time
 from pathlib import Path
 from urllib.parse import urljoin
@@ -95,6 +97,17 @@ def projeto_de(pkgbase):
 
 
 # Official second address of a plain file (URL prefix). gmplib.org refuses the CI runners.
+# makepkg reads --config instead of /etc/makepkg.conf: the image's own file, then every curl agent
+# gets a connect cap, a minimum speed and a total cap. A stalled host fails in minutes, not in the
+# ~50 min the job lost before. The sums and signatures are still checked; only the wait shrinks.
+CURL_FALHA_RAPIDA = "--connect-timeout 30 --speed-limit 1000 --speed-time 60 --max-time 1200"
+MAKEPKG_CONF_FALHA_RAPIDA = (
+    "source /etc/makepkg.conf\n"
+    f'DLAGENTS=("${{DLAGENTS[@]/curl /curl {CURL_FALHA_RAPIDA} }}")\n'
+)
+# git over HTTP: abort a transfer below 1000 B/s for 60 s (the same stall rule as curl).
+GIT_FALHA_RAPIDA = {"GIT_HTTP_LOW_SPEED_LIMIT": "1000", "GIT_HTTP_LOW_SPEED_TIME": "60"}
+
 ESPELHOS_ARQUIVO = {
     "https://gmplib.org/download/gmp/": "https://ftp.gnu.org/gnu/gmp/",
 }
@@ -202,7 +215,7 @@ class Pacote:
         self.linhas = []
         self.pgp = ""  # why the upstream PGP did not verify, when it did not
         self.env = {**os.environ, "GNUPGHOME": str(self.gnupg), "SRCDEST": str(self.srcdest),
-                    "GIT_TERMINAL_PROMPT": "0"}
+                    "GIT_TERMINAL_PROMPT": "0", **GIT_FALHA_RAPIDA}
 
     def rodar(self, cmd, cwd=None, env=None, saida=None, registrar=True):
         rc, out, err = EXECUTAR(cmd, cwd=cwd, env=env or self.env, timeout=self.cfg["tempo_limite"],
@@ -282,10 +295,14 @@ class Pacote:
     def makepkg(self, fontes):
         self.srcdest.mkdir(exist_ok=True)
         ambiente = dict(self.env)
+        # A dead host (no TCP connect) cost about 136 s per curl try; with the default connect
+        # wait a package took about 52 min. The image's config, with curl's connect capped.
+        config_curl = self.raiz / "makepkg.conf"
+        config_curl.write_text(MAKEPKG_CONF_FALHA_RAPIDA, encoding="utf-8")
         for espera in self.cfg["esperas"] + (0,):
             time.sleep(espera)
-            rc, out, err = self.rodar(["makepkg", "--verifysource", "--noconfirm", "--nodeps"],
-                                      cwd=str(self.repo), env=ambiente)
+            rc, out, err = self.rodar(["makepkg", "--config", str(config_curl), "--verifysource",
+                                       "--noconfirm", "--nodeps"], cwd=str(self.repo), env=ambiente)
             # only a download failure is worth another try; a sum or signature failure is final
             if rc == 0 or "Failure while downloading" not in out + err:
                 break
@@ -514,7 +531,21 @@ def escrever_resumo(destino, manifesto, total, sem_pgp=()):
     return com_falha
 
 
-def cmd_resolver(lista, destino, tempo_limite, lock, logs, chaveiro=CHAVEIRO_PACMAN, so=None, esperas=ESPERAS):
+def _resolver_um(par, travas, cfg):
+    """One package in its own folder; a worker thread never touches another package's files."""
+    pkgbase, versao = par
+    pacote = Pacote(pkgbase, versao, cfg)
+    try:
+        pacote.resolver(travas.get(pkgbase))
+    except (Falha, OSError, ValueError) as erro:
+        motivo = " ".join(str(erro).split())
+        pacote.linhas.append(f"FALHA {pkgbase} {versao} {motivo}")
+    shutil.rmtree(pacote.raiz, ignore_errors=True)
+    return pacote
+
+
+def cmd_resolver(lista, destino, tempo_limite, lock, logs, chaveiro=CHAVEIRO_PACMAN, so=None, esperas=ESPERAS,
+                 paralelo=1):
     pares = ler_pares(lista)
     if not pares:
         print("FALHOU: lista de pkgbase vazia (GL-40: varredura vazia reprova)")
@@ -534,19 +565,16 @@ def cmd_resolver(lista, destino, tempo_limite, lock, logs, chaveiro=CHAVEIRO_PAC
     with tempfile.TemporaryDirectory(prefix="ra-") as trabalho:
         cfg = {"trabalho": trabalho, "destino": destino, "logs": logs, "chaveiro": chaveiro,
                "tempo_limite": tempo_limite, "esperas": esperas}
-        for pkgbase, versao in pares:
-            pacote = Pacote(pkgbase, versao, cfg)
-            try:
-                pacote.resolver(travas.get(pkgbase))
-            except (Falha, OSError, ValueError) as erro:
-                motivo = " ".join(str(erro).split())
-                pacote.linhas.append(f"FALHA {pkgbase} {versao} {motivo}")
-            manifesto.extend(pacote.linhas)
-            if pacote.pgp and not any(l.startswith("FALHA ") for l in pacote.linhas):
-                sem_pgp.append(f"{pkgbase} {versao}: {pacote.pgp}")
-                print(f"PGP {pkgbase} {versao} {pacote.pgp}")
-            print("\n".join(pacote.linhas), flush=True)
-            shutil.rmtree(pacote.raiz, ignore_errors=True)
+        # packages resolve in parallel (a stalled host no longer holds the others); results come
+        # back in the order of the list, so the manifest and the log do not depend on the timing
+        with ThreadPoolExecutor(max_workers=max(1, paralelo)) as pool:
+            resultados = pool.map(lambda par: _resolver_um(par, travas, cfg), pares)
+            for pacote in resultados:
+                manifesto.extend(pacote.linhas)
+                if pacote.pgp and not any(l.startswith("FALHA ") for l in pacote.linhas):
+                    sem_pgp.append(f"{pacote.pkgbase} {pacote.versao}: {pacote.pgp}")
+                    print(f"PGP {pacote.pkgbase} {pacote.versao} {pacote.pgp}")
+                print("\n".join(pacote.linhas), flush=True)
     (Path(destino) / "MANIFESTO.txt").write_text("\n".join(manifesto) + "\n", encoding="utf-8")
     com_falha = escrever_resumo(destino, manifesto, len(pares), sem_pgp)
     print(f"resolver: {len(pares) - len(com_falha)} de {len(pares)} pkgbase sem FALHA")
@@ -648,6 +676,8 @@ def main(argv=None):
     p.add_argument("--logs")
     p.add_argument("--so", nargs="*", help="resolve only these pkgbases (diagnosis)")
     p.add_argument("--tempo-limite", type=int, default=900)
+    # 3 by default: GitLab limits anonymous clones (see ESPERAS), so more workers only add retries
+    p.add_argument("--paralelo", type=int, default=3)
     p.add_argument("--conferir")
     p.add_argument("--selftest", action="store_true")
     p.add_argument("--selftest-gpg", action="store_true")
@@ -660,7 +690,7 @@ def main(argv=None):
         return cmd_conferir(a.conferir, a.lista)
     if not (a.lista and a.destino and a.lock and a.logs):
         p.error("use --lista, --destino, --lock e --logs, ou --conferir")
-    return cmd_resolver(a.lista, a.destino, a.tempo_limite, a.lock, a.logs, so=a.so)
+    return cmd_resolver(a.lista, a.destino, a.tempo_limite, a.lock, a.logs, so=a.so, paralelo=a.paralelo)
 
 
 # ---------------------------------------------------------------------------
@@ -707,11 +737,16 @@ class _Duble:
     def __init__(self, c):
         self.c = c
         self.chamadas = []
+        self.ambientes = []
+        self.configs = []
 
     def __call__(self, cmd, cwd=None, env=None, timeout=None, saida=None):
         self.chamadas.append(list(cmd))
+        self.ambientes.append(dict(env or {}))
         c = self.c
         if cmd[0] == "makepkg":
+            if "--config" in cmd:  # the file is removed with the package: read it here
+                self.configs.append(Path(cmd[cmd.index("--config") + 1]).read_text(encoding="utf-8"))
             falta = [n for n in c.get("so_curl", ()) if not (Path(env["SRCDEST"]) / n).is_file()]
             if falta:
                 return 1, "", f"==> ERROR: Failure while downloading {falta[0]}"
@@ -845,6 +880,50 @@ def _controle_pgp_declarada(c):
     return rc == 0 and "OK_SOMA alvo" in texto and "PGP upstream not verified: alvo" in resumo
 
 
+def _controle_curl_falha_rapida():
+    """makepkg runs with a config that sources the image's makepkg.conf and caps curl's stalls."""
+    with tempfile.TemporaryDirectory() as tmp:
+        _, _, duble = _rodar(_cenario(), tmp)
+    return any("source /etc/makepkg.conf" in t and CURL_FALHA_RAPIDA in t for t in duble.configs)
+
+
+def _controle_git_falha_rapida():
+    """git over HTTP runs with the low-speed limits, not with the git defaults."""
+    with tempfile.TemporaryDirectory() as tmp:
+        _, _, duble = _rodar(_cenario(), tmp)
+    return any(ambiente.get("GIT_HTTP_LOW_SPEED_TIME") == "60" for ambiente in duble.ambientes)
+
+
+def _controle_paralelo_sem_bloqueio_e_em_ordem():
+    """Package b finishes while a waits for it: a sequential loop would fail a after 10 s."""
+    evento = threading.Event()
+    original = Pacote.resolver
+
+    def resolver(self, trava):
+        if self.pkgbase == "a":
+            if not evento.wait(10):
+                raise Falha("a espera b, que nao rodou em paralelo")
+            self.linhas.append(f"OK_SOMA a {self.versao} arq.tar - origem")
+        else:
+            self.linhas.append(f"OK_SOMA b {self.versao} arq.tar - origem")
+            evento.set()
+
+    Pacote.resolver = resolver
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "lista.txt").write_text(f"a a {_V}\nb b {_V}\n", encoding="utf-8")
+            (tmp / "fontes.lock").write_text(f"a {_V} {_T} {_C}\nb {_V} {_T} {_C}\n", encoding="utf-8")
+            (tmp / "chaveiro").mkdir()
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = cmd_resolver(str(tmp / "lista.txt"), str(tmp / "copia"), 60, str(tmp / "fontes.lock"),
+                                  str(tmp / "logs"), str(tmp / "chaveiro"), esperas=(0,), paralelo=2)
+            texto = (tmp / "copia" / "MANIFESTO.txt").read_text(encoding="utf-8")
+    finally:
+        Pacote.resolver = original
+    return rc == 0 and [l.split()[1] for l in texto.splitlines() if l.strip()] == ["a", "b"]
+
+
 def _controles():
     git = "git+https://exemplo.invalid/principal.git"
     sub = "git+https://exemplo.invalid/sub.git"
@@ -924,6 +1003,9 @@ def _controles():
             _cenario(srcinfo=_srcinfo(["https://gmplib.org/download/gmp/a.tar.lz"], [_soma(b"gmp")]),
                      baixados={}, so_curl=["a.tar.lz"],
                      espelho={"https://ftp.gnu.org/gnu/gmp/a.tar.lz": b"other"}), falha="a.tar.lz")),
+        ("makepkg runs with the fail-fast curl config", _controle_curl_falha_rapida),
+        ("git over HTTP runs with the low-speed limits", _controle_git_falha_rapida),
+        ("packages resolve in parallel and keep input order", _controle_paralelo_sem_bloqueio_e_em_ordem),
         ("check: good manifest passes", lambda: _controle_conferir(linha_ok, True)),
         ("check: FALHA rejected", lambda: _controle_conferir(linha_ok + "FALHA alvo 1 x\n", False)),
         ("check: unknown status rejected", lambda: _controle_conferir(linha_ok + "GIT alvo 1 g - o\n", False)),

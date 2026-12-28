@@ -20,7 +20,7 @@ namespace glintfx::xkb {
 enum class token_kind : std::uint8_t {
     identifier,   // a name, e.g. xkb_keymap, Shift, KP_1; text = the name
     keycode_name, // <AE01>; text = the name without the angle brackets
-    string,       // "..."; text = the bytes between the quotes, no escape processing
+    string,       // "..."; text = the bytes between the quotes as written, escapes not decoded
     number,       // 42 or 0x2A; text = the literal as written
     punctuation,  // one of { } [ ] ( ) ; , = + - * / : . ! ~ | & ^ ; symbol = that character
     end_of_input, // after the last token; text is empty
@@ -40,7 +40,6 @@ enum class lex_error_kind : std::uint8_t {
     string_line_break,
     unterminated_comment,
     unterminated_keycode_name,
-    empty_keycode_name,
     invalid_keycode_name_character,
     malformed_number,
 };
@@ -53,6 +52,8 @@ struct lex_error {
 
 class lexer {
   public:
+    // One NUL as the very last byte of source ends the input; a NUL anywhere else is a byte like
+    // any other, and an error where a token would start.
     explicit lexer(std::string_view source) noexcept;
 
     // Next token. After end_of_input it keeps returning end_of_input. After an error it keeps
@@ -63,6 +64,9 @@ class lexer {
     [[nodiscard]] char peek(std::size_t ahead = 0) const noexcept;
     void bump() noexcept;
     [[nodiscard]] std::optional<lex_error> skip_blank_and_comments() noexcept;
+    void skip_line_comment() noexcept;
+    [[nodiscard]] std::optional<lex_error> skip_block_comment() noexcept;
+    void skip_escape() noexcept;
     [[nodiscard]] std::expected<token, lex_error> lex_identifier() noexcept;
     [[nodiscard]] std::expected<token, lex_error> lex_number() noexcept;
     [[nodiscard]] std::expected<token, lex_error> lex_string() noexcept;

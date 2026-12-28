@@ -24,13 +24,17 @@ constexpr bool is_identifier_char(char c) noexcept { return is_identifier_start(
 constexpr bool is_hex_digit(char c) noexcept {
     return is_digit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
 }
+constexpr bool is_keycode_name_char(char c) noexcept { return c > ' ' && c <= '~' && c != '>'; }
+constexpr std::string_view without_final_nul(std::string_view text) noexcept {
+    return text.ends_with('\0') ? text.substr(0, text.size() - 1) : text;
+}
 constexpr bool is_punctuation(char c) noexcept {
     return k_punctuation.find(c) != std::string_view::npos;
 }
 
 } // namespace
 
-lexer::lexer(std::string_view source) noexcept : source_(source) {}
+lexer::lexer(std::string_view source) noexcept : source_(without_final_nul(source)) {}
 
 char lexer::peek(std::size_t ahead) const noexcept {
     const std::size_t at = pos_ + ahead;
@@ -50,28 +54,39 @@ void lexer::bump() noexcept {
     ++pos_;
 }
 
+void lexer::skip_line_comment() noexcept {
+    while (pos_ < source_.size() && peek() != '\n') {
+        bump();
+    }
+}
+
+std::optional<lex_error> lexer::skip_block_comment() noexcept {
+    const std::uint32_t line = line_;
+    const std::uint32_t column = column_;
+    bump(); // '/'
+    bump(); // '*'
+    while (!(peek() == '*' && peek(1) == '/')) {
+        if (pos_ >= source_.size()) {
+            return lex_error{lex_error_kind::unterminated_comment, line, column};
+        }
+        bump();
+    }
+    bump(); // '*'
+    bump(); // '/'
+    return std::nullopt;
+}
+
 std::optional<lex_error> lexer::skip_blank_and_comments() noexcept {
     while (pos_ < source_.size()) {
         const char c = peek();
         if (is_blank(c)) {
             bump();
-        } else if (c == '/' && peek(1) == '/') {
-            while (pos_ < source_.size() && peek() != '\n') {
-                bump();
-            }
+        } else if (c == '#' || (c == '/' && peek(1) == '/')) {
+            skip_line_comment();
         } else if (c == '/' && peek(1) == '*') {
-            const std::uint32_t line = line_;
-            const std::uint32_t column = column_;
-            bump();
-            bump();
-            while (!(peek() == '*' && peek(1) == '/')) {
-                if (pos_ >= source_.size()) {
-                    return lex_error{lex_error_kind::unterminated_comment, line, column};
-                }
-                bump();
+            if (auto unterminated = skip_block_comment()) {
+                return unterminated;
             }
-            bump();
-            bump();
         } else {
             break;
         }
@@ -114,6 +129,15 @@ std::expected<token, lex_error> lexer::lex_number() noexcept {
     return token{token_kind::number, source_.substr(start, pos_ - start), '\0', line, column};
 }
 
+// Steps over a backslash and the byte it protects, so an escaped quote does not close the string.
+// A line break is never protected: it stays for lex_string to report.
+void lexer::skip_escape() noexcept {
+    bump(); // '\\'
+    if (peek() != '\n') {
+        bump();
+    }
+}
+
 std::expected<token, lex_error> lexer::lex_string() noexcept {
     const std::uint32_t line = line_;
     const std::uint32_t column = column_;
@@ -131,7 +155,11 @@ std::expected<token, lex_error> lexer::lex_string() noexcept {
         if (c == '"') {
             break;
         }
-        bump();
+        if (c == '\\') {
+            skip_escape();
+        } else {
+            bump();
+        }
     }
     token out{token_kind::string, source_.substr(body_start, pos_ - body_start), '\0', line,
               column};
@@ -153,14 +181,11 @@ std::expected<token, lex_error> lexer::lex_keycode_name() noexcept {
         if (c == '>') {
             break;
         }
-        if (!is_identifier_char(c)) {
+        if (!is_keycode_name_char(c)) {
             return std::unexpected(
                 lex_error{lex_error_kind::invalid_keycode_name_character, line_, column_});
         }
         bump();
-    }
-    if (pos_ == name_start) {
-        return std::unexpected(lex_error{lex_error_kind::empty_keycode_name, line, column});
     }
     token out{token_kind::keycode_name, source_.substr(name_start, pos_ - name_start), '\0', line,
               column};

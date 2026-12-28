@@ -20,6 +20,9 @@ namespace {
 // ReadFile takes a DWORD count; a smaller ceiling keeps every call well inside it.
 constexpr std::size_t k_max_read_chunk = std::size_t{1} << 30U;
 
+// The pause before asking an empty non-blocking pipe again. That mode offers nothing to wait on.
+constexpr DWORD k_no_data_pause_ms = 10;
+
 [[nodiscard]] stdin_read_error system_failure(DWORD code) noexcept {
     return {stdin_read_category::io_failure, static_cast<int>(code)};
 }
@@ -30,6 +33,11 @@ constexpr std::size_t k_max_read_chunk = std::size_t{1} << 30U;
     DWORD flags = 0;
     return GetFileType(handle) == FILE_TYPE_PIPE &&
            GetNamedPipeInfo(handle, &flags, nullptr, nullptr, nullptr) != 0;
+}
+
+// A pipe left in PIPE_NOWAIT by the parent answers "no data yet" instead of waiting.
+[[nodiscard]] bool is_no_data_yet(HANDLE handle, DWORD code) noexcept {
+    return code == ERROR_NO_DATA && is_pipe(handle);
 }
 
 // A failed ReadFile: a pipe whose writer closed is the end of input, anything else is an error.
@@ -62,12 +70,17 @@ stdin_chunk_result read_chunk_win32(void *handle, std::byte *dst, std::size_t ca
     const auto wanted = static_cast<DWORD>(std::min(capacity, k_max_read_chunk));
     for (;;) {
         DWORD got = 0;
-        if (ReadFile(handle, dst, wanted, &got, nullptr) == 0) {
-            return outcome_of_failure(GetLastError());
+        if (ReadFile(handle, dst, wanted, &got, nullptr) != 0) {
+            if (got > 0 || !is_pipe(handle)) {
+                return static_cast<std::size_t>(got);
+            }
+            continue;
         }
-        if (got > 0 || !is_pipe(handle)) {
-            return static_cast<std::size_t>(got);
+        const DWORD code = GetLastError();
+        if (!is_no_data_yet(handle, code)) {
+            return outcome_of_failure(code);
         }
+        Sleep(k_no_data_pause_ms);
     }
 }
 

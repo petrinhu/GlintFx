@@ -27,8 +27,10 @@
 //   out_of_memory                                     the system refused the memory
 //   io_failure, os_error_code                         the read failed (errno, or GetLastError())
 //
-// BLOCKING. The call returns only when the writer ends the input. A non-blocking standard input
-// is waited on for on Linux.
+// BLOCKING. The call returns only when the writer ends the input. A standard input left in
+// non-blocking mode is waited for on every system: on Linux the system signals when data arrives;
+// on Windows a non-blocking pipe offers no such signal, so it is asked again every few
+// milliseconds. Neither changes the mode of the input.
 //
 // IT READS THE OPERATING SYSTEM'S STANDARD INPUT (descriptor 0, or the standard input handle), not
 // the C or C++ stream: bytes already buffered by std::cin or stdio are not returned, and the

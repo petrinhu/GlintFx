@@ -26,7 +26,10 @@ constexpr bool is_hex_digit(char c) noexcept {
 }
 constexpr bool is_keycode_name_char(char c) noexcept { return c > ' ' && c <= '~' && c != '>'; }
 constexpr std::string_view without_final_nul(std::string_view text) noexcept {
-    return text.ends_with('\0') ? text.substr(0, text.size() - 1) : text;
+    if (text.ends_with('\0')) {
+        text.remove_suffix(1);
+    }
+    return text;
 }
 constexpr bool is_punctuation(char c) noexcept {
     return k_punctuation.find(c) != std::string_view::npos;

@@ -663,10 +663,16 @@ jobs:
           retention-days: 7
 
       # RELATORIO-ORACULO: --output-on-failure esconde a saída do oráculo que passa: lê a cópia do log, sem rodar de
-      # novo. Só com `oracle_flag` ligado (nunca no estático).
+      # novo. Só com `oracle_flag` ligado (nunca no estático). Sem build (so_texto), o ctest roda só a lista da seleção:
+      # fora dela não há relatório. O nome é comparado inteiro, porque layers_oracle_selftest é outro teste.
       - name: Relatorio do oraculo de camadas (${{ matrix.modo }})
+        id: relatorio_oraculo
         if: ${{ !cancelled() && matrix.oracle_flag != '' }}
         run: |
+          if [ "${{ steps.build.outcome }}" = "skipped" ] && [ -f "$RUNNER_TEMP/ci-selecao/lista.txt" ] && ! grep -qx 'layers_oracle_test' "$RUNNER_TEMP/ci-selecao/lista.txt"; then
+            echo "Relatorio do oraculo de camadas: pulado - so_texto sem build e layers_oracle_test fora da selecao desta perna"
+            exit 0
+          fi
           set -eu
           log="${{ matrix.builddir }}/Testing/Temporary/LastTest.log.pnc-fases-snapshot"
           if [ ! -f "$log" ]; then
@@ -682,9 +688,10 @@ jobs:
             cat layers_oracle_report.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          echo "gerado=true" >> "$GITHUB_OUTPUT"
 
       - name: Publicar relatorio do oraculo de camadas (${{ matrix.modo }})
-        if: ${{ !cancelled() && matrix.oracle_flag != '' }}
+        if: ${{ !cancelled() && steps.relatorio_oraculo.outputs.gerado == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: layers-oracle-report-linux-${{ matrix.slug }}-${{ matrix.modo }}

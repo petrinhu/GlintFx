@@ -20,11 +20,11 @@ A mescla e a emenda não tocam `tools/preci.sh`, `ci.yml`, as tabelas de CI nem 
 - (b): os controles de NOLINT passam, as fixtures inertes reprovam, e com o portão antigo passavam.
 - (d): as linhas do `TODO.md` e as duas renomeações estão corretas.
 
-A prova de cada sistema na cabeça atual é a rodada completa do CI, pedida pelo rótulo `ci-completo`; esta revisão não a substitui.
+O rótulo `ci-completo` fecha a fatia: na cabeça atual ele roda Fedora e CachyOS por inteiro e compila no Windows (GL-04, emenda de 27/12/2026). Ubuntu, Arch e o Windows completo rodam no envio ao `main` ou no fechamento da parte. Esta revisão não substitui essas rodadas.
 
 ## English
 
-The 28/12 amendment now states, in GL-04 and GL-18, that the law checks have no separate step: they are ordinary tests, all of them in the full run and, elsewhere, the ones the selection picks. The older sentences stay as history, superseded by the dated amendment, so no law in force requires the removed job. `GODS_LAWS.md` differs from `ef0c7303` only by what came from `main` and by the amendment lines. The merge of `origin/main` is purely mechanical. The first-round results for (b), (d) and the rest of (a) stand. The proof on every system at the current head is the full CI run requested by the `ci-completo` label; this review does not replace it.
+The 28/12 amendment now states, in GL-04 and GL-18, that the law checks have no separate step: they are ordinary tests, all of them in the full run and, elsewhere, the ones the selection picks. The older sentences stay as history, superseded by the dated amendment, so no law in force requires the removed job. `GODS_LAWS.md` differs from `ef0c7303` only by what came from `main` and by the amendment lines. The merge of `origin/main` is purely mechanical. The first-round results for (b), (d) and the rest of (a) stand. The `ci-completo` label closes the slice: at the current head it runs Fedora and CachyOS in full and compiles on Windows; Ubuntu, Arch and full Windows run on the push to `main` or when the part is closed. This review does not replace those runs.
 
 Veredito: APROVADO
 Commit revisado: 563dfbf5cbffccbf017507e55e99ed057f229e58

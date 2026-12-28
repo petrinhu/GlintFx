@@ -85,7 +85,7 @@ struct window_search {
 };
 
 BOOL CALLBACK collect_matching_window(HWND window, LPARAM parameter) {
-    // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: sentinel address under test
+    // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: EnumWindows context pointer
     auto &search = *reinterpret_cast<window_search *>(parameter);
     DWORD owner = 0;
     ::GetWindowThreadProcessId(window, &owner);

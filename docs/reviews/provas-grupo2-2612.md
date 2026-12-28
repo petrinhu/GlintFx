@@ -50,7 +50,7 @@ A saída também declara o limite conhecido: o link simbólico `.trabalho/` não
 
 **Veredito:** passa no host, pelo caminho físico e pelo caminho com atalho, na mesma fila.
 
-**Prova em CI (28/12/2026):** o trabalho `sandbox` do `ci.yml` roda o selftest no executor `ubuntu-24.04`, fora de contêiner, com `bubblewrap` 0.9.0 e `qemu-utils`, e reprova se o grupo 2 não rodar inteiro. Execução `52357907099`, trabalho `161942573023`, commit `5a7947d7`: `grupo 1: 8 controles OK (de 8)`, `grupo 2: 16 controles OK (de 16; com bwrap)`. A contagem 16 de 16 inclui `g2_comando_por_atalho_resolve`. A mesma expressão que o trabalho usa reprova no host quando o `bwrap` é simulado como ausente (`GLINTFX_ARMADILHA_SIMULAR_SEM_BWRAP=1`: o selftest sai 0 e a conferência sai 1).
+**Prova em CI (28/12/2026):** o trabalho `sandbox` do `ci.yml` roda o selftest no executor `ubuntu-24.04`, fora de contêiner, com `bubblewrap` e `qemu-utils` do instantâneo da onda (`ONDA_STAMP`), e reprova se o grupo 2 não rodar inteiro. A execução citada abaixo é anterior ao instantâneo e instalou do arquivo vivo. Execução `52357907099`, trabalho `161942573023`, commit `5a7947d7`: `grupo 1: 8 controles OK (de 8)`, `grupo 2: 16 controles OK (de 16; com bwrap)`. A contagem 16 de 16 inclui `g2_comando_por_atalho_resolve`. A mesma expressão que o trabalho usa reprova no host quando o `bwrap` é simulado como ausente (`GLINTFX_ARMADILHA_SIMULAR_SEM_BWRAP=1`: o selftest sai 0 e a conferência sai 1).
 
 **Limite:** o `ctest` dos contêineres Linux continua pulando o grupo 2 por falta de `bwrap` utilizável; a prova dele no CI é o trabalho `sandbox`. O controle de `reflink` só exerce onde o sistema de arquivos do hospedeiro o suporta.
 

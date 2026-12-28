@@ -3137,14 +3137,31 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Versao do pacote: a do ubuntu-24.04 (a distribuicao a mantem na serie). qemu-utils entra para o controle do
-      # disco da VM rodar de verdade: sem qemu-img ele retorna cedo e conta como OK. O sysctl libera o namespace de
-      # usuario que o AppArmor do Ubuntu 24.04 restringe; o executor e' descartavel.
+      # Ferramentas fixas na onda (GL-04): o apt deste passo so' enxerga o instantaneo ONDA_STAMP do Ubuntu, e reprova
+      # antes de instalar se algum pacote vier de outro endereco. qemu-utils entra para o controle do disco da VM rodar
+      # de verdade: sem qemu-img ele retorna cedo e conta como OK. O sysctl libera o namespace de usuario que o AppArmor
+      # do Ubuntu 24.04 restringe; o executor e' descartavel.
       - name: Instalar bubblewrap e liberar o namespace de usuario
         run: |
           set -eux
-          sudo apt-get update
-          sudo apt-get install -y bubblewrap qemu-utils
+          . tools/ci/wave-stamp.env
+          fonte="$RUNNER_TEMP/onda.list"
+          for suite in noble noble-updates noble-security; do
+            echo "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://snapshot.ubuntu.com/ubuntu/$ONDA_STAMP $suite main universe"
+          done > "$fonte"
+          onda=(-o "Dir::Etc::sourcelist=$fonte" -o Dir::Etc::sourceparts=- -o APT::Update::Error-Mode=any -o Acquire::Retries=5)
+          tentativa=1
+          until sudo apt-get "${onda[@]}" update; do
+            [ "$tentativa" -lt 3 ] || exit 1
+            tentativa=$((tentativa + 1))
+            sleep 60
+          done
+          uris="$(sudo apt-get "${onda[@]}" install --print-uris -qq -y --no-install-recommends bubblewrap qemu-utils | grep "^'" || true)"
+          if [ -z "$uris" ] || grep -qv "^'https://snapshot.ubuntu.com/ubuntu/$ONDA_STAMP/" <<< "$uris"; then
+            echo "FALHOU: pacote fora do instantaneo da onda $ONDA_STAMP, ou lista vazia (GL-04, GL-40): $uris" >&2
+            exit 1
+          fi
+          sudo apt-get "${onda[@]}" install -y --no-install-recommends bubblewrap qemu-utils
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           bwrap --unshare-all --ro-bind / / true
 

@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -347,4 +348,51 @@ GLINTFX_TEST(tokens_before_an_error_are_all_delivered) {
     const drained d = drain("a b @");
     GLINTFX_CHECK(d.tokens.size() == 2);
     GLINTFX_CHECK(d.error.has_value());
+}
+
+namespace {
+
+// True when the stream stops (end of input or error) within size + 1 tokens: every token but the
+// last one has to consume at least one byte.
+bool stops_within_its_size(std::string_view source) {
+    lexer lx(source);
+    for (std::size_t i = 0; i <= source.size(); ++i) {
+        const auto next = lx.next();
+        if (!next || next->kind == token_kind::end_of_input) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+GLINTFX_TEST(every_byte_value_lets_the_stream_stop) {
+    std::size_t swept = 0;
+    std::size_t stopped = 0;
+    for (int byte = 0; byte < 256; ++byte) {
+        // Alone, and as the first byte inside each construct that has its own loop.
+        for (const std::string_view opening :
+             {"", "a ", "\"", "\"\\", "<", "//", "/*", "#", "0x"}) {
+            std::string source(opening);
+            source += static_cast<char>(byte);
+            ++swept;
+            stopped += stops_within_its_size(source);
+        }
+    }
+    GLINTFX_CHECK(swept == 256 * 9);
+    GLINTFX_CHECK(stopped == swept);
+}
+
+GLINTFX_TEST(every_truncated_prefix_lets_the_stream_stop) {
+    const std::string_view source =
+        "xkb_keymap \"a\\\"b\" { // c\n# d\n /* e */ key <VOL+> <> { [ 0x2A, 7 ] }; };";
+    std::size_t swept = 0;
+    std::size_t stopped = 0;
+    for (std::size_t length = 0; length <= source.size(); ++length) {
+        ++swept;
+        stopped += stops_within_its_size(source.substr(0, length));
+    }
+    GLINTFX_CHECK(swept == source.size() + 1);
+    GLINTFX_CHECK(stopped == swept);
 }

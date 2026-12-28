@@ -39,9 +39,11 @@
 # escondido atrás de um veredito único.
 #
 # LIMITE DECLARADO (PLAN-SCOPE-COLUMNS, decisão do líder de 26/12/2026
-# 23:49, "Fechar com limite (Recomendado)"): o --compare roda no
-# FECHAMENTO DE FATIA, uma linha de plano por vez, e NÃO é portão do
-# ctest. O ctest (plan_scope_diff_test, em tests/CMakeLists.txt) roda
+# 23:49, "Fechar com limite (Recomendado)"): a decisão é que o --compare
+# rode no FECHAMENTO DE FATIA, uma linha de plano por vez. Ele é passo
+# MANUAL, SEM GATILHO mecânico no repositório: nem tools/preci.sh, nem o
+# CI, nem o ctest o chamam, e a fatia que o rodar cita a saída. Ele NÃO é
+# portão do ctest. O ctest (plan_scope_diff_test, em tests/CMakeLists.txt) roda
 # só o --audit, que confere o FORMATO (esquema v1 e lista de legado),
 # nunca os caminhos nem os nomes de teste de uma linha. Motivo do
 # limite: em 24/12/2026, 91 de 145 linhas reprovavam no --compare; um
@@ -366,7 +368,7 @@ def parse_absences(absences_text):
 # declaring its own scope, including what it does NOT sweep. Kept as one
 # constant so the --compare and --audit headers never drift apart.
 COMPARE_SCOPE_LINE = (
-    f"{SCRIPT_NAME}: ESCOPO - passo do fechamento de fatia, nunca do ctest (que roda so --audit). "
+    f"{SCRIPT_NAME}: ESCOPO - passo MANUAL do fechamento de fatia, SEM GATILHO no repositorio; nunca do ctest (que roda so --audit). "
     "Confere, nesta linha, os caminhos da coluna 'Nasce / muda' "
     "e os nomes de teste das colunas Prova* e 'Par no portão' contra a arvore e o inventario "
     "do ctest. NAO varre: a prosa das celulas, as outras linhas e tabelas do plano, caminhos "
@@ -2256,17 +2258,18 @@ def selftest_audit_symlink_file_control(tmp_path):
 
 
 def selftest_scope_limit_is_declared():
-    """Limit of PLAN-SCOPE-COLUMNS (leader's decision, 26/12/2026 23:49,
-    "Fechar com limite (Recomendado)"): --compare runs when a slice closes;
-    the ctest registration runs only --audit (format). The limit must be
-    declared where the tool is documented: the --compare scope line, the
-    module header, and the ctest registration itself."""
+    """Declaration guard for the limit of PLAN-SCOPE-COLUMNS (leader's decision,
+    26/12/2026 23:49, "Fechar com limite (Recomendado)"): --compare is a manual
+    step of closing a slice, with no mechanical trigger; the ctest registration
+    runs only --audit (format). This checks that the text says so (module header
+    and --compare scope line) and that the registration matches. It does not
+    prove that anyone runs --compare."""
     header = Path(__file__).read_text(encoding="utf-8").split("import argparse", 1)[0]
-    if "LIMITE DECLARADO (PLAN-SCOPE-COLUMNS" not in header:
-        print("selftest: LIMITE FALHOU - o cabeçalho do script não declara o limite (--compare só no fechamento de fatia)", file=sys.stderr)
+    if "LIMITE DECLARADO (PLAN-SCOPE-COLUMNS" not in header or "SEM GATILHO" not in header:
+        print("selftest: LIMITE FALHOU - o cabeçalho do script não declara o limite (--compare manual, SEM GATILHO)", file=sys.stderr)
         return False
-    if not ("fechamento de fatia" in COMPARE_SCOPE_LINE and "ctest" in COMPARE_SCOPE_LINE):
-        print(f"selftest: LIMITE FALHOU - a linha de escopo do --compare não diz que é o passo de fechamento: {COMPARE_SCOPE_LINE!r}", file=sys.stderr)
+    if not all(part in COMPARE_SCOPE_LINE for part in ("passo MANUAL", "fechamento de fatia", "SEM GATILHO", "ctest")):
+        print(f"selftest: LIMITE FALHOU - a linha de escopo do --compare não diz que é passo manual sem gatilho: {COMPARE_SCOPE_LINE!r}", file=sys.stderr)
         return False
     cmake = (Path(__file__).resolve().parents[1] / "CMakeLists.txt").read_text(encoding="utf-8")
     if "NAME plan_scope_diff_test" not in cmake:
@@ -2276,7 +2279,7 @@ def selftest_scope_limit_is_declared():
     if "--audit" not in registration or "--compare" in registration:
         print(f"selftest: LIMITE FALHOU - o ctest tem de rodar só --audit (formato), não --compare: {registration!r}", file=sys.stderr)
         return False
-    print("selftest: LIMITE DECLARADO OK (--compare no fechamento de fatia; ctest só --audit)")
+    print("selftest: LIMITE DECLARADO OK (texto: --compare manual e sem gatilho; ctest só --audit)")
     return True
 
 

@@ -4136,3 +4136,10 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **O que fica decidido:** o limite de raio é um número fixo, grande e igual em qualquer tela, medido no caminho da placa antes de ser publicado.
 - **Como foi aplicado (técnico, a ratificar):** o teto é 65536 pixels. Uma conta em precisão simples, fora da placa, deu erro máximo de cerca de 0,01 pixel nesse teto. A medida na placa é o caso P21 de `draw2d_clip_parity_test`, que só o CI roda.
 - **Fonte:** as duas respostas chegaram a este trabalho repassadas pelo main; o texto das perguntas não foi copiado aqui.
+
+### D-WP1-0640 - PR 380: exceção à GL-12, só para o conserto de compilação
+
+- **Pergunta (respondida em 28/12/2026, 19:24, hora do transcript da sessão), por AskUserQuestion, verbatim:** *"O recorte arredondado (#380) foi reprovado na segunda revisão, a última que a lei GL-12 permite: o código não compila porque sobraram duas funções sem uso. Os quatro defeitos da primeira revisão estão consertados. Quebrar a lei para uma conferência a mais?"*
+- **Resposta, verbatim:** *"Sim, só desse conserto (Recomendado)"*. Descrição da opção: *"Exceção à GL-12: apagar as duas funções e conferir apenas esse ajuste, com teste do servidor verde obrigatório."*
+- **Recusada:** *"Não, deixar parada"*.
+- **O que fica decidido:** exceção à GL-12, válida só para este conserto: apagar `same_radius` e `same_corners` de `src/draw2d/clip_shape.cpp` e conferir apenas esse ajuste. O teste do servidor verde é obrigatório antes de juntar.

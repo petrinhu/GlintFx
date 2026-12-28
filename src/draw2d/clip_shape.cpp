@@ -56,15 +56,6 @@ bool corners_are_valid(const clip_shape_corners &c) noexcept {
            radius_is_valid(c.bottom_right) && radius_is_valid(c.bottom_left);
 }
 
-bool same_radius(clip_shape_radius a, clip_shape_radius b) noexcept {
-    return a.rx == b.rx && a.ry == b.ry;
-}
-
-bool same_corners(const clip_shape_corners &a, const clip_shape_corners &b) noexcept {
-    return same_radius(a.top_left, b.top_left) && same_radius(a.top_right, b.top_right) &&
-           same_radius(a.bottom_right, b.bottom_right) && same_radius(a.bottom_left, b.bottom_left);
-}
-
 // --- CSS fit: a zero axis squares the corner; otherwise every radius scales by the least f. ---
 
 clip_shape_radius square_if_zero_axis(clip_shape_radius r) noexcept {

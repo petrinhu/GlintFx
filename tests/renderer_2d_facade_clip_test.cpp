@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <map>
 #include <string>
 #include <utility>
@@ -134,6 +135,7 @@ struct fake_card {
     GLint surface_stencil_size = 8;
     std::vector<bool> stencil_test_at_draw;
     std::vector<bool> color_at_draw;
+    int range_binds = 0; // R2D-CLIP-SHAPE F4
 };
 fake_card card;
 
@@ -355,6 +357,12 @@ GLuint GLINTFX_GL_APIENTRY f_uniform_block_index(GLuint, const GLchar *) {
     return 0;
 }
 void GLINTFX_GL_APIENTRY f_uniform_block_binding(GLuint, GLuint, GLuint) { GLINTFX_COUNT(); }
+// R2D-CLIP-SHAPE F4: one call per run of pieces drawn under a chain of shapes.
+void GLINTFX_GL_APIENTRY f_bind_buffer_range(GLenum, GLuint, GLuint, GLintptr, GLsizeiptr) {
+    GLINTFX_COUNT();
+    ++card.range_binds;
+}
+void GLINTFX_GL_APIENTRY f_bind_buffer_base(GLenum, GLuint, GLuint) { GLINTFX_COUNT(); }
 void GLINTFX_GL_APIENTRY f_attachment(GLenum, GLenum, GLenum pname, GLint *out) {
     GLINTFX_COUNT();
     *out = pname == 0x8CD0 ? card.surface_stencil_type : card.surface_stencil_size;
@@ -430,6 +438,8 @@ gl_function_table fake_table() {
     t.glGetFramebufferAttachmentParameteriv = &f_attachment;
     t.glGetUniformBlockIndex = &f_uniform_block_index;
     t.glUniformBlockBinding = &f_uniform_block_binding;
+    t.glBindBufferRange = &f_bind_buffer_range;
+    t.glBindBufferBase = &f_bind_buffer_base;
     return t;
 }
 } // namespace
@@ -504,7 +514,12 @@ gltfx_err gl_load_refusal(const gltfx_err &loader_error) noexcept { return loade
 
 } // namespace glintfx
 
+using glintfx::gltfx_angle;
+using glintfx::gltfx_clip_corners;
+using glintfx::gltfx_clip_edge;
+using glintfx::gltfx_clip_radius;
 using glintfx::gltfx_clip_refusal;
+using glintfx::gltfx_clip_shape;
 using glintfx::gltfx_display;
 using glintfx::gltfx_frame_2d_desc;
 using glintfx::gltfx_frame_2d_report;
@@ -562,4 +577,122 @@ GLINTFX_TEST(renderer_2d_facade_clip_refused_push_and_pops_reach_the_report_thro
     GLINTFX_CHECK_EQ(report.clip_calls_refused, std::uint64_t{2});
     GLINTFX_CHECK_EQ(static_cast<int>(report.first_clip_refusal),
                      static_cast<int>(gltfx_clip_refusal::invalid_value));
+}
+
+namespace {
+
+// A 40 x 30 shape at (10, 10) with the same circular radius on the four corners.
+gltfx_clip_shape rounded_shape(float radius, gltfx_clip_edge edge) {
+    const gltfx_clip_radius corner{radius, radius};
+    return gltfx_clip_shape{
+        gltfx_rect_screen{gltfx_vec2_screen{10.0F, 10.0F}, gltfx_vec2_screen{40.0F, 30.0F}},
+        gltfx_clip_corners{corner, corner, corner, corner}, gltfx_angle{0.0}, edge};
+}
+
+// One frame on a 100 x 60 surface: one push of `shape`, one piece, one pop.
+gltfx_frame_2d_report frame_under_shape(gltfx_renderer_2d &renderer,
+                                        const gltfx_clip_shape &shape) {
+    renderer.begin_frame(gltfx_frame_2d_desc{});
+    renderer.push_clip_shape(shape);
+    renderer.fill_quad(
+        glintfx::gltfx_quad_world{{0.0, 0.0}, {90.0, 0.0}, {90.0, 50.0}, {0.0, 50.0}},
+        glintfx::gltfx_rgba{1.0F, 0.0F, 0.0F, 1.0F});
+    renderer.pop_clip();
+    GLINTFX_CHECK(!renderer.finish_frame().has_error());
+    return renderer.last_frame_report();
+}
+
+gltfx_rslt<gltfx_renderer_2d> open_small_renderer() {
+    reset();
+    context.width = 100;
+    context.height = 60;
+    return open_renderer();
+}
+
+} // namespace
+
+GLINTFX_TEST(renderer_2d_facade_clip_shape_draws_under_its_chain) {
+    gltfx_rslt<gltfx_renderer_2d> made = open_small_renderer();
+    GLINTFX_CHECK(!made.has_error());
+    const gltfx_frame_2d_report report =
+        frame_under_shape(made.value(), rounded_shape(8.0F, gltfx_clip_edge::smooth));
+    GLINTFX_CHECK_EQ(report.clip_calls_refused, std::uint64_t{0});
+    GLINTFX_CHECK_EQ(report.pieces_drawn, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(card.range_binds, 1);
+}
+
+GLINTFX_TEST(renderer_2d_facade_clip_shape_with_a_nan_radius_is_refused_once) {
+    gltfx_rslt<gltfx_renderer_2d> made = open_small_renderer();
+    GLINTFX_CHECK(!made.has_error());
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const gltfx_frame_2d_report report =
+        frame_under_shape(made.value(), rounded_shape(nan, gltfx_clip_edge::smooth));
+    GLINTFX_CHECK_EQ(report.clip_calls_refused, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(static_cast<int>(report.first_clip_refusal),
+                     static_cast<int>(gltfx_clip_refusal::invalid_value));
+    GLINTFX_CHECK_EQ(card.range_binds, 0);
+}
+
+// Leader, 25/12/2026: a radius too large to be computed exactly on the card is refused, and the
+// game is told "invalid value" at once.
+GLINTFX_TEST(renderer_2d_facade_clip_shape_with_an_unreducible_radius_is_refused_once) {
+    gltfx_rslt<gltfx_renderer_2d> made = open_small_renderer();
+    GLINTFX_CHECK(!made.has_error());
+    gltfx_clip_shape shape = rounded_shape(8.0F, gltfx_clip_edge::smooth);
+    shape.rect.size = gltfx_vec2_screen{4.0e6F, 30.0F};
+    shape.corners.top_left = gltfx_clip_radius{1.0e6F, 10.0F};
+    const gltfx_frame_2d_report report = frame_under_shape(made.value(), shape);
+    GLINTFX_CHECK_EQ(report.clip_calls_refused, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(static_cast<int>(report.first_clip_refusal),
+                     static_cast<int>(gltfx_clip_refusal::invalid_value));
+    GLINTFX_CHECK_EQ(card.range_binds, 0);
+}
+
+// Zero width is an empty clip, not a refusal: no scissor box with pixels, no shape for the card.
+GLINTFX_TEST(renderer_2d_facade_clip_shape_of_zero_width_is_the_empty_clip) {
+    gltfx_rslt<gltfx_renderer_2d> made = open_small_renderer();
+    GLINTFX_CHECK(!made.has_error());
+    gltfx_clip_shape shape = rounded_shape(8.0F, gltfx_clip_edge::smooth);
+    shape.rect.size.x = 0.0F;
+    const gltfx_frame_2d_report report = frame_under_shape(made.value(), shape);
+    GLINTFX_CHECK_EQ(report.clip_calls_refused, std::uint64_t{0});
+    GLINTFX_CHECK_EQ(card.range_binds, 0);
+    int draws_with_pixels = 0;
+    for (const auto &entry : card.scissor_log) {
+        draws_with_pixels += entry.kind == 'W' && (!entry.on || entry.w * entry.h != 0) ? 1 : 0;
+    }
+    GLINTFX_CHECK_EQ(draws_with_pixels, 0);
+}
+
+GLINTFX_TEST(renderer_2d_facade_clip_shape_outside_a_frame_counts_in_the_next_report) {
+    gltfx_rslt<gltfx_renderer_2d> made = open_small_renderer();
+    GLINTFX_CHECK(!made.has_error());
+    made.value().push_clip_shape(rounded_shape(8.0F, gltfx_clip_edge::smooth));
+    made.value().begin_frame(gltfx_frame_2d_desc{});
+    GLINTFX_CHECK(!made.value().finish_frame().has_error());
+    const gltfx_frame_2d_report report = made.value().last_frame_report();
+    GLINTFX_CHECK_EQ(report.clip_calls_refused, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(static_cast<int>(report.first_clip_refusal),
+                     static_cast<int>(gltfx_clip_refusal::outside_frame));
+}
+
+// Rectangles and shapes share one stack and one ceiling of 64.
+GLINTFX_TEST(renderer_2d_facade_clip_shape_beyond_the_ceiling_counts_too_deep_once) {
+    gltfx_rslt<gltfx_renderer_2d> made = open_small_renderer();
+    GLINTFX_CHECK(!made.has_error());
+    gltfx_renderer_2d &renderer = made.value();
+    renderer.begin_frame(gltfx_frame_2d_desc{});
+    for (int i = 0; i < 64; ++i) {
+        renderer.push_clip_rect(
+            gltfx_rect_screen{gltfx_vec2_screen{0.0F, 0.0F}, gltfx_vec2_screen{50.0F, 50.0F}});
+    }
+    renderer.push_clip_shape(rounded_shape(8.0F, gltfx_clip_edge::hard));
+    for (int i = 0; i < 65; ++i) {
+        renderer.pop_clip();
+    }
+    GLINTFX_CHECK(!renderer.finish_frame().has_error());
+    const gltfx_frame_2d_report report = renderer.last_frame_report();
+    GLINTFX_CHECK_EQ(report.clip_calls_refused, std::uint64_t{1});
+    GLINTFX_CHECK_EQ(static_cast<int>(report.first_clip_refusal),
+                     static_cast<int>(gltfx_clip_refusal::too_deep));
 }

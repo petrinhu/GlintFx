@@ -1,17 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
+#include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
+#include <vector>
 
+#include <glintfx/core/angle.hpp>
 #include <glintfx/core/color.hpp>
 #include <glintfx/core/err.hpp>
+#include <glintfx/core/image_view.hpp>
 #include <glintfx/core/quad.hpp>
 #include <glintfx/core/rect.hpp>
+#include <glintfx/draw2d/clip_shape.hpp>
 #include <glintfx/draw2d/draw_layer.hpp>
 #include <glintfx/draw2d/frame_2d_report.hpp>
 #include <glintfx/draw2d/renderer_2d.hpp>
@@ -419,6 +428,332 @@ void case_p10_release_pass_under_a_clip(const cells_context &c) {
     });
 }
 
+// ---------------------------------------------------------------------------------------------------------
+// R2D-CLIP-SHAPE F5: push_clip_shape() read back as pixels, every pixel of a 320 by 240 window.
+//
+// THE ORACLE is written here, apart from the library: the signed distance from a pixel centre to
+// the rounded, turned rectangle, taken by brute force (the straight sides analytically, each corner
+// arc as k_arc_steps points). Nothing of the library's own distance code is used.
+//   - HARD edge: a pixel at d <= -k_margin shows the piece, one at d >= k_margin shows the ground;
+//     nearer the edge than that it is counted and not judged.
+//   - SMOOTH edge: every pixel is judged against coverage clamp(0.5 - d, 0, 1), within k_cov_slack
+//     of coverage and two levels.
+// ---------------------------------------------------------------------------------------------------------
+
+constexpr double k_margin = 0.25;
+constexpr double k_cov_slack = 0.06;
+constexpr int k_arc_steps = 2048;
+constexpr double k_pi = 3.14159265358979323846;
+
+struct oracle_shape {
+    double x = 0.0;
+    double y = 0.0;
+    double w = 0.0;
+    double h = 0.0;
+    double rx = 0.0; // one radius pair, the same on the four corners, small enough to fit
+    double ry = 0.0;
+    double turn = 0.0;
+};
+
+double oracle_distance(const oracle_shape &s, double px, double py) {
+    const double hw = s.w * 0.5;
+    const double hh = s.h * 0.5;
+    const double dx = px - (s.x + hw);
+    const double dy = py - (s.y + hh);
+    const double cs = std::cos(s.turn);
+    const double sn = std::sin(s.turn);
+    const double qx = std::fabs(cs * dx + sn * dy);
+    const double qy = std::fabs(-sn * dx + cs * dy);
+    const double cx = hw - s.rx;
+    const double cy = hh - s.ry;
+    const bool square = s.rx <= 0.0 || s.ry <= 0.0;
+    if (square || qx <= cx - 2.0 || qy <= cy - 2.0) {
+        const double ox = qx - hw;
+        const double oy = qy - hh;
+        if (ox > 0.0 && oy > 0.0) {
+            return std::hypot(ox, oy);
+        }
+        return std::max(ox, oy);
+    }
+    double best = 1.0e30;
+    // The two straight sides that end in this corner.
+    best = std::min(best, std::hypot(std::max(qx - cx, 0.0), qy - hh));
+    best = std::min(best, std::hypot(qx - hw, std::max(qy - cy, 0.0)));
+    for (int i = 0; i <= k_arc_steps; ++i) {
+        const double a = 0.5 * k_pi * i / k_arc_steps;
+        best = std::min(best,
+                        std::hypot(qx - (cx + s.rx * std::cos(a)), qy - (cy + s.ry * std::sin(a))));
+    }
+    bool inside = qx <= hw && qy <= hh;
+    if (inside && qx > cx && qy > cy) {
+        const double u = (qx - cx) / s.rx;
+        const double v = (qy - cy) / s.ry;
+        inside = u * u + v * v <= 1.0;
+    }
+    return inside ? -best : best;
+}
+
+glintfx::gltfx_clip_shape clip_of(const oracle_shape &s, glintfx::gltfx_clip_edge edge) {
+    const glintfx::gltfx_clip_radius r{static_cast<float>(s.rx), static_cast<float>(s.ry)};
+    return glintfx::gltfx_clip_shape{clip_rect(static_cast<float>(s.x), static_cast<float>(s.y),
+                                               static_cast<float>(s.w), static_cast<float>(s.h)),
+                                     glintfx::gltfx_clip_corners{r, r, r, r},
+                                     glintfx::gltfx_angle{s.turn}, edge};
+}
+
+// The whole 320 by 240 drawing, top row first.
+std::vector<unsigned char> read_image(const cells_context &c) {
+    std::vector<unsigned char> raw(320U * 240U * 4U);
+    c.gl.read_pixels(0, c.height - 240, 320, 240, k_gl_rgba, k_gl_unsigned_byte, raw.data());
+    std::vector<unsigned char> image(raw.size());
+    for (std::size_t row = 0; row < 240; ++row) {
+        std::memcpy(&image[row * 1280], &raw[(239 - row) * 1280], 1280);
+    }
+    return image;
+}
+
+pixel at(const std::vector<unsigned char> &image, int x, int y) {
+    const std::size_t i = (static_cast<std::size_t>(y) * 320 + static_cast<std::size_t>(x)) * 4;
+    return pixel{image[i], image[i + 1], image[i + 2]};
+}
+
+// What a channel of the ground (white) shows under red of coverage `cov`, within the slack.
+bool red_over_white_fits(const cells_context &c, const pixel &got, double cov) {
+    const double lo = level_of(c, std::clamp(1.0 - cov - k_cov_slack, 0.0, 1.0)) - 2.0;
+    const double hi = level_of(c, std::clamp(1.0 - cov + k_cov_slack, 0.0, 1.0)) + 2.0;
+    return got.red >= 253 && got.green >= lo && got.green <= hi && got.blue >= lo && got.blue <= hi;
+}
+
+struct shape_count {
+    int inside = 0;
+    int outside = 0;
+    int band = 0;
+    int bad_inside = 0;
+    int bad_outside = 0;
+    int bad_band = 0;
+};
+
+void report_shape(const cells_context &c, const std::string &name, const shape_count &n) {
+    std::fprintf(stdout,
+                 "draw2d_clip_parity_test: PIXELS [srgb=%s] %s: dentro=%d (ruins %d) fora=%d "
+                 "(ruins %d) faixa=%d (ruins %d)\n",
+                 c.mode, name.c_str(), n.inside, n.bad_inside, n.outside, n.bad_outside, n.band,
+                 n.bad_band);
+    report(c, name + ": dentro", n.inside > 0 && n.bad_inside == 0);
+    report(c, name + ": fora", n.outside > 0 && n.bad_outside == 0);
+    report(c, name + ": faixa", n.band > 0 && n.bad_band == 0);
+}
+
+// Judges the image against the oracle. `full` and `none` are what a pixel shows inside and
+// outside; `band_fits(got, d)` judges a pixel between them.
+template <typename D, typename B>
+shape_count judge(const std::vector<unsigned char> &image, D distance, const expected &full,
+                  const expected &none, double margin, B band_fits) {
+    shape_count n;
+    for (int y = 0; y < 240; ++y) {
+        for (int x = 0; x < 320; ++x) {
+            const double d = distance(x + 0.5, y + 0.5);
+            const pixel got = at(image, x, y);
+            if (d <= -margin) {
+                ++n.inside;
+                n.bad_inside += near_pixel(got, full) ? 0 : 1;
+            } else if (d >= margin) {
+                ++n.outside;
+                n.bad_outside += near_pixel(got, none) ? 0 : 1;
+            } else {
+                ++n.band;
+                n.bad_band += band_fits(got, d) ? 0 : 1;
+            }
+        }
+    }
+    return n;
+}
+
+// One red rectangle over the white ground under `pushes` pushes of the same shape.
+std::vector<unsigned char> draw_under(const cells_context &c, const std::string &name,
+                                      const glintfx::gltfx_clip_shape &shape, int pushes = 1) {
+    begin_white(c);
+    for (int i = 0; i < pushes; ++i) {
+        c.renderer.push_clip_shape(shape);
+    }
+    c.renderer.fill_quad(whole(), k_red, layer_of(0));
+    for (int i = 0; i < pushes; ++i) {
+        c.renderer.pop_clip();
+    }
+    const auto finished = close_clean(c);
+    report(c, name + ": quadro sem recusa",
+           finished.has_value() && finished.value().clip_calls_refused == 0);
+    return read_image(c);
+}
+
+// A hard shape: the band is not judged.
+void check_hard(const cells_context &c, const std::string &name, const oracle_shape &s) {
+    const auto image = draw_under(c, name, clip_of(s, glintfx::gltfx_clip_edge::hard));
+    report_shape(c, name,
+                 judge(
+                     image, [&](double x, double y) { return oracle_distance(s, x, y); },
+                     rgb(c, 1.0, 0.0, 0.0), rgb(c, 1.0, 1.0, 1.0), k_margin,
+                     [](const pixel &, double) { return true; }));
+}
+
+// A smooth shape pushed `pushes` times: the coverages multiply.
+void check_smooth(const cells_context &c, const std::string &name, const oracle_shape &s,
+                  int pushes = 1) {
+    const auto image = draw_under(c, name, clip_of(s, glintfx::gltfx_clip_edge::smooth), pushes);
+    report_shape(c, name,
+                 judge(
+                     image, [&](double x, double y) { return oracle_distance(s, x, y); },
+                     rgb(c, 1.0, 0.0, 0.0), rgb(c, 1.0, 1.0, 1.0), 0.75,
+                     [&](const pixel &got, double d) {
+                         const double cov = std::clamp(0.5 - d, 0.0, 1.0);
+                         return red_over_white_fits(c, got, pushes == 1 ? cov : cov * cov);
+                     }));
+}
+
+void cases_p11_to_p13_and_p18(const cells_context &c) {
+    const double sixth = k_pi / 6.0;
+    check_hard(c, "P11 cantos redondos, borda dura", {40, 30, 240, 180, 40, 40, 0.0});
+    check_hard(c, "P11 cantos elipticos, borda dura", {40, 30, 240, 180, 60, 24, 0.0});
+    check_hard(c, "P12 girado 30 graus", {100, 60, 120, 60, 12, 12, sixth});
+    check_hard(c, "P12 girado e enorme", {160.0 - 50000.0, 100, 100000, 40, 0, 0, sixth});
+    check_smooth(c, "P13 borda suave, lados e cantos", {40.25, 30.25, 239.5, 179.5, 40, 40, 0.0});
+    check_smooth(c, "P13 canto muito eliptico 40 por 3", {20.25, 40.25, 280, 100, 40, 3, 0.0});
+    check_smooth(c, "P13 canto muito eliptico 140 por 2", {20.25, 40.25, 280, 100, 140, 2, 0.0});
+    check_smooth(c, "P13 suave e girado", {90, 70, 140, 90, 30, 18, sixth});
+    check_smooth(c, "P18 o mesmo recorte duas vezes multiplica",
+                 {40.25, 30.25, 239.5, 179.5, 40, 40, 0.0}, 2);
+}
+
+// P14: a shadow, an opaque piece under a rounded clip, a shadow. Away from the edge, the piece is
+// darkened once and so is the ground, in both edge modes.
+void case_p14_shadows_around_a_shaped_piece(const cells_context &c, glintfx::gltfx_clip_edge edge,
+                                            const std::string &name) {
+    const oracle_shape s{96, 64, 128, 96, 30, 30, 0.0};
+    begin_white(c);
+    c.renderer.fill_shadow(whole(), k_shade, layer_of(0));
+    c.renderer.push_clip_shape(clip_of(s, edge));
+    c.renderer.fill_quad(whole(), k_red, layer_of(0));
+    c.renderer.pop_clip();
+    c.renderer.fill_shadow(whole(), k_shade, layer_of(0));
+    report(c, name + ": quadro termina", close_clean(c).has_value());
+    report_shape(c, name,
+                 judge(
+                     read_image(c), [&](double x, double y) { return oracle_distance(s, x, y); },
+                     rgb(c, 0.5, 0.0, 0.0), rgb(c, 0.5, 0.5, 0.5), 0.75,
+                     [](const pixel &, double) { return true; }));
+}
+
+// P15: a turned shape inside a rounded one inside a rectangle: nothing outside the intersection.
+void case_p15_nested_shapes(const cells_context &c) {
+    const oracle_shape rect{60, 40, 200, 160, 0, 0, 0.0};
+    const oracle_shape rounded{40, 20, 180, 180, 50, 50, 0.0};
+    const oracle_shape turned{80, 50, 160, 120, 10, 10, k_pi / 9.0};
+    begin_white(c);
+    c.renderer.push_clip_rect(clip_rect(60.0F, 40.0F, 200.0F, 160.0F));
+    c.renderer.push_clip_shape(clip_of(rounded, glintfx::gltfx_clip_edge::hard));
+    c.renderer.push_clip_shape(clip_of(turned, glintfx::gltfx_clip_edge::hard));
+    c.renderer.fill_quad(whole(), k_red, layer_of(0));
+    c.renderer.pop_clip();
+    c.renderer.pop_clip();
+    c.renderer.pop_clip();
+    report(c, "P15: quadro termina", close_clean(c).has_value());
+    const auto worst = [&](double x, double y) {
+        return std::max({oracle_distance(rect, x, y), oracle_distance(rounded, x, y),
+                         oracle_distance(turned, x, y)});
+    };
+    report_shape(c, "P15 aninhados: intersecao exata",
+                 judge(read_image(c), worst, rgb(c, 1.0, 0.0, 0.0), rgb(c, 1.0, 1.0, 1.0), k_margin,
+                       [](const pixel &, double) { return true; }));
+}
+
+// P17: a pixel-art texture under a turned hard clip shows, inside, the texels it shows with no
+// clip.
+void case_p17_texture_under_a_turned_clip(const cells_context &c) {
+    std::array<std::uint8_t, 8 * 8 * 4> bytes{};
+    for (std::size_t i = 0; i < 64; ++i) {
+        const bool odd = ((i % 8) + (i / 8)) % 2 != 0;
+        bytes[i * 4] = odd ? 255 : 0;
+        bytes[i * 4 + 1] = static_cast<std::uint8_t>(i % 8 * 36);
+        bytes[i * 4 + 2] = odd ? 0 : 255;
+        bytes[i * 4 + 3] = 255;
+    }
+    const glintfx::gltfx_image_view image{.pixels = std::as_bytes(std::span(bytes)),
+                                          .width = 8,
+                                          .height = 8,
+                                          .bytes_per_row = 32,
+                                          .pixel_format =
+                                              glintfx::gltfx_pixel_format::rgba8_srgb_straight};
+    glintfx::gltfx_texture_2d_desc desc;
+    desc.filter = glintfx::gltfx_texture_filter::pixel_art;
+    auto made = c.renderer.create_texture(image, desc);
+    report(c, "P17: textura criada", made.has_value());
+    if (made.has_error()) {
+        return;
+    }
+    const glintfx::gltfx_texture_paint paint{
+        glintfx::gltfx_texture_region{glintfx::gltfx_rect_texel{{0.0, 0.0}, {8.0, 8.0}},
+                                      glintfx::gltfx_texture_mirror::none},
+        k_white};
+    const glintfx::gltfx_rect_world where{{0.0, 0.0}, {320.0, 240.0}};
+    const oracle_shape s{100, 60, 120, 90, 0, 0, k_pi / 7.0};
+    const auto draw = [&](bool clipped) {
+        begin_white(c);
+        if (clipped) {
+            c.renderer.push_clip_shape(clip_of(s, glintfx::gltfx_clip_edge::hard));
+        }
+        c.renderer.draw_texture(made.value(), paint, where);
+        if (clipped) {
+            c.renderer.pop_clip();
+        }
+        report(c, "P17: quadro termina", close_clean(c).has_value());
+        return read_image(c);
+    };
+    const auto plain = draw(false);
+    const auto clipped = draw(true);
+    shape_count n;
+    for (int y = 0; y < 240; ++y) {
+        for (int x = 0; x < 320; ++x) {
+            const double d = oracle_distance(s, x + 0.5, y + 0.5);
+            const pixel got = at(clipped, x, y);
+            const pixel want = at(plain, x, y);
+            if (d <= -k_margin) {
+                ++n.inside;
+                n.bad_inside +=
+                    got.red == want.red && got.green == want.green && got.blue == want.blue ? 0 : 1;
+            } else if (d >= k_margin) {
+                ++n.outside;
+                n.bad_outside += near_pixel(got, rgb(c, 1.0, 1.0, 1.0)) ? 0 : 1;
+            } else {
+                ++n.band;
+            }
+        }
+    }
+    report_shape(c, "P17 textura sob recorte girado", n);
+}
+
+// P19: a hard shape with no turn and no radius is, pixel by pixel, push_clip_rect.
+void case_p19_plain_hard_shape_is_the_rect(const cells_context &c) {
+    const oracle_shape s{40.3, 32.7, 95.6, 47.9, 0, 0, 0.0};
+    const auto shaped = draw_under(c, "P19 forma", clip_of(s, glintfx::gltfx_clip_edge::hard));
+    begin_white(c);
+    c.renderer.push_clip_rect(clip_of(s, glintfx::gltfx_clip_edge::hard).rect);
+    c.renderer.fill_quad(whole(), k_red, layer_of(0));
+    c.renderer.pop_clip();
+    report(c, "P19: quadro do retangulo termina", close_clean(c).has_value());
+    report(c, "P19 forma dura sem giro nem raio igual ao retangulo", shaped == read_image(c));
+}
+
+void run_shape_cases(const cells_context &c) {
+    cases_p11_to_p13_and_p18(c);
+    case_p14_shadows_around_a_shaped_piece(c, glintfx::gltfx_clip_edge::hard,
+                                           "P14 sombras, borda dura");
+    case_p14_shadows_around_a_shaped_piece(c, glintfx::gltfx_clip_edge::smooth,
+                                           "P14 sombras, borda suave");
+    case_p15_nested_shapes(c);
+    case_p17_texture_under_a_turned_clip(c);
+    case_p19_plain_hard_shape_is_the_rect(c);
+}
+
 void run_cases(const cells_context &c) {
     case_p1_clip_in_a_corner(c);
     case_p2_two_clips_reverse_layers(c);
@@ -430,6 +765,7 @@ void run_cases(const cells_context &c) {
     case_p8_y_flip_on_a_non_square_surface(c);
     case_p9_nested_clip(c);
     case_p10_release_pass_under_a_clip(c);
+    run_shape_cases(c);
 }
 
 enum class mode_result : std::uint8_t { ran, absent, fatal };
@@ -532,8 +868,9 @@ int main() {
     std::fprintf(stdout, "draw2d_clip_parity_test: %d verificacao(oes), %d reprovada(s)\n", g_cells,
                  g_failures);
     // Piso de varredura nao-vazia (GODS_LAWS.md GL-40): a run that checked nothing is not a pass.
-    // Each mode runs 22 checks; the floor is the off mode's count, so a missing mode also fails.
-    if (g_cells < 22) {
+    // Each mode runs 79 checks (22 of the rectangle, 57 of the shapes); the floor is the off
+    // mode's count, so a missing mode also fails.
+    if (g_cells < 79) {
         return fail("menos verificacoes do que o piso (varredura quebrada)");
     }
     return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

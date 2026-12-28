@@ -113,12 +113,13 @@ enum class gltfx_draw_2d_refusal : std::uint8_t {
 [[nodiscard]] GLINTFX_API std::string_view
 gltfx_draw_2d_refusal_name(gltfx_draw_2d_refusal reason) noexcept;
 
-// Why a clip call was refused (push_clip_rect() and pop_clip() in renderer_2d.hpp), the first one
-// of a frame. The token of each value (gltfx_clip_refusal_name()) is an identifier. APPEND-ONLY:
-// a value is never renumbered and never reused.
+// Why a clip call was refused (push_clip_rect(), push_clip_shape() and pop_clip() in
+// renderer_2d.hpp), the first one of a frame. The token of each value (gltfx_clip_refusal_name())
+// is an identifier. APPEND-ONLY: a value is never renumbered and never reused.
 enum class gltfx_clip_refusal : std::uint8_t {
     none = 0,
-    // A rectangle with a NaN, an infinity or a negative width or height. The clip is empty.
+    // A rectangle or a shape with a NaN, an infinity or a negative size or radius, or a shape the
+    // card cannot be given exactly (push_clip_shape() in renderer_2d.hpp). The clip is empty.
     invalid_value = 1,
     // A push beyond the depth of 64 clips. Everything is clipped until its matching pop.
     too_deep = 2,

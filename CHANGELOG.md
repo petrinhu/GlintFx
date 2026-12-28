@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Added
+
+- **Rounded and turned clips: `push_clip_shape()` on `gltfx_renderer_2d`** (`include/glintfx/draw2d/renderer_2d.hpp`), with the types of `include/glintfx/draw2d/clip_shape.hpp`: `gltfx_clip_shape` (rectangle in screen pixels, four corners, turn, edge), `gltfx_clip_corners`, `gltfx_clip_radius` and `gltfx_clip_edge` (`smooth`, the default, or `hard`). It nests with `push_clip_rect()`, is undone by the same `pop_clip()`, and shares the ceiling of 64. A radius too large to be computed exactly on the graphics card is refused and counted as `invalid_value`. The comment on the function gives the full rules and the two limits of the smooth edge.
+
 ## [0.18.0.0] - 2026-12-26
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It completes the random draws of `core/rng.hpp`, and it moves five internal headers, which breaks code that included one of them by name (see "Changed"). `find_package(glintfx 0.18)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.17)` against it (`SameMinorVersion`), so a consumer asks for `0.18`.

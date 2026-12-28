@@ -14,6 +14,7 @@
 #include <glintfx/core/rect.hpp>
 #include <glintfx/core/segment.hpp>
 #include <glintfx/core/transform.hpp>
+#include <glintfx/draw2d/clip_shape.hpp>
 #include <glintfx/draw2d/draw_layer.hpp>
 #include <glintfx/draw2d/fill_rule.hpp>
 #include <glintfx/draw2d/frame_2d_desc.hpp>
@@ -391,9 +392,10 @@ class gltfx_renderer_2d {
     // frame. The clip table of a segment has no limit: when its memory cannot grow, the piece is
     // dropped and counted in pieces_dropped_out_of_memory, and it paints nothing. The stack is
     // emptied by begin_frame(), and it is kept across begin_batch() and flush(). Clears (the colour
-    // clear of begin_frame() and the stencil clear of the shadows) ignore the clip. This version
-    // clips to an AXIS-ALIGNED rectangle. Pieces clipped away still count in pieces_drawn: the
-    // library does not cull them on the CPU. Proved by: renderer_2d_impl_test (the refused clip
+    // clear of begin_frame() and the stencil clear of the shadows) ignore the clip.
+    // push_clip_rect() clips to an axis-aligned rectangle; a turned or rounded clip is
+    // push_clip_shape() below. Pieces clipped away still count in pieces_drawn: the library does
+    // not cull them on the CPU. Proved by: renderer_2d_impl_test (the refused clip
     // calls reach the report, one per call). A batch transform set before or after the push never
     // moves the clip: the box it sets is the pixels of the surface, whatever translation, zoom or
     // rotation the batch carries. Proved by: renderer_2d_impl_test (the six renderer_2d_impl_q2_*
@@ -401,6 +403,31 @@ class gltfx_renderer_2d {
     GLINTFX_API void push_clip_rect(gltfx_rect_screen rect) noexcept;
     // Proved by: renderer_2d_impl_test (a pop with no push to undo is counted once)
     GLINTFX_API void pop_clip() noexcept;
+    // A clip with rounded corners and a turn (draw2d/clip_shape.hpp). It intersects the clip in
+    // force, and pop_clip() undoes it as it undoes a rectangle: one stack, and the ceiling of 64
+    // counts both kinds. `shape` is in SCREEN PIXELS of the surface, never moved by the batch
+    // transform.
+    //   - RADII that do not fit a side are all scaled down together, as CSS scales them. A radius
+    //     of zero on either axis makes a square corner.
+    //   - A shape of zero width or height clips everything.
+    //   - Refused, counted once, as invalid_value: a NaN or an infinity anywhere, a negative width,
+    //     height or radius; and a shape the graphics card cannot be given exactly, which is a
+    //     radius (after the CSS scaling) larger than the larger side of the surface plus 2 pixels,
+    //     or a turned shape with a number above 2^21 pixels. A refused push still pushes the empty
+    //     clip, so pop_clip() stays balanced.
+    //   - edge hard: a pixel is painted when its centre is inside. A hard shape with no turn and no
+    //     radius is the clip push_clip_rect() makes of the same rectangle.
+    //   - edge smooth: pixels near the edge are partly painted, in a band one pixel wide.
+    // Nested shapes multiply their coverages. Two limits of the smooth edge: a shadow drawn after
+    // an opaque piece darkens the band less, and a child filled with exactly the shape of its clip
+    // shows the ground faintly in the band. Pieces clipped away still count in pieces_drawn.
+    // A frame that used a shape leaves binding point 0 of GL_UNIFORM_BUFFER, and the generic
+    // uniform buffer binding, with no buffer at flush() and finish_frame(): bind yours again if
+    // your own programs use them.
+    // Proved by: renderer_2d_facade_clip_test (refusals, the empty clip, the ceiling, outside a
+    // frame). Proved by: draw2d_clip_parity_test (the pixels of rounded, turned, nested and smooth
+    // clips).
+    GLINTFX_API void push_clip_shape(const gltfx_clip_shape &shape) noexcept;
 
     // Filled triangles, each corner with its own colour. `vertices` and
     // `indices` are read only during this call (docs/api-conventions.md R11);

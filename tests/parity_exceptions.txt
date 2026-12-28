@@ -208,6 +208,13 @@ display_passkey_link_selftest|windows|nenhum|SEM-PENDENCIA
 # com nm do GNU; no Windows nao ha equivalente por desenho, o mesmo caso do link compartilhado acima.
 display_passkey_static_link_test|windows|nenhum|SEM-PENDENCIA
 display_passkey_static_selftest|windows|nenhum|SEM-PENDENCIA
+# O modo estatico do Linux roda so' no Fedora (GL-04, 12/12/2026): as duas sondas nao se registram nas demais distros.
+display_passkey_static_link_test|arch|nenhum|SEM-PENDENCIA
+display_passkey_static_selftest|arch|nenhum|SEM-PENDENCIA
+display_passkey_static_link_test|cachyos|nenhum|SEM-PENDENCIA
+display_passkey_static_selftest|cachyos|nenhum|SEM-PENDENCIA
+display_passkey_static_link_test|ubuntu|nenhum|SEM-PENDENCIA
+display_passkey_static_selftest|ubuntu|nenhum|SEM-PENDENCIA
 
 # --- Achado do time-lead, 07/09/2026 (PARIDADE-3-BURACOS) -------------
 #

@@ -4,7 +4,7 @@
 #
 # check_ci_systems_source.py - CI-SPLIT-PER-OS A3a (D-A12, docs/plano-
 # ci-split-per-os.md): a matriz do ci.yml (job `linux`, `slug: fedora`/
-# `ubuntu`/`arch`/`cachyos`; job `windows`, `slug: windows`) tem de
+# `cachyos`; job `linux-camada2`, `slug: ubuntu`/`arch`; job `windows`, `slug: windows`) tem de
 # bater EXATAMENTE com tools/ci/systems.txt (fonte unica, carregada por
 # ci_systems.py) - slug por slug, familia por familia. E nenhum passo
 # `run:` do job `parity` pode citar um slug escrito a mao (a lista de
@@ -49,6 +49,7 @@
 #   check_ci_systems_source.py --check <ci.yml> <systems.txt>
 #   check_ci_systems_source.py --selftest
 
+import fnmatch
 import os
 import re
 import sys
@@ -60,7 +61,7 @@ from ci_systems import extract_job_block  # noqa: E402
 from check_ci_system_uniformity import extract_matrix_entries  # noqa: E402
 
 SCRIPT_NAME = "check_ci_systems_source.py"
-SELFTEST_EXPECTED_CONTROLS = 31
+SELFTEST_EXPECTED_CONTROLS = 34
 _MODOS_ESPERADOS = frozenset({"compartilhado", "estatico"})
 
 
@@ -85,28 +86,27 @@ def extract_matrix_slug_modo_pairs(job_block_text):
     return [(e.get("slug"), e.get("modo")) for e in extract_matrix_entries(job_block_text)]
 
 
-def _matrix_slug_modo_errors(ci_yml_text, systems):
+def _matrix_slug_modo_errors(ci_yml_text, systems, flags):
     errors = []
-    linux_block = extract_job_block(ci_yml_text, "linux")
-    windows_block = extract_job_block(ci_yml_text, "windows")
-    if linux_block is None:
-        fail("job 'linux' nao encontrado no ci.yml")
-    if windows_block is None:
-        fail("job 'windows' nao encontrado no ci.yml")
-
-    linux_pares = extract_matrix_slug_modo_pairs(linux_block)
-    windows_pares = extract_matrix_slug_modo_pairs(windows_block)
+    jobs = ["linux", "windows"]
+    if any("camada2" in marcas for marcas in flags.values()):
+        jobs.insert(1, "linux-camada2")
+    pares = {}
+    for job_name in jobs:
+        block = extract_job_block(ci_yml_text, job_name)
+        if block is None:
+            fail(f"job {job_name!r} nao encontrado no ci.yml")
+        pares[job_name] = extract_matrix_slug_modo_pairs(block)
 
     # A matrix leg without a slug names no system, so the gate cannot
     # check it: it is a named verdict, never a silent pass.
-    for job_name, pairs in (("linux", linux_pares), ("windows", windows_pares)):
-        for slug, mode in pairs:
+    for job_name in jobs:
+        for slug, mode in pares[job_name]:
             if slug is None:
                 errors.append(f"job {job_name!r}: entrada de matriz sem slug (modo {mode!r})")
 
-    linux_slugs_matriz = {slug for slug, _ in linux_pares if slug}
-    windows_slugs_matriz = {slug for slug, _ in windows_pares if slug}
-    matrix_slugs = linux_slugs_matriz | windows_slugs_matriz
+    slugs_por_job = {job_name: {slug for slug, _ in pares[job_name] if slug} for job_name in jobs}
+    matrix_slugs = set().union(*slugs_por_job.values())
     systems_slugs = set(systems)
 
     so_na_matriz = sorted(matrix_slugs - systems_slugs)
@@ -121,34 +121,23 @@ def _matrix_slug_modo_errors(ci_yml_text, systems):
             f"slug {slug!r} existe em tools/ci/systems.txt mas nao aparece em nenhuma matriz do ci.yml"
         )
 
-    linux_slugs_esperados = ci_systems.slugs_of_family(systems, "linux")
-    windows_slugs_esperados = ci_systems.slugs_of_family(systems, "windows")
-
-    # R1 (S1): todo slug de familia linux tem EXATAMENTE os dois modos
-    # no job 'linux' - nem a menos (S1, um modo sumiu), nem a mais.
-    for slug in sorted(linux_slugs_esperados):
-        modos = {modo for s, modo in linux_pares if s == slug}
-        if modos != _MODOS_ESPERADOS:
+    # R1 (S1/S2): cada slug tem EXATAMENTE os modos esperados no job
+    # dele - nem a menos (S1, um modo sumiu), nem a mais - e em nenhum
+    # outro job (S2, a perna estatica do Windows com slug 'fedora'). O
+    # job e os modos saem da familia e das marcas de systems.txt.
+    for slug, familia in sorted(systems.items(), key=lambda item: (item[1], item[0])):
+        marcas = flags.get(slug, frozenset())
+        job_esperado = "linux-camada2" if "camada2" in marcas else familia
+        esperados = {"compartilhado"} if "so-compartilhado" in marcas else _MODOS_ESPERADOS
+        modos = {modo for s, modo in pares[job_esperado] if s == slug}
+        if modos != esperados:
             errors.append(
-                f"slug {slug!r} (familia linux): job 'linux' tem os modos {sorted(m for m in modos if m)}, "
-                f"esperado exatamente {sorted(_MODOS_ESPERADOS)}"
+                f"slug {slug!r} (familia {familia}): job {job_esperado!r} tem os modos "
+                f"{sorted(m for m in modos if m)}, esperado exatamente {sorted(esperados)}"
             )
-        if slug in windows_slugs_matriz:
-            errors.append(f"slug {slug!r} (familia linux) aparece na matriz do job 'windows'")
-
-    # R1 (S2): mesma regra para o(s) slug(s) de familia windows - pega
-    # a perna estatica do Windows com slug trocado por 'fedora' (o par
-    # (windows, estatico) some do job windows, e 'fedora' - familia
-    # linux - aparece la, pego pela regra acima tambem).
-    for slug in sorted(windows_slugs_esperados):
-        modos = {modo for s, modo in windows_pares if s == slug}
-        if modos != _MODOS_ESPERADOS:
-            errors.append(
-                f"slug {slug!r} (familia windows): job 'windows' tem os modos {sorted(m for m in modos if m)}, "
-                f"esperado exatamente {sorted(_MODOS_ESPERADOS)}"
-            )
-        if slug in linux_slugs_matriz:
-            errors.append(f"slug {slug!r} (familia windows) aparece na matriz do job 'linux'")
+        for job_name in jobs:
+            if job_name != job_esperado and slug in slugs_por_job[job_name]:
+                errors.append(f"slug {slug!r} (familia {familia}) aparece na matriz do job {job_name!r}")
 
     return errors
 
@@ -247,15 +236,46 @@ def _hardcoded_slug_assignment_errors(parity_job_block, systems):
     return errors
 
 
+# GL-04, 27/12/2026: args-per-system pede a camada. Sem ela o comando so' falha quando o passo roda, e o passo da medida
+# so' roda com a camada 2: quem viu a falta foi a primeira rodada completa no servidor.
+_ARGS_PER_SYSTEM_RE = re.compile(r"--tool args-per-system([^)]*)")
+
+
+def _args_per_system_errors(ci_yml_text):
+    lines = [line.strip() for block in extract_run_blocks(ci_yml_text) for line in block.splitlines()]
+    calls = [call.split() for line in lines if not line.startswith("#") for call in _ARGS_PER_SYSTEM_RE.findall(line)]
+    if not calls:
+        return ["nenhuma chamada de 'args-per-system' no ci.yml: varredura vazia (GL-40)"]
+    return [f"chamada de 'args-per-system' sem a camada (1, 2 ou $CAMADA) no ci.yml: {' '.join(call)!r}"
+            for call in calls if len(call) != 2 or call[1].strip('"') not in ("1", "2", "$CAMADA")]
+
+
+# Two ways the parity job passed with something missing (27/12/2026): an error hidden by `| tee`, and the origin run's
+# Windows list standing in for the one this run has to bring.
+_REUSED_LISTS_RE = re.compile(r"pattern: (parity-inv-\S+)\n\s+path: \S+\n\s+run-id:")
+
+
+def _silent_pass_errors(parity_job_block):
+    errors = [f"job 'parity': `| tee` sem pipefail esconde o erro do comando: {block.strip().splitlines()[0]!r}"
+              for block in extract_run_blocks(parity_job_block)
+              if "| tee" in block and not re.search(r"^\s*set -\w*o pipefail", block, re.MULTILINE)]
+    return errors + [f"job 'parity': o padrao {pattern!r} traz a lista do Windows da rodada reaproveitada"
+                     for pattern in _REUSED_LISTS_RE.findall(parity_job_block)
+                     if fnmatch.fnmatchcase("parity-inv-windows-so-compila", pattern)]
+
+
 # --- veredito completo ----------------------------------------------
 
 
-def run_check(ci_yml_text, systems):
-    errors = _matrix_slug_modo_errors(ci_yml_text, systems)
+def run_check(ci_yml_text, systems, flags=None):
+    """`flags`: {slug: marcas} de tools/ci/systems.txt (camada2, so-compartilhado); ausente = nenhum slug marcado."""
+    errors = _matrix_slug_modo_errors(ci_yml_text, systems, flags or {})
     parity_block = extract_job_block(ci_yml_text, "parity")
     if parity_block is None:
         fail("job 'parity' nao encontrado no ci.yml")
     errors.extend(_hardcoded_slug_assignment_errors(parity_block, systems))
+    errors.extend(_args_per_system_errors(ci_yml_text))
+    errors.extend(_silent_pass_errors(parity_block))
     return errors
 
 
@@ -277,13 +297,15 @@ def real_main(args):
 
     ci_yml_text = _read_file(ci_yml_path)
     try:
-        systems = ci_systems.parse_systems_text(_read_file(systems_path), source_label=systems_path)
+        systems_text = _read_file(systems_path)
+        systems = ci_systems.parse_systems_text(systems_text, source_label=systems_path)
+        flags = ci_systems.parse_flags_text(systems_text, source_label=systems_path)
     except ci_systems.CiSystemsError as exc:
         fail(str(exc))
 
     print(f"{SCRIPT_NAME}: {len(systems)} sistema(s) em {systems_path}")
 
-    errors = run_check(ci_yml_text, systems)
+    errors = run_check(ci_yml_text, systems, flags)
     if errors:
         print(f"{SCRIPT_NAME}: REPROVADO ({len(errors)} problema(s)):", file=sys.stderr)
         for error in errors:
@@ -331,7 +353,7 @@ jobs:
     steps:
       - name: monta argumentos
         run: |
-          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)
+          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)
 """
 
 
@@ -341,6 +363,66 @@ def selftest_positive_control():
         print(f"selftest: controle POSITIVO FALHOU (esperava zero erros, veio {errors})", file=sys.stderr)
         return False
     print("selftest: controle POSITIVO OK (matriz bate com systems.txt, nenhum slug fixo no parity)")
+    return True
+
+
+# Marcas de systems.txt (GL-04, 27/12/2026): arch vai para o job `linux-camada2`, so' compartilhado. Cada sabotagem
+# (modo a mais, slug no job errado, perna sumida, job sumido) reprova.
+def selftest_layer_flags():
+    flags = {"arch": frozenset({"camada2", "so-compartilhado"})}
+    pernas = "          - slug: arch\n            modo: compartilhado\n          - slug: arch\n            modo: estatico\n"
+    perna = "          - slug: arch\n            modo: compartilhado\n"
+    camada2 = "  linux-camada2:\n    strategy:\n      matrix:\n        include:\n"
+    bom = _FAKE_CI_YML_GOOD.replace(pernas, "").replace("  windows:\n", camada2 + perna + "  windows:\n", 1)
+    casos = [
+        ("certo", bom, None),
+        ("modo a mais", bom.replace(perna, pernas), "job 'linux-camada2' tem os modos ['compartilhado', 'estatico']"),
+        ("job errado", _FAKE_CI_YML_GOOD.replace("  windows:\n", camada2 + perna + "  windows:\n", 1), "aparece na matriz do job 'linux'"),
+        ("perna sumida", bom.replace(perna, ""), "nao aparece em nenhuma matriz"),
+    ]
+    for nome, texto, trecho in casos:
+        errors = run_check(texto, _FAKE_SYSTEMS, flags)
+        if (trecho is None and errors) or (trecho is not None and not any(trecho in e for e in errors)):
+            print(f"selftest: MARCAS-DE-CAMADA FALHOU ({nome}): {errors}", file=sys.stderr)
+            return False
+    try:
+        run_check(_FAKE_CI_YML_GOOD, _FAKE_SYSTEMS, flags)
+    except SystemExit:
+        print("selftest: MARCAS-DE-CAMADA OK (certo passa; modo a mais, job errado, perna ou job sumido reprovam)")
+        return True
+    print("selftest: MARCAS-DE-CAMADA FALHOU (job linux-camada2 ausente deveria reprovar)", file=sys.stderr)
+    return False
+
+
+def selftest_silent_pass():
+    tee = "  - name: a\n    run: |\n      {}\n      x \\\n        | tee /tmp/y\n"
+    reused = "  - with:\n      pattern: {}\n      path: p\n      run-id: 1\n"
+    cases = [(tee.format("set -euo pipefail") + tee.format("set -o pipefail") + reused.format("parity-inv-[!w]*"), 0),
+             (tee.format("set -eu"), 1), (tee.format("# set -o pipefail"), 1), (reused.format("parity-inv-*"), 1)]
+    for text, expected in cases:
+        errors = _silent_pass_errors(text)
+        if len(errors) != expected:
+            print(f"selftest: PASSA-CALADO FALHOU (esperava {expected} erro(s)): {errors}", file=sys.stderr)
+            return False
+    print("selftest: PASSA-CALADO OK (tee sem pipefail e lista do Windows da rodada reaproveitada reprovam)")
+    return True
+
+
+def selftest_args_per_system_needs_layer():
+    call = "          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)\n"
+    second = call.replace("persystem 2", "measured_persystem")
+    cases = [
+        ("certo", call + call.replace("persystem 2", 'persystem "$CAMADA"'), None),
+        ("segunda chamada sem a camada", call + second, "sem a camada (1, 2 ou $CAMADA) no ci.yml: '/tmp/measured_persystem'"),
+        ("camada desconhecida", call.replace(" 2)", " 3)"), "'/tmp/persystem 3'"),
+        ("so' em comentario", call.replace("args=", "# args="), "varredura vazia"),
+    ]
+    for name, lines, expected in cases:
+        errors = run_check(_FAKE_CI_YML_GOOD.replace(call, lines), _FAKE_SYSTEMS)
+        if errors if expected is None else len(errors) != 1 or expected not in errors[0]:
+            print(f"selftest: ARGS-SEM-CAMADA FALHOU ({name}): {errors}", file=sys.stderr)
+            return False
+    print("selftest: ARGS-SEM-CAMADA OK (com a camada passa; sem ela, com camada desconhecida ou sem chamada reprova)")
     return True
 
 
@@ -442,7 +524,7 @@ def selftest_s2_wrong_slug_in_windows_leg_reproves():
 # M3/R2: lista 'slug=' escrita a mao volta ao passo do parity.
 def selftest_hardcoded_slug_in_parity_reproves():
     ci_yml_hardcoded = _FAKE_CI_YML_GOOD.replace(
-        "      - name: monta argumentos\n        run: |\n          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)\n",
+        "      - name: monta argumentos\n        run: |\n          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)\n",
         "      - name: chama o portao\n        run: |\n          python3 tests/tools/check_test_parity.py --per-system e.txt t.md fedora=/tmp/persystem/fedora.txt ubuntu=/tmp/persystem/ubuntu.txt arch=/tmp/persystem/arch.txt windows=/tmp/persystem/windows.txt\n",
     )
     errors = run_check(ci_yml_hardcoded, _FAKE_SYSTEMS)
@@ -461,7 +543,7 @@ def selftest_hardcoded_slug_in_parity_reproves():
 # cinco nomes sem NENHUM "=" na mesma linha, escapava do M3 antigo.
 def selftest_s3_for_loop_without_equals_reproves():
     ci_s3 = _FAKE_CI_YML_GOOD.replace(
-        "      - name: monta argumentos\n        run: |\n          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)\n",
+        "      - name: monta argumentos\n        run: |\n          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)\n",
         "      - name: monta argumentos\n        run: |\n          args=\"\"\n          for slug in windows fedora ubuntu arch cachyos; do\n            args=\"$args ${slug}=/tmp/persystem/${slug}.txt\"\n          done\n",
     )
     errors = run_check(ci_s3, _FAKE_SYSTEMS)
@@ -479,7 +561,7 @@ def selftest_s3_for_loop_without_equals_reproves():
 # conter "ci_systems.py", deixando o "fedora" apos o ";" escapar.
 def selftest_s3d_mixed_line_reproves():
     ci_s3d = _FAKE_CI_YML_GOOD.replace(
-        "      - name: monta argumentos\n        run: |\n          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)\n",
+        "      - name: monta argumentos\n        run: |\n          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)\n",
         "      - name: chama o portao\n        run: |\n          slug=$(python3 tests/tools/ci_systems.py --tool slug-of-artifact \"$resto\"); [ \"$slug\" = fedora ] && continue\n",
     )
     errors = run_check(ci_s3d, _FAKE_SYSTEMS)
@@ -498,8 +580,8 @@ def selftest_s3d_mixed_line_reproves():
 # morto no caso bom e furo no caso ruim.
 def selftest_single_segment_slug_argument_reproves():
     ci_f2b = _FAKE_CI_YML_GOOD.replace(
-        "          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)\n",
-        "          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)\n"
+        "          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)\n",
+        "          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)\n"
         "          [ \"$(python3 tests/tools/ci_systems.py --tool family-of fedora)\" = linux ] || exit 1\n",
     )
     if ci_f2b == _FAKE_CI_YML_GOOD:
@@ -519,7 +601,7 @@ def selftest_single_segment_slug_argument_reproves():
 # linha nao dispara nenhum slug).
 def selftest_ci_systems_tool_call_does_not_reprove():
     errors = _hardcoded_slug_assignment_errors(
-        "steps:\n  - name: x\n    run: |\n      args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)\n",
+        "steps:\n  - name: x\n    run: |\n      args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem 2)\n",
         _FAKE_SYSTEMS,
     )
     if errors:
@@ -932,6 +1014,9 @@ def _run_control(control):
 def selftest_main():
     controls = [
         _run_control(selftest_positive_control),
+        _run_control(selftest_layer_flags),
+        _run_control(selftest_args_per_system_needs_layer),
+        _run_control(selftest_silent_pass),
         _run_control(selftest_wrong_name_same_count_reproves),
         _run_control(selftest_extra_matrix_slug_reproves),
         _run_control(selftest_missing_matrix_slug_reproves),

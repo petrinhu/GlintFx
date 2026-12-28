@@ -6,6 +6,11 @@ name: CI
 # NAO congelados: isso fica para a troca de onda (D-W8-1200).
 # Cinco alvos distintos, por ordem do lider (GODS_LAWS.md, GL-04):
 # Fedora, Ubuntu, CachyOS, Arch e Windows.
+#
+# CAMADAS (GL-04, emenda de 27/12/2026): o PR de fatia roda a camada 1 (Fedora e CachyOS completos, e o Windows
+# so' compilando). A camada 2 (Windows completo, Ubuntu e Arch) roda em todo envio ao main, no PR com o rotulo
+# `fecha-parte` e no disparo com modo=completo. O rotulo `ci-completo` fecha a fatia: camada 1 inteira. A tabela
+# de trabalhos por modo esta em tools/ci/ci_camadas.py, e o trabalho `final` confere a rodada contra ela.
 # Fedora e o ALVO PRIMARIO: e o sistema que o lider usa. Desde
 # 27/08/2026 a matriz usa a tag :latest (ordem dele, ESCOPO.md S1), e
 # cada imagem agora traz o digest da tag, para o que roda ser o que foi
@@ -47,21 +52,14 @@ name: CI
 # inteiro, pulando o estatico sem rodar (aconteceu duas vezes na mesma
 # tarde: CI-CONSUME e CI-CONSUME-2). A regra de `fail-fast` (EFIC-FAIL-FAST, GL-04 do
 # projeto, emenda de 26/11): no meio do ramo a primeira entrada vermelha cancela as
-# irmas; no fechamento (push ao main, dispatch com modo=completo, PR com o rotulo `ci-completo`) todas
-# vao ate o fim. Antes do compartilhado/estatico virarem entradas, isso nunca ajudou
+# irmas; no fechamento (push ao main, dispatch com modo=completo, PR com o rotulo `ci-completo` ou
+# `fecha-parte`) todas vao ate o fim. Antes do compartilhado/estatico virarem entradas, isso nunca ajudou
 # aqui, porque eles eram passos, nao entradas.
 #
-# CONTAGEM DE CELULAS, pedida explicitamente pelo lider - "cinco alvos x
-# dois modos continua sendo dez": ANTES, `linux` tinha 4 entradas de
-# matriz (Fedora, Ubuntu, Arch, CachyOS), cada uma rodando os dois modos
-# como passos sequenciais = 4 job-runs cobrindo 8 celulas; `windows` era
-# 1 job sem matriz, tambem dois modos como passos sequenciais = 1
-# job-run cobrindo 2 celulas. Total: 5 job-runs, 10 celulas, mas so 5
-# delas independentes de verdade (uma falha em qualquer passo
-# compartilhado escondia o resultado do estatico irmao). DEPOIS: `linux`
-# tem 8 entradas de matriz (4 alvos x 2 modos) e `windows` tem 2 (1 alvo
-# x 2 modos) = 10 job-runs, 10 celulas, TODAS independentes - nenhuma
-# celula da matriz se perdeu no caminho.
+# CONTAGEM DE CELULAS (GL-04, 12/12/2026 e 27/12/2026): seis pernas Linux e Windows na rodada de todas as camadas.
+# O modo estatico roda so' no Fedora e no Windows; Ubuntu, Arch e CachyOS rodam so' o compartilhado. Camada 1:
+# Fedora (dois modos) e CachyOS, no job `linux`. Camada 2: Ubuntu e Arch, no job `linux-camada2`, e o Windows
+# (dois modos), no job `windows`.
 
 run-name: ${{ (github.event_name == 'workflow_dispatch' && inputs.modo != 'completo') && format('CI PARCIAL - {0} {1}', inputs.job, inputs.teste) || '' }}
 
@@ -79,7 +77,7 @@ on:
     # `branches`) e nao tem por que comecar a acontecer agora.
     tags: ['v[0-9]*']
   # EFIC-FAIL-FAST (GL-04 do projeto, emenda de 26/11): `labeled` entra para que pôr o
-  # rotulo `ci-completo` num PR dispare a rodada completa. Rotulo de outro nome dispara
+  # rotulo `ci-completo` (fecha a fatia) ou `fecha-parte` (fecha a parte) num PR dispare a rodada dele. Rotulo de outro nome dispara
   # uma rodada normal, no modo do meio; nunca se pula a rodada inteira por rotulo.
   pull_request:
     types: [opened, synchronize, reopened, labeled]
@@ -123,11 +121,12 @@ permissions:
   contents: read
   actions: read
 
-# O disparo parcial tem grupo proprio: nao cancela a rodada do ramo nem um disparo de outro trabalho ou outro teste.
-# Repetir o mesmo pedido no mesmo ramo cancela o anterior.
+# Envio novo num PR cancela o anterior do mesmo PR. O main, a etiqueta e o disparo completo tem um grupo por rodada
+# (run_id): nunca cancelam nem esperam na fila (GL-11, emenda de 27/12/2026). O disparo parcial tem grupo proprio: nao
+# cancela a rodada do ramo nem outro pedido, e repetir o mesmo pedido no mesmo ramo cancela o anterior.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}${{ (github.event_name == 'workflow_dispatch' && inputs.modo != 'completo') && format('-{0}-{1}', inputs.job, inputs.teste) || '' }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || (github.event_name == 'workflow_dispatch' && inputs.modo != 'completo') && format('{0}-{1}-{2}', github.ref, inputs.job, inputs.teste) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.modo != 'completo') }}
 
 # LAYERS-ORACLE-REPORT sub-fatia J2 (docs/plano-w7c-adendo-revalidacao.md
 # secao 3.J, N9, D-A11, 24/09/2026): reforco no nivel do WORKFLOW,
@@ -161,7 +160,7 @@ jobs:
   #   curta             = 10 min  (portao que nao compila nada)
   #   compilacao        = 120 min (configura, compila, testa, ou sobe container)
   #   estatica_windows  = 65 min  (checagem estatica paralela do Windows)
-  #   dependente        = 45 min  (trabalho com `needs:` - hoje so `parity`.
+  #   dependente        = 45 min  (trabalho com `needs:` - `parity` e `final`.
   #                                Desde a E3 (EFIC-CI-SELETIVO) os demais
   #                                trabalhos tambem tem `needs: mudancas`,
   #                                e ficam na classe da sua funcao (teto
@@ -182,9 +181,10 @@ jobs:
   # reprova, teto fora do valor da classe reprova.
   # ============================================================
   # EFIC-CI-SELETIVO (E3, D-W8-1270, decisoes D1-D4 do CTO em 26/11/2026): decide, uma vez,
-  # o modo deste envio. `completo` roda tudo (push ao main, workflow_dispatch com modo=completo, PR com o rotulo
-  # `ci-completo`, evento nao previsto); `subconjunto` roda so o que a mudanca toca, pelo
+  # o modo deste envio. `completo` nao seleciona teste (push ao main, workflow_dispatch com modo=completo, PR com o
+  # rotulo `ci-completo` ou `fecha-parte`, evento nao previsto); `subconjunto` roda so o que a mudanca toca, pelo
   # seletor (tools/ci/seletor.py); `texto-sem-leitor` pula os trabalhos de teste e de lint.
+  # O passo `camadas` diz quais camadas rodam (`camada1`, `camada2`): e' o que o `if:` de cada trabalho le.
   # Base do PR: a execucao mais nova DESTE workflow, do evento pull_request, no ramo da cabeca, com status=success,
   # cuja cabeca e' ancestral da cabeca atual e diferente dela (regras D4 a e b). Se a API do
   # GitHub falhar, o modo e' `completo` com o motivo impresso (critério d: o desconhecido roda
@@ -200,6 +200,13 @@ jobs:
       so_texto: ${{ steps.decidir.outputs.so_texto }}
       so_documento: ${{ steps.decidir.outputs.so_documento }}
       rotulos_fora: ${{ steps.decidir.outputs.rotulos_fora }}
+      camada1: ${{ steps.camadas.outputs.camada1 }}
+      camada2: ${{ steps.camadas.outputs.camada2 }}
+      debug: ${{ steps.debug.outputs.debug }}
+      chave: ${{ steps.reuso.outputs.chave }}
+      reuso_camada1: ${{ steps.reuso.outputs.reuso_camada1 }}
+      reuso_camada2: ${{ steps.reuso.outputs.reuso_camada2 }}
+      texto_reuso: ${{ steps.reuso.outputs.texto_reuso }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -273,8 +280,8 @@ jobs:
             rotulo_completo "evento $EVENT_NAME: envio ao main, dispatch com modo=completo ou evento sem seletor"
             exit 0
           fi
-          if python3 -c 'import json,os,sys; sys.exit(0 if "ci-completo" in json.loads(os.environ["LABELS_JSON"]) else 1)'; then
-            rotulo_completo "PR com o rotulo ci-completo"
+          if python3 -c 'import json,os,sys; sys.exit(0 if {"ci-completo", "fecha-parte"} & set(json.loads(os.environ["LABELS_JSON"])) else 1)'; then
+            rotulo_completo "PR com o rotulo ci-completo ou fecha-parte"
             exit 0
           fi
           # Base: a execucao mais nova deste workflow no ramo da cabeca, com sucesso (regra D4 b:
@@ -334,18 +341,78 @@ jobs:
           echo "- rotulos fora (ctest -LE): **${rotulos_fora:-nenhum}**" >> "$GITHUB_STEP_SUMMARY"
           echo "- modo: **$modo**, base \`$base\`" >> "$GITHUB_STEP_SUMMARY"
 
+      # Reuso da rodada verde (GL-18 e GL-11, emendas de 27/12/2026), so' no envio ao main: a camada que ja passou inteira
+      # para a mesma arvore, salvo o texto de status, sai pulada, e o log diz de qual rodada ela veio. Os autotestes rodam
+      # antes de toda decisao: vermelho neles reprova este trabalho, e o `final` reprova a rodada.
+      - name: Autotestes das camadas e do reuso
+        run: |
+          python3 tests/tools/ci_camadas_selftest.py --selftest
+          python3 tests/tools/ci_reuso_selftest.py --selftest
+      - name: Reuso da rodada verde
+        id: reuso
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          python3 tools/ci/ci_reuso.py decidir --saida "$GITHUB_OUTPUT" --texto "$RUNNER_TEMP/texto.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Camadas de sistema (GL-04, emenda de 27/12/2026): a regra e a tabela moram em tools/ci/ci_camadas.py. Grava em
+      # mudancas.json o modo que o ci_verde_completo.py le: so' a rodada de todas as camadas fica `completo`.
+      - name: Camadas deste envio
+        id: camadas
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPARO_MODO: ${{ inputs.modo }}
+          LABELS_JSON: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          MODO: ${{ steps.decidir.outputs.modo }}
+          REUSO_CAMADA1: ${{ steps.reuso.outputs.reuso_camada1 }}
+          REUSO_CAMADA2: ${{ steps.reuso.outputs.reuso_camada2 }}
+        run: |
+          set -o pipefail
+          python3 tools/ci/ci_camadas.py decidir --mudancas "$RUNNER_TEMP/mudancas.json" --saida "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Debug do Fedora na selecao (GL-18, emenda de 27/12/2026): sem a camada 2, a depuracao roda so' os testes ligados
+      # a mudanca. No PR com `ci-completo` (e quando a base verde nao foi medida) a lista sai da mudanca inteira do PR,
+      # desde o merge-base. Mudanca que o seletor manda rodar inteira, e toda rodada com a camada 2: a suite inteira.
+      - name: Testes do Debug nesta rodada
+        id: debug
+        env:
+          MODO: ${{ steps.decidir.outputs.modo }}
+          CAMADA1: ${{ steps.camadas.outputs.camada1 }}
+          CAMADA2: ${{ steps.camadas.outputs.camada2 }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          debug=inteiro
+          if [ "$CAMADA1" = "true" ] && [ "$CAMADA2" = "false" ]; then
+            if [ "$MODO" = "subconjunto" ]; then
+              cp "$RUNNER_TEMP/mudancas.json" "$RUNNER_TEMP/debug.json"
+            else
+              base="$(git merge-base "origin/$BASE_REF" "$HEAD_SHA")"
+              python3 tools/ci/seletor.py classificar --raiz "$GITHUB_WORKSPACE" --base "$base" --head "$HEAD_SHA" --saida "$RUNNER_TEMP/debug.json" > /dev/null
+            fi
+            modo="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["modo"])' "$RUNNER_TEMP/debug.json")"
+            if [ "$modo" = "subconjunto" ]; then debug=selecao; fi
+          fi
+          echo "debug=$debug" >> "$GITHUB_OUTPUT"
+          echo "- Debug do Fedora: **$debug**" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Publicar a decisao de modo (mudancas)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mudancas
-          path: ${{ runner.temp }}/mudancas.json
+          path: |
+            ${{ runner.temp }}/mudancas.json
+            ${{ runner.temp }}/debug.json
+            ${{ runner.temp }}/texto.json
           retention-days: 7
 
   linux:
     name: ${{ matrix.nome }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor' && needs.mudancas.outputs.so_documento != 'true'  # VERSION-TAG-SYNC, ver on:push:tags acima; CI-TEXTO-LEVE: so' documento sai pelo trabalho `texto`
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.camada1 == 'true' && needs.mudancas.outputs.so_documento != 'true'  # VERSION-TAG-SYNC, ver on:push:tags acima; CI-TEXTO-LEVE: so' documento sai pelo trabalho `texto`
     needs: mudancas
     container: ${{ matrix.imagem }}
     # Rotulos que o ctest desta perna nao executa (-LE). O registro e o inventario de paridade nao mudam.
@@ -353,7 +420,7 @@ jobs:
     env:
       FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', matrix.modo == 'estatico' && 'montagem_propria' || 'nenhum') }}
     strategy:
-      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
+      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && !contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}
       matrix:
         include:
           # MATRIZ ENXUTA (CI-SPLIT-PER-OS A3b, docs/plano-ci-split-per-
@@ -373,11 +440,10 @@ jobs:
           # (__cplusplus=202100, sem <print>). Piso de toolchain do projeto
           # e GCC 14, medido em 21/08/2026: 14.2 devolve 202302.
           #
-          # Oito entradas (4 alvos x 2 modos), nao quatro - CI-CONSUME:
-          # compartilhado e estatico sao entradas DISTINTAS da matriz, nao
-          # dois passos dentro da mesma entrada, para que uma falha no
-          # compartilhado de um alvo nunca esconda o resultado do
-          # estatico irmao (nem o de nenhum outro alvo). EFIC-FAIL-FAST (GL-04
+          # Camada 1: Fedora nos dois modos e CachyOS so' compartilhado (Ubuntu e Arch estao no job
+          # `linux-camada2`, abaixo). CI-CONSUME: compartilhado e estatico sao entradas DISTINTAS da
+          # matriz, nao dois passos dentro da mesma entrada, para que uma falha no compartilhado
+          # nunca esconda o resultado do estatico irmao (nem o de nenhum outro alvo). EFIC-FAIL-FAST (GL-04
           # do projeto, emenda de 26/11): o `fail-fast` da matriz so cancela as
           # irmas no meio do ramo; no fechamento todas as entradas vao ate o fim.
           #
@@ -455,59 +521,6 @@ jobs:
             builddir: build-static
             shared_flag: "-DBUILD_SHARED_LIBS=OFF"
             oracle_flag: ""
-          # F2 da imagem pronta (CI-IMAGEM-UBUNTU, plano.md secao 2 passo 4): as duas
-          # pernas Ubuntu puxam a imagem por digest, sha256:3fb4764f0ab729d32a3d15ee59dd356c659b0bdd1bd6b4edce4adf72470d4c2a.
-          # Sem imagem na matriz, o job cai no caminho de hoje (sem marca), que segue
-          # com a guarda do preparo de tools/ci/env/ubuntu.sh.
-          # Ubuntu deixou de precisar de instalacao manual de CMake em
-          # 27/08/2026: a imagem passou de ubuntu:24.04 (pinada) para
-          # ubuntu:latest, por ordem do lider (ESCOPO.md S1, PKG-NATIVE
-          # decisao 7/9). MEDIDO ao vivo neste dia contra um container
-          # ubuntu:latest real, nao suposto: a imagem hoje e o Ubuntu
-          # 26.04 ("Resolute Raccoon"), e `apt-get install cmake` da
-          # 4.2.3 - acima do piso de CMake 4.1 que
-          # cmake_pkg_config(IMPORT/POPULATE) exige (CMakeLists.txt,
-          # GL-01 daquele arquivo). O leitor caseiro do tarball do
-          # Kitware, que existia so por causa do 3.28.3 do 24.04, foi
-          # removido: "cmake" volta a entrar na lista de pacotes do
-          # apt, e nada mais baixa nada da internet neste passo. Fedora
-          # (4.3.0), Arch e CachyOS (4.4.2 os dois) continuam acima do
-          # piso pelo proprio dnf/pacman - MEDIDO, sem passo extra
-          # algum. Windows continua sendo o UNICO dos cinco alvos que
-          # ainda precisa da instalacao manual (ver o job `windows`
-          # abaixo) - PACKAGING.md, "CMake version requirement", carrega
-          # a ressalva completa, junto com a nota de que a versao
-          # antiga do Ubuntu (24.04, ainda um alvo real para quem
-          # instala pelo apt dele) deixou de ser exercitada pelo nosso
-          # CI a partir desta fatia.
-          - nome: Ubuntu - compartilhado
-            slug: ubuntu
-            imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu@sha256:3fb4764f0ab729d32a3d15ee59dd356c659b0bdd1bd6b4edce4adf72470d4c2a
-            modo: compartilhado
-            builddir: build-shared
-            shared_flag: ""
-            oracle_flag: "-DGLINTFX_LAYERS_ORACLE=ON"
-          - nome: Ubuntu - estatico
-            slug: ubuntu
-            imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu@sha256:3fb4764f0ab729d32a3d15ee59dd356c659b0bdd1bd6b4edce4adf72470d4c2a
-            modo: estatico
-            builddir: build-static
-            shared_flag: "-DBUILD_SHARED_LIBS=OFF"
-            oracle_flag: ""
-          - nome: Arch - compartilhado
-            slug: arch
-            imagem: archlinux:latest@sha256:d4594bb2300cba11f41c2f27923eb56f63d9988909c402f9c95517d1e362c899
-            modo: compartilhado
-            builddir: build-shared
-            shared_flag: ""
-            oracle_flag: "-DGLINTFX_LAYERS_ORACLE=ON"
-          - nome: Arch - estatico
-            slug: arch
-            imagem: archlinux:latest@sha256:d4594bb2300cba11f41c2f27923eb56f63d9988909c402f9c95517d1e362c899
-            modo: estatico
-            builddir: build-static
-            shared_flag: "-DBUILD_SHARED_LIBS=OFF"
-            oracle_flag: ""
           - nome: CachyOS - compartilhado
             slug: cachyos
             imagem: cachyos/cachyos:latest@sha256:8d6a83bd74bb39298cbb4fc9de3151bc2870408f37e5ecd86569e2018b47a180
@@ -515,14 +528,7 @@ jobs:
             builddir: build-shared
             shared_flag: ""
             oracle_flag: "-DGLINTFX_LAYERS_ORACLE=ON"
-          - nome: CachyOS - estatico
-            slug: cachyos
-            imagem: cachyos/cachyos:latest@sha256:8d6a83bd74bb39298cbb4fc9de3151bc2870408f37e5ecd86569e2018b47a180
-            modo: estatico
-            builddir: build-static
-            shared_flag: "-DBUILD_SHARED_LIBS=OFF"
-            oracle_flag: ""
-    steps:
+    steps: &passos_linux
       # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
       # 19/09/2026): esta matriz roda a suite ctest INTEIRA sem filtro
       # de rotulo (ver "ctest --test-dir" abaixo), e version_matches_
@@ -1133,22 +1139,78 @@ jobs:
         if: ${{ !cancelled() && matrix.oracle_flag != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: layers-oracle-report-linux-${{ strategy.job-index }}
+          name: layers-oracle-report-linux-${{ matrix.slug }}-${{ matrix.modo }}
           path: layers_oracle_report.txt
           retention-days: 7
+
+  # Camada 2 da matriz Linux (GL-04, emenda de 27/12/2026): Ubuntu e Arch, com os MESMOS passos do job `linux`, pela
+  # ancora YAML `passos_linux` (nenhuma segunda copia). Tudo que os comentarios de la dizem vale aqui.
+  linux-camada2:
+    name: ${{ matrix.nome }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.camada2 == 'true' && needs.mudancas.outputs.so_documento != 'true'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    container: ${{ matrix.imagem }}
+    env:
+      FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', matrix.modo == 'estatico' && 'montagem_propria' || 'nenhum') }}
+    strategy:
+      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && !contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}
+      matrix:
+        include:
+          # F2 da imagem pronta (CI-IMAGEM-UBUNTU, plano.md secao 2 passo 4): a perna
+          # Ubuntu puxa a imagem por digest, sha256:3fb4764f0ab729d32a3d15ee59dd356c659b0bdd1bd6b4edce4adf72470d4c2a.
+          # Sem imagem na matriz, o job cai no caminho de hoje (sem marca), que segue
+          # com a guarda do preparo de tools/ci/env/ubuntu.sh.
+          # Ubuntu deixou de precisar de instalacao manual de CMake em
+          # 27/08/2026: a imagem passou de ubuntu:24.04 (pinada) para
+          # ubuntu:latest, por ordem do lider (ESCOPO.md S1, PKG-NATIVE
+          # decisao 7/9). MEDIDO ao vivo neste dia contra um container
+          # ubuntu:latest real, nao suposto: a imagem hoje e o Ubuntu
+          # 26.04 ("Resolute Raccoon"), e `apt-get install cmake` da
+          # 4.2.3 - acima do piso de CMake 4.1 que
+          # cmake_pkg_config(IMPORT/POPULATE) exige (CMakeLists.txt,
+          # GL-01 daquele arquivo). O leitor caseiro do tarball do
+          # Kitware, que existia so por causa do 3.28.3 do 24.04, foi
+          # removido: "cmake" volta a entrar na lista de pacotes do
+          # apt, e nada mais baixa nada da internet neste passo. Fedora
+          # (4.3.0), Arch e CachyOS (4.4.2 os dois) continuam acima do
+          # piso pelo proprio dnf/pacman - MEDIDO, sem passo extra
+          # algum. Windows continua sendo o UNICO dos cinco alvos que
+          # ainda precisa da instalacao manual (ver o job `windows`
+          # abaixo) - PACKAGING.md, "CMake version requirement", carrega
+          # a ressalva completa, junto com a nota de que a versao
+          # antiga do Ubuntu (24.04, ainda um alvo real para quem
+          # instala pelo apt dele) deixou de ser exercitada pelo nosso
+          # CI a partir desta fatia.
+          - nome: Ubuntu - compartilhado
+            slug: ubuntu
+            imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu@sha256:3fb4764f0ab729d32a3d15ee59dd356c659b0bdd1bd6b4edce4adf72470d4c2a
+            modo: compartilhado
+            builddir: build-shared
+            shared_flag: ""
+            oracle_flag: "-DGLINTFX_LAYERS_ORACLE=ON"
+          - nome: Arch - compartilhado
+            slug: arch
+            imagem: archlinux:latest@sha256:d4594bb2300cba11f41c2f27923eb56f63d9988909c402f9c95517d1e362c899
+            modo: compartilhado
+            builddir: build-shared
+            shared_flag: ""
+            oracle_flag: "-DGLINTFX_LAYERS_ORACLE=ON"
+    steps: *passos_linux
 
   windows:
     name: Windows - ${{ matrix.modo }}
     runs-on: windows-2025-vs2026
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor' && needs.mudancas.outputs.so_documento != 'true'  # VERSION-TAG-SYNC, ver on:push:tags acima; CI-TEXTO-LEVE: so' documento sai pelo trabalho `texto`
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.camada2 == 'true' && needs.mudancas.outputs.so_documento != 'true'  # VERSION-TAG-SYNC, ver on:push:tags acima; CI-TEXTO-LEVE: so' documento sai pelo trabalho `texto`
     needs: mudancas
     # Rotulos que o ctest desta perna nao executa (-LE). O registro e o inventario de paridade nao mudam.
     # montagem_propria: monta a propria arvore, igual nos dois modos, e roda so' na perna compartilhada.
     env:
       FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', matrix.modo == 'estatico' && 'montagem_propria' || 'nenhum') }}
     strategy:
-      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
+      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && !contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}
       matrix:
         include:
           # Duas entradas, nao mais dois passos dentro de uma - mesma
@@ -1889,6 +1951,91 @@ jobs:
       # PARITY do lado Linux ("redundante uma vez que o caso de ctest
       # cobre").
 
+  # Camada 1 do Windows (GL-04, emenda de 27/12/2026): com o MSVC, compila o produto e os testes no modo compartilhado,
+  # sem rodar teste, e entrega ao `parity` a lista de testes registrados (`ctest -N`). Sai pulado quando a camada 2
+  # roda, porque o job `windows` faz tudo isso e mais. A lista do modo estatico do Windows e' igual a do compartilhado.
+  windows-compila:
+    name: Windows so compila (MSVC, compartilhado)
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
+    if: github.ref_type != 'tag' && needs.mudancas.outputs.camada1 == 'true' && needs.mudancas.outputs.camada2 != 'true' && needs.mudancas.outputs.so_texto != 'true'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: mudancas
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Preparar ambiente do compilador (MSVC x64)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $installPath = & $vswhere -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+          if (-not $installPath) {
+            Write-Error "Nenhuma instalacao do MSVC com o componente VC.Tools.x86.x64 foi encontrada por vswhere."
+            exit 1
+          }
+          $vcvarsall = Join-Path $installPath "VC\Auxiliary\Build\vcvarsall.bat"
+          if (-not (Test-Path $vcvarsall)) {
+            Write-Error "vcvarsall.bat nao encontrado em $vcvarsall"
+            exit 1
+          }
+          $envDump = cmd /c "`"$vcvarsall`" x64 && set"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "vcvarsall.bat x64 falhou com codigo $LASTEXITCODE"
+            exit 1
+          }
+          foreach ($line in $envDump) {
+            if ($line -match '^([^=]+)=(.*)$') {
+              Add-Content -Path $env:GITHUB_ENV -Value "$($matches[1])=$($matches[2])"
+            }
+          }
+
+      - name: Piso de ferramentas (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1
+
+      # A4 (D-A4): rerun_guard antes do marco prep (G6), como nos demais trabalhos.
+      - name: Guarda de reexecucao (rerun_guard)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python tools/ci/rerun_guard.py
+
+      - name: Preparo concluido
+        id: prep
+        shell: pwsh
+        run: Write-Host "preparo concluido"
+
+      - name: CMake pinado (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1 -VerifyCmake
+
+      - name: Compilar o produto e os testes
+        id: build
+        shell: pwsh
+        run: |
+          cmake -S . -B build-shared -G Ninja -DCMAKE_BUILD_TYPE=Release -DGLINTFX_WERROR=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-shared
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Inventario de paridade (so registro)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          python tools/ci/inventario_paridade.py build-shared parity_inventory.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publicar inventario de paridade (so registro)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parity-inv-windows-so-compila
+          path: parity_inventory.txt
+          if-no-files-found: error
+          retention-days: 7
+
   # PARITY-GATE (TODO.md, GODS_LAWS.md GL-04/L-36/GL-40): "o trabalho de
   # comparacao confronta as pernas" - o desenho do CTO que da nome a
   # este item, ordem do lider apos o retrabalho de 02/09/2026 (tres
@@ -1951,12 +2098,12 @@ jobs:
   #    inventarios (todos os sistemas)"), nenhum re-baixa nada.
   parity:
     name: Paridade Linux x Windows (PARITY-GATE, GODS_LAWS.md GL-04)
-    needs: [mudancas, linux, windows, wayland-container, wayland-container-arch, lint]
-    # EFIC-FAIL-FAST (GL-04 do projeto, emenda de 26/11): no meio do ramo (PR sem o rotulo
-    # `ci-completo`) o parity so roda com as pernas todas verdes (`success()`); no
-    # fechamento (push ao main, dispatch com modo=completo, PR com o rotulo, ou evento sem PR) roda com
-    # `!cancelled()`, para reportar mesmo com perna vermelha. M = o predicado do meio.
-    if: ${{ (needs.mudancas.outputs.so_texto == 'true' && !cancelled() && needs.linux.result == 'success' && needs.windows.result == 'success') || (needs.mudancas.outputs.so_texto != 'true' && (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor' && ((github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && success()) || (!(github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo')) && !cancelled())))) }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    needs: [mudancas, linux, linux-camada2, windows, windows-compila, wayland-container, wayland-container-arch, lint]
+    # No meio do ramo (PR sem rotulo de fechamento) e no pedido so' de texto, o parity so' roda sem perna vermelha
+    # (`!failure()`); no fechamento (push ao main, dispatch com modo=completo, PR com `ci-completo` ou `fecha-parte`)
+    # roda com `!cancelled()`, para reportar mesmo com perna vermelha. Perna pulada pela camada nao e' vermelha: quem
+    # cobra a lista de cada sistema da camada e' o --per-system, abaixo. `success()` nao serve aqui: perna pulada o nega.
+    if: ${{ !cancelled() && github.ref_type != 'tag' && (needs.mudancas.outputs.camada1 == 'true' || needs.mudancas.outputs.camada2 == 'true') && needs.mudancas.outputs.so_documento != 'true' && (!failure() || (needs.mudancas.outputs.so_texto != 'true' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci-completo') || contains(github.event.pull_request.labels.*.name, 'fecha-parte')))) }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     runs-on: ubuntu-24.04
     timeout-minutes: 45  # classe `dependente` - ver o bloco de classes logo abaixo de `jobs:`
     steps:
@@ -1999,6 +2146,17 @@ jobs:
       # cachyos/windows) vive no proprio nome do artefato
       # (`parity-inv-<slug>-<modo|container|lint>`), entao um pattern
       # so' recolhe tudo, e o passo seguinte separa por sistema.
+      # Camada 1 reaproveitada (tools/ci/ci_reuso.py): as listas do Fedora e do CachyOS vem da rodada de origem. A do
+      # Windows, nunca ([!w]): ela taparia a falta da lista desta rodada.
+      - name: Baixar inventarios da rodada reaproveitada
+        if: ${{ success() && needs.mudancas.outputs.reuso_camada1 != '' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: parity-inv-[!w]*
+          path: inventarios/todos
+          run-id: ${{ needs.mudancas.outputs.reuso_camada1 }}
+          github-token: ${{ github.token }}
+
       - name: Baixar inventarios (todos os sistemas)
         if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -2120,15 +2278,19 @@ jobs:
       # unico comando via `ci_systems.py --tool args-per-system`
       # (mesmo carregador que valida tools/ci/systems.txt) substitui o
       # laco inteiro - o portao R2 exige esse uso.
+      # CAMADAS (GL-04, 27/12/2026): sem a camada 2, a lista de alvos e' a dos sistemas da camada 1 de
+      # tools/ci/systems.txt, e a lista de testes de cada um deles continua obrigatoria (GL-40).
       - name: check_test_parity.py --per-system
         if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' }}
+        env:
+          CAMADA: ${{ needs.mudancas.outputs.camada2 == 'true' && '2' || '1' }}
         run: |
           set -eu
-          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem)
+          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/persystem "$CAMADA")
           python3 tests/tools/check_test_parity.py --per-system \
             tests/parity_exceptions.txt TODO.md \
             $args \
-            --aliases tests/parity_aliases.txt
+            --aliases tests/parity_aliases.txt --camada "$CAMADA"
 
       # CI-SPLIT-PER-OS A1b (D-A10, docs/plano-ci-split-per-os.md secao
       # 4.3): mesma reestruturacao que os inventarios `parity-inv-*`
@@ -2138,8 +2300,18 @@ jobs:
       # seguinte separa por sistema (para `--per-system`) e tambem
       # escreve os dois arquivos legados (para o `--compare` que
       # continua igual).
+      # So' com a camada 2: o Windows que so' compila nao mede nada, e a comparacao pede os dois lados.
+      - name: Baixar MEASURED da rodada reaproveitada
+        if: ${{ success() && needs.mudancas.outputs.reuso_camada1 != '' && needs.mudancas.outputs.camada2 == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: measured-*
+          path: medidas/todos
+          run-id: ${{ needs.mudancas.outputs.reuso_camada1 }}
+          github-token: ${{ github.token }}
+
       - name: Baixar MEASURED (todos os sistemas)
-        if: ${{ success() && (needs.mudancas.outputs.so_texto != 'true') }}
+        if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' && needs.mudancas.outputs.camada2 == 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: measured-*
@@ -2152,7 +2324,7 @@ jobs:
       # chamava family-of a cada iteracao - GODS_LAWS.md GL-45 do
       # projeto).
       - name: Separar MEASURED por sistema
-        if: ${{ success() && (needs.mudancas.outputs.so_texto != 'true') }}
+        if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' && needs.mudancas.outputs.camada2 == 'true' }}
         run: |
           set -eu
           mkdir -p /tmp/measured_persystem
@@ -2173,11 +2345,11 @@ jobs:
       # tres secoes e por que este passo NUNCA reprova por divergencia
       # ou por chave so' de um lado - so' por varredura vazia de UM dos
       # lados (piso nao vazio por lado, GODS_LAWS.md GL-40). A tabela vai para o
-      # resumo do trabalho (item 5 da fatia, "espelho local" tem a
-      # mesma extracao, so' que localmente).
+      # resumo do trabalho.
       - name: check_measured_parity.py --compare
-        if: ${{ success() && (needs.mudancas.outputs.so_texto != 'true') }}
+        if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' && needs.mudancas.outputs.camada2 == 'true' }}
         run: |
+          set -o pipefail
           python3 tests/tools/check_measured_parity.py --compare \
             --linux /tmp/measured_linux_legado.txt --windows /tmp/measured_windows_legado.txt \
             --exceptions tests/parity_exceptions.txt --aliases tests/parity_aliases.txt \
@@ -2198,10 +2370,10 @@ jobs:
       # `ci_systems.py --tool args-per-system`, nunca um laco bash
       # proprio (nem `while IFS='|' read`, nem `for slug in <lista>`).
       - name: check_measured_parity.py --per-system
-        if: ${{ success() && (needs.mudancas.outputs.so_texto != 'true') }}
+        if: ${{ success() && needs.mudancas.outputs.so_texto != 'true' && needs.mudancas.outputs.camada2 == 'true' }}
         run: |
-          set -eu
-          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/measured_persystem)
+          set -euo pipefail
+          args=$(python3 tests/tools/ci_systems.py --tool args-per-system /tmp/measured_persystem 2)
           python3 tests/tools/check_measured_parity.py --per-system \
             $args \
             --exceptions tests/parity_exceptions.txt --aliases tests/parity_aliases.txt \
@@ -2240,10 +2412,10 @@ jobs:
     name: Container Wayland isolado (TEST-WLCONT, GL-09) - ${{ matrix.perna }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ ((github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true')) || (github.event_name == 'workflow_dispatch' && startsWith(inputs.job, 'mutante-wayland-')) }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ ((github.ref_type != 'tag' && needs.mudancas.outputs.camada1 == 'true') && (needs.mudancas.outputs.so_texto != 'true')) || (github.event_name == 'workflow_dispatch' && startsWith(inputs.job, 'mutante-wayland-')) }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     strategy:
-      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
+      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && !contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}
       matrix:
         perna: [plain, asan]
         # Mutante (disparo parcial): fica so' a perna pedida.
@@ -4001,10 +4173,10 @@ jobs:
     name: Container Wayland isolado - Arch (INPUT-EVENTS, F2) - ${{ matrix.distro }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.camada2 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}
     needs: mudancas
     strategy:
-      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
+      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && !contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}
       matrix:
         distro: [arch]
     steps:
@@ -4151,7 +4323,7 @@ jobs:
     name: Lint (Fedora - clang-format, clang-tidy, cppcheck)
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.camada1 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -4419,7 +4591,7 @@ jobs:
     name: Sintaxe PowerShell (GATE-PS-SYNTAX, container pwsh)
     runs-on: ubuntu-24.04
     timeout-minutes: 10  # classe `curta` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.camada1 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -4495,7 +4667,7 @@ jobs:
     # LINT-WIN-UNIVERSO (12/12/2026): `lint` entra no needs para o artefato da lista
     # entregue existir. `always()` mantem o job rodando se o lint Linux falhar (antes
     # os dois eram independentes); sem a lista, o job reprova, nunca presume vazia.
-    if: ${{ always() && (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ always() && (github.ref_type != 'tag' && needs.mudancas.outputs.camada2 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: [mudancas, lint]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -4757,7 +4929,18 @@ jobs:
       # LINT-WIN-UNIVERSO (12/12/2026): a lista que o job `lint` (Fedora) publica com
       # os arquivos que so o clang-tidy Windows analisa. Sem o artefato, o passo
       # seguinte reprova (nunca presume lista vazia).
+      # Camada 1 reaproveitada (tools/ci/ci_reuso.py): a lista vem da rodada de origem.
+      - name: Baixar a lista entregue pelo lint Linux (rodada reaproveitada)
+        if: ${{ success() && needs.mudancas.outputs.reuso_camada1 != '' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lint-fora-do-banco-linux
+          path: ${{ runner.temp }}/lint-linux
+          run-id: ${{ needs.mudancas.outputs.reuso_camada1 }}
+          github-token: ${{ github.token }}
+
       - name: Baixar a lista entregue pelo lint Linux
+        if: ${{ success() && needs.mudancas.outputs.reuso_camada1 == '' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: lint-fora-do-banco-linux
@@ -5102,7 +5285,7 @@ jobs:
     name: Sanitizer (Fedora - ASan/UBSan)
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.camada1 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -5271,7 +5454,7 @@ jobs:
     name: GL-CODEGEN-HOST-TOOL (Fedora - construcao cruzada MinGW, 4 vias)
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.camada1 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -5427,7 +5610,7 @@ jobs:
     name: Windows - Sanitizer (ASan)
     runs-on: windows-2025-vs2026
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.camada2 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -5673,7 +5856,7 @@ jobs:
     name: Windows - Sanitizer (ASan), poligonos
     runs-on: windows-2025-vs2026
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.camada2 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -5837,7 +6020,7 @@ jobs:
     name: Debug (Fedora - assert() de produto ligado, GATE-DEBUG)
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && (needs.mudancas.outputs.camada1 == 'true' || needs.mudancas.outputs.camada2 == 'true')) && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -5934,6 +6117,13 @@ jobs:
       - name: Piso de ferramentas
         run: tools/ci/floor.sh
 
+      # A decisao de modo e a lista do Debug vem do trabalho `mudancas`, na zona de preparo como no job `clang`.
+      - name: Baixar a decisao de modo (mudancas)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mudancas
+          path: .ci-mudancas
+
       # A4 (D-A4, docs/plano-ci-split-per-os.md 4.5): rerun_guard. Com run_attempt 1 nao faz
       # nada; com >= 3 reprova; com 2 so' deixa seguir se, na tentativa 1, este job falhou num
       # passo de PREPARO (ate o marco abaixo). Falha de teste nao se reexecuta. Logo antes do
@@ -5953,17 +6143,9 @@ jobs:
         run: echo "preparo concluido"
 
 
-      # EFIC-CI-SELETIVO (E3, D6): perna declarada em completo neste envio. So' escreve no
-      # resumo, e so' quando o modo e' subconjunto (a tabela da D6 esta no relatorio da E3).
-
       # CI-PIN-PKG-B: portao de manifesto Fedora (versoes instaladas = lock da onda), depois do marco prep (G3).
       - name: Portao de manifesto Fedora (CI-PIN-PKG-B)
         run: python3 tests/tools/check_wave_manifest.py --slug fedora
-      - name: Modo desta perna (E3, D6)
-        if: ${{ !cancelled() && needs.mudancas.outputs.modo == 'subconjunto' }}
-        run: |
-          echo "- modo desta perna: completo menos os rotulos fora, declarado (D6: o ctest roda dentro do preci.sh, sem lista; a E2 da a lista ao --debug-only)" >> "$GITHUB_STEP_SUMMARY"
-
       # GODS_LAWS.md GL-40 / TODO.md GATE-DEBUG / DECISOES_AUTONOMAS.md
       # D4: -DCMAKE_BUILD_TYPE=Release (todo OUTRO job desta matriz)
       # define NDEBUG, o que apaga todo assert() de produto - nenhum
@@ -5973,8 +6155,8 @@ jobs:
       # os assert() de produto na arvore (reprova em zero, GL-40),
       # configura -DCMAKE_BUILD_TYPE=Debug (que NAO define NDEBUG - a
       # propria convencao padrao do CMake, nao invencao deste projeto)
-      # e roda a suite ctest inteira contra esse build - a suite
-      # inteira, nao so o rotulo `unit` (ao contrario do job
+      # e roda o ctest contra esse build: a suite inteira com a camada 2, os testes ligados
+      # a mudanca sem ela (GL-18, 27/12/2026) - nunca so o rotulo `unit` (ao contrario do job
       # `sanitizer`): um build Debug simples nao tem a restricao de
       # interposicao de runtime que obriga o downgrade do ASan, entao
       # os gates de consumo (LABELS consume) rodam aqui como em
@@ -5982,9 +6164,17 @@ jobs:
       - name: preci.sh --debug-only
         id: build
         env:
-          GLINTFX_ROTULOS_FORA: ${{ needs.mudancas.outputs.rotulos_fora }}
+          # montagem_propria: esses testes montam a propria arvore em Release, igual em toda perna (nenhum assert()); a
+          # perna compartilhada do job `linux` os roda.
+          GLINTFX_ROTULOS_FORA: ${{ format('{0}|montagem_propria', needs.mudancas.outputs.rotulos_fora || 'nenhum') }}
+          DEBUG_TESTES: ${{ needs.mudancas.outputs.debug }}
         run: |
           set -eux
+          case "$DEBUG_TESTES" in
+            inteiro) ;;
+            selecao) export GLINTFX_DEBUG_MUDANCAS="$GITHUB_WORKSPACE/.ci-mudancas/debug.json" ;;
+            *) echo "FALHOU: saida debug do trabalho mudancas invalida: '$DEBUG_TESTES'" >&2; exit 1 ;;
+          esac
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           # PRECI-LINT-JOBS: o executor declara o proprio grau; sem isto o preci usaria
           # nproc - 3, a regra da maquina do lider (L-11 global): 1 num executor de 4 nucleos.
@@ -6023,11 +6213,12 @@ jobs:
     name: Windows - Debug (assert() de produto ligado, GATE-DEBUG)
     runs-on: windows-2025-vs2026
     timeout-minutes: 45  # teto de 45 min: ordem do lider, 18/12/2026 (ver o bloco de classes)
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.camada2 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Rotulos que o ctest desta perna nao executa (-LE). O registro e o inventario de paridade nao mudam.
     env:
-      FORA: ${{ format('^({0})$', needs.mudancas.outputs.rotulos_fora || 'nenhum') }}
+      # montagem_propria: monta a propria arvore em Release; o job `windows` a roda.
+      FORA: ${{ format('^({0}|montagem_propria)$', needs.mudancas.outputs.rotulos_fora || 'nenhum') }}
     steps:
       # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
       # 19/09/2026): este job roda a suite ctest INTEIRA sem filtro de
@@ -6372,7 +6563,7 @@ jobs:
     name: Windows - Debug (assert() de produto ligado, GATE-DEBUG), poligonos
     runs-on: windows-2025-vs2026
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.camada2 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
@@ -6610,7 +6801,7 @@ jobs:
             filtro: '^(png_hostile_sweep_test_shard_3|png_hostile_sweep_test_shard_4|png_hostile_sweep_test_shard_5)$'
             esperados: 3
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.camada2 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     steps:
       # VERSION-TAG-SYNC (GODS_LAWS.md GL-40, GHA run 35455822838,
@@ -6768,7 +6959,7 @@ jobs:
     name: Clang (Fedora - segundo compilador, ${{ matrix.modo }})
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.camada1 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -6777,7 +6968,7 @@ jobs:
     env:
       FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', matrix.modo == 'estatico' && 'montagem_propria' || 'nenhum') }}
     strategy:
-      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') }}
+      fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && !contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}
       matrix:
         include:
           - modo: compartilhado
@@ -7075,7 +7266,7 @@ jobs:
     name: Fuzz (Fedora - libFuzzer, PNG e inflate)
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # classe `compilacao` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.modo != 'texto-sem-leitor') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag' && needs.mudancas.outputs.camada1 == 'true') && (needs.mudancas.outputs.so_texto != 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
     env:
@@ -7276,7 +7467,7 @@ jobs:
     name: Texto (pedido so de documento, Fedora estatico, sem compilar)
     runs-on: ubuntu-24.04
     timeout-minutes: 10  # classe `curta` - ver o bloco de classes logo abaixo de `jobs:`
-    if: ${{ (github.ref_type != 'tag') && (needs.mudancas.outputs.so_documento == 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
+    if: ${{ (github.ref_type != 'tag') && (needs.mudancas.outputs.so_documento == 'true' || needs.mudancas.outputs.texto_reuso == 'true') }}  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     # Imagem fixa por digest durante a onda, troca so na virada de onda (GL-04, 20/11/2026).
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
@@ -7381,13 +7572,16 @@ jobs:
 
       # Selecao (GL-40, mais dura que a do `linux`): o resolver tem de sair com rc 0, nunca pedir build, e a
       # lista do trabalho leve nao pode ficar vazia nem ser reprovada pelo conferir_lista.
+      # No main reaproveitado (tools/ci/ci_reuso.py), a mudanca e' so' o texto de status: texto.json no lugar de mudancas.json.
       - name: Selecao do trabalho leve (texto)
         id: selecao
         if: ${{ !cancelled() && steps.configurar.outcome == 'success' }}
+        env:
+          MUDANCAS: ${{ needs.mudancas.outputs.texto_reuso == 'true' && 'texto.json' || 'mudancas.json' }}
         run: |
           set -eu
           raiz="$GITHUB_WORKSPACE"
-          mud="$raiz/.ci-mudancas/mudancas.json"
+          mud="$raiz/.ci-mudancas/$MUDANCAS"
           sel="$RUNNER_TEMP/ci-selecao"
           mkdir -p "$sel"
           test -f "$mud" || { echo "FALHOU: mudancas.json ausente em $mud" >&2; exit 1; }
@@ -7476,11 +7670,8 @@ jobs:
     timeout-minutes: 10  # classe `curta` - ver o bloco de classes logo abaixo de `jobs:`
     if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
     steps:
-      # fetch-depth 0: `gitleaks detect` (sem flags) varre o git log
-      # inteiro por padrao (verificado ao vivo nesta versao, 8.30.0 - ver
-      # .gitleaksignore); o checkout raso default (profundidade 1) so
-      # exporia o ultimo commit ao scanner, dando falsa sensacao de
-      # cobertura completa.
+      # fetch-depth 0: a faixa do PR e o historico do main precisam dos commits; o checkout raso default
+      # (profundidade 1) so exporia o ultimo commit ao scanner. O passo do scan reprova em clone raso.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -7522,8 +7713,25 @@ jobs:
       # falsos positivos conhecidos (a chave de exemplo de CONTRACT.md
       # 7.1, documentacao do que NAO fazer) por fingerprint de commit -
       # nenhum termo generico e ignorado.
+      # Alcance (decisao do lider, 27/12/2026): no PR, so' os commits dele (base..cabeca); fora do PR, o historico
+      # do commit enviado, que contem a faixa do envio. Nunca os outros ramos: o achado num ramo reprovava os PRs dos
+      # outros. O log mostra regra, arquivo e commit, com o valor oculto (--redact). Zero commits reprova (GL-40).
       - name: gitleaks detect
-        run: gitleaks detect --no-banner --source .
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
+            echo "FALHOU: clone raso, o historico nao esta inteiro" >&2; exit 1
+          fi
+          faixa=HEAD
+          if [ "$EVENT_NAME" = pull_request ]; then faixa="$BASE_SHA..$HEAD_SHA"; fi
+          commits="$(git rev-list --count "$faixa")"
+          echo "faixa: $faixa ($commits commits)"
+          if [ "$commits" -eq 0 ]; then echo "FALHOU: zero commits na faixa $faixa (GL-40)" >&2; exit 1; fi
+          gitleaks detect --no-banner --redact --verbose --source . --log-opts="$faixa"
 
   leis:
     name: Gate das leis
@@ -7953,3 +8161,67 @@ jobs:
           ctest --test-dir build-mutante -R "^($env:TESTE)$" --no-tests=error --output-on-failure --output-junit mutante.xml
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (Select-String -LiteralPath build-mutante/mutante.xml -SimpleMatch '<skipped') { Write-Error "FALHOU: teste alvo pulado, o mutante nao foi provado (GL-40)"; exit 1 }
+
+  # G3: confere a rodada contra a tabela de tools/ci/ci_camadas.py, que diz o que reprova. Trabalho pulado aparece verde
+  # no GitHub: sem isto, uma condicao errada passaria calada. `!cancelled()` em vez de `always()`: a rodada cancelada
+  # ja nao vale como verde, e o envio seguinte do PR nao espera por este trabalho.
+  final:
+    name: Final (confere o modo da rodada)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45  # classe `dependente` - ver o bloco de classes logo abaixo de `jobs:`
+    if: ${{ !cancelled() }}
+    needs: [mudancas, linux, linux-camada2, windows, windows-compila, parity, wayland-container, wayland-container-arch, lint, ps-syntax, windows-lint, sanitizer, gl-codegen-host-cross, windows-sanitizer, windows-sanitizer-poligono, debug, windows-debug, windows-debug-poligono, windows-debug-varredura, clang, fuzz, texto, gitleaks, leis, version-tag, fedora-lock, cachyos-repo-gerar, mutante-linux, mutante-windows]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Guarda de reexecucao (rerun_guard)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_DERIVADO: "1"
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python3 tools/ci/rerun_guard.py
+
+      - name: Preparo concluido
+        id: prep
+        run: echo "preparo concluido"
+
+      - name: Conferir o modo da rodada
+        id: conferir
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          DISPARO_MODO: ${{ inputs.modo }}
+          DISPARO_JOB: ${{ inputs.job }}
+          LABELS_JSON: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: python3 tools/ci/ci_camadas.py conferir --resumo "$GITHUB_STEP_SUMMARY"
+
+      # Marcas do reuso, so' depois da aprovacao acima. Valem 5 dias, menos que os inventarios (7), que o main baixa da
+      # rodada de origem. continue-on-error: falha no upload custa so' o reuso, e o main roda a camada inteira.
+      - name: Preparar as marcas das camadas verdes
+        id: marcar
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 tools/ci/ci_reuso.py marcar --saida "$GITHUB_OUTPUT" --pasta "$RUNNER_TEMP/marcas"
+
+      - name: Subir a marca da camada 1
+        if: ${{ success() && steps.marcar.outputs.marca_camada1 == 'true' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verde-1-${{ needs.mudancas.outputs.chave }}
+          path: ${{ runner.temp }}/marcas/camada1.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 5
+
+      - name: Subir a marca da camada 2
+        if: ${{ success() && steps.marcar.outputs.marca_camada2 == 'true' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verde-2-${{ needs.mudancas.outputs.chave }}
+          path: ${{ runner.temp }}/marcas/camada2.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 5

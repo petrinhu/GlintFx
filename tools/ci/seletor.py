@@ -824,12 +824,15 @@ def _e_documento_do_lider(caminho):
             and not caminho.startswith((".github/workflows/", ".github/actions/")))
 
 
-def classificar(raiz, base, head, arvore):
+def classificar(raiz, base, head, arvore, lista=None):
+    """`lista`: caminhos ja conhecidos (tools/ci/ci_reuso.py), no lugar do diff de base ate head."""
     rastreados = tracked(raiz)
     varreduras = ler_varreduras(raiz, set(rastreados))
     conferir_varreduras(raiz, rastreados, varreduras)
     motivo_base = None
-    if arvore:
+    if lista is not None:
+        caminhos, origem, head_usado = list(lista), base, head
+    elif arvore:
         caminhos = mudancas_arvore(raiz)
         origem = "arvore"
         head_usado = "arvore"

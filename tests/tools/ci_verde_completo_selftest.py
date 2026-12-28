@@ -197,6 +197,7 @@ def _casos_ci_yml():
 NOME_REAL_TRABALHO_TEXTO = "Texto (pedido so de documento, Fedora estatico, sem compilar)"  # `name:` do job texto (copiado do ci.yml, 11/12/2026)
 CHAVE_JOB_TEXTO = "texto"
 # `name:` of the two mutant jobs (copied from ci.yml): they run only in a partial workflow_dispatch.
+NOME_REAL_WINDOWS_COMPILA = "Windows so compila (MSVC, compartilhado)"  # `name:` do job windows-compila (copiado do ci.yml)
 NOME_REAL_MUTANTE_LINUX = "Mutante Fedora (disparo parcial)"
 NOME_REAL_MUTANTE_WINDOWS = "Mutante Windows (disparo parcial)"
 NOME_REAL_TRABALHO_SO_EM_DISPARO = "Gera o lock Fedora da onda (CI-PIN-PKG-B)"  # `name:` do job fedora-lock (copiado do ci.yml)
@@ -237,6 +238,13 @@ def _casos_evento():
         ], "completo", "push", 0, "modo: completo"),
         ("mutante_success_em_completo_reprova", base + [_job(NOME_REAL_MUTANTE_LINUX, "success")],
          "completo", "push", 1, "disparo parcial"),
+        # camadas (GL-04, 27/12/2026): a rodada de fatia grava `completo-fatia`, que nunca vale como verde completo
+        ("fatia_verde_reprova", base + [_job(NOME_REAL_WINDOWS_COMPILA, "success")],
+         "completo-fatia", "pull_request", 1, "modo: completo-fatia recusado"),
+        ("windows_compila_pulado_em_completo_verde", base + [_job(NOME_REAL_WINDOWS_COMPILA, "skipped")],
+         "completo", "push", 0, "modo: completo"),
+        ("windows_compila_success_em_completo_reprova", base + [_job(NOME_REAL_WINDOWS_COMPILA, "success")],
+         "completo", "push", 1, "camada 1 do Windows"),
         ("disparo_parcial_verde_reprova", [_job("mudancas", "success"), _job(NOME_REAL_MUTANTE_LINUX, "success")],
          "parcial", "workflow_dispatch", 1, "modo: parcial recusado"),
     ]
@@ -315,6 +323,7 @@ def ci_yml_main(caminho):
         (alvo.TRABALHO_SO_EM_DISPARO, CHAVE_JOB_DISPARO),
         (alvo.TRABALHO_SO_EM_DISPARO_CACHYOS, CHAVE_JOB_DISPARO_CACHYOS),
         (alvo.TRABALHO_TEXTO, CHAVE_JOB_TEXTO),
+        (alvo.TRABALHO_WINDOWS_COMPILA, "windows-compila"),
         (alvo.TRABALHO_MUTANTE_LINUX, "mutante-linux"),
         (alvo.TRABALHO_MUTANTE_WINDOWS, "mutante-windows"),
     ):

@@ -37,7 +37,7 @@ from pathlib import Path
 
 from selftest_scratch import remove_scratch
 
-_LINE_RE = re.compile(r"^([a-z0-9][a-z0-9-]*)\|(linux|windows)$")
+_LINE_RE = re.compile(r"^([a-z0-9][a-z0-9-]*)\|(linux|windows)((?:\|(?:camada2|so-compartilhado))*)$")
 _FAMILIAS_VALIDAS = ("linux", "windows")
 
 
@@ -94,8 +94,8 @@ def parse_systems_text(text, source_label="tools/ci/systems.txt"):
         m = _LINE_RE.match(line)
         if not m:
             raise CiSystemsError(
-                f"{source_label}: linha malformada (esperado 'slug|familia', slug em "
-                f"[a-z0-9-]+, familia 'linux' ou 'windows'): {line!r}"
+                f"{source_label}: linha malformada (esperado 'slug|familia[|marca...]', slug em "
+                f"[a-z0-9-]+, familia 'linux' ou 'windows', marca 'camada2' ou 'so-compartilhado'): {line!r}"
             )
         slug, familia = m.group(1), m.group(2)
         # D-A12 parte 5 (emenda, contradicao apontada pelo implementador,
@@ -144,6 +144,27 @@ def _check_family_named_slugs(systems, source_label):
                 f"for o UNICO sistema da familia {familia!r} (hoje tem {sorted(membros)}) - "
                 f"renomeie o slug {slug!r} antes de acrescentar outro sistema a essa familia"
             )
+
+
+def parse_flags_text(text, source_label="tools/ci/systems.txt"):
+    """{slug: frozenset(marcas)}, com a mesma validacao de parse_systems_text()."""
+    systems = parse_systems_text(text, source_label)
+    flags = {}
+    for line in text.splitlines():
+        m = _LINE_RE.match(line.strip())
+        if m:
+            flags[m.group(1)] = frozenset(m.group(3).split("|")) - {""}
+    for familia in _FAMILIAS_VALIDAS:
+        if all("camada2" in flags[slug] for slug in slugs_of_family(systems, familia)):
+            raise CiSystemsError(f"{source_label}: a camada 1 ficou sem nenhum sistema da familia {familia!r}")
+    return flags
+
+
+def slugs_da_camada(flags, camada):
+    """Sistemas que entregam lista de testes: camada "1" (PR de fatia) ou "2" (todos)."""
+    if camada not in ("1", "2"):
+        raise CiSystemsError(f"camada desconhecida: {camada!r} (validas: 1 e 2)")
+    return frozenset(slug for slug, marcas in flags.items() if camada == "2" or "camada2" not in marcas)
 
 
 def load_systems(path="tools/ci/systems.txt"):
@@ -497,6 +518,22 @@ def selftest_args_per_system():
     return True
 
 
+def selftest_flags_and_layers():
+    texto = "fedora|linux\nubuntu|linux|camada2|so-compartilhado\nwindows|windows\n"
+    flags = parse_flags_text(texto)
+    ok = (
+        parse_systems_text(texto) == {"fedora": "linux", "ubuntu": "linux", "windows": "windows"}
+        and flags == {"fedora": frozenset(), "ubuntu": frozenset({"camada2", "so-compartilhado"}), "windows": frozenset()}
+        and slugs_da_camada(flags, "1") == {"fedora", "windows"}
+        and slugs_da_camada(flags, "2") == {"fedora", "ubuntu", "windows"}
+        and _expect_error(slugs_da_camada, flags, "")
+        and _expect_error(parse_flags_text, "fedora|linux\nwindows|windows|camada2\n")
+        and _expect_error(parse_systems_text, "fedora|linux|camada3\nwindows|windows\n")
+    )
+    print(f"selftest: MARCAS-E-CAMADAS {'OK (marca lida, camada 1 sem os marcados, camada vazia ou marca nova reprova)' if ok else f'FALHOU: {flags}'}")
+    return ok
+
+
 # A3a-fix F1: split_artifacts() concatena os legs de um download (forma
 # "parity", um arquivo fixo por leg, com "Total Tests:") num UNICO
 # processo - nunca subprocess por leg (GODS_LAWS.md GL-45 do projeto).
@@ -607,6 +644,7 @@ def _run_selftest_controls():
         selftest_slug_of_artifact_suffix_hyphenated_slug(),
         selftest_slug_of_artifact_suffix_unknown_reproves(),
         selftest_args_per_system(),
+        selftest_flags_and_layers(),
         selftest_split_artifacts_parity_shape(),
         selftest_split_artifacts_measured_shape(),
         selftest_split_artifacts_unknown_slug_reproves(),
@@ -671,10 +709,11 @@ def _tool_main(args):
 
     try:
         if subcomando == "args-per-system":
-            if len(resto) != 1:
-                print("usage: ci_systems.py --tool args-per-system <diretorio>", file=sys.stderr)
+            if len(resto) != 2:
+                print("usage: ci_systems.py --tool args-per-system <diretorio> <camada>", file=sys.stderr)
                 raise SystemExit(1)
-            print(args_per_system(systems, resto[0]))
+            flags = parse_flags_text(_real_systems_path().read_text(encoding="utf-8"))
+            print(args_per_system(slugs_da_camada(flags, resto[1]), resto[0]))
         elif subcomando == "family-of":
             if len(resto) != 1:
                 print("usage: ci_systems.py --tool family-of <slug>", file=sys.stderr)

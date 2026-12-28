@@ -112,7 +112,9 @@ def _casos_conferir():
 
 # Work split between jobs: without both halves in the ci.yml, one half would run nowhere (GL-40).
 TRECHOS_DAS_DIVISOES = {
-    "lint": ['parte: ["1/2", "2/2"]', "PRECI_LINT_PARTE: ${{ matrix.parte }}"],
+    "lint": ['parte: ["1/2", "2/2"]', "PRECI_LINT_PARTE: ${{ matrix.parte }}",
+             # The lint does not compile: a raw `ctest -N` prints a diagnostic per test, which the parity refuses.
+             "run: python3 tools/ci/inventario_paridade.py build-preci parity_inventory.txt"],
     "parity": ['python3 tests/tools/ci_systems.py --tool conferir-pernas inventarios/todos parity-inv- "$CAMADA"',
                "python3 tests/tools/ci_systems.py --tool conferir-pernas medidas/todos measured- 2"],
     "windows": ["FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', "
@@ -195,6 +197,8 @@ def _casos_ci_yml():
                                                             "  fedora-lock:\n    if: (inputs.modo == 'completo' || inputs.job == 'fedora-lock')"),
          "fedora-lock nao fica so' no disparo parcial"),
         ("lint sem a parte 2", bom.replace('["1/2", "2/2"]', '["1/2"]'), "divisao: lint sem a linha `parte:"),
+        ("lista crua do ctest no lint", bom.replace("python3 tools/ci/inventario_paridade.py build-preci", "ctest -N >"),
+         "divisao: lint sem a linha `run: python3"),
         ("as medidas sem a conferencia dos modos", bom.replace("medidas/todos measured- 2", "medidas/todos x"),
          "divisao: parity sem a linha `python3"),
         ("ninguem roda montagem_propria no Windows", bom.replace("-L '^montagem_propria$'", "-L '^outro$'"),

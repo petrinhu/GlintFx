@@ -3075,10 +3075,11 @@ jobs:
           fi
 
       # PARITY-LINT-INV (GL-04, GL-40): `preci_selftest` só se registra com clang-format, clang-tidy e cppcheck
-      # presentes, e só este job tem os três: ele publica o próprio inventário para o `parity`.
+      # presentes, e só este job tem os três: ele publica o próprio inventário para o `parity`. A árvore aqui não é
+      # compilada: o script tira o diagnóstico "Could not find executable" que o ctest escreve para cada teste.
       - name: Inventario de paridade (lint)
         if: ${{ !cancelled() && matrix.parte == '1/2' }}
-        run: ctest --test-dir build-preci -N > parity_inventory.txt
+        run: python3 tools/ci/inventario_paridade.py build-preci parity_inventory.txt
 
       - name: Publicar inventario de paridade (lint)
         if: ${{ !cancelled() && matrix.parte == '1/2' }}

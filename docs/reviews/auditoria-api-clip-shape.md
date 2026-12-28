@@ -2,7 +2,7 @@
 
 **Árvore revisada:** `1563818f35aa687514d265de2a209f7bb2cdd23d` (PR 380). **Regras:** `docs/api-conventions.md`. **Data:** 28/12/2026. O veredito do PR está em `docs/reviews/veredito-clip-shape.md`.
 
-**Parecer (rodada 2, sobre `f53f1c7cda36d8ccc4735e3c0f1183c054f0b33c`): a API pode congelar, com a recusa como está agora.** Os achados A1 a A3 abaixo, escritos sobre `1563818f`, estão fechados. O PR continua reprovado por outro motivo (o commit não compila, ver o veredito), e o teto ainda não foi medido na placa.
+**Parecer (rodada 2, sobre `f53f1c7cda36d8ccc4735e3c0f1183c054f0b33c`): a API pode congelar, com a recusa como está agora.** Os achados A1 a A3 abaixo, escritos sobre `1563818f`, estão fechados. A quebra de compilação daquela rodada foi consertada em `8f6b0c4f`, que não muda a superfície pública (ver o veredito). O teto ainda não foi medido na placa, e o CI verde é obrigatório antes da mescla.
 
 ## Rodada 2
 

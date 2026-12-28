@@ -1,12 +1,27 @@
 # Veredito: revisão N1 pesada do PR 380, recorte com cantos arredondados e giro (R2D-CLIP-SHAPE)
 
-Commit revisado: f53f1c7cda36d8ccc4735e3c0f1183c054f0b33c
+Commit revisado: 8f6b0c4f8b6df666bb90e7379702b5e4968eb409
 
-Veredito: REPROVADO
+Veredito: APROVADO
 
-Rodada 2 e última (GL-12), 28/12/2026, pelo critério da rodada 1. A rodada 1 reprovou `1563818f`; o texto dela está no commit `5d5cdcfa`, neste mesmo caminho. A revisão de API está em `docs/reviews/auditoria-api-clip-shape.md`.
+**Aprovado para revisão, ainda não para mesclar: o CI verde no head, com o rótulo `fecha-parte` e os casos de pixel P1 a P21, continua obrigatório antes da mescla (GL-50 e D-WP1-0640).** Às 19:27 de 28/12 não havia CI verde.
 
-Como é a segunda rodada, **não há terceira**: a quebra que sobrou sobe ao líder (GL-10).
+## Conferência do conserto (exceção à GL-12, D-WP1-0640)
+
+O líder autorizou, em 28/12 às 19:24, "Sim, só desse conserto (Recomendado)": conferir apenas o ajuste feito depois da rodada 2. Nada mais foi reaberto.
+
+- A mudança de código de `7a65da25` (o registro da rodada 2) até `8f6b0c4f` apaga só `same_radius` e `same_corners` de `src/draw2d/clip_shape.cpp`; o resto é a entrada D-WP1-0640 no diário de decisões.
+- Nenhuma referência às duas funções sobra em `src/`.
+- O arquivo compila sozinho com `-std=c++23 -Wall -Wextra -Werror` (rc 0, GCC desta máquina).
+- O número `D-WP1-0640` não colide com os ramos locais e remotos.
+
+O que esta conferência não cobre: os demais arquivos, os outros compiladores e os testes. Isso é do CI.
+
+A parte abaixo é a rodada 2, sobre `f53f1c7c`, mantida como registro. A reprovação dela tinha uma única quebra, que este conserto fecha.
+
+# Registro da rodada 2 (GL-12), sobre `f53f1c7cda36d8ccc4735e3c0f1183c054f0b33c`
+
+Pelo critério da rodada 1. A rodada 1 reprovou `1563818f`; o texto dela está no commit `5d5cdcfa`, neste mesmo caminho. A revisão de API está em `docs/reviews/auditoria-api-clip-shape.md`.
 
 ## A quebra que sobrou: o commit não compila (C2)
 

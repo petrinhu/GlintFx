@@ -55,6 +55,7 @@ using glintfx::test::fake_arena::view;
 // case (this file's own header comment). Returns the five gltfx_node_
 // view values in overall sibling order; `tree` must outlive every
 // returned view.
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 [[nodiscard]] std::array<gltfx_node_view, 5> build_five_sibling_chain(arena &tree) noexcept {
     std::array<std::string_view, 5> tags{"a", "b", "a", "b", "a"};
     std::array<std::size_t, 5> indices{};

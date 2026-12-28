@@ -249,7 +249,7 @@ GLINTFX_TEST(detach_under_forced_oom_degrades_without_corrupting_shared_owner) {
     // neste executavel, entao o override desta TU ja alcanca sozinho -
     // este bloco compila fora la, mesma condicao que win_dll_alloc_
     // hook.hpp's own header comment documenta.
-    glintfx_test::dll_alloc_hook dll_hook(L"glintfx.dll");
+    const glintfx_test::dll_alloc_hook dll_hook(L"glintfx.dll");
     const std::size_t dll_calls_before = glintfx_test::hooked_call_count();
     glintfx_test::arm_forced_failure();
 #endif

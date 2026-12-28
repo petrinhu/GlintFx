@@ -1363,6 +1363,7 @@ renderer_2d_impl *make_with_textures() {
 
 std::vector<std::string> release_events;
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void capture_release_event(void *, const glintfx::gltfx_log_event &event) noexcept {
     release_events.emplace_back(event.name());
 }

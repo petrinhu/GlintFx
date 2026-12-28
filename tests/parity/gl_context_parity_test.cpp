@@ -106,7 +106,7 @@ using gl_gen_vertex_arrays_fn = void (*)(gl_sizei, gl_uint *);
 // are the entire "dependency".
 [[nodiscard]] std::uint64_t fnv1a64(std::string_view text) noexcept {
     std::uint64_t hash = 0xcbf29ce484222325ULL; // offset basis
-    for (unsigned char byte : text) {
+    for (const unsigned char byte : text) {
         hash ^= static_cast<std::uint64_t>(byte);
         hash *= 0x100000001b3ULL; // FNV prime
     }
@@ -135,7 +135,7 @@ draw_then_swap(glintfx::gltfx_gl_context &context, gl_clear_fn clear) {
 // is paced by a compositor (Mesa D3D12/WARP waits on the DWM after EVERY Present, at 60 or 120 Hz,
 // d3d12_wgl_framebuffer.cpp:346-347 of the pinned Mesa), where the clock cannot tell vsync on from
 // off and the proof is the interval READ BACK from the driver.
-enum class pacing_class { free, compositor };
+enum class pacing_class : std::uint8_t { free, compositor };
 
 constexpr long long k_vsync_off_budget_free_ms = 700;
 // 60 presentations times 100 ms, the per-presentation ceiling of the loop (loop.hpp): a hang
@@ -150,16 +150,16 @@ constexpr long long k_vsync_off_budget_compositor_ms = 6000;
     const bool is_ci = in_ci != nullptr && in_ci[0] != '\0';
     if (!has_class) {
         if (is_ci) {
-            std::fprintf(stderr,
-                         "gl_context_parity_test: FALHOU aparato de CI sem classe de apresentacao "
-                         "declarada (GLINTFX_PRESENT_PACING ausente com GITHUB_ACTIONS definida; "
-                         "GODS_LAWS.md GL-40)\n");
+            (void)std::fprintf(
+                stderr, "gl_context_parity_test: FALHOU aparato de CI sem classe de apresentacao "
+                        "declarada (GLINTFX_PRESENT_PACING ausente com GITHUB_ACTIONS definida; "
+                        "GODS_LAWS.md GL-40)\n");
             return false;
         }
         pacing = pacing_class::free;
-        std::fprintf(stdout,
-                     "gl_context_parity_test: classe de apresentacao `free` (variavel ausente "
-                     "fora do CI: regua estrita)\n");
+        (void)std::fprintf(
+            stdout, "gl_context_parity_test: classe de apresentacao `free` (variavel ausente "
+                    "fora do CI: regua estrita)\n");
         return true;
     }
     const std::string_view text{declared};
@@ -168,14 +168,15 @@ constexpr long long k_vsync_off_budget_compositor_ms = 6000;
     } else if (text == "compositor") {
         pacing = pacing_class::compositor;
     } else {
-        std::fprintf(stderr,
-                     "gl_context_parity_test: FALHOU GLINTFX_PRESENT_PACING=%s, esperado `free` "
-                     "ou `compositor`\n",
-                     declared);
+        (void)std::fprintf(
+            stderr,
+            "gl_context_parity_test: FALHOU GLINTFX_PRESENT_PACING=%s, esperado `free` "
+            "ou `compositor`\n",
+            declared);
         return false;
     }
-    std::fprintf(stdout, "gl_context_parity_test: classe de apresentacao `%s` (declarada)\n",
-                 declared);
+    (void)std::fprintf(stdout, "gl_context_parity_test: classe de apresentacao `%s` (declarada)\n",
+                       declared);
     return true;
 }
 
@@ -195,13 +196,13 @@ using wgl_get_swap_interval_fn = int (*)();
 
 [[nodiscard]] bool read_swap_interval(const glintfx::gltfx_gl_context &context, int &interval) {
     if (const std::string note = wgl_swap_interval_env_note(); !note.empty()) {
-        std::fprintf(stdout, "gl_context_parity_test:%s\n", note.c_str());
+        (void)std::fprintf(stdout, "gl_context_parity_test:%s\n", note.c_str());
     }
     void *address = context.proc_address("wglGetSwapIntervalEXT");
     if (address == nullptr) {
-        std::fprintf(stderr,
-                     "gl_context_parity_test: proc_address(wglGetSwapIntervalEXT) nulo na classe "
-                     "`compositor` (D-W8-70)\n");
+        (void)std::fprintf(
+            stderr, "gl_context_parity_test: proc_address(wglGetSwapIntervalEXT) nulo na classe "
+                    "`compositor` (D-W8-70)\n");
         return false;
     }
     // NOLINTBEGIN(cppcoreguidelines-pro-type-reinterpret-cast) reason: the universal dlsym-style
@@ -241,8 +242,9 @@ namespace {
     glintfx::gltfx_rslt<glintfx::gltfx_window> window_opened =
         glintfx::gltfx_window::open(display, window_desc);
     if (window_opened.has_error()) {
-        std::fprintf(stderr, "gl_context_parity_test: open_only(%s): gltfx_window::open failed\n",
-                     name.c_str());
+        (void)std::fprintf(stderr,
+                           "gl_context_parity_test: open_only(%s): gltfx_window::open failed\n",
+                           name.c_str());
         return false;
     }
     glintfx::gltfx_window window = std::move(window_opened.value());
@@ -253,29 +255,32 @@ namespace {
     if (opened.has_error()) {
         const bool named = opened.err().code() == glintfx::gltfx_err_code::unsupported &&
                            opened.err().rejected_value() == std::string_view{name};
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.open_only_%s_opened=0\n",
-                     name.c_str());
+        (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.open_only_%s_opened=0\n",
+                           name.c_str());
         if (!named) {
-            std::fprintf(stderr,
-                         "gl_context_parity_test: open_only(%s) recusou como %s/%s, esperado "
-                         "unsupported/%s\n",
-                         name.c_str(),
-                         std::string(glintfx::gltfx_err_code_name(opened.err().code())).c_str(),
-                         std::string(opened.err().rejected_value()).c_str(), name.c_str());
+            (void)std::fprintf(
+                stderr,
+                "gl_context_parity_test: open_only(%s) recusou como %s/%s, esperado "
+                "unsupported/%s\n",
+                name.c_str(),
+                std::string(glintfx::gltfx_err_code_name(opened.err().code())).c_str(),
+                std::string(opened.err().rejected_value()).c_str(), name.c_str());
         }
         return named;
     }
-    std::fprintf(stdout, "MEASURED gl_context_parity_test.open_only_%s_opened=1\n", name.c_str());
+    (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.open_only_%s_opened=1\n",
+                       name.c_str());
     const glintfx::gltfx_gl_context &context = opened.value();
     const glintfx::gltfx_rslt<std::int64_t> confirmed = context.option(id);
     const bool supported =
         context.option_support(id) == glintfx::gltfx_gfx_option_support::supported;
     const bool equal = confirmed.has_value() && confirmed.value() == value;
     if (!supported || !equal) {
-        std::fprintf(stderr,
-                     "gl_context_parity_test: open_only(%s) abriu mas supported=%d "
-                     "option_igual_ao_pedido=%d (pedido %lld)\n",
-                     name.c_str(), supported ? 1 : 0, equal ? 1 : 0, static_cast<long long>(value));
+        (void)std::fprintf(stderr,
+                           "gl_context_parity_test: open_only(%s) abriu mas supported=%d "
+                           "option_igual_ao_pedido=%d (pedido %lld)\n",
+                           name.c_str(), supported ? 1 : 0, equal ? 1 : 0,
+                           static_cast<long long>(value));
         return false;
     }
     return true;
@@ -292,10 +297,10 @@ namespace {
 
 void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option id,
                                const glintfx::gltfx_err &err) {
-    std::fprintf(stderr, "gl_context_parity_test: %s: option(%s) failed: %s\n",
-                 std::string(what).c_str(),
-                 std::string(glintfx::gltfx_gfx_option_describe(id).name).c_str(),
-                 std::string(glintfx::gltfx_err_code_name(err.code())).c_str());
+    (void)std::fprintf(stderr, "gl_context_parity_test: %s: option(%s) failed: %s\n",
+                       std::string(what).c_str(),
+                       std::string(glintfx::gltfx_gfx_option_describe(id).name).c_str(),
+                       std::string(glintfx::gltfx_err_code_name(err.code())).c_str());
 }
 
 [[nodiscard]] bool read_option(const glintfx::gltfx_gl_context &context,
@@ -331,8 +336,9 @@ void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option 
                                          std::int64_t preset, std::string_view what) {
     const std::size_t row_count = glintfx::gltfx_gfx_preset_row_count(preset);
     if (row_count == 0) {
-        std::fprintf(stderr, "gl_context_parity_test: %s: o preset %lld nao tem linha nenhuma\n",
-                     std::string(what).c_str(), static_cast<long long>(preset));
+        (void)std::fprintf(stderr,
+                           "gl_context_parity_test: %s: o preset %lld nao tem linha nenhuma\n",
+                           std::string(what).c_str(), static_cast<long long>(preset));
         return false;
     }
     for (std::size_t i = 0; i < row_count; ++i) {
@@ -342,13 +348,14 @@ void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option 
             return false;
         }
         if (read != row.value) {
-            std::fprintf(stderr,
-                         "gl_context_parity_test: %s: linha %s do preset %lld: esperado %lld, "
-                         "lido %lld\n",
-                         std::string(what).c_str(),
-                         std::string(glintfx::gltfx_gfx_option_describe(row.id).name).c_str(),
-                         static_cast<long long>(preset), static_cast<long long>(row.value),
-                         static_cast<long long>(read));
+            (void)std::fprintf(
+                stderr,
+                "gl_context_parity_test: %s: linha %s do preset %lld: esperado %lld, "
+                "lido %lld\n",
+                std::string(what).c_str(),
+                std::string(glintfx::gltfx_gfx_option_describe(row.id).name).c_str(),
+                static_cast<long long>(preset), static_cast<long long>(row.value),
+                static_cast<long long>(read));
             return false;
         }
     }
@@ -359,11 +366,11 @@ void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option 
                                  glintfx::gltfx_gfx_option_entry entry, std::string_view what) {
     const glintfx::gltfx_rslt<void> set = context.set_option(entry);
     if (set.has_error()) {
-        std::fprintf(stderr, "gl_context_parity_test: %s: set_option(%s=%lld) failed: %s\n",
-                     std::string(what).c_str(),
-                     std::string(glintfx::gltfx_gfx_option_describe(entry.id).name).c_str(),
-                     static_cast<long long>(entry.value),
-                     std::string(glintfx::gltfx_err_code_name(set.err().code())).c_str());
+        (void)std::fprintf(stderr, "gl_context_parity_test: %s: set_option(%s=%lld) failed: %s\n",
+                           std::string(what).c_str(),
+                           std::string(glintfx::gltfx_gfx_option_describe(entry.id).name).c_str(),
+                           static_cast<long long>(entry.value),
+                           std::string(glintfx::gltfx_err_code_name(set.err().code())).c_str());
         return false;
     }
     return true;
@@ -385,14 +392,14 @@ void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option 
         !read_option(context, glintfx::gltfx_gfx_option::power_saver, "power_saver", saver)) {
         return false;
     }
-    std::fprintf(stdout, "MEASURED gl_context_parity_test.power_saver=%lld\n",
-                 static_cast<long long>(saver));
-    std::fprintf(stdout, "MEASURED gl_context_parity_test.power_source=%lld\n",
-                 static_cast<long long>(power));
-    std::fprintf(stdout, "MEASURED gl_context_parity_test.auto_choice_reason=%lld\n",
-                 static_cast<long long>(reason));
-    std::fprintf(stdout, "MEASURED gl_context_parity_test.suggested_preset=%lld\n",
-                 static_cast<long long>(suggested));
+    (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.power_saver=%lld\n",
+                       static_cast<long long>(saver));
+    (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.power_source=%lld\n",
+                       static_cast<long long>(power));
+    (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.auto_choice_reason=%lld\n",
+                       static_cast<long long>(reason));
+    (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.suggested_preset=%lld\n",
+                       static_cast<long long>(suggested));
     const bool power_in_vocabulary = power >= glintfx::k_gltfx_power_source_unknown &&
                                      power <= glintfx::k_gltfx_power_source_battery;
     const bool reason_in_vocabulary =
@@ -404,12 +411,12 @@ void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option 
                                      suggested <= glintfx::k_gltfx_preset_performance;
     if (!power_in_vocabulary || !reason_in_vocabulary || !suggestion_concrete ||
         !saver_in_vocabulary) {
-        std::fprintf(stderr,
-                     "gl_context_parity_test: sugestao fora do vocabulario fechado: "
-                     "power_source=%lld auto_choice_reason=%lld suggested_preset=%lld "
-                     "power_saver=%lld\n",
-                     static_cast<long long>(power), static_cast<long long>(reason),
-                     static_cast<long long>(suggested), static_cast<long long>(saver));
+        (void)std::fprintf(stderr,
+                           "gl_context_parity_test: sugestao fora do vocabulario fechado: "
+                           "power_source=%lld auto_choice_reason=%lld suggested_preset=%lld "
+                           "power_saver=%lld\n",
+                           static_cast<long long>(power), static_cast<long long>(reason),
+                           static_cast<long long>(suggested), static_cast<long long>(saver));
         return false;
     }
     // Rule 1 ties the reason to the rule: battery first, then energy saving on (mains or
@@ -426,21 +433,22 @@ void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option 
                               reason <= glintfx::k_gltfx_auto_choice_reason_unknown_gpu;
     }
     if (!reason_matches_rule) {
-        std::fprintf(stderr,
-                     "gl_context_parity_test: motivo fora da regra: power_source=%lld "
-                     "power_saver=%lld auto_choice_reason=%lld suggested_preset=%lld\n",
-                     static_cast<long long>(power), static_cast<long long>(saver),
-                     static_cast<long long>(reason), static_cast<long long>(suggested));
+        (void)std::fprintf(stderr,
+                           "gl_context_parity_test: motivo fora da regra: power_source=%lld "
+                           "power_saver=%lld auto_choice_reason=%lld suggested_preset=%lld\n",
+                           static_cast<long long>(power), static_cast<long long>(saver),
+                           static_cast<long long>(reason), static_cast<long long>(suggested));
         return false;
     }
     // The power_saver=on branch is declared and counted: it is always printed, present or absent.
     if (saver == glintfx::k_gltfx_power_saver_on) {
-        std::fprintf(stdout, "gl_context_parity_test: ramo power_saver=on ao vivo: presente\n");
+        (void)std::fprintf(stdout,
+                           "gl_context_parity_test: ramo power_saver=on ao vivo: presente\n");
     } else {
-        std::fprintf(stdout,
-                     "gl_context_parity_test: ramo power_saver=on ao vivo: AUSENTE nesta maquina "
-                     "(1 ramo declarado e contado; provado pela regra pura em "
-                     "auto_preset_rule_test)\n");
+        (void)std::fprintf(
+            stdout, "gl_context_parity_test: ramo power_saver=on ao vivo: AUSENTE nesta maquina "
+                    "(1 ramo declarado e contado; provado pela regra pura em "
+                    "auto_preset_rule_test)\n");
     }
     return true;
 }
@@ -475,16 +483,18 @@ void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option 
     }
     for (std::size_t i = 0; i < before.size(); ++i) {
         if (before[i] != after[i]) {
-            std::fprintf(stderr,
-                         "gl_context_parity_test: perguntar mudou preset: antes %lld, depois %lld "
-                         "(linha %s)\n",
-                         static_cast<long long>(before[i]), static_cast<long long>(after[i]),
-                         std::string(glintfx::gltfx_gfx_option_at(i).name).c_str());
+            (void)std::fprintf(
+                stderr,
+                "gl_context_parity_test: perguntar mudou preset: antes %lld, depois %lld "
+                "(linha %s)\n",
+                static_cast<long long>(before[i]), static_cast<long long>(after[i]),
+                std::string(glintfx::gltfx_gfx_option_at(i).name).c_str());
             return false;
         }
     }
-    std::fprintf(stdout, "gl_context_parity_test: celula perguntar nao grava (%zu linhas) ok\n",
-                 before.size());
+    (void)std::fprintf(stdout,
+                       "gl_context_parity_test: celula perguntar nao grava (%zu linhas) ok\n",
+                       before.size());
     return true;
 }
 
@@ -513,16 +523,16 @@ void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option 
         return false;
     }
     if (label != glintfx::k_gltfx_preset_performance || vsync != glintfx::k_gltfx_vsync_off) {
-        std::fprintf(stderr,
-                     "gl_context_parity_test: o rotulo ou a linha do consumidor foi reescrito: "
-                     "preset=%lld (esperado %lld), vsync=%lld (esperado %lld)\n",
-                     static_cast<long long>(label),
-                     static_cast<long long>(glintfx::k_gltfx_preset_performance),
-                     static_cast<long long>(vsync),
-                     static_cast<long long>(glintfx::k_gltfx_vsync_off));
+        (void)std::fprintf(
+            stderr,
+            "gl_context_parity_test: o rotulo ou a linha do consumidor foi reescrito: "
+            "preset=%lld (esperado %lld), vsync=%lld (esperado %lld)\n",
+            static_cast<long long>(label),
+            static_cast<long long>(glintfx::k_gltfx_preset_performance),
+            static_cast<long long>(vsync), static_cast<long long>(glintfx::k_gltfx_vsync_off));
         return false;
     }
-    std::fprintf(stdout, "gl_context_parity_test: celula rotulo do consumidor ok\n");
+    (void)std::fprintf(stdout, "gl_context_parity_test: celula rotulo do consumidor ok\n");
     return true;
 }
 
@@ -543,16 +553,17 @@ void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option 
         return false;
     }
     if (label == glintfx::k_gltfx_preset_automatic || label != suggested) {
-        std::fprintf(stderr,
-                     "gl_context_parity_test: preset=automatic gravou o rotulo %lld, esperado a "
-                     "sugestao concreta %lld (nunca automatic)\n",
-                     static_cast<long long>(label), static_cast<long long>(suggested));
+        (void)std::fprintf(
+            stderr,
+            "gl_context_parity_test: preset=automatic gravou o rotulo %lld, esperado a "
+            "sugestao concreta %lld (nunca automatic)\n",
+            static_cast<long long>(label), static_cast<long long>(suggested));
         return false;
     }
     if (!preset_rows_read_back(context, label, "automatic")) {
         return false;
     }
-    std::fprintf(stdout, "gl_context_parity_test: celula automatic aplica a sugestao ok\n");
+    (void)std::fprintf(stdout, "gl_context_parity_test: celula automatic aplica a sugestao ok\n");
     return true;
 }
 
@@ -563,10 +574,11 @@ void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option 
     const glintfx::gltfx_gfx_option_entry degraded = glintfx::gltfx_gfx_preset_row_at(99, 0);
     if (degraded.id != glintfx::gltfx_gfx_option::suggested_preset ||
         degraded.value != glintfx::k_gltfx_preset_manual) {
-        std::fprintf(stderr,
-                     "gl_context_parity_test: gltfx_gfx_preset_row_at(99, 0) devolveu id=%u "
-                     "value=%lld, esperado {suggested_preset, manual}\n",
-                     static_cast<unsigned>(degraded.id), static_cast<long long>(degraded.value));
+        (void)std::fprintf(stderr,
+                           "gl_context_parity_test: gltfx_gfx_preset_row_at(99, 0) devolveu id=%u "
+                           "value=%lld, esperado {suggested_preset, manual}\n",
+                           static_cast<unsigned>(degraded.id),
+                           static_cast<long long>(degraded.value));
         return false;
     }
     std::vector<std::int64_t> before;
@@ -577,21 +589,24 @@ void print_option_read_failure(std::string_view what, glintfx::gltfx_gfx_option 
     const glintfx::gltfx_rslt<void> refused = context.set_option(degraded);
     if (!refused.has_error() || refused.err().code() != glintfx::gltfx_err_code::invalid_argument ||
         refused.err().rejected_value() != std::string_view{"suggested_preset"}) {
-        std::fprintf(stderr, "gl_context_parity_test: aplicar o par degradado nao foi recusado "
-                             "como invalid_argument/suggested_preset\n");
+        (void)std::fprintf(stderr,
+                           "gl_context_parity_test: aplicar o par degradado nao foi recusado "
+                           "como invalid_argument/suggested_preset\n");
         return false;
     }
     if (!photograph_every_row(context, after) || before != after) {
-        std::fprintf(stderr, "gl_context_parity_test: aplicar o par degradado mudou uma linha "
-                             "ou o rotulo\n");
+        (void)std::fprintf(stderr,
+                           "gl_context_parity_test: aplicar o par degradado mudou uma linha "
+                           "ou o rotulo\n");
         return false;
     }
-    std::fprintf(stdout, "gl_context_parity_test: celula par degradado recusado ok\n");
+    (void)std::fprintf(stdout, "gl_context_parity_test: celula par degradado recusado ok\n");
     return true;
 }
 
 } // namespace
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 int main() {
     // Unbuffer stdout explicitly - same fix, same reason, applied to
     // every fixture in this family (window_parity_test.cpp's own
@@ -599,7 +614,7 @@ int main() {
     // the Windows CI job with 0xC0000409, `_IONBF` ignores size/buffer
     // entirely and is the one mode MSVC's own docs confirm actually
     // disables buffering on Win32).
-    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    (void)std::setvbuf(stdout, nullptr, _IONBF, 0);
 
     // D-W8-70: the pacing class is read BEFORE anything opens, so a CI apparatus without it fails
     // at once and names the reason.
@@ -610,7 +625,7 @@ int main() {
 
     glintfx::gltfx_rslt<glintfx::gltfx_display> display_opened = glintfx::gltfx_display::open();
     if (display_opened.has_error()) {
-        std::fprintf(
+        (void)std::fprintf(
             stderr, "gl_context_parity_test: gltfx_display::open() failed: %s\n",
             std::string(glintfx::gltfx_err_code_name(display_opened.err().code())).c_str());
         return EXIT_FAILURE;
@@ -625,7 +640,7 @@ int main() {
     glintfx::gltfx_rslt<glintfx::gltfx_window> window_opened =
         glintfx::gltfx_window::open(display, desc);
     if (window_opened.has_error()) {
-        std::fprintf(
+        (void)std::fprintf(
             stderr, "gl_context_parity_test: gltfx_window::open() failed: %s (rejected_value=%s)\n",
             std::string(glintfx::gltfx_err_code_name(window_opened.err().code())).c_str(),
             std::string(window_opened.err().rejected_value()).c_str());
@@ -646,10 +661,10 @@ int main() {
         const auto open_end = std::chrono::steady_clock::now();
         const auto open_us =
             std::chrono::duration_cast<std::chrono::microseconds>(open_end - open_start).count();
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.open_us=%lld\n",
-                     static_cast<long long>(open_us));
+        (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.open_us=%lld\n",
+                           static_cast<long long>(open_us));
         if (context_opened.has_error()) {
-            std::fprintf(
+            (void)std::fprintf(
                 stderr,
                 "gl_context_parity_test: gltfx_gl_context::open() failed: %s (rejected_value=%s)\n",
                 std::string(glintfx::gltfx_err_code_name(context_opened.err().code())).c_str(),
@@ -658,9 +673,10 @@ int main() {
         }
         glintfx::gltfx_gl_context context = std::move(context_opened.value());
 
-        if (glintfx::gltfx_rslt<void> current = context.make_current(); current.has_error()) {
-            std::fprintf(stderr, "gl_context_parity_test: make_current() failed: %s\n",
-                         std::string(glintfx::gltfx_err_code_name(current.err().code())).c_str());
+        if (const glintfx::gltfx_rslt<void> current = context.make_current(); current.has_error()) {
+            (void)std::fprintf(
+                stderr, "gl_context_parity_test: make_current() failed: %s\n",
+                std::string(glintfx::gltfx_err_code_name(current.err().code())).c_str());
             return EXIT_FAILURE;
         }
 
@@ -674,16 +690,16 @@ int main() {
         void *clear_color_addr = context.proc_address("glClearColor");
         void *clear_addr = context.proc_address("glClear");
         void *read_pixels_addr = context.proc_address("glReadPixels");
-        void *gen_vertex_arrays_addr = context.proc_address("glGenVertexArrays");
+        const void *gen_vertex_arrays_addr = context.proc_address("glGenVertexArrays");
         if (get_integerv_addr == nullptr || clear_color_addr == nullptr || clear_addr == nullptr ||
             read_pixels_addr == nullptr || gen_vertex_arrays_addr == nullptr) {
-            std::fprintf(stderr,
-                         "gl_context_parity_test: proc_address() resolution failed - "
-                         "glGetIntegerv=%d glClearColor=%d glClear=%d glReadPixels=%d "
-                         "glGenVertexArrays=%d\n",
-                         get_integerv_addr != nullptr, clear_color_addr != nullptr,
-                         clear_addr != nullptr, read_pixels_addr != nullptr,
-                         gen_vertex_arrays_addr != nullptr);
+            (void)std::fprintf(stderr,
+                               "gl_context_parity_test: proc_address() resolution failed - "
+                               "glGetIntegerv=%d glClearColor=%d glClear=%d glReadPixels=%d "
+                               "glGenVertexArrays=%d\n",
+                               get_integerv_addr != nullptr, clear_color_addr != nullptr,
+                               clear_addr != nullptr, read_pixels_addr != nullptr,
+                               gen_vertex_arrays_addr != nullptr);
             return EXIT_FAILURE;
         }
         // NOLINTBEGIN(cppcoreguidelines-pro-type-reinterpret-cast) reason: the universal
@@ -702,20 +718,22 @@ int main() {
         get_integerv(k_gl_major_version, &gl_major);
         get_integerv(k_gl_minor_version, &gl_minor);
         get_integerv(k_gl_context_profile_mask, &gl_profile_mask);
-        const bool core_profile = (gl_profile_mask & k_gl_context_core_profile_bit) != 0;
+        const bool core_profile = (static_cast<unsigned>(gl_profile_mask) &
+                                   static_cast<unsigned>(k_gl_context_core_profile_bit)) != 0U;
         if (gl_major < 3 || (gl_major == 3 && gl_minor < 3) || !core_profile) {
-            std::fprintf(stderr,
-                         "gl_context_parity_test: context is %d.%d (core=%d), expected >= 3.3 "
-                         "core\n",
-                         gl_major, gl_minor, core_profile ? 1 : 0);
+            (void)std::fprintf(
+                stderr,
+                "gl_context_parity_test: context is %d.%d (core=%d), expected >= 3.3 "
+                "core\n",
+                gl_major, gl_minor, core_profile ? 1 : 0);
             return EXIT_FAILURE;
         }
         const glintfx::gltfx_gpu_info gpu = context.gpu();
         const std::uint64_t renderer_hash = fnv1a64(gpu.name);
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.gl_major=%d\n", gl_major);
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.gl_minor=%d\n", gl_minor);
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.renderer_hash=%016llx\n",
-                     static_cast<unsigned long long>(renderer_hash));
+        (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.gl_major=%d\n", gl_major);
+        (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.gl_minor=%d\n", gl_minor);
+        (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.renderer_hash=%016llx\n",
+                           static_cast<unsigned long long>(renderer_hash));
 
         // GL-GPU-KIND (docs/plano-w6b-fatias-5.md sec. 4.3; docs/plano-
         // w6b-fatias-5b-revisao.md sec. 4.6, D-W6b-33/37/38): the API
@@ -730,29 +748,29 @@ int main() {
         // `gpu().kind == software` on both sides enters only in the
         // commit AFTER the first real run has printed these values -
         // no such run has happened yet for this fatia).
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.gpu_kind_raw=%d\n",
-                     static_cast<int>(gpu.kind));
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.gpu_name_hash=%016llx\n",
-                     static_cast<unsigned long long>(renderer_hash));
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.gpu_enumeration_index_raw=%u\n",
-                     gpu.enumeration_index);
+        (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.gpu_kind_raw=%d\n",
+                           static_cast<int>(gpu.kind));
+        (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.gpu_name_hash=%016llx\n",
+                           static_cast<unsigned long long>(renderer_hash));
+        (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.gpu_enumeration_index_raw=%u\n",
+                           gpu.enumeration_index);
 
         glintfx::gltfx_rslt<glintfx::gltfx_gpu_enumeration> enumeration_opened =
             glintfx::gltfx_gpu_enumeration::query();
         if (enumeration_opened.has_error()) {
-            std::fprintf(
+            (void)std::fprintf(
                 stderr, "gl_context_parity_test: gltfx_gpu_enumeration::query() failed: %s\n",
                 std::string(glintfx::gltfx_err_code_name(enumeration_opened.err().code())).c_str());
             return EXIT_FAILURE;
         }
-        glintfx::gltfx_gpu_enumeration enumeration = std::move(enumeration_opened.value());
+        const glintfx::gltfx_gpu_enumeration enumeration = std::move(enumeration_opened.value());
         const std::size_t enumeration_count = enumeration.count();
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.gpu_enumeration_count=%zu\n",
-                     enumeration_count);
+        (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.gpu_enumeration_count=%zu\n",
+                           enumeration_count);
         if (enumeration_count == 0) {
-            std::fprintf(stderr,
-                         "gl_context_parity_test: gpu_enumeration_count=0 (GODS_LAWS.md GL-40, "
-                         "piso de varredura nao-vazia)\n");
+            (void)std::fprintf(
+                stderr, "gl_context_parity_test: gpu_enumeration_count=0 (GODS_LAWS.md GL-40, "
+                        "piso de varredura nao-vazia)\n");
             return EXIT_FAILURE;
         }
         // Three fixed keys, never a wildcard (tests/tools/collect_
@@ -761,11 +779,11 @@ int main() {
         // tres primeiras entradas com chave fixa").
         for (std::size_t i = 0; i < enumeration_count && i < 3; ++i) {
             const glintfx::gltfx_gpu_info entry = enumeration.at(i);
-            std::fprintf(stdout, "MEASURED gl_context_parity_test.gpu_entry_%zu_kind=%d\n", i,
-                         static_cast<int>(entry.kind));
-            std::fprintf(stdout,
-                         "MEASURED gl_context_parity_test.gpu_entry_%zu_name_hash=%016llx\n", i,
-                         static_cast<unsigned long long>(fnv1a64(entry.name)));
+            (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.gpu_entry_%zu_kind=%d\n", i,
+                               static_cast<int>(entry.kind));
+            (void)std::fprintf(stdout,
+                               "MEASURED gl_context_parity_test.gpu_entry_%zu_name_hash=%016llx\n",
+                               i, static_cast<unsigned long long>(fnv1a64(entry.name)));
         }
 
         // Pixel readback BEFORE any swap (D-W6b-29, sec. 6 of the onda
@@ -781,10 +799,10 @@ int main() {
             !within_tolerance(pixel[1], kExpected[1], 1) ||
             !within_tolerance(pixel[2], kExpected[2], 1) ||
             !within_tolerance(pixel[3], kExpected[3], 1)) {
-            std::fprintf(stderr,
-                         "gl_context_parity_test: readback pixel (%u,%u,%u,%u), expected "
-                         "(64,128,191,255) +-1\n",
-                         pixel[0], pixel[1], pixel[2], pixel[3]);
+            (void)std::fprintf(stderr,
+                               "gl_context_parity_test: readback pixel (%u,%u,%u,%u), expected "
+                               "(64,128,191,255) +-1\n",
+                               pixel[0], pixel[1], pixel[2], pixel[3]);
             return EXIT_FAILURE;
         }
 
@@ -795,7 +813,7 @@ int main() {
             glintfx::gltfx_rslt<glintfx::gltfx_present_outcome> swapped =
                 draw_then_swap(context, clear);
             if (swapped.has_error()) {
-                std::fprintf(
+                (void)std::fprintf(
                     stderr,
                     "gl_context_parity_test: swap_buffers() attempt %d failed: %s "
                     "(rejected_value=%s)\n",
@@ -809,11 +827,11 @@ int main() {
                 break;
             }
         }
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.first_presented_attempt=%d\n",
-                     first_presented_attempt);
+        (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.first_presented_attempt=%d\n",
+                           first_presented_attempt);
         if (first_presented_attempt < 1) {
-            std::fprintf(stderr,
-                         "gl_context_parity_test: never reached `presented` within 5 attempts\n");
+            (void)std::fprintf(
+                stderr, "gl_context_parity_test: never reached `presented` within 5 attempts\n");
             return EXIT_FAILURE;
         }
 
@@ -829,11 +847,12 @@ int main() {
         // ORDER (mandatory, D-W8-70 sec. 7): read and print, then run the loop and print the
         // time, and only then assert - so a mutant that fails the read-back still leaves the
         // measured time behind.
-        if (glintfx::gltfx_rslt<void> set_off =
+        if (const glintfx::gltfx_rslt<void> set_off =
                 context.set_option({.id = glintfx::gltfx_gfx_option::vsync, .value = 0});
             set_off.has_error()) {
-            std::fprintf(stderr, "gl_context_parity_test: set_option(vsync=off) failed: %s\n",
-                         std::string(glintfx::gltfx_err_code_name(set_off.err().code())).c_str());
+            (void)std::fprintf(
+                stderr, "gl_context_parity_test: set_option(vsync=off) failed: %s\n",
+                std::string(glintfx::gltfx_err_code_name(set_off.err().code())).c_str());
             return EXIT_FAILURE;
         }
         int vsync_off_readback = -1;
@@ -841,9 +860,9 @@ int main() {
         if (pacing == pacing_class::compositor) {
             vsync_off_read_ok = read_swap_interval(context, vsync_off_readback);
         }
-        std::fprintf(stdout,
-                     "MEASURED gl_context_parity_test.vsync_off_swap_interval_readback=%d\n",
-                     vsync_off_readback);
+        (void)std::fprintf(stdout,
+                           "MEASURED gl_context_parity_test.vsync_off_swap_interval_readback=%d\n",
+                           vsync_off_readback);
         int vsync_off_presented = 0;
         int vsync_off_skipped = 0;
         const auto vsync_off_start = std::chrono::steady_clock::now();
@@ -851,9 +870,9 @@ int main() {
             const glintfx::gltfx_rslt<glintfx::gltfx_present_outcome> swapped =
                 draw_then_swap(context, clear);
             if (swapped.has_error()) {
-                std::fprintf(stderr,
-                             "gl_context_parity_test: swap_buffers() (vsync=off) #%d failed: %s\n",
-                             i, describe_swap_failure(swapped.err()).c_str());
+                (void)std::fprintf(
+                    stderr, "gl_context_parity_test: swap_buffers() (vsync=off) #%d failed: %s\n",
+                    i, describe_swap_failure(swapped.err()).c_str());
                 return EXIT_FAILURE;
             }
             if (swapped.value() == glintfx::gltfx_present_outcome::presented) {
@@ -866,18 +885,20 @@ int main() {
         const auto vsync_off_ms =
             std::chrono::duration_cast<std::chrono::milliseconds>(vsync_off_end - vsync_off_start)
                 .count();
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.vsync_off_60_swaps_ms=%lld\n",
-                     static_cast<long long>(vsync_off_ms));
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.vsync_off_60_swaps_presented=%d\n",
-                     vsync_off_presented);
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.vsync_off_60_swaps_skipped=%d\n",
-                     vsync_off_skipped);
+        (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.vsync_off_60_swaps_ms=%lld\n",
+                           static_cast<long long>(vsync_off_ms));
+        (void)std::fprintf(stdout,
+                           "MEASURED gl_context_parity_test.vsync_off_60_swaps_presented=%d\n",
+                           vsync_off_presented);
+        (void)std::fprintf(stdout,
+                           "MEASURED gl_context_parity_test.vsync_off_60_swaps_skipped=%d\n",
+                           vsync_off_skipped);
         if (pacing == pacing_class::compositor) {
             if (!vsync_off_read_ok) {
                 return EXIT_FAILURE;
             }
             if (vsync_off_readback != 0) {
-                std::fprintf(
+                (void)std::fprintf(
                     stderr,
                     "gl_context_parity_test: leitura de volta %d, esperado 0 (vsync=off)%s\n",
                     vsync_off_readback, wgl_swap_interval_env_note().c_str());
@@ -888,24 +909,26 @@ int main() {
                                                   ? k_vsync_off_budget_compositor_ms
                                                   : k_vsync_off_budget_free_ms;
         if (vsync_off_ms > vsync_off_budget_ms) {
-            std::fprintf(stderr,
-                         "gl_context_parity_test: vsync=off 60 swaps: %lld ms (orcamento %lld, "
-                         "classe `%s`%s)\n",
-                         static_cast<long long>(vsync_off_ms), vsync_off_budget_ms,
-                         pacing == pacing_class::compositor ? "compositor" : "free",
-                         pacing == pacing_class::compositor
-                             ? "; teto de travamento, nao prova de vsync (D-W8-70)"
-                             : "");
+            (void)std::fprintf(
+                stderr,
+                "gl_context_parity_test: vsync=off 60 swaps: %lld ms (orcamento %lld, "
+                "classe `%s`%s)\n",
+                static_cast<long long>(vsync_off_ms), vsync_off_budget_ms,
+                pacing == pacing_class::compositor ? "compositor" : "free",
+                pacing == pacing_class::compositor
+                    ? "; teto de travamento, nao prova de vsync (D-W8-70)"
+                    : "");
             return EXIT_FAILURE;
         }
 
         // vsync=on, 60 swaps, printed only (no cross-platform floor,
         // tests/measured_exceptions.txt).
-        if (glintfx::gltfx_rslt<void> set_on =
+        if (const glintfx::gltfx_rslt<void> set_on =
                 context.set_option({.id = glintfx::gltfx_gfx_option::vsync, .value = 1});
             set_on.has_error()) {
-            std::fprintf(stderr, "gl_context_parity_test: set_option(vsync=on) failed: %s\n",
-                         std::string(glintfx::gltfx_err_code_name(set_on.err().code())).c_str());
+            (void)std::fprintf(
+                stderr, "gl_context_parity_test: set_option(vsync=on) failed: %s\n",
+                std::string(glintfx::gltfx_err_code_name(set_on.err().code())).c_str());
             return EXIT_FAILURE;
         }
         int vsync_on_readback = -1;
@@ -913,8 +936,9 @@ int main() {
         if (pacing == pacing_class::compositor) {
             vsync_on_read_ok = read_swap_interval(context, vsync_on_readback);
         }
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.vsync_on_swap_interval_readback=%d\n",
-                     vsync_on_readback);
+        (void)std::fprintf(stdout,
+                           "MEASURED gl_context_parity_test.vsync_on_swap_interval_readback=%d\n",
+                           vsync_on_readback);
         int vsync_on_presented = 0;
         int vsync_on_skipped = 0;
         const auto vsync_on_start = std::chrono::steady_clock::now();
@@ -922,9 +946,9 @@ int main() {
             const glintfx::gltfx_rslt<glintfx::gltfx_present_outcome> swapped =
                 draw_then_swap(context, clear);
             if (swapped.has_error()) {
-                std::fprintf(stderr,
-                             "gl_context_parity_test: swap_buffers() (vsync=on) #%d failed: %s\n",
-                             i, describe_swap_failure(swapped.err()).c_str());
+                (void)std::fprintf(
+                    stderr, "gl_context_parity_test: swap_buffers() (vsync=on) #%d failed: %s\n", i,
+                    describe_swap_failure(swapped.err()).c_str());
                 return EXIT_FAILURE;
             }
             if (swapped.value() == glintfx::gltfx_present_outcome::presented) {
@@ -937,18 +961,19 @@ int main() {
         const auto vsync_on_ms =
             std::chrono::duration_cast<std::chrono::milliseconds>(vsync_on_end - vsync_on_start)
                 .count();
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.vsync_on_60_swaps_ms=%lld\n",
-                     static_cast<long long>(vsync_on_ms));
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.vsync_on_60_swaps_presented=%d\n",
-                     vsync_on_presented);
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.vsync_on_60_swaps_skipped=%d\n",
-                     vsync_on_skipped);
+        (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.vsync_on_60_swaps_ms=%lld\n",
+                           static_cast<long long>(vsync_on_ms));
+        (void)std::fprintf(stdout,
+                           "MEASURED gl_context_parity_test.vsync_on_60_swaps_presented=%d\n",
+                           vsync_on_presented);
+        (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.vsync_on_60_swaps_skipped=%d\n",
+                           vsync_on_skipped);
         if (pacing == pacing_class::compositor) {
             if (!vsync_on_read_ok) {
                 return EXIT_FAILURE;
             }
             if (vsync_on_readback != 1) {
-                std::fprintf(
+                (void)std::fprintf(
                     stderr,
                     "gl_context_parity_test: leitura de volta %d, esperado 1 (vsync=on)%s\n",
                     vsync_on_readback, wgl_swap_interval_env_note().c_str());
@@ -960,15 +985,15 @@ int main() {
         // EGL equivalent); WGL may accept it when the driver exposes
         // WGL_EXT_swap_control_tear - the ANSWER diverges by design and
         // is only MEASURED (tests/measured_exceptions.txt).
-        glintfx::gltfx_rslt<void> set_adaptive =
+        const glintfx::gltfx_rslt<void> set_adaptive =
             context.set_option({.id = glintfx::gltfx_gfx_option::vsync, .value = 2});
         const bool adaptive_supported = !set_adaptive.has_error();
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.vsync_adaptive_support=%d\n",
-                     adaptive_supported ? 1 : 0);
+        (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.vsync_adaptive_support=%d\n",
+                           adaptive_supported ? 1 : 0);
         if (!adaptive_supported) {
             if (set_adaptive.err().code() != glintfx::gltfx_err_code::unsupported ||
                 set_adaptive.err().rejected_value() != std::string_view{"vsync"}) {
-                std::fprintf(
+                (void)std::fprintf(
                     stderr,
                     "gl_context_parity_test: set_option(vsync=adaptive) refused as %s/%s, "
                     "expected unsupported/vsync\n",
@@ -985,10 +1010,10 @@ int main() {
         constexpr std::int64_t kToggleSequence[] = {0, 1, 0, 1};
         int toggle_presented = 0;
         for (std::int64_t value : kToggleSequence) {
-            if (glintfx::gltfx_rslt<void> set_toggle =
+            if (const glintfx::gltfx_rslt<void> set_toggle =
                     context.set_option({.id = glintfx::gltfx_gfx_option::vsync, .value = value});
                 set_toggle.has_error()) {
-                std::fprintf(
+                (void)std::fprintf(
                     stderr,
                     "gl_context_parity_test: set_option(vsync=%lld) during the toggle "
                     "sequence failed: %s\n",
@@ -999,31 +1024,31 @@ int main() {
             const glintfx::gltfx_rslt<glintfx::gltfx_present_outcome> swapped =
                 draw_then_swap(context, clear);
             if (swapped.has_error()) {
-                std::fprintf(stderr,
-                             "gl_context_parity_test: swap_buffers() during the toggle sequence "
-                             "(vsync=%lld) failed: %s\n",
-                             static_cast<long long>(value),
-                             describe_swap_failure(swapped.err()).c_str());
+                (void)std::fprintf(
+                    stderr,
+                    "gl_context_parity_test: swap_buffers() during the toggle sequence "
+                    "(vsync=%lld) failed: %s\n",
+                    static_cast<long long>(value), describe_swap_failure(swapped.err()).c_str());
                 return EXIT_FAILURE;
             }
             if (swapped.value() == glintfx::gltfx_present_outcome::presented) {
                 ++toggle_presented;
             }
         }
-        std::fprintf(stdout, "MEASURED gl_context_parity_test.vsync_toggle_presented=%d\n",
-                     toggle_presented);
-        std::fprintf(stdout, "gl_context_parity_test: sequencia off/on/off/on de vsync ok\n");
+        (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.vsync_toggle_presented=%d\n",
+                           toggle_presented);
+        (void)std::fprintf(stdout, "gl_context_parity_test: sequencia off/on/off/on de vsync ok\n");
 
         // option_support() sweep over EVERY registry row (piso de
         // varredura nao-vazia, GODS_LAWS.md GL-40) - three rows carry a
         // cross-platform-asserted answer, two carry a MEASURED one.
         const std::size_t option_count = glintfx::gltfx_gfx_option_count();
-        std::fprintf(stdout, "gl_context_parity_test: option_support varreu %zu linha(s)\n",
-                     option_count);
+        (void)std::fprintf(stdout, "gl_context_parity_test: option_support varreu %zu linha(s)\n",
+                           option_count);
         if (option_count == 0) {
-            std::fprintf(stderr,
-                         "gl_context_parity_test: option_support varredura vazia (GODS_LAWS.md "
-                         "GL-40)\n");
+            (void)std::fprintf(
+                stderr, "gl_context_parity_test: option_support varredura vazia (GODS_LAWS.md "
+                        "GL-40)\n");
             return EXIT_FAILURE;
         }
         bool saw_msaa = false;
@@ -1036,7 +1061,7 @@ int main() {
                 info.id == glintfx::gltfx_gfx_option::suggested_preset ||
                 info.id == glintfx::gltfx_gfx_option::power_saver) {
                 if (support != glintfx::gltfx_gfx_option_support::read_only_here) {
-                    std::fprintf(
+                    (void)std::fprintf(
                         stderr,
                         "gl_context_parity_test: option_support(%s) is not read_only_here\n",
                         std::string(info.name).c_str());
@@ -1045,26 +1070,26 @@ int main() {
             }
             if (info.id == glintfx::gltfx_gfx_option::vsync &&
                 support != glintfx::gltfx_gfx_option_support::supported) {
-                std::fprintf(stderr,
-                             "gl_context_parity_test: option_support(vsync) is not supported\n");
+                (void)std::fprintf(
+                    stderr, "gl_context_parity_test: option_support(vsync) is not supported\n");
                 return EXIT_FAILURE;
             }
             if (info.id == glintfx::gltfx_gfx_option::msaa_samples) {
                 saw_msaa = true;
-                std::fprintf(stdout, "MEASURED gl_context_parity_test.msaa_support=%d\n",
-                             support == glintfx::gltfx_gfx_option_support::supported ? 1 : 0);
+                (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.msaa_support=%d\n",
+                                   support == glintfx::gltfx_gfx_option_support::supported ? 1 : 0);
             }
             if (info.id == glintfx::gltfx_gfx_option::srgb_framebuffer) {
                 saw_srgb = true;
-                std::fprintf(stdout, "MEASURED gl_context_parity_test.srgb_support=%d\n",
-                             support == glintfx::gltfx_gfx_option_support::supported ? 1 : 0);
+                (void)std::fprintf(stdout, "MEASURED gl_context_parity_test.srgb_support=%d\n",
+                                   support == glintfx::gltfx_gfx_option_support::supported ? 1 : 0);
             }
         }
         if (!saw_msaa || !saw_srgb) {
-            std::fprintf(stderr,
-                         "gl_context_parity_test: registry sweep never saw msaa_samples/"
-                         "srgb_framebuffer (saw_msaa=%d saw_srgb=%d)\n",
-                         saw_msaa, saw_srgb);
+            (void)std::fprintf(stderr,
+                               "gl_context_parity_test: registry sweep never saw msaa_samples/"
+                               "srgb_framebuffer (saw_msaa=%d saw_srgb=%d)\n",
+                               saw_msaa, saw_srgb);
             return EXIT_FAILURE;
         }
 
@@ -1078,7 +1103,8 @@ int main() {
             return EXIT_FAILURE;
         }
 
-        std::fprintf(stdout, "gl_context_parity_test: primeiro open() - todas as asserts ok\n");
+        (void)std::fprintf(stdout,
+                           "gl_context_parity_test: primeiro open() - todas as asserts ok\n");
     } // context closed here
 
     // Reopen with the SAME (empty) list: D-W6b-25's own fixation
@@ -1086,18 +1112,20 @@ int main() {
     // exactly what the FIRST open() above already fixed - accepted.
     {
         const glintfx::gltfx_gl_context_desc empty_desc{};
-        glintfx::gltfx_rslt<glintfx::gltfx_gl_context> reopened =
+        const glintfx::gltfx_rslt<glintfx::gltfx_gl_context> reopened =
             glintfx::gltfx_gl_context::open(window, empty_desc);
         if (reopened.has_error()) {
-            std::fprintf(stderr,
-                         "gl_context_parity_test: reabertura com a mesma lista falhou: %s "
-                         "(rejected_value=%s), esperado sucesso\n",
-                         std::string(glintfx::gltfx_err_code_name(reopened.err().code())).c_str(),
-                         std::string(reopened.err().rejected_value()).c_str());
+            (void)std::fprintf(
+                stderr,
+                "gl_context_parity_test: reabertura com a mesma lista falhou: %s "
+                "(rejected_value=%s), esperado sucesso\n",
+                std::string(glintfx::gltfx_err_code_name(reopened.err().code())).c_str(),
+                std::string(reopened.err().rejected_value()).c_str());
             return EXIT_FAILURE;
         }
-        std::fprintf(stdout, "gl_context_parity_test: reabertura com a mesma lista aceita, como "
-                             "esperado\n");
+        (void)std::fprintf(stdout,
+                           "gl_context_parity_test: reabertura com a mesma lista aceita, como "
+                           "esperado\n");
     } // closed here
 
     // Reopen with a DIFFERENT msaa_samples: refused with invalid_
@@ -1112,25 +1140,26 @@ int main() {
             .options = entries,
             .option_count = 1,
         };
-        glintfx::gltfx_rslt<glintfx::gltfx_gl_context> reopened =
+        const glintfx::gltfx_rslt<glintfx::gltfx_gl_context> reopened =
             glintfx::gltfx_gl_context::open(window, desc_with_msaa);
         if (!reopened.has_error()) {
-            std::fprintf(stderr,
-                         "gl_context_parity_test: reabertura com msaa_samples=4 teve sucesso, "
-                         "esperado invalid_argument/msaa_samples\n");
+            (void)std::fprintf(
+                stderr, "gl_context_parity_test: reabertura com msaa_samples=4 teve sucesso, "
+                        "esperado invalid_argument/msaa_samples\n");
             return EXIT_FAILURE;
         }
         if (reopened.err().code() != glintfx::gltfx_err_code::invalid_argument ||
             reopened.err().rejected_value() != std::string_view{"msaa_samples"}) {
-            std::fprintf(stderr,
-                         "gl_context_parity_test: reabertura com msaa_samples=4 falhou como %s/%s, "
-                         "esperado invalid_argument/msaa_samples\n",
-                         std::string(glintfx::gltfx_err_code_name(reopened.err().code())).c_str(),
-                         std::string(reopened.err().rejected_value()).c_str());
+            (void)std::fprintf(
+                stderr,
+                "gl_context_parity_test: reabertura com msaa_samples=4 falhou como %s/%s, "
+                "esperado invalid_argument/msaa_samples\n",
+                std::string(glintfx::gltfx_err_code_name(reopened.err().code())).c_str(),
+                std::string(reopened.err().rejected_value()).c_str());
             return EXIT_FAILURE;
         }
-        std::fprintf(stdout, "gl_context_parity_test: reabertura com msaa_samples=4 recusada "
-                             "(invalid_argument/msaa_samples), como esperado\n");
+        (void)std::fprintf(stdout, "gl_context_parity_test: reabertura com msaa_samples=4 recusada "
+                                   "(invalid_argument/msaa_samples), como esperado\n");
     }
 
     // D-SRGB2-12: the open_only contract, alive, each request on its own NEW window.
@@ -1138,8 +1167,8 @@ int main() {
         !open_only_cell(display, glintfx::gltfx_gfx_option::srgb_framebuffer, 1)) {
         return EXIT_FAILURE;
     }
-    std::fprintf(stdout, "gl_context_parity_test: celulas open_only (msaa_samples, "
-                         "srgb_framebuffer) ok\n");
+    (void)std::fprintf(stdout, "gl_context_parity_test: celulas open_only (msaa_samples, "
+                               "srgb_framebuffer) ok\n");
 
     // No explicit close() call on `window`/`display` - GODS_LAWS.md
     // GL-22's own RAII shape, the SAME reverse-of-creation teardown

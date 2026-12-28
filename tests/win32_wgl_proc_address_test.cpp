@@ -87,11 +87,12 @@ GLINTFX_TEST(wgl_naive_proc_address_lookup_needs_a_fallback_exactly_when_unresol
     // same universal
     // dlsym-style cast wgl_proc_address.cpp's own resolve_wgl_proc_address() already uses.
     const bool naive_is_unresolved =
+        // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: sentinel address under test
         glintfx::platform::is_unresolved_sentinel(reinterpret_cast<void *>(naive_value));
     std::println("MEASURED win32_wgl_proc_address_test.naive_is_unresolved={}",
                  naive_is_unresolved);
 
-    void *resolved = glintfx::platform::resolve_wgl_proc_address("glGetString");
+    const void *resolved = glintfx::platform::resolve_wgl_proc_address("glGetString");
     // THE GUARANTEE, true regardless of which of the two MEASURED
     // shapes above this particular driver produced: never a sentinel
     // coming back out.
@@ -99,12 +100,14 @@ GLINTFX_TEST(wgl_naive_proc_address_lookup_needs_a_fallback_exactly_when_unresol
     if (naive_is_unresolved) {
         // The naive path was unusable - the fallback MUST have kicked
         // in and produced something other than the sentinel itself.
+        // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: sentinel address under test
         GLINTFX_CHECK(resolved != reinterpret_cast<void *>(naive_value));
     } else {
         // The naive path already resolved on its own (this project's
         // own measured case on the real runner, see above) - the
         // resolver must accept that answer unchanged, never second-
         // guess a driver that already did the right thing.
+        // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: sentinel address under test
         GLINTFX_CHECK(resolved == reinterpret_cast<void *>(naive_value));
     }
 }
@@ -124,6 +127,7 @@ GLINTFX_TEST(wgl_is_unresolved_sentinel_recognizes_all_five_documented_shapes) {
         // sentinel values under test, never dereferenced - same dlsym-style cast category
         // wgl_proc_address.cpp's own resolve_wgl_proc_address() already uses.
         GLINTFX_CHECK(
+            // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: sentinel address under test
             glintfx::platform::is_unresolved_sentinel(reinterpret_cast<void *>(sentinel)));
     }
     // An ordinary, genuinely resolved address (this very function's
@@ -132,7 +136,8 @@ GLINTFX_TEST(wgl_is_unresolved_sentinel_recognizes_all_five_documented_shapes) {
     // five unresolved shapes.
     // same universal
     // dlsym-style function-to-object-pointer cast as above.
-    void *ordinary_address = reinterpret_cast<void *>(&glintfx::platform::resolve_wgl_proc_address);
+    const void *ordinary_address =
+        reinterpret_cast<void *>(&glintfx::platform::resolve_wgl_proc_address);
     GLINTFX_CHECK(!glintfx::platform::is_unresolved_sentinel(ordinary_address));
 }
 
@@ -142,7 +147,7 @@ GLINTFX_TEST(wgl_resolve_falls_back_to_opengl32_export_table_for_gl_1_1_function
     // through GetProcAddress once wglGetProcAddress's own answer is
     // recognized as unusable (nullptr here; one of the four documented
     // sentinels on some drivers).
-    void *resolved = glintfx::platform::resolve_wgl_proc_address("glGetString");
+    const void *resolved = glintfx::platform::resolve_wgl_proc_address("glGetString");
     GLINTFX_CHECK(resolved != nullptr);
 }
 
@@ -151,7 +156,7 @@ GLINTFX_TEST(wgl_resolve_returns_null_for_a_name_neither_path_resolves) {
     // conventions.md shape for proc_address()-style resolution, never
     // a gltfx_err) - a name that is neither a real opengl32.dll export
     // nor a real WGL extension anywhere.
-    void *resolved =
+    const void *resolved =
         glintfx::platform::resolve_wgl_proc_address("GlintfxThisFunctionDoesNotExistAnywhere");
     GLINTFX_CHECK(resolved == nullptr);
 }

@@ -89,6 +89,7 @@ open_display_and_window(glintfx::platform::win32_display_adapter &display,
     return !window.open(display, desc).has_error();
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void print_error_detail(std::string_view label, const glintfx::gltfx_err &err) noexcept {
     std::println("MEASURED win32_first_present_maps_test.{}_error_code={}", label,
                  glintfx::gltfx_err_code_name(err.code()));
@@ -145,7 +146,7 @@ void check_first_present_maps_and_only_once() {
     glintfx::platform::win32_display_adapter display;
     glintfx::platform::win32_window_adapter window;
     GLINTFX_CHECK(open_display_and_window(display, window));
-    const HWND hwnd = window.native_handle();
+    HWND hwnd = window.native_handle();
 
     const bool visible_after_open = ::IsWindowVisible(hwnd) != 0;
     std::println("MEASURED win32_first_present_maps_test.visible_after_open={}",
@@ -201,7 +202,7 @@ GLINTFX_TEST(win32_first_present_maps_window_after_context_reopen) {
     glintfx::platform::win32_display_adapter display;
     glintfx::platform::win32_window_adapter window;
     GLINTFX_CHECK(open_display_and_window(display, window));
-    const HWND hwnd = window.native_handle();
+    HWND hwnd = window.native_handle();
 
     glintfx::platform::win32_gl_context_adapter context;
     const std::vector<glintfx::gltfx_gfx_option_entry> options;
@@ -315,7 +316,7 @@ GLINTFX_TEST(win32_first_present_maps_window_under_sw_hide) {
     startup.hStdInput = ::GetStdHandle(STD_INPUT_HANDLE);
     startup.hStdOutput = ::GetStdHandle(STD_OUTPUT_HANDLE);
     startup.hStdError = ::GetStdHandle(STD_ERROR_HANDLE);
-    for (const HANDLE h : {startup.hStdInput, startup.hStdOutput, startup.hStdError}) {
+    for (HANDLE h : {startup.hStdInput, startup.hStdOutput, startup.hStdError}) {
         if (h != nullptr && h != INVALID_HANDLE_VALUE) {
             ::SetHandleInformation(h, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
         }

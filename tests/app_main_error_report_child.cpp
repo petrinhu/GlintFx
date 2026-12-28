@@ -74,6 +74,7 @@ const char *stderr_name(glintfx::platform::stderr_target target) {
 int write_facts(const char *path) {
     const glintfx::platform::error_report_facts facts =
         glintfx::platform::read_error_report_facts();
+    // NOLINTNEXTLINE(bugprone-signed-bitwise) reason: MSVC openmode is signed
     std::ofstream report(path, std::ios::binary | std::ios::trunc);
     if (!report) {
         return 3;
@@ -92,6 +93,7 @@ constexpr std::string_view k_text_line =
 
 } // namespace
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 int main(int argc, char *argv[]) {
     send_crt_asserts_to_stderr();
     if (argc != 2) {

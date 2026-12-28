@@ -115,6 +115,7 @@ GLenum GLINTFX_GL_APIENTRY fake_get_error() {
 std::vector<std::string> event_names;
 std::vector<std::uint64_t> event_errors;
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void capture_sink(void *, const glintfx::gltfx_log_event &event) noexcept {
     event_names.emplace_back(event.name());
     event_errors.push_back(event.fields().empty() ? 0U

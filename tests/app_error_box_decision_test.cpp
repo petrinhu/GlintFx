@@ -36,6 +36,7 @@ struct fake_box {
     std::string text;
 };
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void record_text(void *context, std::string_view text) noexcept {
     auto &box = *static_cast<fake_box *>(context);
     ++box.calls;

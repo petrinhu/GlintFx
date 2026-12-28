@@ -52,6 +52,7 @@ std::string hex_of(std::string_view text) {
 }
 
 bool write_report(const char *path, glintfx::gltfx_command_line args) {
+    // NOLINTNEXTLINE(bugprone-signed-bitwise) reason: MSVC openmode is signed
     std::ofstream report(path, std::ios::binary | std::ios::trunc);
     if (!report) {
         return false;
@@ -67,6 +68,7 @@ bool write_report(const char *path, glintfx::gltfx_command_line args) {
 } // namespace
 
 // The program's function: records the arguments and asks the framework not to open a window.
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 glintfx::gltfx_app_setup gltfx_app_main(glintfx::gltfx_command_line args) noexcept {
     glintfx::gltfx_app_setup setup;
     setup.run = false;

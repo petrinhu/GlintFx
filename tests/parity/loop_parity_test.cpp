@@ -246,7 +246,7 @@ struct app : glintfx::gltfx_loop_context_mark {
 // and destroyed while the moved-to loop is still alive, and the moved-to loop keeps ticking. The
 // header promises the husk's destructor and forbids step/present/run on it; is_open() on the husk
 // is read, not asserted, because no value is promised. Two checks, both through check().
-void loop_moved_from_destructor_is_safe() {
+static void loop_moved_from_destructor_is_safe() {
     glintfx::gltfx_rslt<glintfx::gltfx_display> display_opened = glintfx::gltfx_display::open();
     if (display_opened.has_error()) {
         checked_fprintf(stderr, "loop_parity_test: MOVED-LOOP display open failed: %s\n",

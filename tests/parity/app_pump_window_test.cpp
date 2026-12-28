@@ -76,7 +76,7 @@ pump_loop pump_for_window(glintfx::gltfx_app &app) {
     const glintfx::gltfx_time_point begin = glintfx::gltfx_now();
     const auto steady_begin = std::chrono::steady_clock::now();
     for (long long n = 1;; ++n) {
-        glintfx::gltfx_rslt<void> reply = app.pump_events();
+        const glintfx::gltfx_rslt<void> reply = app.pump_events();
         ++loop.calls;
         if (reply.has_error()) {
             ++loop.failed;
@@ -98,8 +98,8 @@ pump_loop pump_for_window(glintfx::gltfx_app &app) {
 }
 
 void report_loop(const char *which, const pump_loop &loop) {
-    std::fprintf(stderr, "app_pump_window_test: %s: %zu calls, %zu not ok, %.3f s\n", which,
-                 loop.calls, loop.failed, loop.seconds);
+    (void)std::fprintf(stderr, "app_pump_window_test: %s: %zu calls, %zu not ok, %.3f s\n", which,
+                       loop.calls, loop.failed, loop.seconds);
 }
 
 // The pump loop of on_start, then quit(k_start_code) on the first step.
@@ -155,6 +155,7 @@ bool keys_are_expected(const std::vector<key_seen> &keys) {
 // The stop case works in three phases on the frame steps: wait for the window to be active and
 // focused (both bits, measured on each step); send A and D; wait for the four key events, then send
 // S and ask for the quit in the same step, so the on_stop loop pumps with a key still in flight.
+// NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding) reason: fields grouped by use
 struct stop_probe {
     std::unique_ptr<glintfx::parity::input_driver> driver;
     bool injected = false;
@@ -187,7 +188,7 @@ void stop_on_frame(void *context, glintfx::gltfx_app &app,
             if (!p.send_failed) {
                 p.driver->tap(glintfx::gltfx_physical_key::letter_s);
             }
-            std::fprintf(stdout, "MEASURED app_pump_window.keys_step=%zu\n", p.keys_step);
+            (void)std::fprintf(stdout, "MEASURED app_pump_window.keys_step=%zu\n", p.keys_step);
             app.quit(p.send_failed ? k_keys_timeout_code : k_stop_code);
             return;
         }
@@ -195,11 +196,12 @@ void stop_on_frame(void *context, glintfx::gltfx_app &app,
         if (p.key_steps >= k_max_steps) {
             p.keys_timed_out = true;
             p.keys_step = p.key_steps;
-            std::fprintf(stdout, "MEASURED app_pump_window.keys_step=%zu\n", p.keys_step);
-            std::fprintf(stderr,
-                         "app_pump_window_test: only %zu of %zu key events arrived in %zu steps "
-                         "after the send\n",
-                         p.keys_before_stop.size(), k_expected_keys, k_max_steps);
+            (void)std::fprintf(stdout, "MEASURED app_pump_window.keys_step=%zu\n", p.keys_step);
+            (void)std::fprintf(
+                stderr,
+                "app_pump_window_test: only %zu of %zu key events arrived in %zu steps "
+                "after the send\n",
+                p.keys_before_stop.size(), k_expected_keys, k_max_steps);
             app.quit(k_keys_timeout_code);
         }
         return;
@@ -227,11 +229,11 @@ void stop_on_frame(void *context, glintfx::gltfx_app &app,
             const double elapsed_ms = std::chrono::duration<double, std::milli>(
                                           std::chrono::steady_clock::now() - p.started)
                                           .count();
-            std::fprintf(stderr,
-                         "app_pump_window_test: focus timeout: %.1f ms steady, %zu steps, "
-                         "missing: %s%s, window active bit: %s, window has focus: %s\n",
-                         elapsed_ms, p.steps, active ? "" : "active ", focus ? "" : "focus",
-                         active ? "yes" : "no", focus ? "yes" : "no");
+            (void)std::fprintf(stderr,
+                               "app_pump_window_test: focus timeout: %.1f ms steady, %zu steps, "
+                               "missing: %s%s, window active bit: %s, window has focus: %s\n",
+                               elapsed_ms, p.steps, active ? "" : "active ", focus ? "" : "focus",
+                               active ? "yes" : "no", focus ? "yes" : "no");
             app.quit(k_no_focus_code);
         }
         return;
@@ -244,15 +246,16 @@ void stop_on_frame(void *context, glintfx::gltfx_app &app,
         p.send_failed = true;
     }
     p.injected = true;
-    std::fprintf(stdout,
-                 "MEASURED app_pump_window.active_step=%zu active_ms=%lld focus_step=%zu "
-                 "focus_ms=%lld\n",
-                 p.active_step, static_cast<long long>(p.active_ms.count()), p.focus_step,
-                 static_cast<long long>(p.focus_ms.count()));
+    (void)std::fprintf(stdout,
+                       "MEASURED app_pump_window.active_step=%zu active_ms=%lld focus_step=%zu "
+                       "focus_ms=%lld\n",
+                       p.active_step, static_cast<long long>(p.active_ms.count()), p.focus_step,
+                       static_cast<long long>(p.focus_ms.count()));
 }
 
 void stop_on_render(void *, glintfx::gltfx_app &, const glintfx::gltfx_frame_tick &) noexcept {}
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void stop_on_event(void *context, glintfx::gltfx_app &,
                    const glintfx::gltfx_input_event &event) noexcept {
     auto &p = *static_cast<stop_probe *>(context);
@@ -310,7 +313,7 @@ GLINTFX_TEST(long_stop_with_keys) {
     p.driver = glintfx::parity::make_platform_driver();
     GLINTFX_CHECK(p.driver != nullptr);
     if (p.driver == nullptr) {
-        std::fputs(
+        (void)std::fputs(
             "app_pump_window_test: the platform driver refused (the guard or the compositor)\n",
             stderr);
         return;
@@ -328,10 +331,10 @@ GLINTFX_TEST(long_stop_with_keys) {
     p.started = std::chrono::steady_clock::now();
     const glintfx::gltfx_rslt<int> reply = glintfx::gltfx_run_app(desc, callbacks);
     if (p.focus_timed_out) {
-        std::fprintf(stderr,
-                     "app_pump_window_test: the window never had both the active bit and the "
-                     "focus in %zu steps; the keys were not sent\n",
-                     k_max_steps);
+        (void)std::fprintf(stderr,
+                           "app_pump_window_test: the window never had both the active bit and the "
+                           "focus in %zu steps; the keys were not sent\n",
+                           k_max_steps);
     }
     GLINTFX_CHECK(!p.focus_timed_out);
     GLINTFX_CHECK(p.injected);

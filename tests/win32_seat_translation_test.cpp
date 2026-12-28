@@ -81,7 +81,7 @@ GLINTFX_TEST(translate_reports_nothing_present_for_an_empty_device_list_and_zero
 // translate_keeps_pointer_unfiltered_by_key_count below proves the same
 // fact from the other direction (a nonzero count on a MOUSE entry).
 GLINTFX_TEST(translate_reports_pointer_present_from_a_single_rim_typemouse_entry) {
-    win32_raw_device_facts devices[1]{{RIM_TYPEMOUSE, 0}};
+    const win32_raw_device_facts devices[1]{{RIM_TYPEMOUSE, 0}};
 
     seat_capabilities capabilities;
     win32_seat_adapter::translate(devices, 0, capabilities);
@@ -97,7 +97,7 @@ GLINTFX_TEST(translate_reports_pointer_present_from_a_single_rim_typemouse_entry
 // or keyboard - the mutation this case exists to catch is exactly
 // that fold.
 GLINTFX_TEST(translate_ignores_rim_typehid_entries_for_pointer_and_keyboard) {
-    win32_raw_device_facts devices[1]{{RIM_TYPEHID, 0}};
+    const win32_raw_device_facts devices[1]{{RIM_TYPEHID, 0}};
 
     seat_capabilities capabilities;
     win32_seat_adapter::translate(devices, 0, capabilities);
@@ -132,7 +132,8 @@ GLINTFX_TEST(translate_reports_touch_absent_when_only_the_pen_bit_is_set) {
 }
 
 GLINTFX_TEST(translate_reports_all_three_capabilities_present_together) {
-    win32_raw_device_facts devices[3]{{RIM_TYPEMOUSE, 0}, {RIM_TYPEKEYBOARD, 32}, {RIM_TYPEHID, 0}};
+    const win32_raw_device_facts devices[3]{
+        {RIM_TYPEMOUSE, 0}, {RIM_TYPEKEYBOARD, 32}, {RIM_TYPEHID, 0}};
 
     seat_capabilities capabilities;
     win32_seat_adapter::translate(devices, NID_INTEGRATED_TOUCH | NID_READY, capabilities);
@@ -169,7 +170,7 @@ GLINTFX_TEST(translate_clears_a_previously_present_capability_no_longer_in_the_l
 // behavior this test would NOT have caught).
 GLINTFX_TEST(
     translate_rejects_a_keyboard_class_device_with_fewer_keys_than_the_wayland_rule_needs) {
-    win32_raw_device_facts devices[1]{{RIM_TYPEKEYBOARD, 12}};
+    const win32_raw_device_facts devices[1]{{RIM_TYPEKEYBOARD, 12}};
 
     seat_capabilities capabilities;
     win32_seat_adapter::translate(devices, 0, capabilities);
@@ -184,7 +185,7 @@ GLINTFX_TEST(
 // this case exists to catch: treating 0 as "fewer than 32" instead of
 // "unknown".
 GLINTFX_TEST(translate_accepts_a_keyboard_class_device_with_unknown_key_count) {
-    win32_raw_device_facts devices[1]{{RIM_TYPEKEYBOARD, 0}};
+    const win32_raw_device_facts devices[1]{{RIM_TYPEKEYBOARD, 0}};
 
     seat_capabilities capabilities;
     win32_seat_adapter::translate(devices, 0, capabilities);
@@ -196,12 +197,12 @@ GLINTFX_TEST(translate_accepts_a_keyboard_class_device_with_unknown_key_count) {
 // sempre um passo alem da fronteira) - the mutation this case exists to
 // catch: using `>` instead of `>=` at the minimum.
 GLINTFX_TEST(translate_accepts_a_keyboard_at_exactly_the_minimum_key_count) {
-    win32_raw_device_facts at_minimum[1]{{RIM_TYPEKEYBOARD, 32}};
+    const win32_raw_device_facts at_minimum[1]{{RIM_TYPEKEYBOARD, 32}};
     seat_capabilities capabilities_at_minimum;
     win32_seat_adapter::translate(at_minimum, 0, capabilities_at_minimum);
     GLINTFX_CHECK(capabilities_at_minimum.has_capability(seat_capability::keyboard));
 
-    win32_raw_device_facts one_below_minimum[1]{{RIM_TYPEKEYBOARD, 31}};
+    const win32_raw_device_facts one_below_minimum[1]{{RIM_TYPEKEYBOARD, 31}};
     seat_capabilities capabilities_one_below;
     win32_seat_adapter::translate(one_below_minimum, 0, capabilities_one_below);
     GLINTFX_CHECK(!capabilities_one_below.has_capability(seat_capability::keyboard));
@@ -213,7 +214,7 @@ GLINTFX_TEST(translate_accepts_a_keyboard_at_exactly_the_minimum_key_count) {
 // never queries one for a mouse - seat_adapter.cpp's own query_
 // keyboard_key_count() comment).
 GLINTFX_TEST(translate_keeps_pointer_unfiltered_by_key_count) {
-    win32_raw_device_facts devices[1]{{RIM_TYPEMOUSE, 0}};
+    const win32_raw_device_facts devices[1]{{RIM_TYPEMOUSE, 0}};
 
     seat_capabilities capabilities;
     win32_seat_adapter::translate(devices, 0, capabilities);

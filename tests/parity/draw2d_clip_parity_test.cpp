@@ -79,8 +79,8 @@ struct gl_api {
 template <typename F> bool resolve(glintfx::gltfx_gl_context &context, const char *name, F &out) {
     void *address = context.proc_address(name);
     if (address == nullptr) {
-        std::fprintf(stderr, "draw2d_clip_parity_test: FAIL %s nao resolvido pelo contexto\n",
-                     name);
+        (void)std::fprintf(stderr, "draw2d_clip_parity_test: FAIL %s nao resolvido pelo contexto\n",
+                           name);
         return false;
     }
     out = reinterpret_cast<F>(address);
@@ -129,7 +129,8 @@ void report(const cells_context &c, const std::string &name, bool ok) {
     ++g_cells;
     if (!ok) {
         ++g_failures;
-        std::fprintf(stderr, "draw2d_clip_parity_test: FAIL [srgb=%s] %s\n", c.mode, name.c_str());
+        (void)std::fprintf(stderr, "draw2d_clip_parity_test: FAIL [srgb=%s] %s\n", c.mode,
+                           name.c_str());
     }
 }
 
@@ -205,7 +206,7 @@ template <typename F>
 void check_probes(const cells_context &c, const std::string &name, const region &inside,
                   F expected_at) {
     const sweep_count s = sweep(c, inside, expected_at);
-    std::fprintf(
+    (void)std::fprintf(
         stdout,
         "draw2d_clip_parity_test: PIXELS [srgb=%s] %s: dentro=%d (ruins %d) fora=%d (ruins %d)\n",
         c.mode, name.c_str(), s.inside, s.bad_inside, s.outside, s.bad_outside);
@@ -446,13 +447,14 @@ std::optional<glintfx::gltfx_gl_context> open_context(glintfx::gltfx_window &win
     }
     if (srgb && opened.err().code() == glintfx::gltfx_err_code::unsupported &&
         opened.err().rejected_value() == "srgb_framebuffer") {
-        std::fprintf(stdout, "draw2d_clip_parity_test: AUSENCIA DECLARADA: "
-                             "srgb_framebuffer=on nao e suportado aqui\n");
+        (void)std::fprintf(stdout, "draw2d_clip_parity_test: AUSENCIA DECLARADA: "
+                                   "srgb_framebuffer=on nao e suportado aqui\n");
         result = mode_result::absent;
         return std::nullopt;
     }
-    std::fprintf(stderr, "draw2d_clip_parity_test: FAIL gltfx_gl_context::open(srgb=%d): %s\n",
-                 srgb ? 1 : 0, std::string(opened.err().rejected_value()).c_str());
+    (void)std::fprintf(stderr,
+                       "draw2d_clip_parity_test: FAIL gltfx_gl_context::open(srgb=%d): %s\n",
+                       srgb ? 1 : 0, std::string(opened.err().rejected_value()).c_str());
     result = mode_result::fatal;
     return std::nullopt;
 }
@@ -466,8 +468,8 @@ mode_result run_with_context(glintfx::gltfx_gl_context &context, bool srgb) {
     glintfx::gltfx_rslt<glintfx::gltfx_renderer_2d> opened =
         glintfx::gltfx_renderer_2d::open(context, glintfx::gltfx_renderer_2d_desc{});
     if (opened.has_error()) {
-        std::fprintf(stderr, "draw2d_clip_parity_test: FAIL renderer_2d::open(srgb=%d)\n",
-                     srgb ? 1 : 0);
+        (void)std::fprintf(stderr, "draw2d_clip_parity_test: FAIL renderer_2d::open(srgb=%d)\n",
+                           srgb ? 1 : 0);
         return mode_result::fatal;
     }
     glintfx::gltfx_renderer_2d renderer = std::move(opened.value());
@@ -476,7 +478,8 @@ mode_result run_with_context(glintfx::gltfx_gl_context &context, bool srgb) {
     gl_int viewport[4] = {0, 0, 0, 0};
     gl.get_integerv(k_gl_viewport, viewport);
     if (viewport[2] < 320 || viewport[3] < 240) {
-        std::fprintf(stderr, "draw2d_clip_parity_test: FAIL superficie menor que a geometria\n");
+        (void)std::fprintf(stderr,
+                           "draw2d_clip_parity_test: FAIL superficie menor que a geometria\n");
         return mode_result::fatal;
     }
     run_cases(
@@ -493,7 +496,7 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
     glintfx::gltfx_rslt<glintfx::gltfx_window> window_opened =
         glintfx::gltfx_window::open(display, window_desc);
     if (window_opened.has_error()) {
-        std::fprintf(stderr, "draw2d_clip_parity_test: FAIL gltfx_window::open()\n");
+        (void)std::fprintf(stderr, "draw2d_clip_parity_test: FAIL gltfx_window::open()\n");
         return mode_result::fatal;
     }
     glintfx::gltfx_window window = std::move(window_opened.value());
@@ -506,14 +509,15 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
 }
 
 int fail(const char *why) {
-    std::fprintf(stderr, "draw2d_clip_parity_test: FAIL %s\n", why);
+    (void)std::fprintf(stderr, "draw2d_clip_parity_test: FAIL %s\n", why);
     return EXIT_FAILURE;
 }
 
 } // namespace
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 int main() {
-    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    (void)std::setvbuf(stdout, nullptr, _IONBF, 0);
     glintfx::gltfx_rslt<glintfx::gltfx_display> display_opened = glintfx::gltfx_display::open();
     if (display_opened.has_error()) {
         return fail("gltfx_display::open()");
@@ -527,10 +531,10 @@ int main() {
         return fail(
             "o modo srgb_framebuffer=on falhou por outro motivo que nao a falta de suporte");
     }
-    std::fprintf(stdout, "MEASURED draw2d_clip_parity_test.srgb_on_cases_absent=%d\n",
-                 on == mode_result::absent ? 1 : 0);
-    std::fprintf(stdout, "draw2d_clip_parity_test: %d verificacao(oes), %d reprovada(s)\n", g_cells,
-                 g_failures);
+    (void)std::fprintf(stdout, "MEASURED draw2d_clip_parity_test.srgb_on_cases_absent=%d\n",
+                       on == mode_result::absent ? 1 : 0);
+    (void)std::fprintf(stdout, "draw2d_clip_parity_test: %d verificacao(oes), %d reprovada(s)\n",
+                       g_cells, g_failures);
     // Piso de varredura nao-vazia (GODS_LAWS.md GL-40): a run that checked nothing is not a pass.
     // Each mode runs 22 checks; the floor is the off mode's count, so a missing mode also fails.
     if (g_cells < 22) {

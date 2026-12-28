@@ -457,7 +457,7 @@ GLINTFX_TEST(err_copy_with_attached_context_never_allocates_after_err_copy_fix) 
     // module to patch - err.cpp is compiled directly into this
     // executable, so this TU's own operator new override below already
     // reaches it, same as Linux; this whole block compiles out there.
-    glintfx_test::dll_alloc_hook dll_hook(L"glintfx.dll");
+    const glintfx_test::dll_alloc_hook dll_hook(L"glintfx.dll");
     const std::size_t dll_calls_before = glintfx_test::hooked_call_count();
     glintfx_test::arm_forced_failure();
 #endif

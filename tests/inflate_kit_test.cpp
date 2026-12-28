@@ -95,7 +95,7 @@ GLINTFX_TEST(kit_every_fixture_matches_the_oracle_verdict_and_bytes) {
     std::size_t accepted = 0;
     std::size_t refused = 0;
     for (const inflate_hostile_fixture &fixture : glintfx::test_support::k_inflate_fixtures) {
-        auto state = std::make_unique<inflate_state>();
+        const auto state = std::make_unique<inflate_state>();
         inflate_begin(*state, fixture.zlib_wrapped, true);
         const auto input = std::as_bytes(fixture.stream);
         span_source source{input};

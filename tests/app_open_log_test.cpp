@@ -50,6 +50,7 @@ struct captured {
     std::vector<std::pair<std::string, std::string>> fields;
 };
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void capture(void *context, const gltfx_log_event &event) noexcept {
     auto *out = static_cast<std::vector<captured> *>(context);
     captured record;

@@ -178,7 +178,8 @@ struct gl_api {
 template <typename F> bool resolve(glintfx::gltfx_gl_context &context, const char *name, F &out) {
     void *address = context.proc_address(name);
     if (address == nullptr) {
-        std::fprintf(stderr, "draw2d_parity_test: FAIL %s nao resolvido pelo contexto\n", name);
+        (void)std::fprintf(stderr, "draw2d_parity_test: FAIL %s nao resolvido pelo contexto\n",
+                           name);
         return false;
     }
     out = reinterpret_cast<F>(address);
@@ -253,7 +254,8 @@ void report(const cells_context &c, const char *cell, bool ok, const char *detai
     ++g_cells;
     if (!ok) {
         ++g_failures;
-        std::fprintf(stderr, "draw2d_parity_test: FAIL [srgb=%s] %s %s\n", c.mode, cell, detail);
+        (void)std::fprintf(stderr, "draw2d_parity_test: FAIL [srgb=%s] %s %s\n", c.mode, cell,
+                           detail);
     }
 }
 
@@ -288,7 +290,7 @@ int half_value(const cells_context &c) { return c.srgb ? 188 : 128; }
 // ---------------------------------------------------------------------------------------------------------
 // C1: the eight cells of ORDER.
 // ---------------------------------------------------------------------------------------------------------
-enum class layer_case { none, equal, lower, higher };
+enum class layer_case : std::uint8_t { none, equal, lower, higher };
 
 void cell_order(const cells_context &c) {
     // A red at (40,40) 80x80, B blue at (80,80) 80x80: the overlap is x 80..119, y 80..119.
@@ -337,14 +339,15 @@ void cell_order(const cells_context &c) {
                 (a_on_top ? is_exact(overlap, 255, 0, 0) : is_exact(overlap, 0, 0, 255)) &&
                 is_exact(read_at(c, 50, 50), 255, 0, 0) &&
                 is_exact(read_at(c, 150, 150), 0, 0, 255) && is_exact(read_at(c, 10, 10), 0, 0, 0);
-            std::string detail = std::string("celula de ordem \"") + names[k] +
-                                 (a_first == 1 ? "\" A depois B" : "\" B depois A");
+            const std::string detail = std::string("celula de ordem \"") + names[k] +
+                                       (a_first == 1 ? "\" A depois B" : "\" B depois A");
             report(c, detail.c_str(), ok);
             ++analyzed;
         }
     }
-    std::fprintf(stdout, "draw2d_parity_test: ordem, %d celula(s) lida(s) no pixel [srgb=%s]\n",
-                 analyzed, c.mode);
+    (void)std::fprintf(stdout,
+                       "draw2d_parity_test: ordem, %d celula(s) lida(s) no pixel [srgb=%s]\n",
+                       analyzed, c.mode);
     report(c, "as 8 celulas de ordem foram todas analisadas", analyzed == 8);
 }
 
@@ -359,8 +362,10 @@ void cell_premultiplied_edge(const cells_context &c) {
     const pixel white = read_at(c, 50, 50);
     const pixel red = read_at(c, 150, 50);
     const int want = half_value(c);
-    std::fprintf(stdout, "MEASURED draw2d_parity_test.half_white_srgb_%s=%d\n", c.mode, white.red);
-    std::fprintf(stdout, "MEASURED draw2d_parity_test.half_red_srgb_%s=%d\n", c.mode, red.red);
+    (void)std::fprintf(stdout, "MEASURED draw2d_parity_test.half_white_srgb_%s=%d\n", c.mode,
+                       white.red);
+    (void)std::fprintf(stdout, "MEASURED draw2d_parity_test.half_red_srgb_%s=%d\n", c.mode,
+                       red.red);
     report(c, "a borda meio transparente: branco sobre preto",
            finished.has_value() && within(white.red, want, 2) && within(white.green, want, 2) &&
                within(white.blue, want, 2));
@@ -420,7 +425,7 @@ hostile_objects plant_hostile_state(const gl_api &gl) {
     return objects;
 }
 
-void discard_hostile_objects(const gl_api &gl, hostile_objects &objects) {
+void discard_hostile_objects(const gl_api &gl, const hostile_objects &objects) {
     gl.use_program(0);
     gl.active_texture(k_gl_texture0);
     gl.bind_texture(k_gl_texture_2d, 0);
@@ -438,8 +443,8 @@ int check_closed_list(const cells_context &c, const char *when, int surface_widt
     const auto expect = [&](const char *item, bool ok) {
         if (!ok) {
             ++wrong;
-            std::fprintf(stderr, "draw2d_parity_test: FAIL [srgb=%s] lista fechada %s: %s\n",
-                         c.mode, when, item);
+            (void)std::fprintf(stderr, "draw2d_parity_test: FAIL [srgb=%s] lista fechada %s: %s\n",
+                               c.mode, when, item);
         }
     };
     const auto integer = [&](gl_enum name) {
@@ -544,7 +549,7 @@ void cell_shared_edge(const cells_context &c) {
     c.renderer.fill_rect(rect(40, 100, 40, 10), k_half_white); // x 40..79
     c.renderer.fill_rect(rect(80, 100, 40, 10), k_half_white); // x 80..119
     const auto finished = c.renderer.finish_frame();
-    std::vector<unsigned char> row(88 * 4, 0);
+    std::vector<unsigned char> row(std::size_t{88} * 4, 0);
     c.gl.finish();
     c.gl.read_pixels(36, c.height - 1 - 105, 88, 1, k_gl_rgba, k_gl_unsigned_byte, row.data());
     const int want = half_value(c);
@@ -581,8 +586,9 @@ void cell_draw_calls(const cells_context &c) {
     c.renderer.begin_frame(glintfx::gltfx_frame_2d_desc{});
     const auto none = c.renderer.finish_frame();
     if (many.has_value()) {
-        std::fprintf(stdout, "MEASURED draw2d_parity_test.draw_calls_100_pieces_srgb_%s=%llu\n",
-                     c.mode, static_cast<unsigned long long>(many.value().draw_calls));
+        (void)std::fprintf(stdout,
+                           "MEASURED draw2d_parity_test.draw_calls_100_pieces_srgb_%s=%llu\n",
+                           c.mode, static_cast<unsigned long long>(many.value().draw_calls));
     }
     report(c, "100 pecas de estado igual: UMA chamada de desenho e as 100 desenhadas",
            many.has_value() && many.value().draw_calls == 1 && many.value().pieces_drawn == 100);
@@ -592,7 +598,7 @@ void cell_draw_calls(const cells_context &c) {
 }
 
 int fail(const char *what) {
-    std::fprintf(stderr, "draw2d_parity_test: FAIL %s\n", what);
+    (void)std::fprintf(stderr, "draw2d_parity_test: FAIL %s\n", what);
     return EXIT_FAILURE;
 }
 
@@ -646,8 +652,9 @@ void check_texture_handle(const cells_context &c, glintfx::gltfx_texture_2d text
     // header (renderer_2d.hpp) allows more on its moved-from handle: is_open(), the destructor and
     // the moves. The renderer cell (cell_renderer_moved_from) reads is_open() on the husk, moves
     // from it, destroys it, and move-assigns into it; that is the whole of what the header lists.
-    report(c, "T8 mover leva a textura",
-           !texture.is_open() && moved.is_open() && moved.width() == 3);
+    // NOLINTNEXTLINE(clang-analyzer-cplusplus.Move,bugprone-use-after-move) reason: is_open ok
+    const bool husk_closed = !texture.is_open();
+    report(c, "T8 mover leva a textura", husk_closed && moved.is_open() && moved.width() == 3);
     {
         const glintfx::gltfx_texture_2d gone = std::move(moved);
     }
@@ -799,7 +806,7 @@ void cell_texture_update(const cells_context &c) {
 // Returns false when the driver does not support the mode (a DECLARED absence, counted), true
 // otherwise; a failed cell is counted in g_failures, and a failure to open anything at all ends the
 // run with -1 through `fatal`.
-enum class mode_result { ran, absent, fatal };
+enum class mode_result : std::uint8_t { ran, absent, fatal };
 
 mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
     const char *mode = srgb ? "on" : "off";
@@ -815,8 +822,8 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
     glintfx::gltfx_rslt<glintfx::gltfx_window> window_opened =
         glintfx::gltfx_window::open(display, window_desc);
     if (window_opened.has_error()) {
-        std::fprintf(stderr, "draw2d_parity_test: FAIL gltfx_window::open(srgb=%s): %s\n", mode,
-                     code_name(window_opened.err()).c_str());
+        (void)std::fprintf(stderr, "draw2d_parity_test: FAIL gltfx_window::open(srgb=%s): %s\n",
+                           mode, code_name(window_opened.err()).c_str());
         return mode_result::fatal;
     }
     glintfx::gltfx_window window = std::move(window_opened.value());
@@ -830,19 +837,20 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
             // D-SRGB2-13: the declared absence names THE OPTION that was refused; a refusal that
             // names another option (msaa_samples, say) is a defect of the adapter, not an absence.
             if (opened.err().rejected_value() != "srgb_framebuffer") {
-                std::fprintf(stderr,
-                             "draw2d_parity_test: FAIL a recusa de srgb_framebuffer=on nomeou "
-                             "\"%s\", esperado \"srgb_framebuffer\"\n",
-                             std::string(opened.err().rejected_value()).c_str());
+                (void)std::fprintf(
+                    stderr,
+                    "draw2d_parity_test: FAIL a recusa de srgb_framebuffer=on nomeou "
+                    "\"%s\", esperado \"srgb_framebuffer\"\n",
+                    std::string(opened.err().rejected_value()).c_str());
                 return mode_result::fatal;
             }
-            std::fprintf(stdout,
-                         "draw2d_parity_test: AUSENCIA DECLARADA: srgb_framebuffer=on nao e "
-                         "suportado aqui (%s)\n",
-                         std::string(opened.err().rejected_value()).c_str());
+            (void)std::fprintf(stdout,
+                               "draw2d_parity_test: AUSENCIA DECLARADA: srgb_framebuffer=on nao e "
+                               "suportado aqui (%s)\n",
+                               std::string(opened.err().rejected_value()).c_str());
             return mode_result::absent;
         }
-        std::fprintf(
+        (void)std::fprintf(
             stderr,
             "draw2d_parity_test: FAIL gltfx_gl_context::open(srgb=%s): %s (rejected_value=%s)\n",
             mode, code_name(opened.err()).c_str(),
@@ -851,8 +859,8 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
     }
     glintfx::gltfx_gl_context context = std::move(opened.value());
     if (const glintfx::gltfx_rslt<void> current = context.make_current(); current.has_error()) {
-        std::fprintf(stderr, "draw2d_parity_test: FAIL make_current(srgb=%s): %s\n", mode,
-                     code_name(current.err()).c_str());
+        (void)std::fprintf(stderr, "draw2d_parity_test: FAIL make_current(srgb=%s): %s\n", mode,
+                           code_name(current.err()).c_str());
         return mode_result::fatal;
     }
     gl_api gl;
@@ -872,8 +880,9 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
                      {"cull_face", k_gl_cull_face},
                      {"framebuffer_srgb", k_gl_framebuffer_srgb}};
         for (const auto &item : items) {
-            std::fprintf(stdout, "MEASURED draw2d_parity_test.state_after_make_current_%s=%d\n",
-                         item.key, static_cast<int>(gl.is_enabled(item.cap)));
+            (void)std::fprintf(stdout,
+                               "MEASURED draw2d_parity_test.state_after_make_current_%s=%d\n",
+                               item.key, static_cast<int>(gl.is_enabled(item.cap)));
         }
     }
 
@@ -884,8 +893,8 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
         ++g_cells;
         if (support != glintfx::gltfx_gfx_option_support::supported) {
             ++g_failures;
-            std::fprintf(stderr, "draw2d_parity_test: FAIL srgb_framebuffer=on abriu mas "
-                                 "option_support != supported\n");
+            (void)std::fprintf(stderr, "draw2d_parity_test: FAIL srgb_framebuffer=on abriu mas "
+                                       "option_support != supported\n");
         }
     }
     {
@@ -902,14 +911,15 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
             encoding = -1;
         }
         drain_gl_errors(gl);
-        std::fprintf(stdout, "MEASURED draw2d_parity_test.back_buffer_color_encoding_srgb_%s=%d\n",
-                     mode, static_cast<int>(encoding));
+        (void)std::fprintf(stdout,
+                           "MEASURED draw2d_parity_test.back_buffer_color_encoding_srgb_%s=%d\n",
+                           mode, static_cast<int>(encoding));
     }
 
     // Cell: a context that is not open is refused by name (a moved-from handle is not open).
     if (!srgb) {
         glintfx::gltfx_gl_context spare = std::move(context);
-        glintfx::gltfx_rslt<glintfx::gltfx_renderer_2d> refused =
+        const glintfx::gltfx_rslt<glintfx::gltfx_renderer_2d> refused =
             glintfx::gltfx_renderer_2d::open(context, glintfx::gltfx_renderer_2d_desc{});
         const bool ok = refused.has_error() &&
                         refused.err().code() == glintfx::gltfx_err_code::invalid_argument &&
@@ -917,8 +927,9 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
         ++g_cells;
         if (!ok) {
             ++g_failures;
-            std::fprintf(stderr, "draw2d_parity_test: FAIL open() over a closed context must be "
-                                 "invalid_argument \"context\"\n");
+            (void)std::fprintf(stderr,
+                               "draw2d_parity_test: FAIL open() over a closed context must be "
+                               "invalid_argument \"context\"\n");
         }
         context = std::move(spare);
         if (const glintfx::gltfx_rslt<void> current = context.make_current(); current.has_error()) {
@@ -929,7 +940,7 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
     glintfx::gltfx_rslt<glintfx::gltfx_renderer_2d> renderer_opened =
         glintfx::gltfx_renderer_2d::open(context, glintfx::gltfx_renderer_2d_desc{});
     if (renderer_opened.has_error()) {
-        std::fprintf(
+        (void)std::fprintf(
             stderr,
             "draw2d_parity_test: FAIL gltfx_renderer_2d::open(srgb=%s): %s (rejected_value=%s)\n",
             mode, code_name(renderer_opened.err()).c_str(),
@@ -940,13 +951,14 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
 
     // finish_frame() with no frame open.
     {
-        glintfx::gltfx_rslt<glintfx::gltfx_frame_2d_report> none = renderer.finish_frame();
+        const glintfx::gltfx_rslt<glintfx::gltfx_frame_2d_report> none = renderer.finish_frame();
         ++g_cells;
         if (none.has_value() || none.err().code() != glintfx::gltfx_err_code::invalid_argument ||
             none.err().rejected_value() != "frame") {
             ++g_failures;
-            std::fprintf(stderr, "draw2d_parity_test: FAIL finish_frame() with no frame must be "
-                                 "invalid_argument \"frame\"\n");
+            (void)std::fprintf(stderr,
+                               "draw2d_parity_test: FAIL finish_frame() with no frame must be "
+                               "invalid_argument \"frame\"\n");
         }
     }
 
@@ -956,7 +968,7 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
     gl_int viewport[4] = {0, 0, 0, 0};
     gl.get_integerv(k_gl_viewport, viewport);
     if (viewport[2] < 320 || viewport[3] < 240) {
-        std::fprintf(
+        (void)std::fprintf(
             stderr,
             "draw2d_parity_test: FAIL superficie menor que a geometria da prova (%d x %d)\n",
             viewport[2], viewport[3]);
@@ -986,6 +998,17 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
 const glintfx::gltfx_rgba k_green{0.0F, 1.0F, 0.0F, 1.0F};
 const glintfx::gltfx_rgba k_yellow{1.0F, 1.0F, 0.0F, 1.0F};
 
+namespace {
+// Every caller runs after a successful open; an empty optional is a defect of the test itself.
+template <typename value_type> value_type &opened_slot(std::optional<value_type> &slot) {
+    if (!slot) {
+        (void)std::fputs("draw2d_parity_test: FAIL used a handle that was never opened\n", stderr);
+        std::abort();
+    }
+    return *slot;
+}
+} // namespace
+
 // Built IN PLACE and never moved once the renderer is open (the renderer points at its context).
 struct drawing_window {
     std::optional<glintfx::gltfx_window> window;
@@ -1004,22 +1027,23 @@ bool open_window_and_context(glintfx::gltfx_display &display, drawing_window &w,
     };
     auto window_opened = glintfx::gltfx_window::open(display, window_desc);
     if (window_opened.has_error()) {
-        std::fprintf(stderr, "draw2d_parity_test: FAIL [duas_janelas] window::open(%s): %s\n",
-                     title, code_name(window_opened.err()).c_str());
+        (void)std::fprintf(stderr, "draw2d_parity_test: FAIL [duas_janelas] window::open(%s): %s\n",
+                           title, code_name(window_opened.err()).c_str());
         return false;
     }
     w.window.emplace(std::move(window_opened.value()));
     auto context_opened =
         glintfx::gltfx_gl_context::open(*w.window, glintfx::gltfx_gl_context_desc{});
     if (context_opened.has_error()) {
-        std::fprintf(stderr, "draw2d_parity_test: FAIL [duas_janelas] gl_context::open(%s): %s\n",
-                     title, code_name(context_opened.err()).c_str());
+        (void)std::fprintf(stderr,
+                           "draw2d_parity_test: FAIL [duas_janelas] gl_context::open(%s): %s\n",
+                           title, code_name(context_opened.err()).c_str());
         return false;
     }
     w.context.emplace(std::move(context_opened.value()));
     if (const auto current = w.context->make_current(); current.has_error()) {
-        std::fprintf(stderr, "draw2d_parity_test: FAIL [duas_janelas] make_current(%s): %s\n",
-                     title, code_name(current.err()).c_str());
+        (void)std::fprintf(stderr, "draw2d_parity_test: FAIL [duas_janelas] make_current(%s): %s\n",
+                           title, code_name(current.err()).c_str());
         return false;
     }
     // proc_address is per context on WGL: each window loads ITS table, right after ITS
@@ -1029,10 +1053,11 @@ bool open_window_and_context(glintfx::gltfx_display &display, drawing_window &w,
 
 bool open_renderer_and_measure(drawing_window &w, const char *title) {
     auto renderer_opened =
-        glintfx::gltfx_renderer_2d::open(*w.context, glintfx::gltfx_renderer_2d_desc{});
+        glintfx::gltfx_renderer_2d::open(opened_slot(w.context), glintfx::gltfx_renderer_2d_desc{});
     if (renderer_opened.has_error()) {
-        std::fprintf(stderr, "draw2d_parity_test: FAIL [duas_janelas] renderer_2d::open(%s): %s\n",
-                     title, code_name(renderer_opened.err()).c_str());
+        (void)std::fprintf(stderr,
+                           "draw2d_parity_test: FAIL [duas_janelas] renderer_2d::open(%s): %s\n",
+                           title, code_name(renderer_opened.err()).c_str());
         return false;
     }
     w.renderer.emplace(std::move(renderer_opened.value()));
@@ -1042,21 +1067,22 @@ bool open_renderer_and_measure(drawing_window &w, const char *title) {
     w.gl.get_integerv(k_gl_viewport, viewport);
     w.height = viewport[3];
     if (viewport[2] < 320 || viewport[3] < 240) {
-        std::fprintf(stderr, "draw2d_parity_test: FAIL [duas_janelas] superficie menor (%d x %d)\n",
-                     viewport[2], viewport[3]);
+        (void)std::fprintf(stderr,
+                           "draw2d_parity_test: FAIL [duas_janelas] superficie menor (%d x %d)\n",
+                           viewport[2], viewport[3]);
         return false;
     }
     return true;
 }
 
 cells_context cells_of(drawing_window &w) {
-    return cells_context{*w.renderer, w.gl, false, w.height, "duas_janelas"};
+    return cells_context{opened_slot(w.renderer), w.gl, false, w.height, "duas_janelas"};
 }
 
 // Makes `w`'s context current through the PUBLIC API; a failure is a failed cell with its own
 // message.
 bool switch_to(drawing_window &w, const char *name) {
-    const auto current = w.context->make_current();
+    const auto current = opened_slot(w.context).make_current();
     const std::string what = std::string("make_current do teste na janela ") + name;
     if (current.has_error()) {
         report(cells_of(w), what.c_str(), false); // only a FAILURE is a cell, never a success
@@ -1076,20 +1102,20 @@ bool paint_with_the_other_current(drawing_window &a, drawing_window &b, two_wind
     if (!switch_to(b, "B")) {
         return false;
     }
-    b.renderer->begin_frame(glintfx::gltfx_frame_2d_desc{.clear_color = k_blue});
-    a.renderer->begin_frame(glintfx::gltfx_frame_2d_desc{.clear_color = k_red});
-    a.renderer->fill_rect(square(20, 20), k_green);
+    opened_slot(b.renderer).begin_frame(glintfx::gltfx_frame_2d_desc{.clear_color = k_blue});
+    opened_slot(a.renderer).begin_frame(glintfx::gltfx_frame_2d_desc{.clear_color = k_red});
+    opened_slot(a.renderer).fill_rect(square(20, 20), k_green);
     if (!switch_to(b, "B")) {
         return false;
     }
-    a.renderer->flush();
-    a.renderer->fill_rect(square(60, 20), k_green);
+    opened_slot(a.renderer).flush();
+    opened_slot(a.renderer).fill_rect(square(60, 20), k_green);
     if (!switch_to(b, "B")) {
         return false;
     }
-    out.a_finished = a.renderer->finish_frame().has_value();
-    b.renderer->fill_rect(square(100, 20), k_yellow);
-    out.b_finished = b.renderer->finish_frame().has_value();
+    out.a_finished = opened_slot(a.renderer).finish_frame().has_value();
+    opened_slot(b.renderer).fill_rect(square(100, 20), k_yellow);
+    out.b_finished = opened_slot(b.renderer).finish_frame().has_value();
     return true;
 }
 
@@ -1124,7 +1150,7 @@ resolver_of_window_b(void *, const glintfx::gltfx_image_reference *) noexcept {
 }
 
 bool resolver_is(glintfx::gltfx_image_resolver got, glintfx::gltfx_image_resolver_fn want_function,
-                 void *want_context) {
+                 const void *want_context) {
     return got.function == want_function && got.context == want_context;
 }
 
@@ -1137,19 +1163,23 @@ void cell_image_resolver_per_renderer(drawing_window &a, drawing_window &b) {
     const cells_context ca = cells_of(a);
     const cells_context cb = cells_of(b);
     report(ca, "RS1 A instala e recebe nenhum",
-           resolver_is(a.renderer->set_image_resolver({resolver_of_window_a, &context_of_a}),
-                       nullptr, nullptr));
+           resolver_is(
+               opened_slot(a.renderer).set_image_resolver({resolver_of_window_a, &context_of_a}),
+               nullptr, nullptr));
     report(cb, "RS2 B instala e recebe nenhum, nunca o de A",
-           resolver_is(b.renderer->set_image_resolver({resolver_of_window_b, &context_of_b}),
-                       nullptr, nullptr));
+           resolver_is(
+               opened_slot(b.renderer).set_image_resolver({resolver_of_window_b, &context_of_b}),
+               nullptr, nullptr));
     report(ca, "RS3 A esvaziado devolve o de A",
-           resolver_is(a.renderer->set_image_resolver({}), resolver_of_window_a, &context_of_a));
+           resolver_is(opened_slot(a.renderer).set_image_resolver({}), resolver_of_window_a,
+                       &context_of_a));
     report(cb, "RS4 B esvaziado devolve o de B",
-           resolver_is(b.renderer->set_image_resolver({}), resolver_of_window_b, &context_of_b));
+           resolver_is(opened_slot(b.renderer).set_image_resolver({}), resolver_of_window_b,
+                       &context_of_b));
     report(ca, "RS5 A esvaziado de novo devolve nenhum",
-           resolver_is(a.renderer->set_image_resolver({}), nullptr, nullptr));
+           resolver_is(opened_slot(a.renderer).set_image_resolver({}), nullptr, nullptr));
     report(cb, "RS6 B esvaziado de novo devolve nenhum",
-           resolver_is(b.renderer->set_image_resolver({}), nullptr, nullptr));
+           resolver_is(opened_slot(b.renderer).set_image_resolver({}), nullptr, nullptr));
 }
 
 // Both renderers die before either context, and both contexts before either window.
@@ -1204,33 +1234,35 @@ bool cell_renderer_moved_from(glintfx::gltfx_display &display) {
         !open_renderer_and_measure(w, "moved_from")) {
         return false;
     }
-    glintfx::gltfx_renderer_2d kept = std::move(*w.renderer);
+    glintfx::gltfx_renderer_2d kept = std::move(opened_slot(w.renderer));
     // renderer_2d.hpp allows is_open() on the husk; its value is not promised, so only the call is
     // made.
-    static_cast<void>(w.renderer->is_open());
+    static_cast<void>(opened_slot(w.renderer).is_open());
     // Moving FROM the husk is allowed too (the move operations are on the list).
-    glintfx::gltfx_renderer_2d heir = std::move(*w.renderer);
+    const glintfx::gltfx_renderer_2d heir = std::move(opened_slot(w.renderer));
     w.renderer.reset(); // the husk's destructor runs here, while kept is alive
     glintfx::gltfx_renderer_2d carrier = std::move(kept);
     kept = std::move(carrier); // move-assignment into a husk: kept is live again
     kept.begin_frame(glintfx::gltfx_frame_2d_desc{});
     const bool drawn = kept.finish_frame().has_value();
     if (!drawn) {
-        std::fprintf(stderr, "draw2d_parity_test: FAIL [moved_from] finish_frame() on the moved-to "
-                             "renderer after the husk died\n");
+        (void)std::fprintf(stderr,
+                           "draw2d_parity_test: FAIL [moved_from] finish_frame() on the moved-to "
+                           "renderer after the husk died\n");
     }
     return drawn;
 }
 
 } // namespace
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 int main() {
-    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    (void)std::setvbuf(stdout, nullptr, _IONBF, 0);
 
     glintfx::gltfx_rslt<glintfx::gltfx_display> display_opened = glintfx::gltfx_display::open();
     if (display_opened.has_error()) {
-        std::fprintf(stderr, "draw2d_parity_test: gltfx_display::open() failed: %s\n",
-                     code_name(display_opened.err()).c_str());
+        (void)std::fprintf(stderr, "draw2d_parity_test: gltfx_display::open() failed: %s\n",
+                           code_name(display_opened.err()).c_str());
         return EXIT_FAILURE;
     }
     glintfx::gltfx_display display = std::move(display_opened.value());
@@ -1252,11 +1284,11 @@ int main() {
         return fail("a celula MS (renderer movido) nao desenhou no renderer que sobrou");
     }
     ++g_cells;
-    std::fprintf(stdout, "MEASURED draw2d_parity_test.srgb_on_cells_absent=%d\n",
-                 on == mode_result::absent ? 1 : 0);
+    (void)std::fprintf(stdout, "MEASURED draw2d_parity_test.srgb_on_cells_absent=%d\n",
+                       on == mode_result::absent ? 1 : 0);
     // Piso de varredura nao-vazia (GODS_LAWS.md GL-40): a run that checked nothing is not a pass.
-    std::fprintf(stdout, "draw2d_parity_test: %d celula(s) conferida(s), %d reprovada(s)\n",
-                 g_cells, g_failures);
+    (void)std::fprintf(stdout, "draw2d_parity_test: %d celula(s) conferida(s), %d reprovada(s)\n",
+                       g_cells, g_failures);
     if (g_cells < 20) {
         return fail("menos celulas do que o piso (varredura quebrada)");
     }

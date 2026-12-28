@@ -94,12 +94,14 @@ struct engine_fixture {
 // The two callbacks every "context == a real pointer" case shares -
 // convert `context` straight into the log the test built, write the
 // call, in order, onto it (S2.3's own table).
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 bool log_on_frame(void *context, const glintfx::gltfx_frame_tick &tick) noexcept {
     auto *log = static_cast<loop_call_log *>(context);
     log->push(loop_event::on_frame, 0, tick.frame_index, context);
     return log->on_frame_returns;
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void log_on_render(void *context, const glintfx::gltfx_frame_tick &tick) noexcept {
     auto *log = static_cast<loop_call_log *>(context);
     log->push(loop_event::on_render, 0, tick.frame_index, context);
@@ -111,13 +113,13 @@ void log_on_render(void *context, const glintfx::gltfx_frame_tick &tick) noexcep
 // (S2.3's own table names this as the one exception).
 loop_call_log *g_static_log = nullptr;
 
-// NOLINTNEXTLINE(misc-const-correctness) reason: the record type fixes this signature
+// NOLINTNEXTLINE(misc-const-correctness,bugprone-exception-escape) reason: fixed signature
 bool log_on_frame_via_static(void *context, const glintfx::gltfx_frame_tick &tick) noexcept {
     g_static_log->push(loop_event::on_frame, 0, tick.frame_index, context);
     return g_static_log->on_frame_returns;
 }
 
-// NOLINTNEXTLINE(misc-const-correctness) reason: the record type fixes this signature
+// NOLINTNEXTLINE(misc-const-correctness,bugprone-exception-escape) reason: fixed signature
 void log_on_render_via_static(void *context, const glintfx::gltfx_frame_tick &tick) noexcept {
     g_static_log->push(loop_event::on_render, 0, tick.frame_index, context);
 }
@@ -611,6 +613,7 @@ using glintfx::platform::owned_loop_context;
 // itself (the same convention log_on_frame/log_on_render already use),
 // so ordering ("destroyed AFTER the last callback") is provable by
 // reading loop_call_log::records() back, never by a second registry.
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void log_destroy_context(void *context) noexcept {
     auto *log = static_cast<loop_call_log *>(context);
     log->push(loop_event::destroy, 0, 0, context);
@@ -1049,6 +1052,7 @@ glintfx::gltfx_input_event make_event(std::uint64_t sequence) noexcept {
     return event;
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void record_delivered(void *context, const glintfx::gltfx_input_event &event) noexcept {
     static_cast<loop_call_log *>(context)->push(loop_event::on_event, 0, 0, context);
     g_delivered.push_back(event.sequence);

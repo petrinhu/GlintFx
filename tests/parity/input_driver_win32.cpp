@@ -252,22 +252,24 @@ class win32_input_driver final : public input_driver {
         if (!there) {
             RECT clip{};
             const bool clipped = ::GetClipCursor(&clip) != FALSE;
-            std::fprintf(stderr,
-                         "input_driver_win32: the pointer is at (%ld,%ld) on the screen and was "
-                         "asked for (%ld,%ld); the case fails\n",
-                         static_cast<long>(actual.x), static_cast<long>(actual.y),
-                         static_cast<long>(wanted.x), static_cast<long>(wanted.y));
-            std::fprintf(stderr,
-                         "input_driver_win32: trace: first read (%ld,%ld) at %llu ms, last read "
-                         "(%ld,%ld) at %llu ms, %zu reads, %zu WM_MOUSEMOVE taken from the queue "
-                         "in this check; ClipCursor %s (%ld,%ld)-(%ld,%ld)\n",
-                         static_cast<long>(first_read.x), static_cast<long>(first_read.y),
-                         static_cast<unsigned long long>(have_first ? first_tick - started : 0),
-                         static_cast<long>(actual.x), static_cast<long>(actual.y),
-                         static_cast<unsigned long long>(::GetTickCount64() - started), reads,
-                         win::g_mouse_move_count - moves_before, clipped ? "read" : "unavailable",
-                         static_cast<long>(clip.left), static_cast<long>(clip.top),
-                         static_cast<long>(clip.right), static_cast<long>(clip.bottom));
+            (void)std::fprintf(
+                stderr,
+                "input_driver_win32: the pointer is at (%ld,%ld) on the screen and was "
+                "asked for (%ld,%ld); the case fails\n",
+                static_cast<long>(actual.x), static_cast<long>(actual.y),
+                static_cast<long>(wanted.x), static_cast<long>(wanted.y));
+            (void)std::fprintf(
+                stderr,
+                "input_driver_win32: trace: first read (%ld,%ld) at %llu ms, last read "
+                "(%ld,%ld) at %llu ms, %zu reads, %zu WM_MOUSEMOVE taken from the queue "
+                "in this check; ClipCursor %s (%ld,%ld)-(%ld,%ld)\n",
+                static_cast<long>(first_read.x), static_cast<long>(first_read.y),
+                static_cast<unsigned long long>(have_first ? first_tick - started : 0),
+                static_cast<long>(actual.x), static_cast<long>(actual.y),
+                static_cast<unsigned long long>(::GetTickCount64() - started), reads,
+                win::g_mouse_move_count - moves_before, clipped ? "read" : "unavailable",
+                static_cast<long>(clip.left), static_cast<long>(clip.top),
+                static_cast<long>(clip.right), static_cast<long>(clip.bottom));
         }
         GLINTFX_CHECK(there);
         if (!there) {

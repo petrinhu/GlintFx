@@ -73,7 +73,7 @@ GLINTFX_TEST(run_delivers_the_events_of_the_step_before_on_frame) {
         return;
     }
     driver_release release{*driver};
-    auto display = glintfx::parity::open_display_for_case();
+    const auto display = glintfx::parity::open_display_for_case();
     if (display == nullptr) {
         return;
     }
@@ -102,7 +102,7 @@ GLINTFX_TEST(queries_and_events_tell_the_same_story) {
         return;
     }
     driver_release release{*driver};
-    auto display = glintfx::parity::open_display_for_case();
+    const auto display = glintfx::parity::open_display_for_case();
     if (display == nullptr) {
         return;
     }

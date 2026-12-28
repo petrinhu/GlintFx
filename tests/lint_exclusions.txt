@@ -16,7 +16,14 @@ tools/msvc-container/armadilhas/|armadilhas do container MSVC, exemplos de defei
 tests/precondition_fixtures/|fixtures do gate de precondicao; nunca compiladas como alvo de lint
 tests/embed_name_collision/|fixture de colisao de nome do embed; nunca compilada como alvo de lint
 #
+tests/compile_fail/|fontes que DEVEM falhar ao compilar; fora dos dois bancos, lint sobre elas nao diz nada
+tests/preci_fixtures/|fixtures do selftest do preci, lidas pelo proprio selftest; nunca compiladas como alvo de lint
+#
 # Um arquivo por linha.
+tests/embed/main.cpp|consumidor do sub-build de tests/embed, fora dos dois bancos de compilacao
+tests/package/main.cpp|consumidor do sub-build de tests/package, fora dos dois bancos de compilacao
+tests/raw_link/main.cpp|consumidor ligado sem CMake pelo teste raw_link, fora dos dois bancos de compilacao
+tests/tools/display_passkey_negative_probe.cpp|sonda que DEVE falhar ao compilar; fora dos dois bancos de compilacao
 tools/bench/core_error_cost.cpp|benchmark de tools/bench, fora do lint por decisao do CTO (#90); sem alvo de lint
 tools/bench/core_error_cost_functions.cpp|benchmark de tools/bench, fora do lint por decisao do CTO (#90); sem alvo de lint
 tools/bench/core_log_cost.cpp|benchmark de tools/bench, fora do lint por decisao do CTO (#90); sem alvo de lint

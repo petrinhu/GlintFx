@@ -205,12 +205,12 @@ GLINTFX_TEST(a_window_without_a_loop_closes_once_per_foreign_step) {
 // Sabotage (red): a window without a loop closes only at its own pump, never on the pump of the
 // display, so the count stays zero through every pump.
 GLINTFX_TEST(two_windows_without_loops_close_once_per_pump) {
-    auto driver = driver_for_case();
+    const auto driver = driver_for_case();
     if (driver == nullptr) {
         return;
     }
     driver_release release{*driver};
-    auto display = glintfx::parity::open_display_for_case();
+    const auto display = glintfx::parity::open_display_for_case();
     if (display == nullptr) {
         return;
     }
@@ -246,12 +246,12 @@ GLINTFX_TEST(two_windows_without_loops_close_once_per_pump) {
 // Sabotage (red): moving the window gives it a new input, so the reference taken before the move
 // reads nothing down.
 GLINTFX_TEST(input_survives_moving_the_window) {
-    auto driver = driver_for_case();
+    const auto driver = driver_for_case();
     if (driver == nullptr) {
         return;
     }
     driver_release release{*driver};
-    auto display = glintfx::parity::open_display_for_case();
+    const auto display = glintfx::parity::open_display_for_case();
     if (display == nullptr) {
         return;
     }
@@ -267,7 +267,7 @@ GLINTFX_TEST(input_survives_moving_the_window) {
     const glintfx::gltfx_input &before = before_move->window.input(); // taken before the move
     // The whole bare_window moves, context with window, so the context still dies before the
     // window.
-    bare_window moved = std::move(*before_move);
+    const bare_window moved = std::move(*before_move);
     driver->key(gltfx_physical_key::letter_d, true);
     const auto stop = std::chrono::steady_clock::now() + glintfx::parity::k_deadline;
     while (!before.key_is_down(gltfx_physical_key::letter_d) &&

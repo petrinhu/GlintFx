@@ -49,7 +49,7 @@ struct span_source {
 
 // Work above the general ceiling of one variant, or 0 when the variant is within it.
 std::size_t excess_over_general_ceiling(bool zlib_wrapped, std::span<const std::uint8_t> variant) {
-    auto state = std::make_unique<inflate_state>();
+    const auto state = std::make_unique<inflate_state>();
     inflate_begin(*state, zlib_wrapped, true);
     span_source source{std::as_bytes(variant)};
     std::vector<std::byte> out(65536);

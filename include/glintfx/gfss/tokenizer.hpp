@@ -207,6 +207,7 @@ inline void fill_token_block(std::string_view source, gltfx_gfss_token *block, s
                              step_fn step = {}) noexcept {
     gltfx_gfss_cursor cursor{.source = source};
     for (std::size_t index = 0; index < count; ++index) {
+        // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound) reason: sized by the count pass
         (void)step(cursor, block[index]);
     }
 }

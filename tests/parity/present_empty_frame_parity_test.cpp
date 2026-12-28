@@ -2,6 +2,7 @@
 // Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <optional>
@@ -62,8 +63,8 @@ using gl_clear_color_fn = void (*)(float, float, float, float);
 using gl_clear_fn = void (*)(unsigned int);
 constexpr unsigned int k_gl_color_buffer_bit = 0x00004000;
 
-enum class frame_class { presented, refused, skipped, other };
-enum class expected_class { none, presented, refused };
+enum class frame_class : std::uint8_t { presented, refused, skipped, other };
+enum class expected_class : std::uint8_t { none, presented, refused };
 
 int g_checks = 0;
 int g_failures = 0;
@@ -101,8 +102,8 @@ bool check(const char *name, bool condition, const std::string &observed) {
     if (!condition) {
         ++g_failures;
     }
-    std::fprintf(stdout, "present_empty_frame_parity_test: %s=%s %s\n", name, observed.c_str(),
-                 condition ? "OK" : "FALHOU");
+    (void)std::fprintf(stdout, "present_empty_frame_parity_test: %s=%s %s\n", name,
+                       observed.c_str(), condition ? "OK" : "FALHOU");
     return condition;
 }
 
@@ -207,13 +208,14 @@ bool cell_ruler() {
             const ruler_row *row = find_ruler_row(observed, expected);
             if (row == nullptr || empty_frame_verdict(observed, expected) != row->accepted) {
                 ++wrong;
-                std::fprintf(stderr, "present_empty_frame_parity_test: regua errada em (%s, %s)\n",
-                             class_name(observed), expected_name(expected));
+                (void)std::fprintf(stderr,
+                                   "present_empty_frame_parity_test: regua errada em (%s, %s)\n",
+                                   class_name(observed), expected_name(expected));
             }
         }
     }
-    std::fprintf(stdout, "MEASURED present_empty_frame_parity_test.regua_celulas=%zu\n",
-                 enumerated);
+    (void)std::fprintf(stdout, "MEASURED present_empty_frame_parity_test.regua_celulas=%zu\n",
+                       enumerated);
     const std::string observed_text =
         std::to_string(enumerated) + " celulas, " + std::to_string(wrong) + " erradas";
     return check("regua_celulas", enumerated == k_ruler_cells && wrong == 0, observed_text);
@@ -228,10 +230,10 @@ bool cell_ruler() {
     const bool is_ci = in_ci != nullptr && in_ci[0] != '\0';
     if (!has_expectation) {
         if (is_ci) {
-            std::fprintf(stderr,
-                         "present_empty_frame_parity_test: FALHOU aparato de CI sem expectativa "
-                         "declarada (GLINTFX_EMPTY_FRAME_EXPECT ausente com GITHUB_ACTIONS "
-                         "definida; GODS_LAWS.md GL-40)\n");
+            (void)std::fprintf(
+                stderr, "present_empty_frame_parity_test: FALHOU aparato de CI sem expectativa "
+                        "declarada (GLINTFX_EMPTY_FRAME_EXPECT ausente com GITHUB_ACTIONS "
+                        "definida; GODS_LAWS.md GL-40)\n");
             return false;
         }
         expected = expected_class::none;
@@ -246,12 +248,25 @@ bool cell_ruler() {
         expected = expected_class::refused;
         return true;
     }
-    std::fprintf(stderr,
-                 "present_empty_frame_parity_test: FALHOU GLINTFX_EMPTY_FRAME_EXPECT=%s, esperado "
-                 "`presented` ou `refused`\n",
-                 declared);
+    (void)std::fprintf(
+        stderr,
+        "present_empty_frame_parity_test: FALHOU GLINTFX_EMPTY_FRAME_EXPECT=%s, esperado "
+        "`presented` ou `refused`\n",
+        declared);
     return false;
 }
+
+namespace {
+// Every caller runs after a successful open; an empty optional is a defect of the test itself.
+template <typename value_type> value_type &opened_slot(std::optional<value_type> &slot) {
+    if (!slot) {
+        (void)std::fputs(
+            "present_empty_frame_parity_test: FAIL used a handle that was never opened\n", stderr);
+        std::abort();
+    }
+    return *slot;
+}
+} // namespace
 
 // A window and its context for ONE cell, built in place and never moved (the renderer and the loop
 // point at them).
@@ -263,19 +278,19 @@ struct gl_session {
 };
 
 void print_open_failure(const char *what, const glintfx::gltfx_err &error) {
-    std::fprintf(stderr, "present_empty_frame_parity_test: FALHOU %s: %s/%s\n", what,
-                 std::string(glintfx::gltfx_err_code_name(error.code())).c_str(),
-                 std::string(error.rejected_value()).c_str());
+    (void)std::fprintf(stderr, "present_empty_frame_parity_test: FALHOU %s: %s/%s\n", what,
+                       std::string(glintfx::gltfx_err_code_name(error.code())).c_str(),
+                       std::string(error.rejected_value()).c_str());
 }
 
 [[nodiscard]] bool resolve_gl_functions(gl_session &session) {
-    void *clear_color_addr = session.context->proc_address("glClearColor");
-    void *clear_addr = session.context->proc_address("glClear");
+    void *clear_color_addr = opened_slot(session.context).proc_address("glClearColor");
+    void *clear_addr = opened_slot(session.context).proc_address("glClear");
     if (clear_color_addr == nullptr || clear_addr == nullptr) {
-        std::fprintf(stderr,
-                     "present_empty_frame_parity_test: FALHOU proc_address glClearColor=%d "
-                     "glClear=%d\n",
-                     clear_color_addr != nullptr, clear_addr != nullptr);
+        (void)std::fprintf(stderr,
+                           "present_empty_frame_parity_test: FALHOU proc_address glClearColor=%d "
+                           "glClear=%d\n",
+                           clear_color_addr != nullptr, clear_addr != nullptr);
         return false;
     }
     // NOLINTBEGIN(cppcoreguidelines-pro-type-reinterpret-cast) reason: the universal dlsym-style
@@ -288,12 +303,12 @@ void print_open_failure(const char *what, const glintfx::gltfx_err &error) {
 }
 
 [[nodiscard]] bool prepare_context(gl_session &session) {
-    if (const auto current = session.context->make_current(); current.has_error()) {
+    if (const auto current = opened_slot(session.context).make_current(); current.has_error()) {
         print_open_failure("make_current", current.err());
         return false;
     }
-    const auto vsync_off =
-        session.context->set_option({.id = glintfx::gltfx_gfx_option::vsync, .value = 0});
+    const auto vsync_off = opened_slot(session.context)
+                               .set_option({.id = glintfx::gltfx_gfx_option::vsync, .value = 0});
     if (vsync_off.has_error()) {
         print_open_failure("set_option(vsync=0)", vsync_off.err());
         return false;
@@ -334,14 +349,14 @@ void draw_clear(const gl_session &session) {
 bool report_empty(const char *key, const glintfx::gltfx_rslt<glintfx::gltfx_present_outcome> &swap,
                   expected_class expected) {
     const frame_class observed = classify(swap);
-    std::fprintf(stdout, "MEASURED present_empty_frame_parity_test.%s=%s\n", key,
-                 class_name(observed));
+    (void)std::fprintf(stdout, "MEASURED present_empty_frame_parity_test.%s=%s\n", key,
+                       class_name(observed));
     const std::string observed_text = std::string(class_name(observed)) + " (" + describe(swap) +
                                       "), expectativa " + expected_name(expected);
     if (observed == frame_class::skipped) {
-        std::fprintf(stderr,
-                     "present_empty_frame_parity_test: %s: o quadro vazio nao chegou ao sistema\n",
-                     key);
+        (void)std::fprintf(
+            stderr, "present_empty_frame_parity_test: %s: o quadro vazio nao chegou ao sistema\n",
+            key);
     }
     return check(key, empty_frame_verdict(observed, expected), observed_text);
 }
@@ -358,14 +373,18 @@ bool cell_context(glintfx::gltfx_display &display, expected_class expected) {
         return false;
     }
     draw_clear(session);
-    bool ok = report_presented("context_first_presented", session.context->swap_buffers());
-    ok = report_empty("context_empty_1", session.context->swap_buffers(), expected) && ok;
-    ok = report_empty("context_empty_2", session.context->swap_buffers(), expected) && ok;
+    bool ok =
+        report_presented("context_first_presented", opened_slot(session.context).swap_buffers());
+    ok = report_empty("context_empty_1", opened_slot(session.context).swap_buffers(), expected) &&
+         ok;
+    ok = report_empty("context_empty_2", opened_slot(session.context).swap_buffers(), expected) &&
+         ok;
     draw_clear(session);
-    const auto recovery = session.context->swap_buffers();
+    const auto recovery = opened_slot(session.context).swap_buffers();
     const bool recovered = classify(recovery) == frame_class::presented;
-    std::fprintf(stdout, "MEASURED present_empty_frame_parity_test.context_recovery_presented=%d\n",
-                 recovered ? 1 : 0);
+    (void)std::fprintf(stdout,
+                       "MEASURED present_empty_frame_parity_test.context_recovery_presented=%d\n",
+                       recovered ? 1 : 0);
     return check("context_recovery_presented", recovered, describe(recovery)) && ok;
 }
 
@@ -396,9 +415,9 @@ bool cell_loop_body(glintfx::gltfx_loop &loop, const gl_session &session, expect
     ok = report_empty("loop_empty", loop.present(), expected) && ok;
     const std::optional<bool> asks = step_should_render(loop, "loop_step_3");
     const bool asks_again = asks.value_or(false);
-    std::fprintf(stdout,
-                 "MEASURED present_empty_frame_parity_test.loop_should_render_after_refusal=%d\n",
-                 asks_again ? 1 : 0);
+    (void)std::fprintf(
+        stdout, "MEASURED present_empty_frame_parity_test.loop_should_render_after_refusal=%d\n",
+        asks_again ? 1 : 0);
     ok = check("loop_should_render_after_refusal", asks_again, asks_again ? "1" : "0") && ok;
     if (!asks_again) {
         return false;
@@ -406,8 +425,9 @@ bool cell_loop_body(glintfx::gltfx_loop &loop, const gl_session &session, expect
     draw_clear(session);
     const auto recovery = loop.present();
     const bool recovered = classify(recovery) == frame_class::presented;
-    std::fprintf(stdout, "MEASURED present_empty_frame_parity_test.loop_recovery_presented=%d\n",
-                 recovered ? 1 : 0);
+    (void)std::fprintf(stdout,
+                       "MEASURED present_empty_frame_parity_test.loop_recovery_presented=%d\n",
+                       recovered ? 1 : 0);
     return check("loop_recovery_presented", recovered, describe(recovery)) && ok;
 }
 
@@ -416,7 +436,8 @@ bool cell_loop(glintfx::gltfx_display &display, expected_class expected) {
     if (!open_session(display, session, "quadro vazio no laco")) {
         return false;
     }
-    auto loop_opened = glintfx::gltfx_loop::open(display, *session.window, *session.context);
+    auto loop_opened =
+        glintfx::gltfx_loop::open(display, *session.window, opened_slot(session.context));
     if (loop_opened.has_error()) {
         print_open_failure("gltfx_loop::open", loop_opened.err());
         return false;
@@ -435,7 +456,7 @@ draw2d_frame(gl_session &session, glintfx::gltfx_renderer_2d &renderer,
     const auto finished = renderer.finish_frame();
     check(label, finished.has_value(),
           finished.has_value() ? "finish_frame ok" : "finish_frame falhou");
-    return session.context->swap_buffers();
+    return opened_slot(session.context).swap_buffers();
 }
 
 bool cell_draw2d(glintfx::gltfx_display &display) {
@@ -443,8 +464,8 @@ bool cell_draw2d(glintfx::gltfx_display &display) {
     if (!open_session(display, session, "quadro vazio no desenho 2D")) {
         return false;
     }
-    auto renderer_opened =
-        glintfx::gltfx_renderer_2d::open(*session.context, glintfx::gltfx_renderer_2d_desc{});
+    auto renderer_opened = glintfx::gltfx_renderer_2d::open(opened_slot(session.context),
+                                                            glintfx::gltfx_renderer_2d_desc{});
     if (renderer_opened.has_error()) {
         print_open_failure("gltfx_renderer_2d::open", renderer_opened.err());
         return false;
@@ -456,8 +477,8 @@ bool cell_draw2d(glintfx::gltfx_display &display) {
     const auto empty = draw2d_frame(session, renderer, glintfx::gltfx_frame_2d_desc{std::nullopt},
                                     "draw2d_finish_2");
     const frame_class observed = classify(empty);
-    std::fprintf(stdout, "MEASURED present_empty_frame_parity_test.draw2d_empty=%s\n",
-                 class_name(observed));
+    (void)std::fprintf(stdout, "MEASURED present_empty_frame_parity_test.draw2d_empty=%s\n",
+                       class_name(observed));
     ok = check("draw2d_empty",
                observed == frame_class::presented || observed == frame_class::refused,
                std::string(class_name(observed)) + " (" + describe(empty) + ")") &&
@@ -470,17 +491,18 @@ bool cell_draw2d(glintfx::gltfx_display &display) {
 
 } // namespace
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 int main() {
     // Unbuffered stdout: the same fix every fixture of this family applies (_IONBF is the one mode
     // that really disables buffering with MSVC).
-    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    (void)std::setvbuf(stdout, nullptr, _IONBF, 0);
 
     expected_class expected = expected_class::none;
     if (!resolve_expectation(expected)) {
         return EXIT_FAILURE;
     }
-    std::fprintf(stdout, "MEASURED present_empty_frame_parity_test.expectation=%s\n",
-                 expected_name(expected));
+    (void)std::fprintf(stdout, "MEASURED present_empty_frame_parity_test.expectation=%s\n",
+                       expected_name(expected));
 
     bool ok = cell_ruler();
 
@@ -495,11 +517,12 @@ int main() {
     ok = cell_loop(display, expected) && ok;
     ok = cell_draw2d(display) && ok;
 
-    std::fprintf(stdout, "present_empty_frame_parity_test: %d verificacoes, %d falhas\n", g_checks,
-                 g_failures);
+    (void)std::fprintf(stdout, "present_empty_frame_parity_test: %d verificacoes, %d falhas\n",
+                       g_checks, g_failures);
     if (g_checks == 0) {
-        std::fprintf(stderr, "present_empty_frame_parity_test: FALHOU zero verificacoes avaliadas "
-                             "(GODS_LAWS.md GL-40, piso de varredura nao-vazia)\n");
+        (void)std::fprintf(stderr,
+                           "present_empty_frame_parity_test: FALHOU zero verificacoes avaliadas "
+                           "(GODS_LAWS.md GL-40, piso de varredura nao-vazia)\n");
         return EXIT_FAILURE;
     }
     return (ok && g_failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;

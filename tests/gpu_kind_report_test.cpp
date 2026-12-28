@@ -122,6 +122,7 @@ struct received_event {
     std::string path_field;
 };
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void recording_sink(void *sink_context, const gltfx_log_event &event) noexcept {
     auto *received = static_cast<received_event *>(sink_context);
     received->called = true;

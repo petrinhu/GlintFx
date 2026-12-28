@@ -99,7 +99,7 @@ void dump_for_oracle(std::string_view name, const std::vector<std::uint8_t> &str
 // Decodes a raw deflate stream in one call with a large output span.
 decoded decode_raw(std::string_view name, const std::vector<std::uint8_t> &stream) {
     dump_for_oracle(name, stream);
-    auto state = std::make_unique<inflate_state>();
+    const auto state = std::make_unique<inflate_state>();
     span_source source{as_input(stream)};
     std::vector<std::byte> out(200000);
     const inflate_result result = inflate_run(*state, source, out);
@@ -665,7 +665,7 @@ GLINTFX_TEST(output_stops_at_a_short_span_and_never_writes_past_it) {
     const std::vector<std::uint8_t> stream = writer.bytes();
     dump_for_oracle("output_stops_at_a_short_span_and_never_writes_past_it", stream);
     for (std::size_t span = 0; span < 4; ++span) {
-        auto state = std::make_unique<inflate_state>();
+        const auto state = std::make_unique<inflate_state>();
         span_source source{as_input(stream)};
         std::vector<std::byte> out(span);
         const inflate_result result = inflate_run(*state, source, out);
@@ -691,7 +691,7 @@ GLINTFX_TEST(stored_copy_stops_at_a_short_span_and_never_writes_past_it) {
     const std::vector<std::uint8_t> stream = writer.bytes();
     dump_for_oracle("stored_copy_stops_at_a_short_span_and_never_writes_past_it", stream);
     for (std::size_t span = 0; span < 5; ++span) {
-        auto state = std::make_unique<inflate_state>();
+        const auto state = std::make_unique<inflate_state>();
         span_source source{as_input(stream)};
         std::vector<std::byte> out(span);
         const inflate_result result = inflate_run(*state, source, out);
@@ -721,7 +721,7 @@ GLINTFX_TEST(stored_empty_blocks_without_final_flag_repeat_before_the_final_one)
     const std::vector<std::uint8_t> stream = writer.bytes();
     dump_for_oracle("stored_empty_blocks_without_final_flag_repeat_before_the_final_one", stream);
     for (const std::size_t span : {std::size_t{0}, std::size_t{1}}) {
-        auto state = std::make_unique<inflate_state>();
+        const auto state = std::make_unique<inflate_state>();
         span_source source{as_input(stream)};
         std::vector<std::byte> out(span);
         const inflate_result result = inflate_run(*state, source, out);
@@ -741,7 +741,7 @@ GLINTFX_TEST(fixed_stream_stays_under_the_narrow_work_ceiling) {
         glintfx::test_support::write_fixed_literal(writer, 0x61);
     }
     end_fixed(writer);
-    auto state = std::make_unique<inflate_state>();
+    const auto state = std::make_unique<inflate_state>();
     const std::vector<std::uint8_t> stream = writer.bytes();
     dump_for_oracle("fixed_stream_stays_under_the_narrow_work_ceiling", stream);
     span_source source{as_input(stream)};
@@ -801,7 +801,7 @@ GLINTFX_TEST(kit_raw_every_proper_prefix_asks_for_input_on_the_first_call) {
             continue;
         }
         for (std::size_t length = 0; length < fixture.stream.size(); ++length) {
-            auto state = state_for(fixture.zlib_wrapped);
+            const auto state = state_for(fixture.zlib_wrapped);
             span_source source{std::as_bytes(fixture.stream.first(length))};
             std::vector<std::byte> out(65536);
             const inflate_result result = inflate_run(*state, source, out);
@@ -837,7 +837,7 @@ GLINTFX_TEST(kit_raw_every_bit_cut_stays_in_the_ceiling_and_counts_the_done_vari
                     value = forced != 0 ? (value | mask) : (value & ~mask);
                     input[bit / 8] = static_cast<std::uint8_t>(value & 0xFFU);
                 }
-                auto state = state_for(fixture.zlib_wrapped);
+                const auto state = state_for(fixture.zlib_wrapped);
                 span_source source{as_input(input)};
                 std::vector<std::byte> out(65536);
                 const inflate_result result = inflate_run(*state, source, out);
@@ -867,7 +867,7 @@ GLINTFX_TEST(kit_raw_split_at_every_position_resumes_to_the_expected_output) {
         const std::vector<std::uint8_t> whole(fixture.stream.begin(), fixture.stream.end());
         const auto &stream = whole;
         for (std::size_t split = 0; split <= stream.size(); ++split) {
-            auto state = state_for(fixture.zlib_wrapped);
+            const auto state = state_for(fixture.zlib_wrapped);
             chunked_source source{as_input(whole), split, 0};
             std::vector<std::uint8_t> output;
             inflate_status status = collect(*state, source, 65536, output);
@@ -880,7 +880,7 @@ GLINTFX_TEST(kit_raw_split_at_every_position_resumes_to_the_expected_output) {
             GLINTFX_CHECK(output == expected);
             ++analysed;
         }
-        auto state = state_for(fixture.zlib_wrapped);
+        const auto state = state_for(fixture.zlib_wrapped);
         chunked_source source{as_input(whole), 0, 0};
         std::vector<std::uint8_t> output;
         inflate_status status = inflate_status::need_input;

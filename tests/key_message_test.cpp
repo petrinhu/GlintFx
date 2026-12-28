@@ -180,11 +180,13 @@ GLINTFX_TEST(an_arrow_with_a_zero_scan_code_is_the_arrow_and_not_the_keypad) {
 // Windows 11 (report: github.com/PinWright/pinwright-ue/issues/485): the navigation group shares
 // its scan codes with the keypad, so MAPVK_VK_TO_VSC_EX gives the scan WITHOUT the E0 prefix. The
 // product must take these ten virtual keys as extended whatever the map says.
+namespace {
 struct navigation_row {
     UINT virtual_key{0};
     UINT scan{0};
     glintfx::gltfx_physical_key key{};
 };
+} // namespace
 
 constexpr navigation_row k_navigation_rows[] = {
     {VK_LEFT, 0x4B, glintfx::gltfx_physical_key::arrow_left},
@@ -199,7 +201,7 @@ constexpr navigation_row k_navigation_rows[] = {
     {VK_DELETE, 0x53, glintfx::gltfx_physical_key::delete_key},
 };
 
-UINT navigation_without_prefix_map(UINT code, UINT map_type) noexcept {
+static UINT navigation_without_prefix_map(UINT code, UINT map_type) noexcept {
     if (map_type != 4) {
         return 0;
     }

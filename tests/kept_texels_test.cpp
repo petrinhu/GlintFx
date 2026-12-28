@@ -68,7 +68,7 @@ GLINTFX_TEST(kept_texels_the_block_taken_is_read_and_freed_once_when_it_goes) {
     g_released = 0;
     const pod_buffer<gltfx_rgba8> made = block_of(6U);
     {
-        auto kept = std::make_unique<kept_texels>();
+        const auto kept = std::make_unique<kept_texels>();
         kept->adopt(made, k_counting);
         GLINTFX_CHECK_EQ(kept->texels().size(), std::size_t{6});
         GLINTFX_CHECK(kept->texels().data() == made.data);

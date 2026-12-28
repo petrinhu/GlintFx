@@ -57,7 +57,7 @@ GLINTFX_TEST(the_walker_goes_right_and_down_with_both_keys_held) {
         return;
     }
     driver_release release{*driver};
-    auto display = glintfx::parity::open_display_for_case();
+    const auto display = glintfx::parity::open_display_for_case();
     if (display == nullptr) {
         return;
     }
@@ -84,7 +84,7 @@ GLINTFX_TEST(a_diagonal_is_not_faster_than_a_straight_line) {
         return;
     }
     driver_release release{*driver};
-    auto display = glintfx::parity::open_display_for_case();
+    const auto display = glintfx::parity::open_display_for_case();
     if (display == nullptr) {
         return;
     }

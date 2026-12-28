@@ -86,8 +86,8 @@ GLINTFX_TEST(win32_pipe_with_reader_delivers_the_bytes) {
     HANDLE read_raw = nullptr;
     HANDLE write_raw = nullptr;
     GLINTFX_CHECK(CreatePipe(&read_raw, &write_raw, nullptr, 0) != 0);
-    handle_owner read_end(read_raw);
-    handle_owner write_end(write_raw);
+    const handle_owner read_end(read_raw);
+    const handle_owner write_end(write_raw);
 
     const auto result = write_standard_handle(write_end.get(), one_byte_payload());
     GLINTFX_CHECK(result.has_value());
@@ -103,7 +103,7 @@ GLINTFX_TEST(win32_closed_read_end_returns_broken_pipe) {
     HANDLE read_raw = nullptr;
     HANDLE write_raw = nullptr;
     GLINTFX_CHECK(CreatePipe(&read_raw, &write_raw, nullptr, 0) != 0);
-    handle_owner write_end(write_raw);
+    const handle_owner write_end(write_raw);
     handle_owner read_end(read_raw);
     read_end.release_now();
 
@@ -111,15 +111,16 @@ GLINTFX_TEST(win32_closed_read_end_returns_broken_pipe) {
     DWORD raw_written = 0;
     const BOOL raw_ok = WriteFile(write_end.get(), "x", 1, &raw_written, nullptr);
     const DWORD raw_code = GetLastError();
-    std::fprintf(stderr, "win32_standard_stream_test: raw WriteFile ok=%d code=%lu\n",
-                 static_cast<int>(raw_ok), static_cast<unsigned long>(raw_code));
+    (void)std::fprintf(stderr, "win32_standard_stream_test: raw WriteFile ok=%d code=%lu\n",
+                       static_cast<int>(raw_ok), static_cast<unsigned long>(raw_code));
     GLINTFX_CHECK(raw_ok == 0);
     GLINTFX_CHECK(raw_code == 109UL || raw_code == 232UL);
 
     const auto result = write_standard_handle(write_end.get(), one_byte_payload());
     GLINTFX_CHECK(!result.has_value());
     GLINTFX_CHECK(result.error().kind == standard_stream_error::broken_pipe);
-    std::fprintf(stderr, "win32_standard_stream_test: mapped os_code=%d\n", result.error().os_code);
+    (void)std::fprintf(stderr, "win32_standard_stream_test: mapped os_code=%d\n",
+                       result.error().os_code);
 }
 
 // Partner of open_pipe_delivers_every_byte_in_order_across_partial_writes (POSIX): a payload larger
@@ -129,7 +130,7 @@ GLINTFX_TEST(win32_pipe_delivers_a_payload_larger_than_the_buffer_intact) {
     HANDLE read_raw = nullptr;
     HANDLE write_raw = nullptr;
     GLINTFX_CHECK(CreatePipe(&read_raw, &write_raw, nullptr, 0) != 0);
-    handle_owner read_end(read_raw);
+    const handle_owner read_end(read_raw);
 
     std::vector<std::byte> payload(std::size_t{200} * 1024);
     for (std::size_t i = 0; i < payload.size(); ++i) {

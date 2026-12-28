@@ -33,6 +33,7 @@ class scripted_port {
     explicit scripted_port(std::vector<standard_stream_attempt> script)
         : script_(std::move(script)) {}
 
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     [[nodiscard]] standard_stream_attempt write_some(std::span<const std::byte> rest) noexcept {
         ++calls_;
         if (next_ >= script_.size()) {

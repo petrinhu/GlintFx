@@ -23,6 +23,7 @@
 int main(int, char **) { return 0; }
 
 #if defined(_WIN32)
+// NOLINTNEXTLINE(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp) reason: SDK tag
 struct HINSTANCE__;
 extern "C" int __stdcall WinMain(HINSTANCE__ *, HINSTANCE__ *, char *, int) { return 0; }
 #endif

@@ -2,9 +2,17 @@
 
 Veredito: APROVADO
 
-Commit revisado: 099c05ce48d7ca3858baffc6395a5b63866c8bd2
+Commit revisado: 01a143865509a4ceb2f65ed0d693f7d17df73086
 
 Rodada 1 (GL-12), 28/12/2026.
+
+## Conserto do CI depois da aprovação
+
+A rodada 1 aprovou `099c05ce`. No servidor, o trabalho Ubuntu da rodada 52397318861 (cabeça `fb90d2aa`) reprovou no `noexcept_alloc_test`. O commit `01a14386` troca, em `without_final_nul`, o `substr` por `remove_suffix`. Não é rodada nova de revisão: é a conferência de um conserto de CI, só desse commit.
+
+- Comportamento igual, por leitura: visão vazia e visão sem zero final saem como entraram; com zero final, saem o mesmo início e um byte a menos, inclusive quando o texto é só o zero.
+- Portão executado nesta máquina (`check_noexcept_alloc.py`): reprova a árvore de `fb90d2aa`, pelo único motivo do `substr` em `without_final_nul`, e aprova a de `01a14386`.
+- O teste do leitor não foi recompilado nem rodado para `01a14386`; fica para o CI. As conferências abaixo são as da rodada 1, sobre `099c05ce`.
 
 ## O que foi conferido executando
 
@@ -29,6 +37,8 @@ A rodada de `099c05ce` (52393889301) estava na fila quando isto foi escrito: nen
 # Verdict: review of PR 423, keyboard map tokenizer (KEYMAP-LEX-TOKENS)
 
 APPROVED on the commit named above. Round 1 (GL-12), 28/12/2026.
+
+CI fix after approval (not a new review round): the Ubuntu job of run 52397318861 failed `noexcept_alloc_test`, and `01a14386` replaces `substr` with `remove_suffix` in `without_final_nul`. Behaviour is identical by reading, empty view and lone NUL included. The gate, run locally, rejects the tree of `fb90d2aa` for that single reason and passes `01a14386`. The lexer test was not rebuilt or rerun for it; the checks below are those of round 1, on `099c05ce`.
 
 Checked by running it: the test of this commit fails 6 of 31 cases against the reader of `e8d0796c` and passes 31 of 31 against this one, under ASan and UBSan; a mutant that stops consuming unknown bytes is caught; 300 thousand random inputs all stop; the 249 XKB files of this machine lex with no error. The NUL, key name and undecoded string rules are compatible with the documented behaviour of `libxkbcommon` (read on the web, nothing copied) and with `wayland.xml`.
 

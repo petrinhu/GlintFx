@@ -1,7 +1,7 @@
 # Prova vermelha de LOOP-OPEN-VALIDATION-GAP (refeita no servidor)
 
 **Data:** 27/12/2026
-**Linha do TODO.md:** `LOOP-OPEN-VALIDATION-GAP` (lida; nenhuma edição do TODO.md nesta prova)
+**Linha do TODO.md:** `LOOP-OPEN-VALIDATION-GAP`
 **Decisão do líder:** 26/12/2026, 23:49, *"Refazer no servidor (Recomendado)"*
 **Código sob teste:** `refuse_if_closed()` em `src/platform/loop/loop_facade.cpp` (checagens de `display`, `window`, `context`, nesta ordem; P10 de `docs/gl-loop-portability-matrix.md`)
 **Teste:** `tests/parity/loop_parity_test.cpp`, bloco P10 (quatro checagens `check()`: `recusa_open_contexto_fechado`, `recusa_open_janela_fechada`, `recusa_open_display_fechado`, `recusa_open_display_antes_de_janela`)
@@ -43,7 +43,7 @@ Branch `mut/loop-open-3` (`8563547d`), run 52047902238, job `Container Wayland i
 
 ## Controle
 
-O controle (`main`, `be935b88`, run 52047905272) foi disparado, mas o estado não foi lido antes da entrega deste registro. O verde do controle não é afirmado aqui: a referência de verde de `main` continua sendo a run 51588010634 (merge do PR #354, nota de `7ce074e7`).
+O controle é a run 52047905272 (`main`, `be935b88`). Lida em 28/12/2026: nos jobs `Container Wayland isolado` `plain` (160937165882) e `asan` (160937165840), as quatro células do P10 saíram `OK` e o teste avaliou `27 de 27` asserções. A run como um todo concluiu em `failure` por jobs fora do teste (lock Fedora, repositório CachyOS e Gitleaks).
 
 ## Falhas fora do teste (não são prova)
 
@@ -52,8 +52,8 @@ As runs dos mutantes também tiveram falhas em outros jobs, nos mesmos passos pa
 ## O que fica provado e o que não fica
 
 - **Provado no servidor:** com cada uma das três mutações, o teste reprova na célula prevista, e nomeia a recusa errada com o valor recebido. O teste distingue as três mutações.
-- **Não provado aqui:** o controle verde desta rodada (ver acima); a prova contra janela real fora do contêiner (não aplicável, a prova é unidade do laço).
+- **Não provado aqui:** a prova contra janela real fora do contêiner (não aplicável, a prova é unidade do laço).
 
 ## English summary
 
-This record redoes, on the server only, the red proof of LOOP-OPEN-VALIDATION-GAP, lost after the local run of 24/12/2026 (commit `c7e9be8d`). Three disposable mutants of `refuse_if_closed()` in `src/platform/loop/loop_facade.cpp` were run through `workflow_dispatch` on branches `mut/loop-open-1..3`, one mutation per build: no window check, no display check, and window checked before display. Mutant 3 (order swapped, run 52047902238) failed exactly on `recusa_open_display_antes_de_janela` (received `invalid_argument/window`). Mutants 1 and 2 first failed to compile under `-Werror=unused-parameter`, which is not evidence; after a second commit per branch that marks the parameter used, mutant 1 (run 52056156234) failed on `recusa_open_janela_fechada` (received `invalid_argument/context`), and mutant 2 (run 52056159225) failed on `recusa_open_display_fechado` and `recusa_open_display_antes_de_janela`. The control run on `main` (52047905272) was not read before this record was written, so its green is not claimed here. Unrelated job failures (CachyOS keyring fetch, Fedora lock, gitleaks) were observed and not rerun. No local compile or run was made (GL-09, GL-45).
+This record redoes, on the server only, the red proof of LOOP-OPEN-VALIDATION-GAP, lost after the local run of 24/12/2026 (commit `c7e9be8d`). Three disposable mutants of `refuse_if_closed()` in `src/platform/loop/loop_facade.cpp` were run through `workflow_dispatch` on branches `mut/loop-open-1..3`, one mutation per build: no window check, no display check, and window checked before display. Mutant 3 (order swapped, run 52047902238) failed exactly on `recusa_open_display_antes_de_janela` (received `invalid_argument/window`). Mutants 1 and 2 first failed to compile under `-Werror=unused-parameter`, which is not evidence; after a second commit per branch that marks the parameter used, mutant 1 (run 52056156234) failed on `recusa_open_janela_fechada` (received `invalid_argument/context`), and mutant 2 (run 52056159225) failed on `recusa_open_display_fechado` and `recusa_open_display_antes_de_janela`. The control run on `main` (52047905272), read on 28/12/2026, shows all four P10 cells `OK` (27 of 27 assertions) in the `plain` and `asan` Wayland container jobs; the run as a whole failed on unrelated jobs. Unrelated job failures (CachyOS keyring fetch, Fedora lock, gitleaks) were observed and not rerun. No local compile or run was made (GL-09, GL-45).

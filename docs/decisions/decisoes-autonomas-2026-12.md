@@ -4137,3 +4137,6 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Resposta, verbatim:** *"Terminar (Recomendado)"*.
 - **O que muda:** substitui, só para a linha `STDIN-BYTES`, a ordem de 26/12/2026, 12:04, de registrar sem construir o cabeçalho público. O nome (`gltfx_read_stdin_bytes`), o teto de 512 MiB e a recusa do terminal são os de 25/12/2026.
 - **Técnico, sem decisão do líder:** espaço de nomes `glintfx::io`, cabeçalho `platform/io/stdin_bytes.hpp`, marcado como experimental.
+- **Segunda pergunta, por `AskUserQuestion` (28/12/2026, por volta de 19:10; repasse do main):** em palavras simples, a função nova tem dois pontos que, só na compilação de depuração da Microsoft, podem derrubar o jogo se faltar memória; a leitura de arquivo já tem os mesmos dois pontos, registrados; a lista desses pontos só cresce com autorização do líder.
+- **Resposta, verbatim:** *"Autorizar (Recomendado)"*.
+- **O que entra:** as duas linhas de `collect_stdin_bytes` em `tests/noexcept_alloc_family_a_baseline.txt`, e só elas.

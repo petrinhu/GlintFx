@@ -27,11 +27,20 @@ namespace {
     return 0;
 }
 
+[[nodiscard]] stdin_chunk_result system_failure(int os_error) noexcept {
+    return std::unexpected(stdin_read_error{stdin_read_category::io_failure, os_error});
+}
+
+[[nodiscard]] stdin_chunk_result read_chunk_of_descriptor(std::intptr_t handle, std::byte *dst,
+                                                          std::size_t capacity) noexcept {
+    return read_chunk_posix(static_cast<int>(handle), dst, capacity);
+}
+
 } // namespace
 
 // One read(2) call that returns data, the end of input or a failure. An interrupted call (EINTR) is
 // retried; a non-blocking descriptor with nothing to give is waited on, so it reads like any other.
-std::expected<std::size_t, int> read_chunk_posix(int fd, std::byte *dst, std::size_t capacity) {
+stdin_chunk_result read_chunk_posix(int fd, std::byte *dst, std::size_t capacity) noexcept {
     for (;;) {
         const ssize_t got = ::read(fd, dst, capacity);
         if (got >= 0) {
@@ -40,14 +49,23 @@ std::expected<std::size_t, int> read_chunk_posix(int fd, std::byte *dst, std::si
         const int failure = errno;
         const int waited = is_no_data_yet(failure) ? wait_for_input(fd) : 0;
         if (waited != 0) {
-            return std::unexpected(waited);
+            return system_failure(waited);
         }
         if (failure != EINTR && !is_no_data_yet(failure)) {
-            return std::unexpected(failure);
+            return system_failure(failure);
         }
     }
 }
 
-bool is_terminal_posix(int fd) noexcept { return ::isatty(fd) == 1; }
+std::expected<stdin_source, stdin_read_error> open_stdin_source_posix(int fd) noexcept {
+    if (::isatty(fd) == 1) {
+        return std::unexpected(stdin_read_error{stdin_read_category::terminal, ENOTTY});
+    }
+    return stdin_source{&read_chunk_of_descriptor, fd};
+}
+
+std::expected<stdin_source, stdin_read_error> process_stdin_source() noexcept {
+    return open_stdin_source_posix(STDIN_FILENO);
+}
 
 } // namespace glintfx::platform

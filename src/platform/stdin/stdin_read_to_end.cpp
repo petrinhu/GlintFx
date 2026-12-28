@@ -3,66 +3,58 @@
 
 #include "platform/stdin/stdin_read_to_end.hpp"
 
-#include "platform/stdin/stdin_read_chunk_posix.hpp"
-
-#include <cerrno>
-#include <cstddef>
 #include <new>
 #include <stdexcept>
+#include <vector>
 
 namespace glintfx::platform {
 
 namespace {
 
-// Joins one piece of input, as read, onto what was already read: the only growth point of the loop.
-void append_piece(std::vector<std::byte> &out, const std::byte *piece, std::size_t count) {
-    out.insert(out.end(), piece, piece + static_cast<std::ptrdiff_t>(count));
+[[nodiscard]] stdin_read_status failed(stdin_read_category category) noexcept {
+    return std::unexpected(stdin_read_error{category, 0});
 }
 
-// Reads pieces of at most chunk_bytes until read() reports end of input (0), joining them in order.
-// A short read is normal on a pipe and just adds one more piece; the loop ends only at 0 or an
-// error. The ceiling is checked before a piece is kept: a piece that would pass max_bytes ends the
-// read with EFBIG, and the bytes read so far are dropped with it. It may throw when the allocator
-// refuses; read_fd_to_end turns that into ENOMEM and never lets it out.
-read_result read_pieces(int fd, std::size_t chunk_bytes, std::size_t max_bytes) {
+// Reads pieces until the source reports end of input (0). A short read is normal on a pipe and
+// just adds one more piece. It may throw when the allocator refuses the piece buffer; read_to_end
+// turns that into out_of_memory.
+stdin_read_status read_pieces(const stdin_source &source, const stdin_sink &sink,
+                              std::size_t chunk_bytes, std::uint64_t max_bytes) {
     std::vector<std::byte> chunk(chunk_bytes);
-    std::vector<std::byte> out;
+    std::uint64_t total = 0;
     for (;;) {
-        const auto got = read_chunk_posix(fd, chunk.data(), chunk.size());
+        const auto got = source.read_chunk(source.handle, chunk.data(), chunk.size());
         if (!got) {
             return std::unexpected(got.error());
         }
         if (*got == 0) {
-            return out;
+            return {};
         }
-        // Written as a subtraction so the sum never overflows: out.size() <= max_bytes always
-        // holds.
-        if (*got > max_bytes - out.size()) {
-            return std::unexpected(EFBIG);
+        // Written as a subtraction so the sum never overflows: total <= max_bytes always holds.
+        if (*got > max_bytes - total) {
+            return failed(stdin_read_category::over_ceiling);
         }
-        append_piece(out, chunk.data(), *got);
+        if (!sink.append(sink.context, chunk.data(), *got)) {
+            return failed(stdin_read_category::out_of_memory);
+        }
+        total += *got;
     }
 }
 
 } // namespace
 
-// GL-22: an allocation the system refuses is an error value (ENOMEM), never an exception out of the
-// core.
-read_result read_fd_to_end(int fd, std::size_t chunk_bytes, std::size_t max_bytes) {
+// GL-22: an allocation the system refuses is an error value, never an exception out of the core.
+stdin_read_status read_to_end(const stdin_source &source, const stdin_sink &sink,
+                              std::size_t chunk_bytes, std::uint64_t max_bytes) noexcept {
     if (chunk_bytes == 0) {
-        return std::unexpected(EINVAL);
+        return failed(stdin_read_category::invalid_argument);
     }
-    // D2 (leader, 25/12/2026): a terminal is refused, never waited on. ENOTTY is the internal code.
-    if (is_terminal_posix(fd)) {
-        return std::unexpected(ENOTTY);
-    }
-    const std::size_t ceiling = max_bytes == 0 ? k_default_max_stdin_bytes : max_bytes;
     try {
-        return read_pieces(fd, chunk_bytes, ceiling);
+        return read_pieces(source, sink, chunk_bytes, max_bytes);
     } catch (const std::bad_alloc &) {
-        return std::unexpected(ENOMEM);
+        return failed(stdin_read_category::out_of_memory);
     } catch (const std::length_error &) {
-        return std::unexpected(ENOMEM);
+        return failed(stdin_read_category::out_of_memory);
     }
 }
 

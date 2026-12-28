@@ -3,33 +3,44 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <expected>
-#include <vector>
 
-// platform/stdin/stdin_read_to_end.hpp - STDIN-BYTES (plano-stdin.md, F0/F1/F2): reads a descriptor
-// to its end of input, in binary, in pieces of chunk_bytes, and joins them in order. The descriptor
-// is a PARAMETER, so the core never has to be pointed at the process's stdin to be tested.
+#include "platform/stdin/stdin_read_error.hpp"
+
+// platform/stdin/stdin_read_to_end.hpp - reads a source to its end of input, in binary, in pieces
+// of chunk_bytes, and hands each piece to a sink in order. It calls no operating system function:
+// the source comes from stdin_read_chunk_posix or stdin_read_chunk_win, one file per system,
+// chosen by CMake.
 //
-// The ceiling (F2): the input may not exceed max_bytes. The count is checked before each piece is
-// kept, so an input one byte over the ceiling returns EFBIG and NO byte of it. max_bytes == 0 means
-// k_default_max_stdin_bytes, 512 MiB, the same ceiling as the file read (leader's decision of
-// 25/12/2026, decisoes-autonomas-2026-12.md).
-//
-// The terminal refusal (F3, D2, leader's decision of 25/12/2026): a descriptor that is a terminal
-// gives ENOTTY at once, without reading. Descriptor 0 is never read by this core on its own.
-//
-// Errors are returned as the errno of the failed step: EINVAL for chunk_bytes == 0, ENOTTY for a
-// terminal input, EFBIG when the input is over the ceiling (internal codes until the public API
-// review names them, D4), otherwise the errno of read(2). Nothing is returned by halves.
+// The ceiling: the input may not exceed max_bytes. The count is checked before a piece is handed
+// over, so the sink never receives a byte past the ceiling. A failure means the caller discards
+// what the sink already holds: nothing is returned by halves.
 namespace glintfx::platform {
 
-using read_result = std::expected<std::vector<std::byte>, int>;
+using stdin_chunk_result = std::expected<std::size_t, stdin_read_error>;
 
-// Default ceiling for the standard input: 512 MiB, the same as the file read (leader's decision of
-// 25/12/2026).
-inline constexpr std::size_t k_default_max_stdin_bytes = std::size_t{512} << 20U;
+// One open source. read_chunk returns the bytes read (0 means end of input) or the failure.
+struct stdin_source {
+    stdin_chunk_result (*read_chunk)(std::intptr_t handle, std::byte *dst,
+                                     std::size_t capacity) noexcept;
+    std::intptr_t handle;
+};
 
-[[nodiscard]] read_result read_fd_to_end(int fd, std::size_t chunk_bytes,
-                                         std::size_t max_bytes = 0);
+// Where the pieces go. append returns false when it cannot keep the piece (no memory).
+struct stdin_sink {
+    bool (*append)(void *context, const std::byte *data, std::size_t size) noexcept;
+    void *context;
+};
+
+using stdin_read_status = std::expected<void, stdin_read_error>;
+
+[[nodiscard]] stdin_read_status read_to_end(const stdin_source &source, const stdin_sink &sink,
+                                            std::size_t chunk_bytes,
+                                            std::uint64_t max_bytes) noexcept;
+
+// The standard input of this process, defined once per system. A terminal (a console) is refused
+// here, before any read.
+[[nodiscard]] std::expected<stdin_source, stdin_read_error> process_stdin_source() noexcept;
 
 } // namespace glintfx::platform

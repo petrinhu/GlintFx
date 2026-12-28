@@ -12,6 +12,7 @@
 #include "harness/check.hpp"
 #include "harness/test_registry.hpp"
 
+#include "platform/stdin/stdin_read_chunk_posix.hpp"
 #include "platform/stdin/stdin_read_to_end.hpp"
 
 #include <cerrno>
@@ -33,6 +34,37 @@
 #include <vector>
 
 namespace {
+
+using glintfx::platform::stdin_read_category;
+using glintfx::platform::stdin_read_error;
+using read_result = std::expected<std::vector<std::byte>, stdin_read_error>;
+
+bool append_to_vector(void *context, const std::byte *data, std::size_t size) noexcept {
+    auto *out = static_cast<std::vector<std::byte> *>(context);
+    out->insert(out->end(), data, data + size);
+    return true;
+}
+
+// The descriptor read to its end, collected: the source of this system plus the shared loop.
+read_result read_fd_to_end(int fd, std::size_t chunk_bytes, std::uint64_t max_bytes = 1U << 20U) {
+    const auto source = glintfx::platform::open_stdin_source_posix(fd);
+    if (!source) {
+        return std::unexpected(source.error());
+    }
+    std::vector<std::byte> out;
+    const auto status =
+        glintfx::platform::read_to_end(*source, {&append_to_vector, &out}, chunk_bytes, max_bytes);
+    if (!status) {
+        return std::unexpected(status.error());
+    }
+    return out;
+}
+
+// True when the read failed with this kind and this system code.
+bool failed_with(const read_result &result, stdin_read_category category, int os_code) {
+    return !result.has_value() && result.error().category == category &&
+           result.error().os_code == os_code;
+}
 
 // Closes its descriptor on scope exit; -1 means nothing to close.
 class fd_guard {
@@ -82,14 +114,13 @@ void write_all(int fd, std::span<const std::byte> data) {
 
 // Runs read_fd_to_end on the read end of a pipe that a jthread fills with `input`. The writer is a
 // thread because a pipe holds only 64 KiB: writing more on the same thread would block forever.
-glintfx::platform::read_result read_through_pipe(std::span<const std::byte> input,
-                                                 std::size_t chunk_bytes,
-                                                 std::size_t max_bytes = 0) {
+read_result read_through_pipe(std::span<const std::byte> input, std::size_t chunk_bytes,
+                              std::uint64_t max_bytes = 1U << 20U) {
     // A reader that stops early must not kill the process with SIGPIPE; the writer then just stops.
     static_cast<void>(std::signal(SIGPIPE, SIG_IGN));
     int fds[2] = {-1, -1};
     if (::pipe(fds) != 0) {
-        return std::unexpected(errno);
+        return std::unexpected(stdin_read_error{stdin_read_category::io_failure, errno});
     }
     fd_guard read_end(fds[0]);
     fd_guard write_end(fds[1]);
@@ -98,7 +129,7 @@ glintfx::platform::read_result read_through_pipe(std::span<const std::byte> inpu
         write_all(fd, input);
         ::close(fd);
     });
-    auto result = glintfx::platform::read_fd_to_end(read_end.get(), chunk_bytes, max_bytes);
+    auto result = read_fd_to_end(read_end.get(), chunk_bytes, max_bytes);
     // Close the reader BEFORE joining: a writer still blocked on a full pipe then gets EPIPE and
     // ends. Joining first with the reader open is a deadlock (a partial read leaves the writer
     // stuck).
@@ -163,7 +194,7 @@ GLINTFX_TEST(regular_file_descriptor_yields_its_exact_bytes) {
     const std::vector<std::byte> expected = patterned_input(4096 * 3 + 17);
     write_all(file.get(), expected);
     GLINTFX_CHECK(::lseek(file.get(), 0, SEEK_SET) == 0);
-    const auto result = glintfx::platform::read_fd_to_end(file.get(), 4096);
+    const auto result = read_fd_to_end(file.get(), 4096);
     GLINTFX_CHECK(result.has_value());
     GLINTFX_CHECK(result.has_value() && *result == expected);
 }
@@ -174,9 +205,9 @@ GLINTFX_TEST(zero_chunk_size_is_refused_without_reading) {
     GLINTFX_CHECK(::pipe(fds) == 0);
     const fd_guard read_end(fds[0]);
     const fd_guard write_end(fds[1]);
-    const auto result = glintfx::platform::read_fd_to_end(read_end.get(), 0);
+    const auto result = read_fd_to_end(read_end.get(), 0);
     GLINTFX_CHECK(!result.has_value());
-    GLINTFX_CHECK(!result.has_value() && result.error() == EINVAL);
+    GLINTFX_CHECK(failed_with(result, stdin_read_category::invalid_argument, 0));
 }
 
 // Error branch of the read: a descriptor that is already closed gives its errno, not an abort.
@@ -186,9 +217,9 @@ GLINTFX_TEST(closed_descriptor_reports_its_errno_without_abort) {
     GLINTFX_CHECK(::pipe(fds) == 0);
     const fd_guard write_end(fds[1]);
     ::close(fds[0]);
-    const auto result = glintfx::platform::read_fd_to_end(fds[0], k_pipe_chunk_bytes);
+    const auto result = read_fd_to_end(fds[0], k_pipe_chunk_bytes);
     GLINTFX_CHECK(!result.has_value());
-    GLINTFX_CHECK(!result.has_value() && result.error() == EBADF);
+    GLINTFX_CHECK(failed_with(result, stdin_read_category::io_failure, EBADF));
 }
 
 // GL-22: an allocation the system refuses is an error value, never an exception through the core. A
@@ -199,9 +230,9 @@ GLINTFX_TEST(impossible_chunk_size_reports_enomem_without_throwing) {
     GLINTFX_CHECK(::pipe(fds) == 0);
     const fd_guard read_end(fds[0]);
     const fd_guard write_end(fds[1]);
-    const auto result = glintfx::platform::read_fd_to_end(read_end.get(), SIZE_MAX);
+    const auto result = read_fd_to_end(read_end.get(), SIZE_MAX);
     GLINTFX_CHECK(!result.has_value());
-    GLINTFX_CHECK(!result.has_value() && result.error() == ENOMEM);
+    GLINTFX_CHECK(failed_with(result, stdin_read_category::out_of_memory, 0));
 }
 
 // F2: an input of exactly the ceiling passes; the ceiling is inclusive. A 7-byte chunk makes the
@@ -213,24 +244,16 @@ GLINTFX_TEST(input_exactly_at_the_ceiling_passes) {
     GLINTFX_CHECK(result.has_value() && *result == input);
 }
 
-// F2: one byte past the ceiling is EFBIG, and no byte of the input comes back: the error replaces
-// the whole result, it never returns a prefix.
+// F2: one byte past the ceiling is over_ceiling, and no byte of the input comes back: the error
+// replaces the whole result, it never returns a prefix.
 GLINTFX_TEST(input_one_byte_over_the_ceiling_is_refused_with_no_bytes) {
     const std::vector<std::byte> input = patterned_input(1001);
     const auto result = read_through_pipe(input, 7, 1000);
     GLINTFX_CHECK(!result.has_value());
-    GLINTFX_CHECK(!result.has_value() && result.error() == EFBIG);
+    GLINTFX_CHECK(failed_with(result, stdin_read_category::over_ceiling, 0));
 }
 
-// F2: a ceiling of zero means the default ceiling, not a limit of zero bytes: a small input passes.
-GLINTFX_TEST(zero_ceiling_means_the_default_and_small_input_passes) {
-    const std::vector<std::byte> input = patterned_input(100);
-    const auto result = read_through_pipe(input, k_pipe_chunk_bytes, 0);
-    GLINTFX_CHECK(result.has_value());
-    GLINTFX_CHECK(result.has_value() && *result == input);
-}
-
-// F3: descriptor 0 closed (`0<&-`) is an error value, EBADF, not an abort. The read runs in a
+// F3: descriptor 0 closed (`0<&-`) is an io_failure with EBADF, not an abort. The read runs in a
 // forked child that closes its own descriptor 0 and reports through its exit code; the test process
 // itself never loses its stdin.
 GLINTFX_TEST(closed_stdin_descriptor_reports_ebadf_in_child) {
@@ -238,8 +261,8 @@ GLINTFX_TEST(closed_stdin_descriptor_reports_ebadf_in_child) {
     GLINTFX_CHECK(pid >= 0);
     if (pid == 0) {
         ::close(0);
-        const auto result = glintfx::platform::read_fd_to_end(0, k_pipe_chunk_bytes);
-        ::_exit(!result.has_value() && result.error() == EBADF ? 0 : 1);
+        const auto result = read_fd_to_end(0, k_pipe_chunk_bytes);
+        ::_exit(failed_with(result, stdin_read_category::io_failure, EBADF) ? 0 : 1);
     }
     int status = 0;
     GLINTFX_CHECK(::waitpid(pid, &status, 0) == pid);
@@ -247,7 +270,7 @@ GLINTFX_TEST(closed_stdin_descriptor_reports_ebadf_in_child) {
 }
 
 // F3 (D2, decided by the leader on 25/12/2026: refuse with an error): a terminal as input is
-// refused at once with ENOTTY and no bytes. The test opens a pseudo-terminal and writes Ctrl-D
+// refused at once as a terminal and no bytes. The test opens a pseudo-terminal and writes Ctrl-D
 // first, so an unrefused read would return end of input immediately and fail the assertion instead
 // of waiting.
 GLINTFX_TEST(terminal_input_is_refused_without_reading) {
@@ -262,9 +285,9 @@ GLINTFX_TEST(terminal_input_is_refused_without_reading) {
     GLINTFX_CHECK(slave.get() >= 0);
     const std::byte ctrl_d{0x04};
     GLINTFX_CHECK(::write(master.get(), &ctrl_d, 1) == 1);
-    const auto result = glintfx::platform::read_fd_to_end(slave.get(), k_pipe_chunk_bytes);
+    const auto result = read_fd_to_end(slave.get(), k_pipe_chunk_bytes);
     GLINTFX_CHECK(!result.has_value());
-    GLINTFX_CHECK(!result.has_value() && result.error() == ENOTTY);
+    GLINTFX_CHECK(failed_with(result, stdin_read_category::terminal, ENOTTY));
 }
 
 // A standard input in non-blocking mode (the parent process set O_NONBLOCK on the pipe it shares)
@@ -284,7 +307,7 @@ GLINTFX_TEST(nonblocking_pipe_with_a_slow_writer_is_read_to_the_end) {
         }
         ::close(fd);
     });
-    const auto result = glintfx::platform::read_fd_to_end(read_end.get(), k_pipe_chunk_bytes);
+    const auto result = read_fd_to_end(read_end.get(), k_pipe_chunk_bytes);
     writer.join();
     GLINTFX_CHECK(result.has_value());
     GLINTFX_CHECK(result.has_value() && *result == input);

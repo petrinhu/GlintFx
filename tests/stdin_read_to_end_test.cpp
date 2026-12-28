@@ -45,6 +45,12 @@ bool append_to_vector(void *context, const std::byte *data, std::size_t size) no
     return true;
 }
 
+// A sink that cannot keep a piece: the read ends as out_of_memory.
+bool refuse_to_append(void * /*context*/, const std::byte * /*data*/,
+                      std::size_t /*size*/) noexcept {
+    return false;
+}
+
 // The descriptor read to its end, collected: the source of this system plus the shared loop.
 read_result read_fd_to_end(int fd, std::size_t chunk_bytes, std::uint64_t max_bytes = 1U << 20U) {
     const auto source = glintfx::platform::open_stdin_source_posix(fd);
@@ -251,6 +257,22 @@ GLINTFX_TEST(input_one_byte_over_the_ceiling_is_refused_with_no_bytes) {
     const auto result = read_through_pipe(input, 7, 1000);
     GLINTFX_CHECK(!result.has_value());
     GLINTFX_CHECK(failed_with(result, stdin_read_category::over_ceiling, 0));
+}
+
+// A piece the sink cannot keep is an error value, out_of_memory, on a real read.
+GLINTFX_TEST(refused_append_reports_out_of_memory) {
+    int fds[2] = {-1, -1};
+    GLINTFX_CHECK(::pipe(fds) == 0);
+    const fd_guard read_end(fds[0]);
+    fd_guard write_end(fds[1]);
+    write_all(write_end.get(), patterned_input(10));
+    write_end.close();
+    const auto source = glintfx::platform::open_stdin_source_posix(read_end.get());
+    GLINTFX_CHECK(source.has_value());
+    const auto status = glintfx::platform::read_to_end(*source, {&refuse_to_append, nullptr},
+                                                       k_pipe_chunk_bytes, 100);
+    GLINTFX_CHECK(!status.has_value() &&
+                  status.error().category == stdin_read_category::out_of_memory);
 }
 
 // F3: descriptor 0 closed (`0<&-`) is an io_failure with EBADF, not an abort. The read runs in a

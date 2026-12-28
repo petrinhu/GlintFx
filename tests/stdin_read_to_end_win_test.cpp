@@ -35,6 +35,12 @@ bool append_to_vector(void *context, const std::byte *data, std::size_t size) no
     return true;
 }
 
+// A sink that cannot keep a piece: the read ends as out_of_memory.
+bool refuse_to_append(void * /*context*/, const std::byte * /*data*/,
+                      std::size_t /*size*/) noexcept {
+    return false;
+}
+
 // The handle read to its end, collected: the source of this system plus the shared loop.
 read_result read_handle_to_end(HANDLE handle, std::size_t chunk_bytes,
                                std::uint64_t max_bytes = 1U << 20U) {
@@ -217,4 +223,33 @@ GLINTFX_TEST(unreadable_handle_reports_its_system_code) {
     const auto result = read_handle_to_end(write_end.get(), k_chunk);
     GLINTFX_CHECK(failed_with(result, stdin_read_category::io_failure));
     GLINTFX_CHECK(!result.has_value() && result.error().os_code != 0);
+}
+
+// A chunk size of zero cannot make progress: it is refused, never looped on.
+GLINTFX_TEST(zero_chunk_size_is_refused_without_reading) {
+    const auto result = read_through_pipe(patterned_input(10), 0);
+    GLINTFX_CHECK(failed_with(result, stdin_read_category::invalid_argument));
+}
+
+// A chunk size beyond what the allocator accepts is an error value, never an exception.
+GLINTFX_TEST(impossible_chunk_size_reports_enomem_without_throwing) {
+    const auto result = read_through_pipe(patterned_input(10), SIZE_MAX);
+    GLINTFX_CHECK(failed_with(result, stdin_read_category::out_of_memory));
+}
+
+// A piece the sink cannot keep is an error value, out_of_memory, on a real read.
+GLINTFX_TEST(refused_append_reports_out_of_memory) {
+    HANDLE read_raw = nullptr;
+    HANDLE write_raw = nullptr;
+    GLINTFX_CHECK(CreatePipe(&read_raw, &write_raw, nullptr, 0) != 0);
+    const handle_owner read_end(read_raw);
+    handle_owner write_end(write_raw);
+    write_all(write_end.get(), patterned_input(10));
+    write_end.release_now();
+    const auto source = glintfx::platform::open_stdin_source_win32(read_end.get());
+    GLINTFX_CHECK(source.has_value());
+    const auto status =
+        glintfx::platform::read_to_end(*source, {&refuse_to_append, nullptr}, k_chunk, 100);
+    GLINTFX_CHECK(!status.has_value() &&
+                  status.error().category == stdin_read_category::out_of_memory);
 }

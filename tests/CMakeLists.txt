@@ -10562,10 +10562,10 @@ set_tests_properties(citation_grammar_selftest PROPERTIES
 # achou o orfao no dia em que nasceu, 10/09/2026 - exceção reservada em
 # tests/tools/selftest_orphan_exceptions.txt, apagada neste mesmo
 # commit). plan_scope_diff_test roda o modo --audit (F0): varre TODO
-# docs/plano-*.md contra o esquema v1 e tests/plan_scope_legacy.txt,
+# docs/plans/plano-*.md contra o esquema v1 e tests/plan_scope_legacy.txt,
 # nunca uma linha so - o modo --compare (fechamento de UMA fatia
 # especifica) continua sendo ferramenta manual, exercida pelo proprio
-# --selftest (28 controles, a maioria via real_main()) e por quem fecha
+# --selftest (a maioria dos controles via real_main()) e por quem fecha
 # uma fatia, nao um ctest automatico contra um marcador fixo. Registrado
 # UNGUARDED (le texto e git, nao constroi nada - GODS_LAWS.md GL-04),
 # mesma forma de claim_citations_test acima.

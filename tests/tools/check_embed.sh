@@ -6,7 +6,7 @@
 # purpose: it populates a source tree and then calls add_subdirectory on
 # it, so this script proves both consumption modes at once.
 #
-# Five things are asserted, not just "it configures":
+# Six things are asserted, not just "it configures":
 #   1. configure/build/run of tests/embed/ succeeds.
 #   2. glintfx's generated headers (export.hpp, version_macros.hpp) land
 #      scoped under the embed build's own subdirectory, not spilled into
@@ -32,6 +32,12 @@
 #      glintfx_examples_default() (GlintfxOptions.cmake) fails here (the
 #      function alone is proved by examples_option_default_test). The cache
 #      exists right after configure, so the assertion runs before the build.
+#   6. A consumer can name its OWN CMake target `glintfx` (FIX-CONSUMO-2,
+#      achado QA-3). The opt-in build of item 4 also declares that target
+#      (EMBED_OWN_GLINTFX_TARGET in tests/embed/CMakeLists.txt): configure
+#      must not hit CMake Error ... policy CMP0002, and the consumer still
+#      links and runs against the REAL glintfx::glintfx. The first build
+#      stays without it, so both shapes of consumer are proved.
 #
 # Usage: check_embed.sh <glintfx-source-dir> <embed-src-dir> <cxx-compiler>
 #
@@ -74,7 +80,8 @@ configure_embed() {
 }
 
 # Same configure as above, plus the opt-in flag a consumer sets to get
-# glintfx installed alongside its own artifacts (GlintfxOptions.cmake).
+# glintfx installed alongside its own artifacts (GlintfxOptions.cmake), and
+# the consumer's own target named `glintfx` (item 6 of the header).
 # Kept as its own function, not a parameterized variant of
 # configure_embed(), because the two configure different consumer intent,
 # not the same intent with a knob (GODS_LAWS.md GL-17: a name that needs
@@ -88,7 +95,9 @@ configure_embed_with_install_opt_in() {
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_CXX_COMPILER="$cxx" \
         -DGLINTFX_SOURCE_DIR="$glintfx_src" \
-        -DGLINTFX_INSTALL=ON
+        -DGLINTFX_INSTALL=ON \
+        -DEMBED_OWN_GLINTFX_TARGET=ON \
+        || fail "configure failed for the consumer that declares its OWN target named glintfx, with GLINTFX_INSTALL=ON (CMP0002 above means glintfx's internal target took the bare name glintfx back)"
 }
 
 build_embed() {
@@ -168,6 +177,8 @@ check_install_opt_in() {
 
     configure_embed_with_install_opt_in "$embed_src" "$opt_in_build" "$glintfx_src" "$cxx"
     build_embed "$opt_in_build"
+    run_embed "$opt_in_build"
+    echo "check_embed.sh: a consumer target named glintfx does not collide with glintfx's own internal target"
     assert_install_opt_in_installs_glintfx "$opt_in_build" "$opt_in_prefix"
 }
 

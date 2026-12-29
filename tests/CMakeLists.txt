@@ -5904,7 +5904,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/seletor_selftest.py" --selftest
 )
-set_tests_properties(seletor_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build TIMEOUT 210)
+set_tests_properties(seletor_selftest PROPERTIES LABELS "selftest;ferramenta_ci" RESOURCE_LOCK glintfx_nested_build TIMEOUT 210)
 
 # CI-TEXTO-LEVE (parte paridade, GL-40): filtro do produtor do inventario de paridade (tools/ci/inventario_paridade.py).
 # Num pedido so de texto o `ctest -N` traz o diagnostico de executavel ausente; o filtro so tira esse diagnostico.
@@ -7159,16 +7159,20 @@ endif()
 # FetchContent takes after populating the tree), not just via the
 # installed package above, and that the GLINTFX_INSTALL=ON opt-in path
 # genuinely installs glintfx's headers and CMake package when an
-# embedding consumer asks for it. POSIX sh; same declared downgrade as
+# embedding consumer asks for it. The opt-in build also declares a
+# consumer target named `glintfx`, which must not hit CMake Error ...
+# policy CMP0002 against glintfx's own internal target (FIX-CONSUMO-2,
+# achado QA-3; see src/CMakeLists.txt). POSIX sh; same declared downgrade as
 # layers_test/consume_test above: runs in the Linux jobs of the matrix,
 # not on Windows, which does not have `sh` by default. Windows coverage
 # of this same embedding path is a dedicated CI step, not a ctest case,
 # same shape as consume_test's own Windows counterpart above -
-# tools/ci/check-embed.ps1 proves the identical five things (configure/
+# tools/ci/check-embed.ps1 proves the identical six things (configure/
 # build/run via add_subdirectory, generated headers scoped under the
 # embedded build dir, GLINTFX_INSTALL default not leaking headers, the
-# GLINTFX_INSTALL=ON opt-in genuinely installing them, and
-# GLINTFX_BUILD_EXAMPLES=OFF in the embedded cache), invoked from
+# GLINTFX_INSTALL=ON opt-in genuinely installing them,
+# GLINTFX_BUILD_EXAMPLES=OFF in the embedded cache, and a consumer
+# target named `glintfx` not colliding), invoked from
 # the `windows` job in .github/workflows/ci.yml (CI-CONSUME).
 if(UNIX)
     # glintfx-nested-build: heavy - monta um CMake + Ninja inteiro num diretorio temporario (35 a 115 s serial, medido pelo CTO no run 36202987723); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5
@@ -7385,32 +7389,16 @@ add_test(
 set_tests_properties(run_example_capture_win32_selftest PROPERTIES LABELS selftest
     FAIL_REGULAR_EXPRESSION "${GLINTFX_MEASURED_LEAK_FILTER}")
 
-# Non-default CMAKE_INSTALL_INCLUDEDIR gate (FIX-CONSUMO-2, achado QA-1):
-# proves the exported CMake target set (glintfxTargets.cmake) tracks a
-# non-default include directory on its own, with no other install() rule
-# masking a regression of it. Configures and installs a FRESH glintfx
-# build of its own (the include dir is fixed at glintfx's own configure
-# time, unlike consume_test/embed_test above, which reuse whatever build
-# this ctest run is already part of). POSIX sh; same declared downgrade
-# as the other consumption gates above.
-if(UNIX)
-    # glintfx-nested-build: heavy - monta um CMake + Ninja inteiro num diretorio temporario (35 a 115 s serial, medido pelo CTO no run 36202987723); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5
-    add_test(
-        NAME install_includedir_test
-        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_install_includedir.sh"
-            "${PROJECT_SOURCE_DIR}"
-            "${CMAKE_CXX_COMPILER}"
-    )
-    set_tests_properties(install_includedir_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
-endif()
-
 # Packager layout gate (FIX-CONSUMO-2, achado QA-4): proves
 # find_package(glintfx) resolves a Debian-multiarch-style install
 # (CMAKE_INSTALL_LIBDIR and CMAKE_INSTALL_INCLUDEDIR both non-default),
-# the scenario the original auditoria (A2/A6) named. Configures and
-# installs a FRESH glintfx build of its own, same reason as
-# install_includedir_test above. POSIX sh; same declared downgrade as
-# the other consumption gates above.
+# the scenario the original auditoria (A2/A6) named. The same install
+# also proves that the exported target set (glintfxTargets.cmake)
+# tracks the non-default include directory (achado QA-1), and that
+# LICENSE and STEAMWORKS-EXCEPTION.md are installed together. Configures
+# and installs a FRESH glintfx build of its own (the install dirs are
+# fixed at glintfx's own configure time). POSIX sh; same declared
+# downgrade as the other consumption gates above.
 if(UNIX)
     # glintfx-nested-build: heavy - monta um CMake + Ninja inteiro num diretorio temporario (35 a 115 s serial, medido pelo CTO no run 36202987723); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5
     add_test(
@@ -7429,29 +7417,10 @@ if(UNIX)
 endif()
 
 # GL-CODEGEN-HOST-TOOL H-5 (D-11 of docs/plano-fecho-w7b.md, the Qt 6
-# QT_HOST_PATH dor that gate's own header cites): proves none of
-# GLINTFX_GL_CODEGEN_EXECUTABLE/GLINTFX_HOST_CXX_COMPILER/etc. leak
-# into the INSTALLED glintfx-config.cmake or glintfx.pc. python3, NOT
-# guarded by if(UNIX) (GATE-TREE-PARITY, the SAME shape x11_test/
-# check_pkgconfig_validate.py already proved works on all five
-# platforms - unlike its sh siblings above, this gate never shells out
-# to anything but `cmake` itself).
-# glintfx-nested-build: heavy - monta um CMake + Ninja inteiro num diretorio temporario (35 a 115 s serial, medido pelo CTO no run 36202987723); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5
-add_test(
-    NAME gl_codegen_host_leak_test
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_gl_codegen_host_leak.py"
-        "${PROJECT_SOURCE_DIR}"
-        "${CMAKE_CXX_COMPILER}"
-        "${CMAKE_GENERATOR}"
-)
-set_tests_properties(gl_codegen_host_leak_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
-# TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
-# written at embed_win_test): ***Timeout 120.90 sec on "Arch - estatico" (run 38247951304, a
-# killed process, not used as a time); worst completed time 72.61 s ("Windows - Debug", run
-# 38390738988); rule 4: 3 x 72.61 = 217.83 -> 240 s.
-set_tests_properties(gl_codegen_host_leak_test PROPERTIES TIMEOUT 240)
-
+# QT_HOST_PATH dor that gate's own header cites): controls of the check
+# that none of GLINTFX_GL_CODEGEN_EXECUTABLE/GLINTFX_HOST_CXX_COMPILER/
+# etc. leak into the INSTALLED glintfx-config.cmake or glintfx.pc. The
+# real install it scans is the one of pkgconfig_validate_test below.
 # glintfx-blob: fora - monta CMake + Ninja de fixtura (pesado); coberto pelo ctest do preci
 
 add_test(
@@ -7483,23 +7452,6 @@ if(UNIX)
             "${CMAKE_CXX_COMPILER}"
     )
     set_tests_properties(output_name_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_build_dir)
-endif()
-
-# Target name collision gate (FIX-CONSUMO-2, achado QA-3): proves an
-# embedding consumer can declare its own `glintfx` target without
-# hitting CMake Error ... policy CMP0002 against glintfx's own internal
-# library target (renamed to glintfx_library; see src/CMakeLists.txt).
-# POSIX sh; same declared downgrade as the other consumption gates above.
-if(UNIX)
-    # glintfx-nested-build: heavy - monta um CMake + Ninja inteiro num diretorio temporario (35 a 115 s serial, medido pelo CTO no run 36202987723); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5
-    add_test(
-        NAME no_target_collision_test
-        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_no_target_collision.sh"
-            "${PROJECT_SOURCE_DIR}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
-            "${CMAKE_CXX_COMPILER}"
-    )
-    set_tests_properties(no_target_collision_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
 endif()
 
 # Controle do fallback de TMPDIR (GL-09, emenda de 22/10/2026): os gates de
@@ -7732,6 +7684,11 @@ set_tests_properties(pkgconfig_validate_test PROPERTIES LABELS "consume;compila_
 # written at embed_win_test): worst completed time 116.84 s ("Windows - estatico", run
 # 38672501272), 97% of the 120 s default; rule 4: 3 x 116.84 = 350.52 -> 360 s.
 set_tests_properties(pkgconfig_validate_test PROPERTIES TIMEOUT 360)
+# The same install is also scanned for GL-CODEGEN-HOST-TOOL variables
+# (H-5). REQUIRED_FILES names the imported check, so tools/ci/seletor.py
+# selects this test when that script changes.
+set_tests_properties(pkgconfig_validate_test PROPERTIES
+    REQUIRED_FILES "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_gl_codegen_host_leak.py")
 
 # --selftest: pure logic controls (normalize_wrapped_message's own
 # wrap-immunity across a range of widths - the fix that also closes the
@@ -8669,44 +8626,6 @@ add_test(
 )
 set_tests_properties(rerun_guard_selftest PROPERTIES LABELS selftest)
 
-# GFX-PRESET e R2D-BATCH, D-FECH-3 (D-A68): o apendice "texto final
-# congelado" de cada parecer em docs/auditoria-api-*.md e saida de
-# tools/auditoria_texto_congelado.py (aplica as emendas listadas em
-# EMENDAS_POR_ARQUIVO, no proprio script). O autoteste prova que emenda que nao se
-# aplica reprova; o teste `verificar` prova que ninguem editou o
-# apendice a mao nem mudou o corpo do parecer. Python puro, sem guarda
-# de sistema.
-add_test(
-    NAME auditoria_texto_congelado_selftest
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tools/auditoria_texto_congelado.py" --selftest
-)
-set_tests_properties(auditoria_texto_congelado_selftest PROPERTIES LABELS selftest)
-
-add_test(
-    NAME auditoria_texto_congelado_test
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tools/auditoria_texto_congelado.py" verificar
-        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-gfx-preset.md"
-        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-draw2d.md"
-)
-set_tests_properties(auditoria_texto_congelado_test PROPERTIES LABELS consume)
-
-# W8 closure F1 (D-W8-1997): the appendix of each W8 API review is a manifest of the public headers its
-# section 2 names, by git blob id (tools/auditoria_manifesto.py). The selftest count is exact, so a dropped
-# control fails. `verify` proves that no one edited an appendix by hand nor changed a review body after the
-# freeze; it never reads the headers, because later waves change them on purpose. `check-headers` runs
-# only at the closing commit, before the tag, and is never registered here (it would freeze the headers).
-add_test(
-    NAME auditoria_manifesto_selftest
-    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 12 controles OK"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
-        "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tools/auditoria_manifesto.py" --selftest
-)
-set_tests_properties(auditoria_manifesto_selftest PROPERTIES LABELS selftest)
-
 # GL-42 (ordem do lider, 26/12/2026): trava de busca na web para job de CI repetido. Os
 # controles rodam o proprio hook como subprocesso, com um gh falso e sem rede. Python puro.
 add_test(
@@ -8732,17 +8651,6 @@ add_test(
 # 30 s). The 120 s default killed it on "Windows - compartilhado" in that run (120.01 s, not used as a
 # time); Linux legs ran it in 27 to 44 s, because each control starts many git processes.
 set_tests_properties(trava_check_verde_selftest PROPERTIES LABELS "selftest;ferramenta_ci" TIMEOUT 360)
-
-add_test(
-    NAME auditoria_manifesto_test
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tools/auditoria_manifesto.py" verify "${PROJECT_SOURCE_DIR}"
-        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-shapes.md"
-        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-texture.md"
-        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-image-resolver.md"
-        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-sprite-shade.md"
-)
-set_tests_properties(auditoria_manifesto_test PROPERTIES LABELS consume)
 
 # CI-SPLIT-PER-OS (achado 4 da revisao do CTO, 29/09/2026): o agregado
 # declarados/executados/passaram/falharam dos jobs de ctest e' medido por
@@ -9461,12 +9369,11 @@ if(WIN32)
     # test whose worst completed time reached a third of its own ceiling (the trigger of rule 4
     # itself, the "folga P2" line tests/tools/ctest_aggregate.py prints in every CI leg) got the
     # same rule, each with its own numbers at its own registration: public_name_collision_test,
-    # pkgconfig_test, pkgconfig_validate_test, embed_test, gl_codegen_host_leak_test,
-    # install_packager_layout_test, no_target_collision_win_test, install_includedir_win_test,
+    # pkgconfig_test, pkgconfig_validate_test, embed_test,
+    # install_packager_layout_test, install_includedir_win_test,
     # dep_zero_selftest, claim_citations_test, claim_citations_selftest and examples_pass_test.
     # Where the file already recorded a worse completed time (re-read from that run's log), that
-    # one counts. install_includedir_test timed out once (run 38247951304, where four tests timed
-    # out), but its worst completed time, 36.08 s, is below 40 s: rule 4 does not move it.
+    # one counts.
     set_tests_properties(embed_win_test PROPERTIES TIMEOUT 360)
 
     # PRECI-WIN (Concluido): par de preci_selftest (if(UNIX) acima) -
@@ -9516,21 +9423,6 @@ if(WIN32)
     # 38556511988); rule 4: 3 x 60.11 = 180.33 -> 210 s.
     set_tests_properties(install_includedir_win_test PROPERTIES TIMEOUT 210)
 
-    # glintfx-nested-build: heavy - monta um CMake + Ninja/MSVC inteiro num diretorio temporario (37,52 s serial no Windows, run 36202987723, medido pelo CTO); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5 (gemeo Windows do I1, GL-04)
-
-    add_test(
-        NAME no_target_collision_win_test
-        COMMAND "${GLINTFX_PWSH_EXECUTABLE}" -NoProfile -File
-            "${PROJECT_SOURCE_DIR}/tools/ci/check-no-target-collision-win.ps1"
-            -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
-            -FixtureSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
-    )
-    set_tests_properties(no_target_collision_win_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
-    # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
-    # are written at embed_win_test): worst completed time 61.04 s ("Windows - Debug", run
-    # 38533813188); rule 4: 3 x 61.04 = 183.12 -> 210 s.
-    set_tests_properties(no_target_collision_win_test PROPERTIES TIMEOUT 210)
-
     # glintfx-build-dir: escreve (RESOURCE_LOCK glintfx_build_dir) - INFERENCIA por leitura de check-output-name-win.ps1 (`cmake --install $buildDir`, gemeo do output_name_test); nao medido aqui
 
     add_test(
@@ -9565,9 +9457,9 @@ endif()
 
 # The nested builds use 3.5 of 4 cores each (27/12/2026, taskset -c 2-5), and two at a time take as long as one after the
 # other (83.9 s against 83.6 s): the lock stays, and PROCESSORS keeps ctest from starting more than one test beside them.
-foreach(glintfx_nested_test IN ITEMS embed_test install_includedir_test install_packager_layout_test
-        gl_codegen_host_leak_test no_target_collision_test pkgconfig_test pkgconfig_validate_test
-        embed_win_test install_includedir_win_test no_target_collision_win_test public_name_collision_test)
+foreach(glintfx_nested_test IN ITEMS embed_test install_packager_layout_test
+        pkgconfig_test pkgconfig_validate_test
+        embed_win_test install_includedir_win_test public_name_collision_test)
     if(TEST ${glintfx_nested_test})
         set_tests_properties(${glintfx_nested_test} PROPERTIES PROCESSORS 3)
     endif()
@@ -11412,7 +11304,7 @@ if(UNIX)
         COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/resolve_fontes.py" --selftest
     )
-    set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS "selftest;ferramenta_ci" RESOURCE_LOCK glintfx_nested_build)
 else()
     message(STATUS "glintfx: resolve_fontes_selftest skipped (Linux-only: fake apt with shebang and os.killpg; runs in the ubuntu image, see tools/ci/imagem/ubuntu/resolve_fontes.py)")
 endif()

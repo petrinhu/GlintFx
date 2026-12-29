@@ -12,7 +12,7 @@
 # (glintfx_library) - proven by linking against the INSTALLED artifact
 # with NO CMake and NO find_package at all, the one path none of the
 # other consumption gates (consume_test/embed_test/install_packager_
-# layout_test/no_target_collision_test) exercise, because they all
+# layout_test) exercise, because they all
 # resolve the library through the glintfx::glintfx imported CMake
 # target.
 #

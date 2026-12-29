@@ -4158,9 +4158,9 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 ### D-WP1-0645 - Os autotestes das ferramentas do CI rodam só no CachyOS, no Fedora e no Windows
 
 - **Quem decidiu:** o líder, em 28/12/2026 (repasse do main).
-- **Pergunta (por volta de 22:00, por `AskUserQuestion`), em palavras simples:** a cada envio ao `main`, os testes das próprias ferramentas do CI, e não da biblioteca, rodam em 11 máquinas; onde devem rodar?
+- **Pergunta (por volta de 22:00, por `AskUserQuestion`), em palavras simples:** a cada envio ao `main`, os testes das próprias ferramentas do CI, e não do framework, rodam em 11 máquinas; onde devem rodar?
 - **Resposta, verbatim:** *"cachyos, fedora, windows. Mas preciso de compatibilidade com os outros distros, o que sugere?"*.
-- **Orientação dada a ele:** só o autoteste de ferramenta sai das outras máquinas, com um trabalho de cada um dos três sistemas e sem repetir por variante. Os testes da biblioteca seguem em toda distribuição e variante, e são eles que provam a compatibilidade.
+- **Orientação dada a ele:** só o autoteste de ferramenta sai das outras máquinas, com um trabalho de cada um dos três sistemas e sem repetir por variante. Os testes do framework seguem em toda distribuição e variante, e são eles que provam a compatibilidade.
 - **Aceite (por volta de 22:03), verbatim:** *"aceito a orientacao de Compatibilidade com as outras distribuições. execute"*.
-- **O que fica decidido:** sai das outras máquinas só o teste que exercita ferramenta do CI ou do repositório. O que exercita a biblioteca, a construção, a instalação ou o empacotamento dela fica em todas; na dúvida, fica. No pedido (PR), continuam rodando só quando uma ferramenta muda.
+- **O que fica decidido:** sai das outras máquinas só o teste que exercita ferramenta do CI ou do repositório. O que exercita o framework (comportamento, construção, instalação, empacotamento, uso por um consumidor) fica em todas; na dúvida, fica. No pedido (PR), continuam rodando só quando uma ferramenta muda.
 - **Estado:** ainda não aplicado. A GL-04 do projeto diz *"A mesma suíte roda em todo sistema"*, e a ressalva a essa frase espera o texto confirmado pelo líder.

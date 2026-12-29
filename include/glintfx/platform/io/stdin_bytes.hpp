@@ -17,6 +17,10 @@
 // included), on a pipe or on a redirected file. An input that ends with no byte is a success with
 // an empty vector. Nothing is returned by halves: a failure carries no byte at all.
 //
+// READING CONSUMES THE INPUT. The bytes a call has read are gone from the input, also when it then
+// fails with limit_exceeded, out_of_memory or io_failure: they are discarded, and calling again
+// (with a larger ceiling, say) does not bring them back. Choose the ceiling before the first call.
+//
 // THE CEILING. max_bytes is the most the input may hold; 0 selects k_default_max_stdin_bytes,
 // 512 MiB (leader, 25/12/2026). An input of exactly the ceiling passes.
 //
@@ -25,12 +29,20 @@
 //   invalid_argument, rejected_value "stdin_terminal" the input is a terminal (console): it is
 //                                                     refused at once, never waited on
 //   out_of_memory                                     the system refused the memory
-//   io_failure, os_error_code                         the read failed (errno, or GetLastError())
+//   io_failure, os_error_code                         the read failed (errno, or GetLastError()),
+//                                                     or there is no standard input: on Windows
+//                                                     a null or invalid handle (a GUI program
+//                                                     started without one), on Linux
+//                                                     descriptor 0 closed
 //
-// BLOCKING. The call returns only when the writer ends the input. A standard input left in
-// non-blocking mode is waited for on every system: on Linux the system signals when data arrives;
-// on Windows a non-blocking pipe offers no such signal, so it is asked again every few
-// milliseconds. Neither changes the mode of the input.
+// BLOCKING. The call returns only when the input ends. On Linux a standard input left in
+// non-blocking mode is waited for: the system signals when data arrives. On Windows only a
+// non-blocking pipe is waited for, not other kinds of non-blocking handle; it offers no such
+// signal, so it is asked again every few milliseconds. The mode of the input is not changed.
+//
+// THREADS. The function keeps no state of its own, and the standard input is one for the whole
+// process: calls made at the same time, or other code reading it meanwhile, may each receive only
+// part of the input. Read it from one place.
 //
 // IT READS THE OPERATING SYSTEM'S STANDARD INPUT (descriptor 0, or the standard input handle), not
 // the C or C++ stream: bytes already buffered by std::cin or stdio are not returned, and the

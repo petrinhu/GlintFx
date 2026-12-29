@@ -9,8 +9,7 @@
 # links with a bare `-lglintfx` - pkg-config, a hand-written Makefile,
 # or a distro's %files/.spec/PKGBUILD entry - never goes through the
 # glintfx::glintfx CMake target that every OTHER gate in this suite
-# (consume_test, embed_test, install_packager_layout_test,
-# no_target_collision_test) exercises. None of those gates would notice
+# (consume_test, embed_test, install_packager_layout_test) exercises. None of those gates would notice
 # OUTPUT_NAME regressing; this one does, by installing the build and
 # raw-linking against it with no CMake and no find_package at all.
 #

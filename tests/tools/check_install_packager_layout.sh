@@ -61,6 +61,16 @@
 #   GL-27). main() confere essa invariante contando quantos cenarios
 #   rodaram de verdade e reprovando se for zero (GODS_LAWS.md GL-40).
 #
+# TWO more assertions on the hinted prefix, which every compiler builds
+# whichever scenario runs:
+#   - the EXPORTED target set (glintfxTargets.cmake) carries the
+#     non-default include dir (FIX-CONSUMO-2, achado QA-1), not just the
+#     files on disk. GlintfxLibrary.cmake's
+#     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}> is the single
+#     source of it, and a grep on the installed file is the narrowest
+#     place a regression (a hardcoded literal, for example) can hide.
+#   - LICENSE and STEAMWORKS-EXCEPTION.md are installed together.
+#
 # Usage: check_install_packager_layout.sh <glintfx-source-dir> <package-src-dir> <cxx-compiler>
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
@@ -124,6 +134,26 @@ assert_pkgconfig_pc_installed() {
     count="$(find "$prefix" -type f -name 'glintfx.pc' 2>/dev/null | wc -l | tr -d '[:space:]')"
     echo "check_install_packager_layout.sh: [$label] varreu '$prefix' e achou $count arquivo(s) glintfx.pc"
     [ "$count" -ge 1 ] || fail "[$label] glintfx.pc nao encontrado sob '$prefix' apos o install no Linux (PACKAGING.md)"
+}
+
+assert_exported_includedir_is_nondefault() {
+    prefix="$1"
+    targets_file="$(find "$prefix" -name glintfxTargets.cmake 2>/dev/null | head -n1)"
+    [ -n "$targets_file" ] || fail "glintfxTargets.cmake not found under $prefix"
+
+    expected="\${_IMPORT_PREFIX}/${NONDEFAULT_INCLUDEDIR}"
+    grep -F "$expected" "$targets_file" >/dev/null \
+        || fail "INTERFACE_INCLUDE_DIRECTORIES in $targets_file does not contain the non-default include dir ($expected): the dynamic INSTALL_INTERFACE regressed"
+    echo "check_install_packager_layout.sh: exported INTERFACE_INCLUDE_DIRECTORIES honors CMAKE_INSTALL_INCLUDEDIR=$NONDEFAULT_INCLUDEDIR"
+}
+
+assert_license_files_installed() {
+    prefix="$1"
+    for name in LICENSE STEAMWORKS-EXCEPTION.md; do
+        found="$(find "$prefix" -name "$name" -type f 2>/dev/null | head -n1)"
+        [ -n "$found" ] || fail "$name not installed under $prefix (the AGPL text and the Steamworks permission must ship together)"
+    done
+    echo "check_install_packager_layout.sh: LICENSE and STEAMWORKS-EXCEPTION.md are installed"
 }
 
 configure_consumer_with_architecture_hint() {
@@ -287,6 +317,8 @@ main() {
     configure_glintfx_with_packager_layout "$glintfx_src" "$hinted_build" "$cxx" "$NONDEFAULT_LIBDIR"
     build_and_install_glintfx "$hinted_build" "$hinted_prefix"
     assert_pkgconfig_pc_installed "$hinted_prefix" "hinted"
+    assert_exported_includedir_is_nondefault "$hinted_prefix"
+    assert_license_files_installed "$hinted_prefix"
 
     native_arch="$(detect_native_library_architecture "$hinted_build")"
     scenarios_executed_for_real=0

@@ -532,14 +532,32 @@ def _ambiente_rede(tmp, base, modos):
 
 
 
-def _pid_vivo(pid):
-    """True se o processo existe e nao e zumbi (Linux: /proc/<pid>/stat, campo de estado)."""
+# Estados de quem ja' morreu: Z (zumbi) e X ou x (EXIT_DEAD, visivel em /proc por um instante enquanto o pai coleta).
+DEAD_STATES = ("Z", "X", "x")
+
+
+def _read_stat(pid):
+    with open(f"/proc/{pid}/stat", encoding="utf-8") as arq:
+        return arq.read()
+
+
+def _pid_vivo(pid, read_stat=_read_stat):
+    """True se o processo existe e nao morreu (Linux: /proc/<pid>/stat, campo de estado)."""
     try:
-        with open(f"/proc/{pid}/stat", encoding="utf-8") as arq:
-            estado = arq.read().rsplit(")", 1)[1].split()[0]
-    except FileNotFoundError:
+        estado = read_stat(pid).rsplit(")", 1)[1].split()[0]
+    except (FileNotFoundError, ProcessLookupError):
         return False
-    return estado != "Z"
+    return estado not in DEAD_STATES
+
+
+def _still_alive_after(pid, alive, seconds, step=0.05):
+    """Espera ate' `alive(pid)` ser False ou o prazo passar. Devolve a ULTIMA observacao."""
+    deadline = time.monotonic() + seconds
+    while True:
+        living = alive(pid)
+        if not living or time.monotonic() >= deadline:
+            return living
+        time.sleep(step)
 
 
 def _log_apt(cfg_dir):
@@ -971,11 +989,29 @@ def _autoteste(filho=False):
             if not os.path.exists(caminho_pid):  # controle positivo: sem neto criado o caso reprova, nunca passa vazio
                 return False
             pid = int(open(caminho_pid, encoding="utf-8").read())
-            prazo = time.monotonic() + 2.0
-            while _pid_vivo(pid) and time.monotonic() < prazo:
-                time.sleep(0.05)
-            return r["falhas"] == ["n=1.0"] and not _pid_vivo(pid) \
+            alive = _still_alive_after(pid, _pid_vivo, 2.0)
+            return r["falhas"] == ["n=1.0"] and not alive \
                 and not os.path.exists(os.path.join(tmp, "marca-neto"))
+
+    def t_dead_states():
+        alive = [_pid_vivo(1, lambda _pid, state=state: f"7 (a) b) {state} 1 1") for state in "ZXxSRD"]
+        return alive == [False, False, False, True, True, True]
+
+    def t_vanished_is_dead():
+        def vanished(_pid):
+            raise ProcessLookupError(3, "simulado: ESRCH entre abrir e ler")
+
+        try:
+            return _pid_vivo(1, vanished) is False
+        except ProcessLookupError:
+            return False
+
+    def t_live_process_still_fails():
+        return _still_alive_after(1, lambda _pid: True, 0.2) is True
+
+    def t_one_observation_decides():
+        answers = iter([False, True])
+        return _still_alive_after(1, lambda _pid: next(answers), 2.0) is False
 
     def t_so_no_arquivo_oficial():
         with tempfile.TemporaryDirectory() as tmp:
@@ -1082,6 +1118,10 @@ def _autoteste(filho=False):
     controle("colisao de nome com hash diferente reprova o segundo par", t_colisao_hash_diferente_reprova)
     controle("colisao de nome com o mesmo hash e aceita", t_colisao_mesmo_hash_aceita)
     controle("neto vivo depois do limite: o grupo inteiro morre", t_neto_morto_no_limite)
+    controle("processo morto: lido do stat, Z, X e x contam como mortos; S, R e D como vivos", t_dead_states)
+    controle("processo morto: sumir entre abrir e ler (ESRCH) conta como morto", t_vanished_is_dead)
+    controle("espera do neto: um processo que segue vivo ate o prazo ainda reprova", t_live_process_still_fails)
+    controle("espera do neto: a observacao que o viu morto decide, sem segunda leitura", t_one_observation_decides)
     controle("V: par so' no arquivo oficial resolve em V, com arquivo-oficial no MANIFESTO", t_so_no_arquivo_oficial)
     controle("V: par fora de V nao e baixado em V; resolve em A", t_fora_de_v_nao_baixa_em_v)
     controle("fora de todos os indices: reprova sem espera, com o motivo de cada passada", t_fora_de_todos_reprova_sem_espera)

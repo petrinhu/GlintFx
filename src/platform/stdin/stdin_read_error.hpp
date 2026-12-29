@@ -18,7 +18,7 @@ enum class stdin_read_category : std::uint8_t {
 };
 
 struct stdin_read_error {
-    stdin_read_category category;
+    stdin_read_category category = stdin_read_category::io_failure;
     int os_code = 0;
 };
 

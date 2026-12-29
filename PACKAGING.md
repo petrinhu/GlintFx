@@ -314,8 +314,8 @@ ever hit the failure it exists to close.
 
 - `tests/embed/` proves configure/build/run of an embedded consumer,
   that glintfx's generated headers stay scoped under the embedded
-  build's own subdirectory, and the `GLINTFX_INSTALL` opt-in described
-  above, on Linux (`tests/tools/check_embed.sh`) and on Windows
+  build's own subdirectory, the `GLINTFX_INSTALL` opt-in described
+  above, and that your project can name its own target `glintfx`, on Linux (`tests/tools/check_embed.sh`) and on Windows
   (`tools/ci/check-embed.ps1`) - the Windows script runs the produced
   executable for real and reads its actual exit code and stdout/stderr,
   not just whether a file exists.

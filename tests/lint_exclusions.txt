@@ -14,13 +14,13 @@ tests/tools/fixtures/|fixtures de teste de ferramenta, lidas como texto pelos ga
 tests/examples_pass/plantas/|plantas de exemplo do modelo examples-pass; nunca compiladas como alvo de lint
 tools/msvc-container/armadilhas/|armadilhas do container MSVC, exemplos de defeito; nunca compiladas como alvo de lint
 tests/precondition_fixtures/|fixtures do gate de precondicao; nunca compiladas como alvo de lint
-tests/embed_name_collision/|fixture de colisao de nome do embed; nunca compilada como alvo de lint
 #
 tests/compile_fail/|fontes que DEVEM falhar ao compilar; fora dos dois bancos, lint sobre elas nao diz nada
 tests/preci_fixtures/|fixtures do selftest do preci, lidas pelo proprio selftest; nunca compiladas como alvo de lint
 #
 # Um arquivo por linha.
 tests/embed/main.cpp|consumidor do sub-build de tests/embed, fora dos dois bancos de compilacao
+tests/embed/own_glintfx_target.cpp|alvo proprio do consumidor no sub-build de tests/embed, fora dos dois bancos de compilacao
 tests/package/main.cpp|consumidor do sub-build de tests/package, fora dos dois bancos de compilacao
 tests/raw_link/main.cpp|consumidor ligado sem CMake pelo teste raw_link, fora dos dois bancos de compilacao
 tests/tools/display_passkey_negative_probe.cpp|sonda que DEVE falhar ao compilar; fora dos dois bancos de compilacao

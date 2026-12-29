@@ -60,3 +60,7 @@ As contas inteiras usam largura fixa. Nas decimais, nenhum produto alimenta soma
 - **N1.** `gltfx_rng_shuffle` é `noexcept` e só exige troca que não lança. Um intervalo próprio cujo `begin()`, `size()` ou `+` lance encerra o processo. Nenhuma exceção cruza a API (GL-22), mas o cabeçalho não diz isso.
 - **N2.** Pesos decimais: um peso minúsculo somado depois de um enorme some no arredondamento do `double` e nunca sai. A frase "chance w / total" de `weighted_index.hpp` é aproximada para `float`.
 - **N3.** `include/glintfx/core/rng/impl/mode.hpp` ainda fala nas guardas de `distributions.hpp`, que agora é só uma lista de inclusões.
+
+## Rodada 2 (última, GL-12): APROVADO. Commit `6592c5a2`.
+
+B1 consertado em `aaccfc6f`: `(std::numeric_limits<float>::max)()` em `weight_sum.hpp`, provado por `rng_minmax_macro_test`; N1 a N3 acertados nos comentários. CI 51998616299: compilação e testes verdes em Linux e Windows, inclusive os vetores do oráculo e `rng_export_symbols_win_test`, o que encerra a pendência de prova no Windows das seções 1 e 5. No momento do veredito restava só o lint do Windows. A versão passa a 0.18.0.0; a etiqueta ainda não existia.

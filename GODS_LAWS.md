@@ -170,6 +170,8 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 
 **EXCEÇÃO de 27/12/2026, ordem do líder (*"comece glintfx"*):** a higiene de testes e de CI entra no meio da W9, em no máximo três fatias, incluído o cache de compilação. Ela não ocupa a trilha paralela. As imagens e as versões das ferramentas do CI continuam fixas na onda. Fatia além da terceira é decisão nova do líder. **Texto confirmado pelo líder no mesmo dia** (LEI DAS LEIS), por `AskUserQuestion`, verbatim *"Gravar (Recomendado)"*, na pergunta que mostrou o texto e o argumento contra.
 
+**EXCEÇÃO de 28/12/2026, por volta das 21:01, ordem do líder: uma quarta fatia de higiene de CI, e só esta.** A pergunta, por `AskUserQuestion`, disse que o `main` repetia testes que o PR já tinha feito sobre exatamente o mesmo código e que as três fatias da exceção de 27/12/2026, acima, já tinham sido usadas, e terminou assim: *"Autoriza uma quarta?"*. Resposta, verbatim: *"Autorizar só esta (Recomendado)"*. **O alcance, nas palavras da opção escolhida:** *"A main passa a aceitar a prova do PR quando o git confirma que o código testado é o mesmo; na dúvida, roda tudo."* A fatia não mexe no `ci.yml`. **O que não muda:** o resto da exceção de 27/12/2026, aqui e na GL-32; as imagens e as versões das ferramentas do CI continuam fixas na onda, e fatia além desta é decisão nova do líder. **Texto confirmado pelo líder no mesmo dia, por volta das 22:04** (LEI DAS LEIS), por `AskUserQuestion`, verbatim *"Confirmar (Recomendado)"*, na pergunta que disse o que o texto traz.
+
 ## GL-05
 
 <!-- DUP-BLOCK:L05-WAYLAND:START -->

@@ -7389,32 +7389,16 @@ add_test(
 set_tests_properties(run_example_capture_win32_selftest PROPERTIES LABELS selftest
     FAIL_REGULAR_EXPRESSION "${GLINTFX_MEASURED_LEAK_FILTER}")
 
-# Non-default CMAKE_INSTALL_INCLUDEDIR gate (FIX-CONSUMO-2, achado QA-1):
-# proves the exported CMake target set (glintfxTargets.cmake) tracks a
-# non-default include directory on its own, with no other install() rule
-# masking a regression of it. Configures and installs a FRESH glintfx
-# build of its own (the include dir is fixed at glintfx's own configure
-# time, unlike consume_test/embed_test above, which reuse whatever build
-# this ctest run is already part of). POSIX sh; same declared downgrade
-# as the other consumption gates above.
-if(UNIX)
-    # glintfx-nested-build: heavy - monta um CMake + Ninja inteiro num diretorio temporario (35 a 115 s serial, medido pelo CTO no run 36202987723); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5
-    add_test(
-        NAME install_includedir_test
-        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_install_includedir.sh"
-            "${PROJECT_SOURCE_DIR}"
-            "${CMAKE_CXX_COMPILER}"
-    )
-    set_tests_properties(install_includedir_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
-endif()
-
 # Packager layout gate (FIX-CONSUMO-2, achado QA-4): proves
 # find_package(glintfx) resolves a Debian-multiarch-style install
 # (CMAKE_INSTALL_LIBDIR and CMAKE_INSTALL_INCLUDEDIR both non-default),
-# the scenario the original auditoria (A2/A6) named. Configures and
-# installs a FRESH glintfx build of its own, same reason as
-# install_includedir_test above. POSIX sh; same declared downgrade as
-# the other consumption gates above.
+# the scenario the original auditoria (A2/A6) named. The same install
+# also proves that the exported target set (glintfxTargets.cmake)
+# tracks the non-default include directory (achado QA-1), and that
+# LICENSE and STEAMWORKS-EXCEPTION.md are installed together. Configures
+# and installs a FRESH glintfx build of its own (the install dirs are
+# fixed at glintfx's own configure time). POSIX sh; same declared
+# downgrade as the other consumption gates above.
 if(UNIX)
     # glintfx-nested-build: heavy - monta um CMake + Ninja inteiro num diretorio temporario (35 a 115 s serial, medido pelo CTO no run 36202987723); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5
     add_test(
@@ -9452,8 +9436,7 @@ if(WIN32)
     # install_packager_layout_test, install_includedir_win_test,
     # dep_zero_selftest, claim_citations_test, claim_citations_selftest and examples_pass_test.
     # Where the file already recorded a worse completed time (re-read from that run's log), that
-    # one counts. install_includedir_test timed out once (run 38247951304, where four tests timed
-    # out), but its worst completed time, 36.08 s, is below 40 s: rule 4 does not move it.
+    # one counts.
     set_tests_properties(embed_win_test PROPERTIES TIMEOUT 360)
 
     # PRECI-WIN (Concluido): par de preci_selftest (if(UNIX) acima) -
@@ -9537,7 +9520,7 @@ endif()
 
 # The nested builds use 3.5 of 4 cores each (27/12/2026, taskset -c 2-5), and two at a time take as long as one after the
 # other (83.9 s against 83.6 s): the lock stays, and PROCESSORS keeps ctest from starting more than one test beside them.
-foreach(glintfx_nested_test IN ITEMS embed_test install_includedir_test install_packager_layout_test
+foreach(glintfx_nested_test IN ITEMS embed_test install_packager_layout_test
         gl_codegen_host_leak_test pkgconfig_test pkgconfig_validate_test
         embed_win_test install_includedir_win_test public_name_collision_test)
     if(TEST ${glintfx_nested_test})

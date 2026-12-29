@@ -50,7 +50,6 @@ tests/tools/check_gl_codegen_host_cross.sh *
 tests/tools/check_gl_codegen_host_leak.py *
 tests/tools/check_hygiene_coverage.py include/*
 tests/tools/check_ignored_fixtures.py tests/*
-tests/tools/check_install_includedir.sh *
 tests/tools/check_install_packager_layout.sh *
 tests/tools/check_layers.py include/*
 tests/tools/check_layers.py src/*

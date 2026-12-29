@@ -173,8 +173,11 @@ visibility_selftest|exports_win_selftest
 # layout_test verifica nao existe no MSVC por construcao do proprio
 # CMake, nao por lacuna deste projeto; o apelido ainda vale porque os
 # dois nomes existem, um real e um declarado nao-aplicavel, e nenhum
-# dos dois desaparece do inventario.
-install_includedir_test|install_includedir_win_test
+# dos dois desaparece do inventario. install_packager_layout_test tem DUAS
+# linhas: no Linux ele tambem confere, na mesma instalacao, o diretorio
+# de cabecalhos no glintfxTargets.cmake, que no Windows e'
+# install_includedir_win_test.
+install_packager_layout_test|install_includedir_win_test
 output_name_test|output_name_win_test
 install_packager_layout_test|install_packager_layout_win_test
 

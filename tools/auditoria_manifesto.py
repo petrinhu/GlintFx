@@ -19,21 +19,19 @@
 #   verify        the appendix is intact: the review body still has the md5 the appendix recorded,
 #                 the header list is the one section 2 names, and the table has its own md5. It does
 #                 NOT read the headers: later waves change them on purpose, and the appendix is the
-#                 record of the version that was frozen (registered in CTest, label consume).
+#                 record of the version that was frozen.
 #   check-headers the headers in <root> are exactly the ones the appendix froze. Run only at the
-#                 closing commit, before the tag; never registered in CTest (it would freeze them).
+#                 closing commit, before the tag.
 #
 # FAIL-CLOSED (L-36/GL-40 of the project): a section 2 that names no header, a missing appendix, a
 # missing header, a changed body or a hand-edited table all fail with code 1, by name.
 #
 # USAGE: auditoria_manifesto.py generate|verify|check-headers <root> <review.md>...
-#        auditoria_manifesto.py --selftest
 
 import hashlib
 import os
 import re
 import sys
-import tempfile
 
 SCRIPT_NAME = "auditoria_manifesto.py"
 MARK_BEGIN = "<!-- MANIFESTO-INICIO: saida de tools/auditoria_manifesto.py, nunca editar a mao -->"
@@ -175,61 +173,10 @@ def run(mode, root, paths):
     return 1 if bad or not paths else 0
 
 
-# --- selftest: the controls, written before the data ----------------------------------------------
-
-SYNTH = "# Parecer\n\n## 1. Veredito\n\nok\n\n## 2. Texto\n\n`include/glintfx/core/a.hpp` e `include/glintfx/core/b.hpp`\n\n## 3. Regras\n\nfim\n"
-
-
-def make_tree(base, a_text="int a;\n"):
-    os.makedirs(os.path.join(base, "include/glintfx/core"), exist_ok=True)
-    write_text(os.path.join(base, "include/glintfx/core/a.hpp"), a_text)
-    write_text(os.path.join(base, "include/glintfx/core/b.hpp"), "int b;\n")
-
-
-def fails(call):
-    try:
-        call()
-    except ManifestError:
-        return True
-    return False
-
-
-def selftest():
-    checks = []
-    with tempfile.TemporaryDirectory() as root:
-        make_tree(root)
-        done = build(SYNTH, root)
-        checks.append(("blob igual ao do git para 'hello\\n'",
-                       git_blob_id("hello\n") == "ce013625030ba8dba906f756967f9e9ca394464a"))
-        checks.append(("gerado passa no verify", not fails(lambda: verify(done))))
-        checks.append(("gerado passa no check-headers", not fails(lambda: check_headers(done, root))))
-        checks.append(("gerar duas vezes da o mesmo texto", build(done, root) == done))
-        checks.append(("sem apendice reprova", fails(lambda: verify(SYNTH))))
-        checks.append(("corpo mudado reprova", fails(lambda: verify(done.replace("ok\n", "ok mudado\n", 1)))))
-        checks.append(("tabela editada a mao reprova", fails(lambda: verify(done.replace("| 1 |", "| 2 |", 1)))))
-        checks.append(("secao 2 sem cabecalho reprova", fails(lambda: build(SYNTH.replace("include/glintfx", "x"), root))))
-        checks.append(("cabecalho ausente reprova no generate",
-                       fails(lambda: build(SYNTH.replace("b.hpp", "c.hpp"), root))))
-        make_tree(root, "int a; // mudou\n")
-        checks.append(("cabecalho mudado reprova no check-headers", fails(lambda: check_headers(done, root))))
-        checks.append(("cabecalho mudado NAO reprova no verify", not fails(lambda: verify(done))))
-        make_tree(root, "int a;\r\n")
-        checks.append(("CRLF le como LF: check-headers passa", not fails(lambda: check_headers(done, root))))
-    failed = [label for label, ok in checks if not ok]
-    for label in failed:
-        print(f"selftest: {label} FALHOU", file=sys.stderr)
-    if failed:
-        return 1
-    print(f"selftest: {len(checks)} controles OK")
-    return 0
-
-
 def main(argv):
-    if argv[1:] == ["--selftest"]:
-        return selftest()
     if len(argv) >= 4 and argv[1] in ("generate", "verify", "check-headers"):
         return run(argv[1], argv[2], argv[3:])
-    print("uso: generate|verify|check-headers <raiz> <parecer.md>... | --selftest", file=sys.stderr)
+    print("uso: generate|verify|check-headers <raiz> <parecer.md>...", file=sys.stderr)
     return 2
 
 

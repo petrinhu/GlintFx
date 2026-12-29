@@ -20,15 +20,13 @@
 # path); this gate is what keeps them from following Qt's variable
 # down into glintfx-config.cmake or glintfx.pc.
 #
-# real_main() does a REAL, fresh, NATIVE configure/build/install of
-# THIS project (never cross-compiling - see this file's own header
-# comment on why: the forbidden tokens live in
+# The REAL run is in tests/tools/check_pkgconfig_validate.py, which calls
+# check_gl_codegen_host_leak() on the default-layout prefix it installs
+# from a fresh, NATIVE configure/build/install, on every CI platform. It
+# never cross-compiles: the forbidden tokens live in
 # cmake/glintfx-config.cmake.in and cmake/glintfx.pc.in, which are
-# rendered IDENTICALLY regardless of GLINTFX_GL_CODEGEN_HOST_MODE - a
-# native build proves the templates are clean BY CONSTRUCTION, and
-# stays runnable on every one of the five CI platforms, none of which
-# is guaranteed to have a cross toolchain installed), the SAME layout-
-# proving shape tests/tools/check_install_includedir.sh already uses.
+# rendered IDENTICALLY regardless of GLINTFX_GL_CODEGEN_HOST_MODE, so a
+# native build proves the templates are clean BY CONSTRUCTION.
 #
 # --selftest (GODS_LAWS.md L-36: a gate only counts once PROVEN red)
 # plants each forbidden token into a FIXTURE copy of the real
@@ -38,22 +36,13 @@
 # reproves each one, citing the fixture path.
 #
 # Usage:
-#   check_gl_codegen_host_leak.py <glintfx-source-dir> <cxx-compiler> <generator>
 #   check_gl_codegen_host_leak.py --selftest
-#
-# <generator> is the SAME CMAKE_GENERATOR this ctest run's own outer
-# build already resolved (tests/CMakeLists.txt passes it verbatim) -
-# never hardcoded to "Ninja" here, the same reasoning
-# embed_dll_colocation_test's own comment gives for why a nested
-# configure must receive it explicitly instead of falling back to
-# whatever generator happens to be on PATH.
 #
 # Each function below does one thing (GODS_LAWS.md GL-17).
 
 import os
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 
@@ -75,7 +64,7 @@ FORBIDDEN_TOKENS = (
 
 # The two installed-file SHAPES a consumer's build could read (a
 # find_package(glintfx) CMake package tree, or a pkg-config .pc file) -
-# GODS_LAWS.md GL-40's own piso de varredura: real_main() reproves if
+# GODS_LAWS.md GL-40's own piso de varredura: the check reproves if
 # NEITHER shape is found under the fresh install prefix (a broken
 # install that installed nothing is not "nothing to leak", it is a
 # varredura vazia).
@@ -87,7 +76,7 @@ def fail(message):
     sys.exit(1)
 
 
-# --- the check itself (shared by real_main and --selftest) -----------
+# --- the check itself (shared by the real run and --selftest) --------
 
 
 def scanned_installed_files(root):
@@ -145,60 +134,6 @@ def check_gl_codegen_host_leak(root, tokens=FORBIDDEN_TOKENS):
 
     print(f"{SCRIPT_NAME}: 0 ocorrencia(s) em {file_count} arquivo(s) .cmake/.pc instalado(s) varrido(s)")
     return True
-
-
-# --- real mode: a genuine, fresh, native install ----------------------
-
-
-def make_scratch_workdir():
-    return tempfile.mkdtemp(prefix="glintfx-codegen-host-leak-", dir=os.environ.get("TMPDIR"))
-
-
-def configure_build_install(glintfx_src, cxx, generator, build_dir, prefix):
-    configure = subprocess.run(
-        [
-            "cmake",
-            "-S", glintfx_src,
-            "-B", build_dir,
-            "-G", generator,
-            "-DCMAKE_BUILD_TYPE=Release",
-            f"-DCMAKE_CXX_COMPILER={cxx}",
-            "-DGLINTFX_BUILD_TESTS=OFF",
-            "-DGLINTFX_BUILD_EXAMPLES=OFF",
-        ],
-        capture_output=True, text=True,
-    )
-    if configure.returncode != 0:
-        fail(f"configure falhou:\n{configure.stdout}\n{configure.stderr}")
-
-    build = subprocess.run(["cmake", "--build", build_dir], capture_output=True, text=True)
-    if build.returncode != 0:
-        fail(f"build falhou:\n{build.stdout}\n{build.stderr}")
-
-    install = subprocess.run(
-        ["cmake", "--install", build_dir, "--prefix", prefix], capture_output=True, text=True,
-    )
-    if install.returncode != 0:
-        fail(f"install falhou:\n{install.stdout}\n{install.stderr}")
-
-
-def real_main(args):
-    if len(args) != 3:
-        fail("usage: check_gl_codegen_host_leak.py <glintfx-source-dir> <cxx-compiler> <generator>")
-    glintfx_src, cxx, generator = args
-    if not os.path.isdir(glintfx_src):
-        fail(f"glintfx source dir not found: {glintfx_src}")
-
-    scratch = make_scratch_workdir()
-    try:
-        build_dir = os.path.join(scratch, "build")
-        prefix = os.path.join(scratch, "prefix")
-        configure_build_install(glintfx_src, cxx, generator, build_dir, prefix)
-
-        if not check_gl_codegen_host_leak(prefix):
-            fail("variavel de ferramenta HOST do GL-CODEGEN-HOST-TOOL vazou para o instalado (ver acima)")
-    finally:
-        shutil.rmtree(scratch, ignore_errors=True)
 
 
 # --- fixtures and controls for --selftest -----------------------------
@@ -360,7 +295,7 @@ def main():
         if not run_selftest():
             fail("selftest FALHOU (ver mensagens acima)")
         return
-    real_main(sys.argv[1:])
+    fail("usage: check_gl_codegen_host_leak.py --selftest (the real run is in check_pkgconfig_validate.py)")
 
 
 # Set to True by the entry-guard control (_selftest_entry_guard_control) as its

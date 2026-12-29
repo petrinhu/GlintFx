@@ -5701,7 +5701,7 @@ glintfx_add_test(png_read_no_alloc_test)
 
 # IMG-PNG-LOAD (D-WP1-0202): the one-call forms, written out one by one, not in a foreach (the citation gate
 # reads glintfx_add_test(<name>) literally). Each one counts the requests of the global operator new, so
-# harness/png_alloc_counter.cpp is linked into both and into no other test (see the headers of both files).
+# harness/png_alloc_counter.cpp is linked into both and into stdin_bytes_alloc_probe (see the headers of both files).
 glintfx_add_test(png_decode_owned_test)
 target_sources(png_decode_owned_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_alloc_counter.cpp")
 glintfx_add_test(png_load_file_test)
@@ -11601,10 +11601,18 @@ add_executable(stdin_bytes_probe "${CMAKE_CURRENT_SOURCE_DIR}/stdin_bytes_probe.
 target_link_libraries(stdin_bytes_probe PRIVATE glintfx::glintfx)
 glintfx_apply_compile_options(stdin_bytes_probe)
 glintfx_copy_runtime_dlls_after_build(stdin_bytes_probe)
+# R5(b): o segundo filho troca o operator new e conta o pedido do vetor do lado do consumidor.
+add_executable(stdin_bytes_alloc_probe "${CMAKE_CURRENT_SOURCE_DIR}/stdin_bytes_alloc_probe.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_alloc_counter.cpp")
+target_include_directories(stdin_bytes_alloc_probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(stdin_bytes_alloc_probe PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(stdin_bytes_alloc_probe)
+glintfx_copy_runtime_dlls_after_build(stdin_bytes_alloc_probe)
 # glintfx-build-dir: private-subdir - tests/stdin_bytes_child/ (o script cria o arquivo de entrada so' ali)
 add_test(NAME stdin_bytes_child_test
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/stdin_bytes_child_test.py"
-        "$<TARGET_FILE:stdin_bytes_probe>" "${CMAKE_CURRENT_BINARY_DIR}/stdin_bytes_child")
+        "$<TARGET_FILE:stdin_bytes_probe>" "${CMAKE_CURRENT_BINARY_DIR}/stdin_bytes_child"
+        "$<TARGET_FILE:stdin_bytes_alloc_probe>")
 set_tests_properties(stdin_bytes_child_test PROPERTIES LABELS unit TIMEOUT 120)
 
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a

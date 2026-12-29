@@ -867,3 +867,11 @@ GLINTFX_TEST(input_headers_survive_hostile_system_headers) {
     constexpr bool has_count = has_mouse_button_count<glintfx::gltfx_input>;
     GLINTFX_CHECK(is_down != nullptr && !has_count);
 }
+
+// platform/io/stdin_bytes.hpp (STDIN-BYTES): the call and the default ceiling as use expressions
+// (R6). The call is not evaluated: it would read the standard input of this test.
+GLINTFX_TEST(stdin_bytes_header_survives_hostile_system_headers) {
+    static_assert(
+        noexcept(glintfx::io::gltfx_read_stdin_bytes(glintfx::io::k_default_max_stdin_bytes)));
+    GLINTFX_CHECK_EQ(glintfx::io::k_default_max_stdin_bytes, std::uint64_t{536870912});
+}

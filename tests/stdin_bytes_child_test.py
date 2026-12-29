@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
-"""stdin_bytes_child_test.py <probe> <work-dir>: the public gltfx_read_stdin_bytes(), each case in
+"""stdin_bytes_child_test.py <probe> <work-dir> <alloc-probe>: the public gltfx_read_stdin_bytes(), each case in
 a child process whose standard input this script controls (pipe, file, null device, and on POSIX a
 non-blocking pipe, a terminal and a closed descriptor)."""
 
@@ -110,14 +110,27 @@ POSIX_ONLY = [case_nonblocking_pipe_with_a_slow_writer, case_terminal_is_refused
               case_closed_descriptor_fails]
 
 
+def case_vector_is_allocated_on_the_consumer_side(alloc_probe, work):
+    data = patterned(1000)
+    path = os.path.join(work, "stdin_bytes_alloc.bin")
+    with open(path, "wb") as out:
+        out.write(data)
+    with open(path, "rb") as source:
+        done = subprocess.run([alloc_probe], stdin=source, stdout=subprocess.PIPE,
+                              timeout=TIMEOUT_S, check=True)
+    size, matching = (int(field) for field in done.stdout.split())
+    assert size == len(data) and matching >= 1, (size, matching)
+
+
 def main(argv):
-    probe, work = argv[1], argv[2]
+    probe, work, alloc_probe = argv[1], argv[2], argv[3]
     os.makedirs(work, exist_ok=True)
-    cases = ALL_SYSTEMS + (POSIX_ONLY if os.name == "posix" else [])
+    cases = [(case, probe) for case in ALL_SYSTEMS + (POSIX_ONLY if os.name == "posix" else [])]
+    cases.append((case_vector_is_allocated_on_the_consumer_side, alloc_probe))
     failures = 0
-    for case in cases:
+    for case, program in cases:
         try:
-            case(probe, work)
+            case(program, work)
             print(f"[PASS] {case.__name__}")
         except (AssertionError, subprocess.SubprocessError, OSError, IndexError, ValueError) as why:
             failures += 1

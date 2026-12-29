@@ -89,6 +89,8 @@ A block of memory allocated inside the library is never freed by the consumer, a
 
 The two PNG one-call forms (image/png_decode_owned.hpp and platform/asset/png_file.hpp) allocate on the consumer's side, and this is proved by a test, not by reading the file, on the Windows shared build too: png_decode_owned_test replaces the allocator of the test executable and sees each request.
 
+The standard input read (platform/io/stdin_bytes.hpp) builds its vector on the consumer's side, and `stdin_bytes_child_test` proves it the same way: its child `stdin_bytes_alloc_probe` replaces the allocator and sees the request for the whole input, on the Windows shared build too.
+
 ## R6: A public name never collides with a system macro nor with a name already used by the standard library, on any of the five platforms
 
 Every type, free function, enumerator, method, and `#include` path on the public surface is checked against two catalogs before it freezes: (a) the function-like macros known on the project's five platforms (Windows: `min`/`max`/`interface`/`small`/`near`/`far`/`IN`/`OUT`/`CONST`/`VOID`/`TRUE`/`FALSE`/`ERROR`/`DELETE`/`STRICT`; glibc/POSIX: `major`/`minor`/`makedev`/`stdin`/`stdout`/`stderr`/`unix`/`linux`/`errno`); (b) names already used by the C++ standard library (`error`, `error_code`, `error_condition`, `result`, `expected`). A published name, once released, is permanent; renaming it breaks the consumer's API contract (`GODS_LAWS.md` GL-26).

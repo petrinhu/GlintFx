@@ -21,8 +21,8 @@
 | R2, `[[nodiscard]]` | atende, no tipo e na função |
 | R3, `noexcept` honesto | atende: a alocação fica em `try`; as duas linhas da família A (só Debug da Microsoft) foram autorizadas pelo líder em 28/12/2026, D-WP1-0638 |
 | R4, campo ausente | atende: sem campo novo |
-| R5, mesma ponta aloca e libera | atende pela forma (b): o vetor é montado no cabeçalho; nenhuma função exportada devolve contentor. Sem teste de alocador dedicado |
-| R6, colisão de nomes | nenhum nome novo é `stdin`; o cabeçalho entrou no `header_hygiene_test`. O portão mecânico roda no CI |
+| R5, mesma ponta aloca e libera | atende pela forma (b): o vetor é montado no cabeçalho; nenhuma função exportada devolve contentor. Teste de alocador: `case_vector_is_allocated_on_the_consumer_side`, em `stdin_bytes_child_test` (acrescentado depois do commit auditado; a prova do lado é o Windows shared, no CI) |
+| R6, colisão de nomes | nenhum nome novo é `stdin`; o cabeçalho entrou no `header_hygiene_test`, com expressão de uso (`stdin_bytes_header_survives_hostile_system_headers`). O portão mecânico roda no CI |
 | R7, identificadores | atende: `stdin_size`, `stdin_terminal` |
 | R8, retorno de chamada | atende: ponteiro `noexcept` mais contexto |
 | R9, R10, R11, R12 | não se aplicam |

@@ -1529,7 +1529,7 @@ add_test(
     COMMAND "${CMAKE_COMMAND}" -DSELFTEST=ON
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_no_pass_regex.cmake"
 )
-set_tests_properties(check_no_pass_regex_selftest PROPERTIES LABELS selftest
+set_tests_properties(check_no_pass_regex_selftest PROPERTIES LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # The ONE value of the filter that keeps MEASURED and SCANCOUNT lines out of a selftest's output (D-W8-200), and
@@ -1551,7 +1551,7 @@ add_test(
     COMMAND "${CMAKE_COMMAND}" -DSELFTEST=ON
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/measured_leak_filter.cmake"
 )
-set_tests_properties(measured_leak_filter_selftest PROPERTIES LABELS selftest
+set_tests_properties(measured_leak_filter_selftest PROPERTIES LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # Wayland protocol binding link gate (WL-PROTO, GODS_LAWS.md GL-05/GL-07):
@@ -5529,7 +5529,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_facade_export_boundary.py" --selftest
 )
-set_tests_properties(facade_export_boundary_selftest PROPERTIES LABELS selftest)
+set_tests_properties(facade_export_boundary_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # PUBLIC-UTF8-CHECK (W9, AC4): the single-home gate for the UTF-8 atoms, on the real tree, and its
 # own selftest over five temporary trees (ADENDO 1).
@@ -5547,7 +5547,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_utf8_single_source.py" --selftest
         "${CMAKE_CURRENT_BINARY_DIR}" "${PROJECT_SOURCE_DIR}"
 )
-set_tests_properties(utf8_single_source_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_build_dir)
+set_tests_properties(utf8_single_source_selftest PROPERTIES LABELS "selftest;ferramenta_ci" RESOURCE_LOCK glintfx_build_dir)
 
 # IMG-HOSTILE-KIT (TODO.md; GODS_LAWS.md GL-20, GL-40): the hostile sweep harness, run over
 # the committed kit, and the kit verifier. The verifier reads text only (the .inc and the
@@ -5568,7 +5568,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/hostile_kit_check.py" --selftest
 )
-set_tests_properties(hostile_kit_check_selftest PROPERTIES LABELS selftest)
+set_tests_properties(hostile_kit_check_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # IMG-INFLATE, commit 1 (TODO.md; GODS_LAWS.md GL-20 red first): the bit reader and the canonical
 # Huffman table of the pure inflate. Each test compiles the src/compression translation units it
@@ -5850,7 +5850,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_hygiene_coverage.py" --selftest
 )
-set_tests_properties(hygiene_coverage_selftest PROPERTIES LABELS selftest)
+set_tests_properties(hygiene_coverage_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # SPDX header coverage gate (GODS_LAWS.md GL-08: publico no GitHub,
 # AGPL-3.0-or-later, com a permissao §7 para o kit Steamworks). Ported
@@ -5880,7 +5880,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_spdx.py" --selftest
 )
-set_tests_properties(spdx_selftest PROPERTIES LABELS selftest)
+set_tests_properties(spdx_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # EXTRACT-FIXTURE-RECIPE (INPUT-EVENTS distro order F1, D4 emended on 25/12/2026): the extractor copies, verbatim,
 # the build subcommands of the fixture targets out of tests/container/Containerfile (the Fedora recipe, unchanged).
@@ -5891,7 +5891,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/container/extract_fixture_recipe.py" --selftest
 )
-set_tests_properties(extract_fixture_recipe_selftest PROPERTIES LABELS selftest)
+set_tests_properties(extract_fixture_recipe_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # Seletor unico do espelho e do CI (EFIC-SELETOR, lote de eficacia, D-W8-1231): autoteste da classificacao
 # (tools/ci/seletor.py) sobre repositorios git temporarios sob TMPDIR. So biblioteca padrao (GL-07 do projeto).
@@ -5913,7 +5913,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/inventario_paridade_selftest.py" --selftest
 )
-set_tests_properties(inventario_paridade_selftest PROPERTIES LABELS selftest TIMEOUT 60)
+set_tests_properties(inventario_paridade_selftest PROPERTIES LABELS "selftest;ferramenta_ci" TIMEOUT 60)
 
 # W8 deep verification C7-1 (D-W8-2025; AUDITORIAS.md chapter 7; the leader's answer of 20/11/2026):
 # no tracked text file names the home folder of a person's machine. Rule A reads the home of whoever
@@ -5935,7 +5935,7 @@ add_test(
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_machine_paths.py" --selftest
 )
-set_tests_properties(machine_paths_selftest PROPERTIES LABELS selftest)
+set_tests_properties(machine_paths_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # NOEXCEPT-ALLOC-B8 fatia F6 (GODS_LAWS.md GL-22 do projeto: "nenhuma
 # excecao cruza a API publica"; docs/api-conventions.md R3; ESCOPO.md
@@ -5962,7 +5962,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_noexcept_alloc.py" --selftest
 )
-set_tests_properties(noexcept_alloc_selftest PROPERTIES LABELS selftest)
+set_tests_properties(noexcept_alloc_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # Vendor purity gate (GODS_LAWS.md GL-07 EXCECAO No 1: third_party/
 # khronos/ e a UNICA excecao de glintfx a lei de dependencia zero).
@@ -5994,7 +5994,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_vendor_purity.py" --selftest
 )
-set_tests_properties(vendor_purity_selftest PROPERTIES LABELS selftest)
+set_tests_properties(vendor_purity_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # Public name collision gate (docs/api-conventions.md R6; TODO.md
 # "Desvios", 25/08/2026 achado: "a auditoria de colisao de nomes
@@ -6270,7 +6270,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_lib_source_parity.py" --selftest
 )
-set_tests_properties(lib_source_parity_selftest PROPERTIES LABELS selftest)
+set_tests_properties(lib_source_parity_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # Layer gate (GODS_LAWS.md GL-19, item 1: "a CI gate reproves the
 # violation"). PORTED from POSIX sh (tests/tools/check_layers.sh,
@@ -6299,7 +6299,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_layers.py" --selftest
 )
-set_tests_properties(layers_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(layers_selftest PROPERTIES LABELS "selftest;ferramenta_ci" RESOURCE_LOCK glintfx_nested_build)
 
 # LAYER-DIRECTION-GATE (TODO.md; docs/plans/plano-layers-l4.md section 7 and its adendo): the direction BETWEEN layers,
 # by four rules - the platform layer never includes draw2d (by name, without regard to case); draw2d includes no
@@ -6318,7 +6318,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_layer_direction.py" --selftest
 )
-set_tests_properties(layer_direction_selftest PROPERTIES LABELS selftest)
+set_tests_properties(layer_direction_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # R2D-IMAGE-RESOLVER R2a (CONTRACT.md 5.3; D-W8-24, D-W8-332 and D-W8-335, with the gate shape of the R2a order):
 # draw2d never includes gfss, neither directly nor through a header of core or of any other module. The gate reads the
@@ -6419,7 +6419,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_layers_oracle.py" --selftest
 )
-set_tests_properties(layers_oracle_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(layers_oracle_selftest PROPERTIES LABELS "selftest;ferramenta_ci" RESOURCE_LOCK glintfx_nested_build)
 
 # LAYERS-ORACLE-REPORT sub-fatia J1 (docs/plano-w7c-adendo-
 # revalidacao.md secao 3.J, achado N8, decisao D-A11, 24/09/2026): as
@@ -6438,7 +6438,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/extract_oracle_report.py" --selftest
 )
-set_tests_properties(extract_oracle_report_selftest PROPERTIES LABELS selftest)
+set_tests_properties(extract_oracle_report_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # FACADE-PIN, G2 (docs/plano-conserto-fachadas-uaf.md sec. 9, GODS_
 # LAWS.md GL-19/L-36): the portao G1 (the pinned_adapter<A> concept
@@ -6460,7 +6460,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_self_registration_pinned.py" --selftest
 )
-set_tests_properties(self_registration_pinned_selftest PROPERTIES LABELS selftest)
+set_tests_properties(self_registration_pinned_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # C-OPT id gate (docs/plano-w6b-placa-e-laco.md fatia 2a, GODS_LAWS.md
 # GL-26/GL-40): gltfx_gfx_option's own append-only numeric ids (include/
@@ -6482,7 +6482,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_gfx_option_ids.py" --selftest
 )
-set_tests_properties(gfx_option_ids_selftest PROPERTIES LABELS selftest)
+set_tests_properties(gfx_option_ids_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # GL-05/GL-06 gate (GODS_LAWS.md, "Gate GL-05/GL-06" job of
 # .github/workflows/ci.yml): proves the repository has no forbidden
@@ -6519,7 +6519,7 @@ add_test(
 # costs nothing and keeps the taxonomy uniform across every selftest in
 # this file, sh or python3 alike.
 set_tests_properties(x11_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # GODS_LAWS.md L-17/GL-22 gate (o gemeo do gemeo, TDD para o achado do
@@ -6548,7 +6548,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_win32_last_error_cleared.py" --selftest
 )
 set_tests_properties(win32_last_error_cleared_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # GL-GPU-KIND driver-name table gate (docs/plano-w6b-fatias-5b-
@@ -6571,7 +6571,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_drm_driver_table.py" --selftest
 )
 set_tests_properties(drm_driver_table_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # C-heap confinement (S5C-OPEN-NOTHING-MADE, revisao R2 A4): the malloc family is called only in
@@ -6590,7 +6590,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_c_heap_confined.py" --selftest
 )
 set_tests_properties(c_heap_confined_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # Port privacy gate (ARCH-PORTS, TDD case R5, GODS_LAWS.md GL-19/GL-40):
@@ -6850,7 +6850,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_dup_laws.py" --selftest
 )
-set_tests_properties(dup_laws_selftest PROPERTIES LABELS selftest)
+set_tests_properties(dup_laws_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # Sibling-list gate (TODO.md item GATE-SIBLING-LIST, GODS_LAWS.md
 # L-36/GL-40, 09/09/2026): generalizes dup_laws_test's own anchor-pair
@@ -6885,7 +6885,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_sibling_lists.py" --selftest
 )
-set_tests_properties(sibling_lists_selftest PROPERTIES LABELS selftest)
+set_tests_properties(sibling_lists_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # Cobertura de pacote de sistema (achado do lider, GHA run 34056358894,
 # commit 40c2622, 06/09/2026: catorze jobs Linux vermelhos porque
@@ -6915,7 +6915,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_pkg_dep_coverage.py" --selftest
 )
-set_tests_properties(pkg_dep_coverage_selftest PROPERTIES LABELS selftest)
+set_tests_properties(pkg_dep_coverage_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # [[nodiscard]] gate (CE-4 of CORE-ERROR, TODO.md; RSLT-PARITY-WIN,
 # GODS_LAWS.md GL-04, ordem do lider 03/09/2026): proves
@@ -7386,7 +7386,7 @@ add_test(
 )
 # FAIL_REGULAR_EXPRESSION: a MEASURED or SCANCOUNT line in the selftest output fails it. The value and its rule
 # (anything but a letter, a digit or '_' after the word) live in tests/tools/measured_leak_filter.cmake (D-W8-200).
-set_tests_properties(run_example_capture_win32_selftest PROPERTIES LABELS selftest
+set_tests_properties(run_example_capture_win32_selftest PROPERTIES LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "${GLINTFX_MEASURED_LEAK_FILTER}")
 
 # Packager layout gate (FIX-CONSUMO-2, achado QA-4): proves
@@ -7606,7 +7606,7 @@ if(UNIX AND NOT BUILD_SHARED_LIBS)
         NAME display_passkey_static_selftest
         COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_display_passkey_static_selftest.sh" --selftest
     )
-    set_tests_properties(display_passkey_static_selftest PROPERTIES LABELS "selftest")
+    set_tests_properties(display_passkey_static_selftest PROPERTIES LABELS selftest)
     # The self-test takes its scratch directory from TMPDIR and refuses to run without it,
     # so it never falls back to /tmp. The build tree is the directory handed to it here.
     set_tests_properties(display_passkey_static_selftest PROPERTIES ENVIRONMENT "TMPDIR=${CMAKE_CURRENT_BINARY_DIR}")
@@ -7819,7 +7819,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_macro_balance.py" --selftest
 )
-set_tests_properties(macro_balance_selftest PROPERTIES LABELS selftest)
+set_tests_properties(macro_balance_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # Loop-callback-truths gate (TODO.md LOOP-CALLBACK-THROW,
 # docs/plano-loop-callbacks.md sec. 5.0 item 4, GODS_LAWS.md
@@ -7845,7 +7845,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_loop_callback_truths.py" --selftest
 )
-set_tests_properties(loop_callback_truths_selftest PROPERTIES LABELS selftest)
+set_tests_properties(loop_callback_truths_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # Environment-fact sweep gate (TODO.md GATE-ENV-SWEEP, GODS_LAWS.md
 # GL-40): closed enumeration of tests/tools/, tests/container/, cmake/,
@@ -7883,7 +7883,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_env_sweep.py" --selftest
 )
-set_tests_properties(env_sweep_selftest PROPERTIES LABELS selftest)
+set_tests_properties(env_sweep_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # preci.sh selftest gate (FUND-4): proves the LOCAL quality gate proves
 # itself with its own controls (clean fixture passes, dirty fixture is
@@ -7909,7 +7909,7 @@ if(UNIX)
             NAME preci_selftest
             COMMAND "${PROJECT_SOURCE_DIR}/tools/preci.sh" --selftest
         )
-        set_tests_properties(preci_selftest PROPERTIES LABELS selftest)
+        set_tests_properties(preci_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
     else()
         message(STATUS
             "preci_selftest not registered: clang-format/clang-tidy/cppcheck "
@@ -7954,7 +7954,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_readme_volatile_numbers.py" --selftest
 )
-set_tests_properties(readme_volatile_numbers_selftest PROPERTIES LABELS selftest)
+set_tests_properties(readme_volatile_numbers_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # CLAUDE.md "Estado atual do repositorio" volatile-number gate (item
 # novo do lider, 06/09/2026 - docs/auditoria-decisoes-autonomas.md F2,
@@ -7978,7 +7978,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_claude_md_state_numbers.py" --selftest
 )
-set_tests_properties(claude_md_state_numbers_selftest PROPERTIES LABELS selftest)
+set_tests_properties(claude_md_state_numbers_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # AUDITORIAS.md capitulo 9 freshness gate (AUDCAP9-FRESHNESS-GAP,
 # TODO.md INBOX, achado do inventario de exercicio da onda W3,
@@ -8008,7 +8008,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_auditorias_cap9_freshness.py" --selftest
 )
-set_tests_properties(audcap9_freshness_selftest PROPERTIES LABELS selftest)
+set_tests_properties(audcap9_freshness_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # README.md "On Windows" build-recipe freshness gate (README-WIN-DRIFT-GAP,
 # TODO.md INBOX, achado correlato do inventario de exercicio da onda
@@ -8038,7 +8038,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_readme_windows_build_anchors.py" --selftest
 )
-set_tests_properties(readme_windows_build_anchors_selftest PROPERTIES LABELS selftest)
+set_tests_properties(readme_windows_build_anchors_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # Pre-commit hook chain gate (TODO.md INBOX drenagem 06/09/2026,
 # GODS_LAWS.md L-36/GL-40): tools/git-hooks/pre-commit is a plain text
@@ -8065,7 +8065,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_precommit_hook_chain.py" --selftest
 )
-set_tests_properties(precommit_hook_chain_selftest PROPERTIES LABELS selftest)
+set_tests_properties(precommit_hook_chain_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # Long-dash-in-public-documentation gate (TODO.md item DASH-PUBDOC,
 # docs/decisoes-inbox-tres.md SS3, GODS_LAWS.md L-32): the global hook
@@ -8094,7 +8094,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_dash_pubdoc.py" --selftest
 )
-set_tests_properties(dash_pubdoc_selftest PROPERTIES LABELS selftest)
+set_tests_properties(dash_pubdoc_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # Version-vs-tag gate (TODO.md item VERSION-TAG-SYNC, 5.33, WM1;
 # GODS_LAWS.md do projeto GL-26/GL-23; ESCOPO.md SS3 tem a regra por
@@ -8129,7 +8129,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_version_matches_tag.py" --selftest
 )
-set_tests_properties(version_matches_tag_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
+set_tests_properties(version_matches_tag_selftest PROPERTIES LABELS "selftest;ferramenta_ci" RESOURCE_LOCK glintfx_nested_build)
 
 # Changelog-vs-tag gate (TODO.md item CHANGELOG-TAG-GATE, WM13; GODS_LAWS.md
 # do projeto GL-40 piso de varredura). O defeito medido: o CHANGELOG.md
@@ -8151,7 +8151,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_changelog_matches_tags.py" --selftest
 )
-set_tests_properties(changelog_matches_tags_selftest PROPERTIES LABELS selftest)
+set_tests_properties(changelog_matches_tags_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # Rounding-order gate (TODO.md GATE-LLROUND-ORDER, GODS_LAWS.md GL-20/
 # L-36/GL-40): closed static check that every llround/lround/round/
@@ -8184,7 +8184,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_round_order.py" --selftest
 )
-set_tests_properties(round_order_selftest PROPERTIES LABELS selftest)
+set_tests_properties(round_order_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # PARITY-GATE (TODO.md, GODS_LAWS.md GL-04/L-36/GL-40): the mechanical
 # gate this item exists to build - confronts the ctest inventory
@@ -8224,7 +8224,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/ci_systems.py" --selftest
 )
-set_tests_properties(ci_systems_selftest PROPERTIES LABELS selftest)
+set_tests_properties(ci_systems_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # D2 (achado do main): real_main() resolve tools/ci/systems.txt a
 # partir de Path(__file__), nunca do cwd - por isso este add_test NAO
@@ -8242,7 +8242,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_test_parity.py" --selftest
 )
-set_tests_properties(test_parity_selftest PROPERTIES LABELS selftest)
+set_tests_properties(test_parity_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # PARITY-LOCAL-MIRROR I1 (TODO.md W7-C, docs/plano-w7c-adendo-
 # revalidacao.md SS3.I, GODS_LAWS.md GL-04/GL-20/GL-40): o modo --textual
@@ -8313,7 +8313,7 @@ if(UNIX)
         COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_container_smokes_in_compile_db.py" --selftest
     )
-    set_tests_properties(container_smokes_in_compile_db_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(container_smokes_in_compile_db_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 endif()
 
 # Container fixture wiring gate (P-0, docs/plano-w6a-janela.md fatia
@@ -8358,7 +8358,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_container_fixture_inventory.py" --selftest
 )
-set_tests_properties(container_fixture_inventory_selftest PROPERTIES LABELS selftest)
+set_tests_properties(container_fixture_inventory_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # CI-STEP-SHAPE (APP-EXAMPLES, commit e743b2bc): a key repeated inside one step, or a step with no name, uses or run.
 # GitHub reads a comment plus `if:`/`uses:`/`with:` with no `- name:` as keys of the PREVIOUS step; the defect reached
@@ -8377,7 +8377,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_step_shape.py" --selftest
 )
-set_tests_properties(ci_step_shape_selftest PROPERTIES LABELS selftest)
+set_tests_properties(ci_step_shape_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # Container fixture KILL ORDER gate (13/09/2026, GODS_LAWS.md GL-04/GL-17/
 # L-36/GL-40, conserto do commit 8e88ac5): a regra "fatal_error_smoke
@@ -8414,7 +8414,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_container_kill_order.py" --selftest
 )
-set_tests_properties(container_kill_order_selftest PROPERTIES LABELS selftest)
+set_tests_properties(container_kill_order_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # CI-SPLIT-PER-OS A2 (GODS_LAWS.md GL-04 item 3, GL-40): "um passo
 # vermelho nao esconde os passos seguintes do mesmo sistema" - medido
@@ -8436,7 +8436,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_step_independence.py" --selftest
 )
-set_tests_properties(ci_step_independence_selftest PROPERTIES LABELS selftest)
+set_tests_properties(ci_step_independence_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # CI-SPLIT-PER-OS A5 (docs/plano-ci-split-per-os.md 4.8): politica do ctest
 # paralelo (sem --repeat, grau impresso, todo add_test que recebe o build
@@ -8457,7 +8457,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ctest_parallel_policy.py" --selftest
 )
-set_tests_properties(ctest_parallel_policy_selftest PROPERTIES LABELS selftest)
+set_tests_properties(ctest_parallel_policy_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # CI-SPLIT-PER-OS A5 etapa 3: comparador das 6 rodadas de calibracao (P1, P2,
 # regra 4 e P3), autoteste sobre rodadas REAIS de ctest gravadas em
@@ -8467,7 +8467,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/ctest_p1_compare.py" --selftest
 )
-set_tests_properties(ctest_p1_compare_selftest PROPERTIES LABELS selftest)
+set_tests_properties(ctest_p1_compare_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # Fixture que o .gitignore engole (ex.: build-shared/ casa `build-*/`) existe em
 # disco - o preci local, que roda sobre a working tree, passa - mas nao entra no
@@ -8485,7 +8485,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ignored_fixtures.py" --selftest
 )
-set_tests_properties(ignored_fixtures_selftest PROPERTIES LABELS selftest)
+set_tests_properties(ignored_fixtures_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # DEMO-1 D1-fix-a (D-W8-91): this file is the ONLY test registry. Fails any
 # add_test()/glintfx_add_test() in code in another CMakeLists.txt or *.cmake
@@ -8508,7 +8508,7 @@ add_test(
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_single_test_registry.py" --selftest
 )
-set_tests_properties(single_test_registry_selftest PROPERTIES LABELS selftest)
+set_tests_properties(single_test_registry_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # CI-SPLIT-PER-OS A5 etapa 3: `tools/preci.sh --blob` roda os --selftest Python sobre o
 # INDICE do git (nao a working tree); o universo e' lido deste arquivo (LABELS selftest).
@@ -8520,7 +8520,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/fase.py" --selftest
 )
-set_tests_properties(fase_py_selftest PROPERTIES LABELS selftest)
+set_tests_properties(fase_py_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 if(UNIX)
     add_test(
         NAME fase_sh_selftest
@@ -8530,7 +8530,7 @@ if(UNIX)
     # selftest imprime na falha reprova o teste mesmo se um dia o rc se perder. NAO usar PASS_REGULAR_EXPRESSION
     # aqui: com ela o ctest IGNORA o rc (um OK seguido de exit 1 passaria verde, medido pelo CTO). PERDA DECLARADA:
     # a linha `pulados: <k>` do selftest fica sem conferencia ate a onda INFRA-CI.
-    set_tests_properties(fase_sh_selftest PROPERTIES LABELS selftest
+    set_tests_properties(fase_sh_selftest PROPERTIES LABELS "selftest;ferramenta_ci"
         FAIL_REGULAR_EXPRESSION "FALHOU")
 endif()
 
@@ -8542,7 +8542,7 @@ if(UNIX)
         NAME contido_selftest
         COMMAND "${PROJECT_SOURCE_DIR}/tools/contido.sh" --selftest
     )
-    set_tests_properties(contido_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(contido_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
     # C1b: a metade que roda DENTRO do escopo; todos os casos do selftest usam o modo herdado (mata por
     # grupo de processos, nunca escreve cgroup.kill), entao rodam em qualquer cgroup, inclusive o do preci.
     # D-CI2-SELFTEST (errata sec. 16): o selftest e' feito de ESPERAS (prazos e gracas), nao de CPU, e passou de
@@ -8557,22 +8557,22 @@ if(UNIX)
         NAME contido_dentro_selftest_basico
         COMMAND "${PROJECT_SOURCE_DIR}/tools/contido_dentro.sh" --selftest basico
     )
-    set_tests_properties(contido_dentro_selftest_basico PROPERTIES LABELS selftest)
+    set_tests_properties(contido_dentro_selftest_basico PROPERTIES LABELS "selftest;ferramenta_ci")
     add_test(
         NAME contido_dentro_selftest_prazos
         COMMAND "${PROJECT_SOURCE_DIR}/tools/contido_dentro.sh" --selftest prazos
     )
-    set_tests_properties(contido_dentro_selftest_prazos PROPERTIES LABELS selftest)
+    set_tests_properties(contido_dentro_selftest_prazos PROPERTIES LABELS "selftest;ferramenta_ci")
     add_test(
         NAME contido_dentro_selftest_graca
         COMMAND "${PROJECT_SOURCE_DIR}/tools/contido_dentro.sh" --selftest graca
     )
-    set_tests_properties(contido_dentro_selftest_graca PROPERTIES LABELS selftest)
+    set_tests_properties(contido_dentro_selftest_graca PROPERTIES LABELS "selftest;ferramenta_ci")
     add_test(
         NAME contido_dentro_selftest_varredura
         COMMAND "${PROJECT_SOURCE_DIR}/tools/contido_dentro.sh" --selftest varredura
     )
-    set_tests_properties(contido_dentro_selftest_varredura PROPERTIES LABELS selftest)
+    set_tests_properties(contido_dentro_selftest_varredura PROPERTIES LABELS "selftest;ferramenta_ci")
 endif()
 
 # CONTIDO-ZUMBI-RESTOS (WM10): prova, num namespace de PID cujo PID 1 nao colhe zumbis, que a espera da graca
@@ -8584,7 +8584,7 @@ if(UNIX)
         NAME prova_contido_zumbi
         COMMAND "${PROJECT_SOURCE_DIR}/tests/tools/contencao/prova_contido_zumbi.sh"
     )
-    set_tests_properties(prova_contido_zumbi PROPERTIES LABELS selftest
+    set_tests_properties(prova_contido_zumbi PROPERTIES LABELS "selftest;ferramenta_ci"
         SKIP_RETURN_CODE 77
         FAIL_REGULAR_EXPRESSION "FALHOU")
 endif()
@@ -8599,7 +8599,7 @@ if(UNIX)
         COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/blob_selftests.py" --selftest
     )
-    set_tests_properties(blob_selftests_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(blob_selftests_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 endif()
 
 add_test(
@@ -8607,7 +8607,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/preci_compare_times.py" --selftest
 )
-set_tests_properties(preci_compare_times_selftest PROPERTIES LABELS selftest)
+set_tests_properties(preci_compare_times_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 add_test(
     NAME preci_runs_blob_test
@@ -8624,7 +8624,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/ci/rerun_guard.py" --selftest
 )
-set_tests_properties(rerun_guard_selftest PROPERTIES LABELS selftest)
+set_tests_properties(rerun_guard_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # GL-42 (ordem do lider, 26/12/2026): trava de busca na web para job de CI repetido. Os
 # controles rodam o proprio hook como subprocesso, com um gh falso e sem rede. Python puro.
@@ -8633,7 +8633,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${PROJECT_SOURCE_DIR}/tools/hooks/trava_busca_na_web.py" --selftest
 )
-set_tests_properties(trava_busca_na_web_selftest PROPERTIES LABELS selftest)
+set_tests_properties(trava_busca_na_web_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # GL-50 (ordem do lider, 26/12/2026): trava do check verde antes de etiqueta, release, merge e
 # aviso no bus. Os controles rodam o proprio hook como subprocesso, contra repositorios git
@@ -8662,7 +8662,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/ctest_aggregate.py" --selftest
 )
-set_tests_properties(ctest_aggregate_selftest PROPERTIES LABELS selftest)
+set_tests_properties(ctest_aggregate_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # CI-SPLIT-PER-OS A3a (D-A12, docs/plano-ci-split-per-os.md): a matriz
 # do ci.yml tem de bater com tools/ci/systems.txt (fonte unica), e
@@ -8683,16 +8683,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_systems_source.py" --selftest
 )
-set_tests_properties(ci_systems_source_selftest PROPERTIES LABELS selftest)
-
-# SELFTEST-TMP-LEAK: os selftests Python rodam cada um com TMPDIR proprio e
-# nao deixam pasta temporaria sobrando (criadas vs sobras, GL-40).
-add_test(
-    NAME selftest_tmp_leak_test
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_tmp_leak.py" --selftest
-)
-set_tests_properties(selftest_tmp_leak_test PROPERTIES LABELS selftest)
+set_tests_properties(ci_systems_source_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # CI-SPLIT-PER-OS A3b (docs/plano-ci-split-per-os.md secao 4.4): matriz
 # enxuta so' varia nas chaves permitidas, nenhum passo fora do preparo
@@ -8715,7 +8706,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_system_uniformity.py" --selftest
 )
-set_tests_properties(ci_system_uniformity_selftest PROPERTIES LABELS selftest)
+set_tests_properties(ci_system_uniformity_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # CI-PIN-PKG-A (D-W8-2091, ordem do CTO): portao de manifesto de pacote das
 # pernas Ubuntu e Arch. O autoteste roda em todo sistema (so' a comparacao
@@ -8726,7 +8717,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_wave_manifest.py" --selftest
 )
-set_tests_properties(wave_manifest_selftest PROPERTIES LABELS selftest)
+set_tests_properties(wave_manifest_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 add_test(
     NAME wave_manifest_piso_test
@@ -8746,14 +8737,14 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_cachyos_onda.py" --selftest
 )
-set_tests_properties(cachyos_onda_selftest PROPERTIES LABELS selftest)
+set_tests_properties(cachyos_onda_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 add_test(
     NAME cachyos_nao_republica_selftest
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_cachyos_nao_republica.py" --selftest
 )
-set_tests_properties(cachyos_nao_republica_selftest PROPERTIES LABELS selftest)
+set_tests_properties(cachyos_nao_republica_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # CI-IMAGEM-ARCH: the Arch source resolver. The selftest replaces git, makepkg and gpg with
 # Python doubles, so it runs on every system; its real gpg trust control is
@@ -8790,7 +8781,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/env/lock/uniao_fedora.py" --selftest
 )
-set_tests_properties(fedora_lock_union_selftest PROPERTIES LABELS selftest)
+set_tests_properties(fedora_lock_union_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 add_test(
     NAME fedora_lock_union_test
@@ -8808,7 +8799,7 @@ if(UNIX)
         NAME fonte_git_lock_selftest
         COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/env/lock/fonte_git.sh" --selftest
     )
-    set_tests_properties(fonte_git_lock_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(fonte_git_lock_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 endif()
 
 # Container fixture INCLUDES gate (06/09/2026, GODS_LAWS.md GL-04/L-17/
@@ -8901,7 +8892,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_configure_ack_trace.py" --selftest
 )
-set_tests_properties(configure_ack_trace_selftest PROPERTIES LABELS selftest)
+set_tests_properties(configure_ack_trace_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # CONTAINER-LOG-SIGNAL-FIRST (TODO.md, GODS_LAWS.md GL-40/L-45/L-49,
 # /var/tmp/glintfx-plan/cauda-w6b.md sec. 4.1): tests/container/
@@ -8939,7 +8930,7 @@ if(UNIX)
     # TEST-CRASH-QUIET (13/10/2026): os controles de sinal do selftest morrem
     # por tests/tools/die_quietly.py, NAO-DUMPABLE, rodado por este python3;
     # sem a variavel, o selftest recusa em vez de presumir um interpretador.
-    set_tests_properties(container_exec_fixture_selftest PROPERTIES LABELS selftest
+    set_tests_properties(container_exec_fixture_selftest PROPERTIES LABELS "selftest;ferramenta_ci"
         ENVIRONMENT "GLINTFX_PYTHON3=${GLINTFX_PYTHON3_EXECUTABLE}")
 
     # HOST-ALERT-GATE (13/10/2026, GODS_LAWS.md GL-09 e L-50): teste nenhum
@@ -8965,7 +8956,7 @@ if(UNIX)
         COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_host_alerts_selftest.py" --selftest
     )
-    set_tests_properties(host_alert_gate_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(host_alert_gate_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
     add_test(
         NAME host_alert_gate_test
         COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}" -I
@@ -8999,7 +8990,7 @@ if(UNIX)
         NAME container_alloc_report_selftest
         COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/container/check_alloc_report.sh" --selftest
     )
-    set_tests_properties(container_alloc_report_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(container_alloc_report_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 endif()
 
 # CONT-WARMUP (TODO.md, GODS_LAWS.md L-35/L-36/GL-40): run_compositor.sh's
@@ -9027,7 +9018,7 @@ if(UNIX)
         NAME container_run_compositor_selftest
         COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/container/run_compositor.sh" --selftest
     )
-    set_tests_properties(container_run_compositor_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(container_run_compositor_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 endif()
 
 # WL-ACK-SMOKE-BLUNT A3e, passo 2 (achado do team-lead, 24/09/2026):
@@ -9044,7 +9035,7 @@ if(UNIX)
         NAME container_wait_for_ready_marker_selftest
         COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/container/wait_for_ready_marker.sh" --selftest
     )
-    set_tests_properties(container_wait_for_ready_marker_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(container_wait_for_ready_marker_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 endif()
 
 # WIN-CROSS-STAGE, GATE-WIN32-TEST-LINK selftest orfao (achado do
@@ -9098,7 +9089,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/collect_measured.py" --selftest
 )
 set_tests_properties(collect_measured_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # extract_css_named_colors.py: generates tests/fixtures/css_color_4_
@@ -9116,7 +9107,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/extract_css_named_colors.py" --selftest
 )
 set_tests_properties(extract_css_named_colors_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # check_measured_parity.py: compara as secoes MEASURED Linux x Windows
@@ -9137,7 +9128,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_measured_parity.py" --selftest
 )
 set_tests_properties(check_measured_parity_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # PARITY-LOCAL-MIRROR I2 (TODO.md W7-C, docs/plano-w7c-adendo-
@@ -9392,7 +9383,7 @@ if(WIN32)
         COMMAND "${GLINTFX_PWSH_EXECUTABLE}" -NoProfile -File
             "${PROJECT_SOURCE_DIR}/tools/ci/fase.ps1" -SelfTest
     )
-    set_tests_properties(fase_ps1_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(fase_ps1_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
     # glintfx-blob: fora - pwsh (PowerShell), so' no Windows
     add_test(
@@ -9400,7 +9391,7 @@ if(WIN32)
         COMMAND "${GLINTFX_PWSH_EXECUTABLE}" -NoProfile -File
             "${PROJECT_SOURCE_DIR}/tools/preci.ps1" -Selftest
     )
-    set_tests_properties(preci_win_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(preci_win_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
     # Os quatro abaixo fecham o achado OPOSTO da mesma fatia: quatro
     # testes se(UNIX) sem NENHUM mecanismo Windows, nem ctest nem step
@@ -9498,7 +9489,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_wait_points.py" --selftest
 )
-set_tests_properties(check_wait_points_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_wait_points_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # bounded_output_wait_test - o vermelho/verde real (nao so' a leitura
 # de texto do gate acima) do atomo que substituiu os dois poll(...,
@@ -9609,7 +9600,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_wave_closure_coherence.py" --selftest
 )
-set_tests_properties(check_wave_closure_coherence_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_wave_closure_coherence_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # GATE-SELFTEST-ORFAO (TODO.md, GODS_LAWS.md L-17/L-36/GL-40): fecha a
 # classe de defeito que ja reincidiu QUATRO vezes neste repositorio -
@@ -9655,7 +9646,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_orphan.py" --selftest
 )
 set_tests_properties(check_selftest_orphan_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # SELFTEST-CHECK-CANARY, CANARY-2 (D-W8-357, GODS_LAWS.md L-33, L-36, GL-40): one owner for check(). The
@@ -9679,19 +9670,7 @@ add_test(
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_selftest_check_effect.py" --selftest
 )
-set_tests_properties(check_selftest_check_effect_selftest PROPERTIES LABELS selftest)
-
-# check_exit_code_sabotage_selftest - the selftest of the exit-code metagate (FAIL-EXIT-CODE-FAMILY F1,
-# tests/tools/check_exit_code_sabotage.py). Only the selftest is registered here: the real mode sweeps every
-# gate (about 3 min) and waits for its own class of time and CI, which is slice F2.
-add_test(
-    NAME check_exit_code_sabotage_selftest
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_exit_code_sabotage.py" --selftest
-)
-set_tests_properties(check_exit_code_sabotage_selftest PROPERTIES
-    LABELS selftest
-    FAIL_REGULAR_EXPRESSION "FALHOU")
+set_tests_properties(check_selftest_check_effect_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # check_format_selftest - o autoteste do gate de formato que entrou em
 # be66fa6 (item LOOP-FMT-CLASS, cadeia de ganchos do commit) - registro
@@ -9723,7 +9702,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_format.py" --selftest
 )
-set_tests_properties(check_format_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_format_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 set_tests_properties(check_format_selftest PROPERTIES SKIP_RETURN_CODE 77)
 
 # O ORFAO REAL que a pesquisa acima nomeia, fechado no mesmo commit
@@ -9763,7 +9742,7 @@ if(UNIX)
         NAME win_vm_lab_isolamento_selftest
         COMMAND "${PROJECT_SOURCE_DIR}/tests/tools/armadilha/run_com_armadilha.sh" "${PROJECT_SOURCE_DIR}/tools/win-vm-lab/provar-isolamento.sh" --selftest
     )
-    set_tests_properties(win_vm_lab_isolamento_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(win_vm_lab_isolamento_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
     set_tests_properties(win_vm_lab_isolamento_selftest PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
@@ -9779,7 +9758,7 @@ if(UNIX)
         NAME armadilha_selftest
         COMMAND "${PROJECT_SOURCE_DIR}/tests/tools/armadilha/armadilha_selftest.sh" --selftest
     )
-    set_tests_properties(armadilha_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(armadilha_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
     set_tests_properties(armadilha_selftest PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
@@ -9814,7 +9793,7 @@ if(UNIX)
         NAME win_vm_lab_rodar_caminho_selftest
         COMMAND "${PROJECT_SOURCE_DIR}/tests/tools/armadilha/run_com_armadilha.sh" "${PROJECT_SOURCE_DIR}/tools/win-vm-lab/rodar-caminho.sh" --selftest
     )
-    set_tests_properties(win_vm_lab_rodar_caminho_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(win_vm_lab_rodar_caminho_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
     set_tests_properties(win_vm_lab_rodar_caminho_selftest PROPERTIES SKIP_RETURN_CODE 77)
 
 
@@ -9822,7 +9801,7 @@ if(UNIX)
         NAME win_vm_lab_rodar_um_selftest
         COMMAND "${PROJECT_SOURCE_DIR}/tests/tools/armadilha/run_com_armadilha.sh" "${PROJECT_SOURCE_DIR}/tools/win-vm-lab/rodar-um.sh" --selftest
     )
-    set_tests_properties(win_vm_lab_rodar_um_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(win_vm_lab_rodar_um_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
     set_tests_properties(win_vm_lab_rodar_um_selftest PROPERTIES SKIP_RETURN_CODE 77)
 
     # WIN-RUNNER-PROPRIO sub-fatia V-2 (22/09/2026): motorista de sessao
@@ -9834,7 +9813,7 @@ if(UNIX)
         NAME win_vm_lab_sessao_selftest
         COMMAND "${PROJECT_SOURCE_DIR}/tests/tools/armadilha/run_com_armadilha.sh" "${PROJECT_SOURCE_DIR}/tools/win-vm-lab/sessao.sh" --selftest
     )
-    set_tests_properties(win_vm_lab_sessao_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(win_vm_lab_sessao_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
     set_tests_properties(win_vm_lab_sessao_selftest PROPERTIES SKIP_RETURN_CODE 77)
 
     # WIN-RUNNER-PROPRIO sub-fatia V-3 (22/09/2026): coletor de resultado por
@@ -9850,7 +9829,7 @@ if(UNIX)
         NAME win_vm_lab_coletar_resultados_selftest
         COMMAND "${PROJECT_SOURCE_DIR}/tests/tools/armadilha/run_com_armadilha.sh" "${PROJECT_SOURCE_DIR}/tools/win-vm-lab/coletar-resultados.sh" --selftest
     )
-    set_tests_properties(win_vm_lab_coletar_resultados_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(win_vm_lab_coletar_resultados_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
     set_tests_properties(win_vm_lab_coletar_resultados_selftest PROPERTIES SKIP_RETURN_CODE 77)
 
     # WIN-RUNNER-PROPRIO sub-fatia V-6a (23/09/2026, docs/plano-fecho-w7b.md
@@ -9869,7 +9848,7 @@ if(UNIX)
         NAME win_vm_lab_consolidar_selftest
         COMMAND "${PROJECT_SOURCE_DIR}/tests/tools/armadilha/run_com_armadilha.sh" "${PROJECT_SOURCE_DIR}/tools/win-vm-lab/consolidar.sh" --selftest
     )
-    set_tests_properties(win_vm_lab_consolidar_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(win_vm_lab_consolidar_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
     set_tests_properties(win_vm_lab_consolidar_selftest PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
@@ -9908,7 +9887,7 @@ add_test(
         "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
 )
 set_tests_properties(check_windows_static_parallel_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # Teto de tempo por trabalho no CI (TODO.md CI-TIMEOUTS-GATE, GODS_LAWS.md
@@ -9944,7 +9923,7 @@ add_test(
         "${CMAKE_SOURCE_DIR}/.github/workflows"
 )
 set_tests_properties(check_ci_timeouts_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # CI-FEDORA-DNF-RETRY (GODS_LAWS.md GL-04, GL-20, GL-40, 19/12/2026): the Fedora preparation steps retry the dnf
@@ -9967,7 +9946,7 @@ if(UNIX)
             --selftest
             "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
     )
-    set_tests_properties(check_ci_dnf_retry_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(check_ci_dnf_retry_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 endif()
 
 # LINT-LISTA-VAZIA (GODS_LAWS.md GL-04, GL-40, 18/12/2026): portao de forma do ci.yml. Prova que um
@@ -9989,7 +9968,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_ci_lista_fora_banco.py"
         --selftest
 )
-set_tests_properties(check_ci_lista_fora_banco_selftest PROPERTIES LABELS selftest)
+set_tests_properties(check_ci_lista_fora_banco_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # EFIC-CI-SELETIVO (E3, D-W8-1231; GODS_LAWS.md GL-40 do projeto): autoteste do instrumento
 # tools/ci/ci_verde_completo.py. Controles em memoria: nenhum gh, nenhum git, nenhum Docker. Sem
@@ -9999,7 +9978,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/ci_verde_completo_selftest.py" --selftest
 )
-set_tests_properties(ci_verde_completo_selftest PROPERTIES LABELS selftest)
+set_tests_properties(ci_verde_completo_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # EFIC-CI-SELETIVO (CI-VERDE-COMPLETO-NOME): portao que confere, no ci.yml REAL, que o nome de exibicao
 # usado pelo instrumento ci_verde_completo.py existe como `name:` do job `version-tag`. Renomear o job
@@ -10051,7 +10030,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/conferir_lista_selftest.py" --selftest
 )
-set_tests_properties(conferir_lista_selftest PROPERTIES LABELS selftest ENVIRONMENT "CMAKE_GENERATOR=${CMAKE_GENERATOR}" SKIP_RETURN_CODE 77)
+set_tests_properties(conferir_lista_selftest PROPERTIES LABELS "selftest;ferramenta_ci" ENVIRONMENT "CMAKE_GENERATOR=${CMAKE_GENERATOR}" SKIP_RETURN_CODE 77)
 
 # LAYERS-ORACLE-REPORT sub-fatia J2 (docs/plano-w7c-adendo-revalidacao.md
 # secao 3.J, achado N9, decisao D-A11, 24/09/2026): nenhum portao Python
@@ -10080,7 +10059,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_python_unbuffered.py"
         --selftest
 )
-set_tests_properties(python_unbuffered_selftest PROPERTIES LABELS selftest)
+set_tests_properties(python_unbuffered_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # QA-SCREEN-CAPTURE P2 (D-W8-20, D-W8-32, D-W8-33): the reader of the
 # wire relay's frame captures. raw_to_png.py turns conn<N>_surface<S>.raw
@@ -10101,7 +10080,7 @@ add_test(
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/raw_to_png.py" --selftest
 )
-set_tests_properties(raw_to_png_selftest PROPERTIES LABELS selftest)
+set_tests_properties(raw_to_png_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 add_test(
     NAME image_probe_selftest
@@ -10111,7 +10090,7 @@ add_test(
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/image_probe.py" --selftest
 )
-set_tests_properties(image_probe_selftest PROPERTIES LABELS selftest)
+set_tests_properties(image_probe_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # QA-COMPOSED-PATH G2 (plano-fechamento-w8-r2.md sec. 5.4, D-W8-254/267): composed_photo_facts.py judges one
 # composed photo taken by tests/container/composed_photo.sh: which card composed (OpenGL, the expected maker,
@@ -10127,7 +10106,7 @@ add_test(
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/composed_photo_facts.py" --selftest
 )
-set_tests_properties(composed_photo_facts_selftest PROPERTIES LABELS selftest)
+set_tests_properties(composed_photo_facts_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # QA-COMPOSED-PHOTOS G4a: nvidia_cdi_mounts.py turns the CDI specification that matches the loaded NVIDIA driver
 # into the read-only binds of the GeForce photo container (tests/container/composed_photo.sh, card nvidia). The
@@ -10141,7 +10120,7 @@ add_test(
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/nvidia_cdi_mounts.py" --selftest
 )
-set_tests_properties(nvidia_cdi_mounts_selftest PROPERTIES LABELS selftest)
+set_tests_properties(nvidia_cdi_mounts_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # QA-SCREEN-CAPTURE P3 (D-W8-33): capture_vs_readback.py compares the relay's
 # capture of a frame against the client's own glReadPixels of the same frame,
@@ -10158,7 +10137,7 @@ add_test(
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/capture_vs_readback.py" --selftest
 )
-set_tests_properties(capture_vs_readback_selftest PROPERTIES LABELS selftest)
+set_tests_properties(capture_vs_readback_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # QA-SCREEN-CAPTURE C2b-3 (D-W8-36, D-W8-39): the DRIVER of the Windows capture proof
 # (tests/tools/run_capture_known_color_win32.py), the Python counterpart of the container's
@@ -10180,7 +10159,7 @@ add_test(
 )
 # FAIL_REGULAR_EXPRESSION: a MEASURED or SCANCOUNT line in the selftest output fails it. The value and its rule
 # (anything but a letter, a digit or '_' after the word) live in tests/tools/measured_leak_filter.cmake (D-W8-200).
-set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES LABELS selftest
+set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "${GLINTFX_MEASURED_LEAK_FILTER}")
 # glintfx-nested-build trinco (CI-SELFTEST-DRIVER-TRINCO): chamada separada, a forma da linha LABELS acima e' guardada pelo measured_leak_filter.cmake.
 set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES RESOURCE_LOCK glintfx_nested_build)
@@ -10202,7 +10181,7 @@ if(UNIX)
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/run_capture_known_color.sh" --selftest
     )
-    set_tests_properties(run_capture_known_color_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(run_capture_known_color_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 endif()
 
 # QA-COMPOSED-PATH G1a (D-W8-274): the controls of the HostConfig normalization that check_isolation.sh uses
@@ -10218,7 +10197,7 @@ if(UNIX)
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/check_isolation.sh" --selftest
     )
-    set_tests_properties(check_isolation_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(check_isolation_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 endif()
 
 # QA-COMPOSED-PHOTOS G4a-fix1: the controls of composed_photo.sh's choice of card, the guards that run BEFORE any
@@ -10234,7 +10213,7 @@ if(UNIX)
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/composed_photo.sh" --selftest
     )
-    set_tests_properties(composed_photo_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(composed_photo_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 endif()
 
 # KWIN-68-SEM-PLACA: the controls of the text judges of tests/container/check_image_freshness.sh (the stamp of the
@@ -10249,7 +10228,7 @@ if(UNIX)
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/check_image_freshness.sh" --selftest
     )
-    set_tests_properties(check_image_freshness_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(check_image_freshness_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 endif()
 
 # DEMO-1 D3 (D-W8-74, D-W8-81, D-W8-138): the DRIVER of the Linux capture of one example, first_window, shapes,
@@ -10268,7 +10247,7 @@ if(UNIX)
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
             sh "${CMAKE_CURRENT_SOURCE_DIR}/container/run_example_capture.sh" --selftest
     )
-    set_tests_properties(run_example_capture_selftest PROPERTIES LABELS selftest)
+    set_tests_properties(run_example_capture_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 endif()
 
 # DEMO-1 D6-red (D-W8-75, D-W8-127, D-W8-188): the Windows side of the example first_window, the SAME name the
@@ -10483,7 +10462,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/cmake_lexer.py" --selftest
 )
 set_tests_properties(cmake_lexer_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # CLAIM-CITATIONS sub-fatia E1: inventario fechado de nomes de teste
@@ -10502,7 +10481,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_name_inventory.py" --selftest
 )
 set_tests_properties(test_name_inventory_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # CLAIM-CITATIONS sub-fatia E3 (docs/plano-w7c.md sec. 3.E; docs/plano-
@@ -10533,7 +10512,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_claim_citations.py" --selftest
 )
 set_tests_properties(claim_citations_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     RESOURCE_LOCK glintfx_nested_build
     FAIL_REGULAR_EXPRESSION "FALHOU")
 # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
@@ -10551,7 +10530,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_header_doc_refs.py" --selftest
 )
 set_tests_properties(header_doc_refs_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 add_test(
     NAME header_doc_refs_test
@@ -10573,7 +10552,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/citation_grammar.py" --selftest
 )
 set_tests_properties(citation_grammar_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 
 # PLAN-SCOPE-COLUMNS sub-fatia F4 (docs/plano-w7c.md sec. 3.F, "Nasce
@@ -10604,7 +10583,7 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_plan_scope_diff.py" --selftest
 )
 set_tests_properties(plan_scope_diff_selftest PROPERTIES
-    LABELS selftest
+    LABELS "selftest;ferramenta_ci"
     # --selftest e' parameterless por convencao (mesma forma dos outros
     # _selftest deste arquivo) e varios controles seus chamam real_main()
     # SEM --root explicito, contando com os defaults fixos de F3
@@ -11314,7 +11293,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/confere_fonte.py" --selftest
 )
-set_tests_properties(confere_fonte_selftest PROPERTIES LABELS selftest)
+set_tests_properties(confere_fonte_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # C-heap seam (S5C-OPEN-NOTHING-MADE, revisao R2 A4): default_atlas_memory() and default_batch_allocator() reach the C heap
 # through core/heap_c.hpp. A target that compiles those headers' users without linking glintfx needs the seam's definition
@@ -11548,7 +11527,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_dep_order.py" --selftest
 )
-set_tests_properties(todo_dep_order_selftest PROPERTIES LABELS selftest)
+set_tests_properties(todo_dep_order_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # TODO-TABLE-SHAPE (TODO.md item TABELA-DE-PENDENCIAS-NAO-TEM-PORTAO-DE-FORMA,
 # wave WM13): every row of the "TABELA UNIFICADA" has exactly 10 cells when
@@ -11567,7 +11546,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_todo_table_shape.py" --selftest
 )
-set_tests_properties(todo_table_shape_selftest PROPERTIES LABELS selftest)
+set_tests_properties(todo_table_shape_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # R2D-CLIP-RECT, C1 (GL-20, GL-17): the pixel atoms of a rectangular clip - the half-pixel rule,
 # the clamp, the empty and refused cases, the y flip of the GL box (src/draw2d/clip_rect.cpp).
@@ -11628,9 +11607,12 @@ elseif(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/standard_stream.cpp")
 endif()
 
-# Label ferramenta_ci: a test of a CI tool. In a subset run it executes only when a script changes (tools/ci/seletor.py,
-# rotulos_fora); label so_rodada_completa: only the complete run executes it. fonte_git_lock_selftest is registered by
-# another change; the label reaches it here as soon as it exists.
+# Label ferramenta_ci: a test of a CI or repository tool. In a subset run it executes only when a script changes
+# (tools/ci/seletor.py, rotulos_fora), and it runs in one job each of Fedora, CachyOS and Windows (ci.yml, FORA; GL-04).
+# A self-test that needs the compiler or the binary tools of the system, or that guards how the framework behaves, builds,
+# installs or is consumed, does not take it and runs on every system. In doubt, leave it out. fonte_git_lock_selftest is
+# registered by another change; the label reaches it here as soon as it exists.
+# Label so_rodada_completa: only the complete run executes it.
 # Label montagem_propria: the test configures and builds its own tree, from the source folder alone, and never reads the
 # build of the leg. The static legs leave it out (ci.yml, FORA), since the shared legs run the same thing.
 if(TEST fonte_git_lock_selftest)

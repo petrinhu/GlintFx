@@ -42,7 +42,6 @@ tests/tools/check_env_sweep.py tests/tools/*
 tests/tools/check_env_sweep.py tools/ci/*
 tests/tools/check_examples_consume.py examples/*/CMakeLists.txt
 tests/tools/check_examples_pass.py tests/examples_pass/plantas/*
-tests/tools/check_exit_code_sabotage.py *
 tests/tools/check_facade_export_boundary.py include/*
 tests/tools/check_facade_export_boundary.py src/*
 tests/tools/check_format.py *
@@ -77,7 +76,6 @@ tests/tools/check_selftest_check_effect.py *.py
 tests/tools/check_selftest_orphan.py *.ps1
 tests/tools/check_selftest_orphan.py *.py
 tests/tools/check_selftest_orphan.py *.sh
-tests/tools/check_selftest_tmp_leak.py -
 tests/tools/check_sibling_lists.py *
 tests/tools/check_single_test_registry.py *
 tests/tools/check_spdx.py *

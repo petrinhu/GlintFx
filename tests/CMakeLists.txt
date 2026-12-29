@@ -8626,44 +8626,6 @@ add_test(
 )
 set_tests_properties(rerun_guard_selftest PROPERTIES LABELS selftest)
 
-# GFX-PRESET e R2D-BATCH, D-FECH-3 (D-A68): o apendice "texto final
-# congelado" de cada parecer em docs/auditoria-api-*.md e saida de
-# tools/auditoria_texto_congelado.py (aplica as emendas listadas em
-# EMENDAS_POR_ARQUIVO, no proprio script). O autoteste prova que emenda que nao se
-# aplica reprova; o teste `verificar` prova que ninguem editou o
-# apendice a mao nem mudou o corpo do parecer. Python puro, sem guarda
-# de sistema.
-add_test(
-    NAME auditoria_texto_congelado_selftest
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tools/auditoria_texto_congelado.py" --selftest
-)
-set_tests_properties(auditoria_texto_congelado_selftest PROPERTIES LABELS selftest)
-
-add_test(
-    NAME auditoria_texto_congelado_test
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tools/auditoria_texto_congelado.py" verificar
-        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-gfx-preset.md"
-        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-draw2d.md"
-)
-set_tests_properties(auditoria_texto_congelado_test PROPERTIES LABELS consume)
-
-# W8 closure F1 (D-W8-1997): the appendix of each W8 API review is a manifest of the public headers its
-# section 2 names, by git blob id (tools/auditoria_manifesto.py). The selftest count is exact, so a dropped
-# control fails. `verify` proves that no one edited an appendix by hand nor changed a review body after the
-# freeze; it never reads the headers, because later waves change them on purpose. `check-headers` runs
-# only at the closing commit, before the tag, and is never registered here (it would freeze the headers).
-add_test(
-    NAME auditoria_manifesto_selftest
-    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 12 controles OK"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
-        "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tools/auditoria_manifesto.py" --selftest
-)
-set_tests_properties(auditoria_manifesto_selftest PROPERTIES LABELS selftest)
-
 # GL-42 (ordem do lider, 26/12/2026): trava de busca na web para job de CI repetido. Os
 # controles rodam o proprio hook como subprocesso, com um gh falso e sem rede. Python puro.
 add_test(
@@ -8689,17 +8651,6 @@ add_test(
 # 30 s). The 120 s default killed it on "Windows - compartilhado" in that run (120.01 s, not used as a
 # time); Linux legs ran it in 27 to 44 s, because each control starts many git processes.
 set_tests_properties(trava_check_verde_selftest PROPERTIES LABELS "selftest;ferramenta_ci" TIMEOUT 360)
-
-add_test(
-    NAME auditoria_manifesto_test
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${PROJECT_SOURCE_DIR}/tools/auditoria_manifesto.py" verify "${PROJECT_SOURCE_DIR}"
-        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-shapes.md"
-        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-texture.md"
-        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-image-resolver.md"
-        "${PROJECT_SOURCE_DIR}/docs/reviews/auditoria-api-sprite-shade.md"
-)
-set_tests_properties(auditoria_manifesto_test PROPERTIES LABELS consume)
 
 # CI-SPLIT-PER-OS (achado 4 da revisao do CTO, 29/09/2026): o agregado
 # declarados/executados/passaram/falharam dos jobs de ctest e' medido por

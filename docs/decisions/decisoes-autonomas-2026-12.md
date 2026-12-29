@@ -4136,3 +4136,12 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Pergunta (06:42:29), verbatim:** *"CachyOS: publiquei nada ainda. O pacote cachyos-hooks não tem arquivo de licença no repositório dele; só a receita diz GPL 3 ou posterior. O que faço?"*
 - **Resposta (06:44:02), verbatim:** *"Publicar"*. Fora da opção recomendada, que era *"Ouvir o jurídico (Recomendado)"*. Descrição da opção escolhida: *"Aceito a declaração da receita como licença e publico com a ressalva escrita."*
 - **O que fica decidido:** publicar o código-fonte do `cachyos-hooks`, um dos quatro da D-WP1-0633, com a ressalva escrita. A licença vem só da receita (GPL 3 ou posterior), e o repositório dele não tem arquivo de licença. Relato do main; este registro não confirma a publicação.
+
+### D-WP1-0643 - Saem os testes que conferiam o texto dos pareceres fechados
+
+- **Quem decidiu:** o líder, por `AskUserQuestion` (28/12/2026; repasse do main, sem a hora).
+- **Pergunta, em palavras simples:** um estudo dos testes achou cópias de outro teste, constante comparada com ela mesma e texto de documento, com retirada segura e ganho de tempo quase zero; tirar?
+- **Resposta, verbatim:** *"Tirar todos (Recomendado)"*.
+- **O que sai aqui:** `auditoria_texto_congelado_test`, `auditoria_manifesto_test` e os autotestes dos dois. Eles comparavam o resumo (hash) de pareceres já fechados, e o git guarda esse histórico.
+- **Revoga:** a parte da D-FECH-3 e a da D-W8-1990 (com a D-W8-1997) que mandavam conferir o apêndice dos pareceres a cada rodada. Eram decisões do CTO.
+- **O que fica:** os pareceres, os apêndices e os dois programas, `tools/auditoria_texto_congelado.py` e `tools/auditoria_manifesto.py`, que ainda geram e conferem o apêndice à mão. Linhas abertas do `TODO.md` pedem emenda de texto público pelo primeiro.

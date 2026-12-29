@@ -5904,7 +5904,7 @@ add_test(
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/seletor_selftest.py" --selftest
 )
-set_tests_properties(seletor_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build TIMEOUT 210)
+set_tests_properties(seletor_selftest PROPERTIES LABELS "selftest;ferramenta_ci" RESOURCE_LOCK glintfx_nested_build TIMEOUT 210)
 
 # CI-TEXTO-LEVE (parte paridade, GL-40): filtro do produtor do inventario de paridade (tools/ci/inventario_paridade.py).
 # Num pedido so de texto o `ctest -N` traz o diagnostico de executavel ausente; o filtro so tira esse diagnostico.
@@ -11353,7 +11353,7 @@ if(UNIX)
         COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/../tools/ci/imagem/ubuntu/resolve_fontes.py" --selftest
     )
-    set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS selftest RESOURCE_LOCK glintfx_nested_build)
+    set_tests_properties(resolve_fontes_selftest PROPERTIES LABELS "selftest;ferramenta_ci" RESOURCE_LOCK glintfx_nested_build)
 else()
     message(STATUS "glintfx: resolve_fontes_selftest skipped (Linux-only: fake apt with shebang and os.killpg; runs in the ubuntu image, see tools/ci/imagem/ubuntu/resolve_fontes.py)")
 endif()

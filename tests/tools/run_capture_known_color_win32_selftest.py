@@ -363,6 +363,13 @@ def _filho_isolado(nome):
     return True
 
 
+def _check_child(name, ok, output):
+    """check() over a child process: on failure the child's own output is printed first, so the red names its cause."""
+    if not ok:
+        print(f"selftest: saida do filho de {name}:\n{output}", file=sys.stderr)
+    check(name, ok)
+
+
 def _roda_filho(modo, nome):
     """The driver's --selftest in a child, os.symlink refused where `modo` is true. A timeout FAILS by name."""
     if _classifica_filho(sys.flags.isolated, getattr(builtins, "_GLINTFX_FILHO_PAI", None), os.getppid()) is not None:
@@ -389,7 +396,7 @@ def selftest_vinculo_recusado_pinned_by_name():
         ok = proc.returncode == 1 and MOTIVO_TODOS_PULADOS in texto
     else:
         ok = proc.returncode == 0 and MOTIVO_TODOS_PULADOS not in texto
-    check(f"{nome}: recusa total reprova num posix com o motivo nomeado; fora de posix passa", ok)
+    _check_child(f"{nome}: recusa total reprova num posix com o motivo nomeado; fora de posix passa", ok, texto)
 
 
 def selftest_pulado_fora_da_contagem():
@@ -403,10 +410,10 @@ def selftest_pulado_fora_da_contagem():
     if proc is None:
         return
     linhas = (proc.stdout + proc.stderr).splitlines()
-    esperadas = ["selftest: 124 controles OK",
+    esperadas = ["selftest: 126 controles OK",
                  "selftest: vinculos: 2 ok, 1 PULADO(s) declarado(s), fora dos controles OK (SYMLINK-DIR)"]
-    check(f"{nome}: recusa parcial mantem a linha invariante e declara o pulo fora dos OK",
-          proc.returncode == 0 and all(linha in linhas for linha in esperadas))
+    _check_child(f"{nome}: recusa parcial mantem a linha invariante e declara o pulo fora dos OK",
+                 proc.returncode == 0 and all(linha in linhas for linha in esperadas), proc.stdout + proc.stderr)
 
 
 def _forjador_controle(nome, sitecustomize):
@@ -432,7 +439,7 @@ def _forjador_controle(nome, sitecustomize):
         ok = proc.returncode == 1 and SUBSTITUIDO_MOTIVO in texto
     else:
         ok = proc.returncode == 0 and "FALHOU" not in texto
-    check(f"{nome}: os.symlink substituido por ambiente nao passa (rejeitado nomeado no posix)", ok)
+    _check_child(f"{nome}: os.symlink substituido por ambiente nao passa (rejeitado nomeado no posix)", ok, texto)
 
 
 def selftest_vinculo_forjado_nao_passa():
@@ -690,10 +697,10 @@ def selftest_process_level():
         missing = [str(Path(tmp) / "no-such-tool.exe"), str(Path(tmp) / "no-such-fixture.exe"), str(Path(tmp) / "out")]
         proc = subprocess.run([sys.executable, str(DRIVER_SCRIPT), *missing],
                               capture_output=True, text=True, check=False)
-        check("processo: ferramenta inexistente sai 1 e imprime o resumo com os modos",
-              proc.returncode == 1 and "modos=off on reprovados=2" in proc.stdout)
+        _check_child("processo: ferramenta inexistente sai 1 e imprime o resumo com os modos",
+                     proc.returncode == 1 and "modos=off on reprovados=2" in proc.stdout, proc.stdout + proc.stderr)
     proc = subprocess.run([sys.executable, str(DRIVER_SCRIPT)], capture_output=True, text=True, check=False)
-    check("processo: sem argumentos sai 2", proc.returncode == 2)
+    _check_child("processo: sem argumentos sai 2", proc.returncode == 2, proc.stdout + proc.stderr)
 
 
 def tool_writing_readback(mode="off"):
@@ -854,6 +861,11 @@ def selftest_capture_verdict_exit():
               and run.calls_of("capture_vs_readback.py") == [])
 
 
+# A task in one of these states is already dead: Z (zombie, not reaped yet) and X or x (EXIT_DEAD, visible in /proc
+# for an instant while the parent reaps it).
+DEAD_STATES = ("Z", "X", "x")
+
+
 def process_alive(pid):
     """Without ever signalling it: os.kill(pid, 0) TERMINATES the process on Windows."""
     if sys.platform == "win32":
@@ -869,7 +881,17 @@ def process_alive(pid):
         state = Path(f"/proc/{pid}/stat").read_text().split(") ")[-1].split()[0]
     except OSError:
         return False
-    return state != "Z"
+    return state not in DEAD_STATES
+
+
+def still_alive_after(pid, alive, seconds=5.0, step=0.1):
+    """Waits until `alive(pid)` is False or the time passes. Returns the LAST observation."""
+    deadline = time.monotonic() + seconds
+    while True:
+        living = alive(pid)
+        if not living or time.monotonic() >= deadline:
+            return living
+        time.sleep(step)
 
 
 def grandchild_fate(grandchild, alive):
@@ -881,6 +903,15 @@ def grandchild_fate(grandchild, alive):
 
 
 SLEEPER = "import time; time.sleep(20)"
+def selftest_process_death_reading():
+    # RUN-CAPTURE-WIN32-SELFTEST-FLAKE: the two ways the tree control called a dead grandchild alive.
+    check("processo morto: Z, X e x contam como mortos; S, R e D como vivos",
+          [state in DEAD_STATES for state in "ZXxSRD"] == [True, True, True, False, False, False])
+    answers = iter([False, True])
+    check("espera do neto: a observacao que viu o processo morto decide, sem segunda leitura",
+          still_alive_after(1, lambda _pid: next(answers)) is False)
+
+
 def selftest_run_process():
     code, output = run_process([sys.executable, "-c", "import sys; print('hello'); sys.exit(3)"])
     check("run_process: devolve o codigo e a saida do filho", code == 3 and "hello" in output)
@@ -904,10 +935,7 @@ def selftest_run_process():
         check(f"run_process: neto que segura o tubo nao pendura o executor (124 em {elapsed:.1f} s, teto 12 s)",
               code == 124 and elapsed < 12)
         grandchild = int(pid_file.read_text()) if pid_file.is_file() else 0
-        deadline = time.monotonic() + 5
-        while grandchild and process_alive(grandchild) and time.monotonic() < deadline:
-            time.sleep(0.1)
-        alive = grandchild != 0 and process_alive(grandchild)
+        alive = grandchild != 0 and still_alive_after(grandchild, process_alive)
         check(f"run_process: o prazo estourado mata a ARVORE ({grandchild_fate(grandchild, alive)})",
               grandchild != 0 and not alive)
 
@@ -1112,6 +1140,7 @@ def selftest_main():
     selftest_unknown_and_reserved_codes()
     selftest_motivo_and_codigo_are_printed()
     selftest_incoherent_and_unknown_reject_the_driver()
+    selftest_process_death_reading()
     selftest_run_process()
     selftest_absence_needs_the_declared_line_and_an_exact_exit()
     selftest_each_mode_uses_its_own_probe_file()

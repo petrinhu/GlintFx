@@ -4176,3 +4176,208 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **O que sai aqui:** `tests/tools/check_selftest_tmp_leak.py`, o registro do `selftest_tmp_leak_test` e a linha do programa em `tools/ci/varreduras-de-arvore.txt`.
 - **O que fica:** o conserto do `SELFTEST-TMP-LEAK`, em `tests/tools/selftest_scratch.py`, que os sete autotestes usam. Ele apaga a pasta e falha se ela continuar lá.
 - **Custo aceito:** se uma ferramenta voltar a deixar pasta por outro caminho, só a limpeza do disco percebe.
+
+### D-WP1-0647 - Cinco respostas do líder sobre pendências abertas (29/12/2026)
+
+- **Quem decidiu:** o líder, por `AskUserQuestion` (29/12/2026, por volta de 08:10; repasse do main).
+- **Teste de memória da T6B (`T6B-OPNEW-PONTO-CEGO`):** a rodada do servidor no commit exato do conserto (`b99270c1`, run 51708530153) foi cancelada; um commit posterior que o contém passou verde. Verbatim: *"Aceitar o verde posterior (Recomendado)"*. O item fecha com o commit `0ba40e70` e o run 52005738640. Seguem sem medir o caso sob AddressSanitizer e o da DLL do Windows em build compartilhado.
+- **PR 200, encurtar a montagem das imagens de teste (`CONTAINER-BUILD-PER-FIXTURE-LAYERS`):** fechado sem entrar no `main`. Verbatim: *"Refazer depois (Recomendado)"*. Só registro aqui; a linha do `TODO.md` é editada pelo PR 428.
+- **Duas falhas de higiene no CI:** a busca de segredo não roda no envio de marca (cerca de 22 s por marca) e ninguém confere CVE nas ferramentas fixadas. Verbatim: *"Entram, depois dos ramos (Recomendado)"*. Viram `CI-SEGREDOS-NA-MARCA` e `CI-FALHAS-FERRAMENTAS-FIXAS`. Junto entra `CI-SEGREDOS-EM-MERGE-SELFTEST`, **que não foi perguntado ao líder**.
+- **GL-37 e GL-39:** as duas leis diziam que o Gus Dragon usa Manjaro; o documento do bus e um commit dele de 22/08 mostram CachyOS. Verbatim: *"Corrigir para CachyOS (Recomendado)"*. Só o nome do sistema mudou, com nota de emenda em cada lei.
+- **D-WP1-0605 ratificada (`R2D-CLIP-SHAPE`, PR 380):** o líder, por `AskUserQuestion` (29/12/2026, pergunta feita por volta de 08:12 e respondida por volta de 08:45, depois de pesquisa na web; repasse do main). Verbatim: *"Não desenhar o trecho (Recomendado)"*. Quando a placa de vídeo recusa os dados da forma do recorte, o trecho não é desenhado e `finish_frame()` devolve o erro. As peças sem forma desse trecho também são descartadas, e isso foi dito a ele. O texto da D-WP1-0605 não muda; ela está no ramo `w9c-clip-forma-f3-2512`.
+
+### D-WP1-0649 - PR 424 e PR 425: uma conferência a mais, só do conserto feito depois da segunda rodada
+
+- **Quem decidiu:** o líder, por `AskUserQuestion` (29/12/2026). As duas perguntas saíram juntas às 12:31:05 e foram respondidas às 12:31:44, hora do transcript da sessão `78ceddba`. O texto abaixo foi lido nesse transcript.
+- **Lei:** as perguntas falam das "duas rodadas", que são o teto da GL-12, mas nenhuma pergunta nem opção cita a lei pelo nome. Chamar a resposta de exceção à GL-12 é leitura do main. Na D-WP1-0640, ao contrário, a opção dizia "Exceção à GL-12".
+- **Caso anterior com a mesma resposta:** a D-WP1-0640 (PR 380, 28/12/2026), no ramo `w9c-clip-forma-f3-2512`.
+- **PR 424 (`w9c-roda-diag-2812`), teste da roda do mouse no Windows:**
+  - **Pergunta, verbatim:** *"A #424 (teste da roda do mouse no Windows) já usou as duas rodadas de revisão e depois recebeu um conserto no próprio teste. Libera uma conferência extra, só desse conserto?"*
+  - **Resposta, verbatim:** *"Sim, só desse conserto (Recomendado)"*. Descrição da opção: *"Um revisor olha só o que mudou depois da segunda rodada, sem critério novo. Foi o que o senhor fez em casos anteriores. A proposta segue na fila."*
+  - **Recusada:** *"Tirar o conserto"*. Descrição: *"A proposta entra como estava aprovada, e o conserto vira uma proposta separada, com revisão própria. Atrasa o conserto e cria mais um ramo."*
+  - **O que fica decidido:** uma conferência a mais, só do conserto no teste, sem critério novo. O resto da proposta não é reaberto.
+  - **Medido no ramo local, às 12:39:** o veredito aprovado da rodada 2 foi gravado em `fe7a65f2` (28/12, 19:13), sobre `51465914`. O conserto veio depois, em `c9da8373` (29/12, 10:52), e muda só `tests/win32_mouse_sendinput_test.cpp`. Os outros commits posteriores são duas junções com o `main` e o registro da revisão de uma delas. O `c9da8373` ainda não está no remoto, que está em `134cb7e4`, e o SHA pode mudar até o envio.
+- **PR 425 (`w9c-utf8-prova-2812`), arquivos com nomes especiais no Windows:**
+  - **Pergunta, verbatim:** *"A #425 (arquivos com nomes especiais no Windows) já usou as duas rodadas e depois recebeu um conserto no framework: nomes como COM1.txt em caminho longo. Libera uma conferência extra, só desse conserto?"*
+  - **Resposta, verbatim:** *"Sim, só desse conserto (Recomendado)"*. Descrição da opção: *"Um revisor olha só o conserto, o teste dele e a nota de mudança. Antes de entrar, o teste ainda precisa ser visto falhando sem o conserto no Windows e passando com ele."*
+  - **Recusada:** *"Tirar o conserto"*. Descrição: *"A #425 entra só com os testes já aprovados, e o conserto vira proposta separada. O defeito segue no framework até lá."*
+  - **O que fica decidido:** uma conferência a mais, só do conserto no framework, do teste dele e da nota no `CHANGELOG.md`. O conserto trata de arquivo comum com nome de dispositivo do DOS, como `COM1.txt`, num caminho longo. Antes de entrar, o teste precisa ser visto no Windows falhando sem o conserto e passando com ele. O resto da proposta não é reaberto.
+  - **Medido no ramo local, às 12:39:** o veredito aprovado da rodada 2 foi gravado em `a6430cad` (28/12, 19:29), sobre `97366673`. Depois dele, fora as junções com o `main`, uma linha do `TODO.md` e o registro da revisão de uma junção, vieram o teste, em `71a207c8` (`tests/asset_long_path_test.cpp` e `tests/CMakeLists.txt`); o conserto, em `3b4246de` (`src/platform/asset/file_win.cpp`, um ajuste no mesmo teste e o registro da D-WP1-0648); e a nota, em `a3cc1d31` (`CHANGELOG.md`). Os três ainda não estão no remoto, que está em `46fba4a5`, e os SHAs podem mudar até o envio.
+  - **Não decidido aqui:** a escolha técnica do conserto é a D-WP1-0648, decisão do CTO marcada "a ratificar", no mesmo ramo. A pergunta não tratou dela, e esta resposta não a ratifica.
+- **Critério:** vale o critério de pronto escrito antes de cada fatia (GL-12), e a conferência não acrescenta outro. A opção da PR 424 diz isso com todas as letras; a da PR 425 não fala de critério.
+- **Estado:** pelo texto da opção, a prova no Windows da PR 425 ainda faltava na hora da pergunta. Este registro não confirma que as duas conferências, nem essa prova, foram feitas.
+
+## 29/12/2026, 13:37 a 13:46 (hora do transcript) | Treze respostas do líder em quatro rodadas: a ratificação da D-WP1-0648, a trava de agentes, a higiene do CI, a exceção do Dependabot na GL-21, a linha de várias partes, a animação e a velocidade do CI (D-WP1-0650 a D-WP1-0656) | decisões do líder, por `AskUserQuestion`
+
+- **Fonte:** o main perguntou por `AskUserQuestion` em quatro rodadas. Perguntas, opções, descrições e respostas foram copiadas do transcript da sessão `78ceddba`, e as horas são as dele: a primeira rodada saiu às 13:37:20 e voltou às 13:39:16; a segunda, às 13:39:28 e 13:40:07; a terceira, às 13:40:15 e 13:41:20; a quarta, às 13:42:39 e 13:46:37.
+- **Fora da opção recomendada, três respostas:** *"Deixar passar com aviso"* (D-WP1-0651), *"ingles apenas"*, que ele escreveu fora das opções (D-WP1-0653), e *"Cor por ponto já"* (D-WP1-0654).
+- **Quem registrou:** um agente redator, por ordem do main. O que é leitura do main ou do agente está marcado assim.
+
+### D-WP1-0650 - Ratificada a D-WP1-0648: no Windows, o próprio sistema decide o que é nome de dispositivo
+
+- **Quem decidiu:** o líder, na primeira rodada (pergunta às 13:37:20, resposta às 13:39:16).
+- **Pergunta, verbatim:** *"Na #425, o framework deixava de achar um arquivo chamado COM1.txt ou NUL.txt quando ele estava numa pasta muito funda no Windows. O conserto deixa o próprio Windows decidir o que é nome de dispositivo, e o arquivo passa a abrir. O CTO decidiu isso; o senhor ratifica?"*
+- **Resposta, verbatim:** *"Ratificar (Recomendado)"*. Descrição da opção: *"O arquivo abre em pasta funda como já abre em pasta rasa. A falha sem o conserto já foi vista no Windows. É barato desfazer."*
+- **Recusadas:** *"Só documentar o limite"* (*"O conserto sai e a documentação avisa que esses nomes não abrem em pasta funda."*) e *"Recusar nomes reservados"* (*"O framework recusa esses nomes em qualquer pasta, para o jogo se comportar igual em todo sistema. Vira item próprio e maior."*).
+- **O que fica decidido:** a D-WP1-0648, decisão do CTO de 29/12/2026 no ramo `w9c-utf8-prova-2812` (PR 425), está ratificada. Recusar nomes reservados continua no item `FILE-NAME-PORTABLE`, como a própria D-WP1-0648 diz.
+- **O que este registro não muda:** o texto da D-WP1-0648, que mora no outro ramo e ainda traz "a ratificar" no título; a D-WP1-0649, que disse com todas as letras que não a ratificava.
+
+### D-WP1-0651 - PR 411: se a trava de agentes não conseguir rodar, o agente abre com aviso, como hoje
+
+- **Quem decidiu:** o líder, na primeira rodada (pergunta às 13:37:20, resposta às 13:39:16).
+- **Pergunta, verbatim:** *"A #411 traz a trava que só deixa abrir agentes da equipe bigtech neste projeto. Se um dia essa trava não conseguir rodar (arquivo sumido ou erro), o que deve acontecer? Só se aplica depois de a #411 entrar."*
+- **Resposta, verbatim:** *"Deixar passar com aviso"*, fora da opção recomendada. Descrição da opção escolhida: *"É como está hoje. O trabalho não para, mas um agente de fora pode abrir sem a trava perceber."*
+- **Recusadas:** *"Barrar o agente (Recomendado)"* (*"Na dúvida, nada abre. Custo: se o arquivo sumir, nenhum agente abre até ser restaurado. Autoriza mexer no ajuste local do projeto."*) e *"Barrar só em erro"* (*"Barra quando a trava quebra ou demora, e libera se o arquivo não existir."*).
+- **O que fica decidido:** nada muda na trava nem no ajuste local do projeto. Quando a trava não consegue rodar, o agente abre com um aviso, e o líder aceitou o risco que a opção descreve. Vale depois que o PR 411 entrar.
+- **O que continua:** a trava do PR 411 nega a chamada cuja entrada ela não consegue ler, como diz o texto da GL-51 naquele ramo. A resposta trata só da trava que não roda.
+- **Onde fica:** só neste registro. A GL-51 está no ramo `w9c-trava-bigtech-2612`, não neste, e o texto dela não muda.
+
+### D-WP1-0652 - Higiene do CI: o aviso mensal vem por proposta automática, e o autoteste do segredo na junção entra
+
+- **Quem decidiu:** o líder, na primeira e na segunda rodada.
+- **Aviso mensal das ferramentas fixas do CI (`CI-FALHAS-FERRAMENTAS-FIXAS`):**
+  - **Pergunta (13:37:20), verbatim:** *"Na limpeza já aprovada do servidor há um aviso mensal sobre as ferramentas de terceiros que o projeto usa lá, presas a uma versão exata. Como quer receber esse aviso?"*
+  - **Resposta (13:39:16), verbatim:** *"Proposta automática (Recomendado)"*. Descrição: *"Uma vez por mês o robô do GitHub abre uma proposta de atualização, e o senhor decide se entra."*
+  - **Recusada:** *"Conferência manual"* (*"Sem robô: alguém confere as versões a cada onda. Depende de lembrança."*).
+  - **O que fica decidido:** o Dependabot, robô de atualização do GitHub, abre uma proposta por mês, e cada uma só entra com a decisão do líder. A mensagem de commit que ele escreve sozinho fica só em inglês (D-WP1-0653).
+  - **Não perguntado, fica em aberto:** a linha da tabela também trazia a conferência manual a cada onda das demais ferramentas, as que não são actions. A pergunta não tratou dessa parte.
+- **Autoteste do segredo na junção (`CI-SEGREDOS-EM-MERGE-SELFTEST`):**
+  - **Pergunta (13:39:28), verbatim:** *"A limpeza do servidor tem um terceiro item que o senhor ainda não aprovou: um autoteste que planta um segredo falso numa junção e exige que a varredura de segredos o pegue. Entra junto?"*
+  - **Resposta (13:40:07), verbatim:** *"Entra (Recomendado)"*. Descrição: *"Prova que a varredura de segredos morde de verdade no caso de junção, que hoje ninguém testa. Custa pouco, depois do primeiro item."*
+  - **Recusada:** *"Fica de fora"* (*"Entram só os dois itens já aprovados."*).
+  - **O que fica decidido:** o item, que a D-WP1-0647 registrou como não perguntado, está aprovado e vem depois do primeiro item de higiene, `CI-SEGREDOS-NA-MARCA`. A D-WP1-0647 não é editada.
+
+### D-WP1-0653 - GL-21: a mensagem que o Dependabot escreve sozinho fica só em inglês
+
+- **Quem decidiu:** o líder, em duas perguntas: a primeira na primeira rodada (13:37:20, resposta às 13:39:16) e a segunda logo depois, sobre o alcance (13:39:28, resposta às 13:40:07).
+- **Primeira pergunta, verbatim:** *"O robô do GitHub escreve a mensagem de cada atualização só em inglês, e a lei do projeto (GL-21) exige português e inglês. O que fazer?"* Opções: *"Exceção para o robô (Recomendado)"* (*"A lei ganha uma exceção escrita, só para as mensagens automáticas dele. Muda a lei, por isso a pergunta é sua."*) e *"Reescrever à mão"* (*"A lei fica como está e cada proposta do robô é reescrita antes de entrar."*).
+- **Resposta, verbatim, escrita por ele, fora das opções:** *"ingles apenas"*.
+- **Segunda pergunta, verbatim:** *"O senhor respondeu "ingles apenas" sobre as mensagens do robô do GitHub. A lei GL-21 hoje exige português e inglês em toda mensagem de commit. Qual é o alcance da mudança?"*
+- **Resposta, verbatim:** *"Só o robô (Recomendado)"*. Descrição: *"Só as mensagens automáticas dele ficam em inglês. As nossas seguem em português e inglês, para o senhor continuar lendo o histórico na sua língua."*
+- **Recusada:** *"Todas as mensagens"* (*"Todo commit do projeto passa a ser só em inglês. Contra: o histórico deixa de ter português, e travas e modelos que exigem as duas línguas teriam de mudar."*).
+- **O que fica decidido:** a GL-21 ganha uma exceção escrita, só para a mensagem de commit que o Dependabot escreve sozinho. Todo commit que o projeto escreve segue em português e em inglês. O texto está na GL-21, no parágrafo logo depois do que começa por *"Vale para todo commit"*, e o índice das leis ganhou a mesma nota.
+- **Como a pergunta foi feita (LEI DAS LEIS), registrado como fato:** o argumento contra apareceu só na opção mais larga. Nenhuma das duas perguntas mostrou o texto da emenda ao líder para confirmar ou cancelar. Depois, às 14:45:55 do mesmo dia, o líder viu o texto e o confirmou (D-WP1-0658).
+- **Não muda:** o resumo da GL-21 no `CLAUDE.md` (*"commit em pt-br e inglês"*), que continua certo para todo commit que o projeto escreve.
+
+### D-WP1-0654 - A linha de várias partes: nome `stroke_polyline`, ordem S3, E2 e S4, e cor por ponto desde o começo
+
+- **Quem decidiu:** o líder, na segunda e na terceira rodada.
+- **Nome público:**
+  - **Pergunta (13:39:28), verbatim:** *"Próximo recurso de desenho: uma linha de várias partes (contorno grosso passando por vários pontos, só trechos retos). Que nome quem usa o framework digita?"*
+  - **Resposta (13:40:07), verbatim:** *"stroke_polyline (Recomendado)"*. Descrição: *"Diz que são trechos retos e deixa "stroke_path" livre para um futuro caminho com curvas, que é o sentido de "path" em outras bibliotecas. O Godot usa "polyline"."*
+  - **Recusada:** *"stroke_path"* (*"Igual ao nome que o item tem hoje na lista. Sugere curvas que o recurso não tem."*).
+  - **Medido no `origin/main` `610ef3aa`:** nenhum cabeçalho público usa `stroke_path`. O nome só existe no átomo interno `src/draw2d/stroke_path_check.*` e no teste dele, então nada público muda de nome.
+  - **Leitura do main, não do líder:** o tipo de estilo acompanha o nome, e o `gltfx_path_style` da decisão L1 do CTO (23/12) muda de nome no plano da S4. Fora isso, a pergunta não tratou das decisões L1 a L5, que o CTO tomou em 23/12 pela delegação do líder (*"c-level resolve com o que for mais completo para comunidade e consultando web"*) e que seguem como estão.
+  - **O ID `R2D-STROKE-PATH` fica**, porque outras linhas da tabela dependem dele.
+- **Ordem:**
+  - **Pergunta (13:39:28), verbatim:** *"Outro pedido já decidido é a borda suave nas formas desenhadas (liga e desliga). O que vem primeiro: a linha de várias partes ou a borda suave?"*
+  - **Resposta (13:40:07), verbatim:** *"Intercalar (Recomendado)"*. Descrição: *"Primeiro o cálculo da linha, depois o liga e desliga da borda, depois a função pública da linha. Evita dois trabalhos no mesmo arquivo."*
+  - **Recusadas:** *"Linha inteira primeiro"* (*"A linha chega antes e a borda é adaptada depois."*) e *"Borda primeiro"* (*"A borda em todas as formas antes; a linha demora mais."*).
+  - **O que fica decidido:** a S3 da `R2D-STROKE-PATH`, depois a E2 da `R2D-EDGE-SMOOTHING`, depois a S4 da `R2D-STROKE-PATH`. O CTO já tinha posto a S4 depois da E2 em 23/12; a resposta confirma isso e põe a S3 antes da E2. A E2 continua só abrindo com a revisão de API dela, a E0, feita ou com o arquivo dela achado.
+- **Cor, espessura e textura ao longo da linha:**
+  - **Pergunta (13:40:15), verbatim:** *"Na linha de várias partes, a espessura, a cor e a textura podem mudar ao longo dela (rastro que afina, pincel, degradê). Fazer isso agora ou depois?"*
+  - **Resposta (13:41:20), verbatim:** *"Cor por ponto já"*, fora da opção recomendada. Descrição da opção escolhida: *"Cor varia ao longo da linha desde o começo; espessura fica para depois."*
+  - **Recusadas:** *"Uniforme agora (Recomendado)"* (*"Uma espessura e uma cor na linha toda, com item novo antes da versão 1.0 para variar por ponto. Não atrasa e não quebra quem já usar."*) e *"Espessura e cor já"* (*"O mais completo, com pedido aberto em outros motores. Muda o cálculo das quinas e reabre o que já está pronto."*).
+  - **O que fica decidido:** a cor pode mudar de ponto a ponto desde a primeira versão pública da linha, a S4, e a assinatura dela vai com isso para a revisão de API. A espessura por ponto fica para depois.
+  - **Ordem do main, não do líder:** a espessura e a textura por ponto ganham a linha `R2D-POLYLINE-VARYING`, antes da 1.0. A opção escolhida não fala de 1.0 (a frase "antes da versão 1.0" é da opção recomendada, que foi recusada) nem de textura. O nome e a onda W9-B da linha são os do plano do CTO (D-WP1-0657).
+
+### D-WP1-0655 - Animação: a `ANIM-INTERPOLATE` fecha com o que funciona e se divide; a sombra de fora para dentro salta; o giro para deslocamento é contínuo
+
+- **Quem decidiu:** o líder, na terceira rodada (perguntas às 13:40:15, respostas às 13:41:20).
+- **Como organizar a linha:**
+  - **Pergunta, verbatim:** *"Animações: falta animar sombra, girar/mover (transform), filtros e medidas em porcentagem, mas essas quatro coisas ainda nem existem no framework. Como organizar o item de animação?"*
+  - **Resposta, verbatim:** *"Fechar e dividir (Recomendado)"*. Descrição: *"Fecha o item com o que já funciona. Sombra ganha item próprio depois que a sombra existir; o resto vira exigência de cada recurso. As transições andam antes."*
+  - **Recusadas:** *"Um item único novo"* (*"Tudo o que falta num só item, feito depois do último recurso. Simples de acompanhar, mas tudo anima tarde."*) e *"Manter aberto"* (*"O item fica como está, e as transições esperam ou precisam de exceção."*).
+  - **O que fica decidido:** a sombra ganha a linha `ANIM-INTERPOLATE-SHADOW`, depois da `R2D-BOXSHADOW`; animar `transform`, filtro e comprimento contra porcentagem vira exigência da `R2D-TRANSFORM`, da `R2D-FILTER-COLOR` e da `GFSS-RESOLVE`, os donos que o brainstorm de um agente do main apontou; a `ANIM-TRANSITION` anda antes.
+  - **Por que o Status da `ANIM-INTERPOLATE` segue 🟡 neste registro:** as quatro partes entregues estão no `main`, mas só a IN-1 (PR #299) tem CI verde no próprio commit da junção. A IN-2 (PR #286), a IN-3 (PR #336) e o conserto da saturação (PR #352) só têm verde posterior; o run 52005738640, em `0ba40e70`, contém as quatro. Na T6B, essa mesma situação precisou que o líder aceitasse o verde posterior (D-WP1-0647). Os runs estão na linha da tabela.
+  - **Achado na conferência, fora da pergunta:** a IN-1 dá classe interpolável, ainda sem interpolador, a mais cinco propriedades: `backdrop-filter`, `clip-path`, `transform-origin`, `background-position` e `aspect-ratio` (`src/gfss/interpolation_class.cpp:63-77`, `origin/main` `610ef3aa`). A linha da tabela aponta donos prováveis, como leitura do agente. O §11.2 de `docs/gfss-property-registry-v1.md` também recusa unidades diferentes da mesma natureza, sem dono escrito, e `currentColor`, que ele dá à `GFSS-INHERIT`. O `gltfx-Relief_Depth` não existe no `main`, e a prova da `GFSS-BORDER-RELIEF` já pede que ele seja interpolado.
+  - **A onda W12 da linha nova é escolha do agente que registrou:** na W11, a mesma onda do pré-requisito, as duas pareceriam paralelas.
+- **Sombra de fora que vira sombra de dentro:**
+  - **Pergunta, verbatim:** *"Numa animação, uma sombra de fora vira uma sombra de dentro. O que o jogador deve ver?"*
+  - **Resposta, verbatim:** *"Como no navegador (Recomendado)"*. Descrição: *"A troca é um salto, sem meio-termo, e a documentação ensina o contorno. Estilo copiado da web se comporta igual."*
+  - **Recusada:** *"Uma some, outra surge"* (*"Fica mais suave, mas diverge do que a web faz."*).
+  - **O que fica decidido:** o par de fora contra de dentro é discreto, um salto, e a documentação ensina o contorno. Entra no critério da `ANIM-INTERPOLATE-SHADOW`.
+- **Giro que vira deslocamento:**
+  - **Pergunta, verbatim:** *"Uma animação vai de um giro para um deslocamento, que são movimentos de tipos diferentes. O que deve acontecer?"*
+  - **Resposta, verbatim:** *"Movimento contínuo (Recomendado)"*. Descrição: *"Como no padrão da web: o caminho é calculado combinando os dois. Um giro longo pode encurtar o percurso, e isso fica documentado."*
+  - **Recusada:** *"Salto seco no meio"* (*"Mais simples e previsível, porém menos completo que motores parecidos."*).
+  - **O que fica decidido:** listas de transformação de tipos diferentes se interpolam de forma contínua, pela regra do CSS, que converte as duas pontas em matriz; o encurtamento do giro longo fica documentado. Entra no critério da `R2D-TRANSFORM`.
+
+### D-WP1-0656 - Velocidade do CI: primeiro, estudar o trabalho de checagem de memória
+
+- **Quem decidiu:** o líder, na quarta rodada (pergunta às 13:42:39, resposta às 13:46:37).
+- **Pergunta, verbatim:** *"Depois dos ramos vêm as fatias para o servidor terminar mais rápido. Medi a alternativa que não exige instalar nada: reaproveitar compilações pouparia de 1 a 2 minutos em alguns trabalhos, mas zero na espera total, porque quem dita o tempo é o trabalho de checagem de memória (cerca de 31 minutos). O que fazer primeiro?"*
+- **Resposta, verbatim:** *"Estudar o de memória (Recomendado)"*. Descrição: *"Atacar o trabalho que dita a espera. É o único que encurta o tempo que o senhor sente. Primeiro medir e propor, sem mudar nada."*
+- **Não escolhidas como primeiro passo:** *"Reaproveitar compilações"* (*"Alivia o servidor em alguns trabalhos, sem encurtar a espera total."*), *"Instalar o ccache"* (*"Ferramenta nova nas imagens do servidor. Ganho estimado em alguns trabalhos; na espera total pode ser zero."*) e *"Nada de velocidade"* (*"Pula as três fatias e segue para os recursos do framework."*).
+- **O que fica decidido:** depois dos ramos abertos, o primeiro trabalho de velocidade do CI é medir e propor, sem mudar nada, sobre o trabalho de checagem de memória que dita a espera da rodada. A pergunta era sobre o que vem primeiro; as outras opções não foram descartadas de vez.
+- **De onde vêm os números da pergunta** (relato de agente ao main, não conferido por quem registra): 1857 s no run 52539205964, de um PR em que a suíte do Windows não rodou; 2412 s na checagem de memória do Windows no run 52527513662. Leitura de quem registra: qual das duas dita a espera numa rodada completa fica para o estudo.
+- **Onde fica:** uma entrada na INBOX do `TODO.md`; nenhuma linha da tabela foi criada.
+
+## 29/12/2026, 13:54 a 14:15 (hora do transcript) | Como se escreve a cor por ponto na linha de várias partes (D-WP1-0657) | decisão do líder, por `AskUserQuestion`
+
+- **Fonte:** o main perguntou por `AskUserQuestion` às 13:54:17, e o líder respondeu às 14:15:22, pelas horas do transcript da sessão `78ceddba`. A pergunta é a dúvida D1 do plano do CTO de 29/12/2026 para a `R2D-STROKE-PATH` (passo 2 da GL-34), que ainda está fora do repositório.
+- **Quem registrou:** um agente redator, por ordem do main.
+
+### D-WP1-0657 - A cor por ponto tem nome próprio: `stroke_polyline` para uma cor, `stroke_polyline_colors` para uma cor por ponto
+
+- **Quem decidiu:** o líder.
+- **Pergunta, verbatim:** *"O plano da linha de várias partes está pronto e falta uma escolha sua: como quem usa o framework escreve a linha quando quer uma cor por ponto?"*
+- **Resposta, verbatim:** *"Dois nomes (Recomendado)"*. Descrição: *"stroke_polyline para uma cor só e stroke_polyline_colors para uma cor por ponto. É o mesmo par do Godot e segue o costume do framework."*
+- **Recusadas:** *"Um nome, duas formas"* (*"Só stroke_polyline, aceitando uma cor ou uma lista. Contra: escrever {} no lugar da cor deixa de compilar, o que o projeto já recusou antes."*) e *"Um nome, sempre lista"* (*"Quem quer uma cor só cria uma lista com uma cor. Um nome para decorar, mas o caso simples fica mais verboso."*).
+- **O que fica decidido:** a parte pública da `R2D-STROKE-PATH` (a S4c do plano) traz dois métodos: `stroke_polyline`, com uma cor para a linha toda, e `stroke_polyline_colors`, com uma cor por ponto. Completa a D-WP1-0654 (*"Cor por ponto já"*). A assinatura ainda passa pela revisão de API da fatia.
+- **O costume da casa, medido no `origin/main` `610ef3aa`:** o desenhador já tem o par `fill_triangles` e `fill_indexed_triangles` (`include/glintfx/draw2d/renderer_2d.hpp:428-430`). Segundo o plano, não conferido por quem registra: o par do Godot é `draw_polyline` e `draw_polyline_colors`, e a forma de um nome com duas formas já foi recusada na D-W8-282.
+- **Do mesmo plano, sem pergunta ao líder** (decisões técnicas do CTO, que o plano chama de reversíveis antes da 1.0): o estilo se chama `gltfx_polyline_style`, no lugar do `gltfx_path_style` da decisão L1 de 23/12; duas linhas novas entram na W9-B da tabela, `R2D-POLYLINE-VARYING` (espessura e textura por ponto, §6.1 do plano) e `R2D-POLYLINE-EDGE` (borda suave na polilinha, §6.2).
+- **Nome da linha:** a linha de espessura e textura que a D-WP1-0654 abriu usa o nome e a onda do plano, `R2D-POLYLINE-VARYING`, na W9-B. Um rascunho deste registro, que não foi ao remoto, a chamava `R2D-POLYLINE-WIDTH-TEXTURE`, na W9-E.
+- **Fato e leitura separados (GL-27):** o plano chama de *"Ordem do líder de 29/12/2026: depois da cor por ponto, antes da 1.0."* a regra da `R2D-POLYLINE-VARYING`. A opção que o líder escolheu na D-WP1-0654 diz só que a espessura fica para depois; o "antes da 1.0" e a textura são ordem do main.
+- **Correção na mesma rodada, fato:** a linha da `R2D-EDGE-SMOOTHING` dizia que a auditoria E0 não estava no repositório nem em `.trabalho/`. O plano a acha em `.trabalho/w9b/cto-edge/e0/auditoria-api-edge-smoothing.md`, fora do repositório, e o arquivo existe; a linha recebeu a correção.
+
+## 29/12/2026, 14:29 a 14:45 (hora do transcript) | A exceção da GL-21 confirmada e a `ANIM-INTERPOLATE` fechada pelo verde posterior (D-WP1-0658 e D-WP1-0659) | decisões do líder, por `AskUserQuestion`
+
+- **Fonte:** o main fez as duas perguntas numa só rodada de `AskUserQuestion`, às 14:29:41, e o líder respondeu às 14:45:55, pelas horas do transcript da sessão `78ceddba`.
+- **Quem registrou:** um agente redator, por ordem do main.
+
+### D-WP1-0658 - GL-21: o líder viu o texto da exceção do Dependabot e o confirmou
+
+- **Quem decidiu:** o líder.
+- **Pergunta, verbatim:** *"Este é o texto que entra na lei GL-21, e o senhor ainda não o tinha visto: "a mensagem de commit que o Dependabot, o robô de atualização do GitHub, escreve sozinho na proposta de atualização dele fica só em inglês, como ele a escreve. Todo commit que o projeto escreve, de pessoa ou de agente, segue em português e em inglês." Confirma?"*
+- **Resposta, verbatim:** *"Confirmar (Recomendado)"*. Descrição: *"A lei ganha essa única exceção. Contra: é o primeiro commit no histórico que o senhor não lerá em português; é só troca de versão, uma vez por mês."*
+- **Recusada:** *"Cancelar"* (*"A lei fica como está, e cada proposta mensal do robô precisa ser reescrita nas duas línguas antes de entrar."*).
+- **O que fica decidido:** a exceção da D-WP1-0653 vale com o texto mostrado, e a LEI DAS LEIS fica cumprida para ela: o texto foi ao líder, com o argumento contra, e ele o confirmou. A GL-21 traz o registro desta confirmação.
+- **Diferença de redação, acertada:** o texto gravado antes da pergunta dizia "segue a forma acima, em português e em inglês", e a pergunta mostrou "segue em português e em inglês". A lei ficou com a forma que o líder confirmou; o sentido não muda.
+
+### D-WP1-0659 - A `ANIM-INTERPOLATE` fecha pelo verde posterior
+
+- **Quem decidiu:** o líder.
+- **Pergunta, verbatim:** *"O item de animação já entregou tudo, mas a conferência do servidor das três entregas foi cancelada por envios seguintes. O primeiro verde com as quatro partes juntas é posterior. Aceita esse verde para fechar o item, como aceitou no outro caso hoje?"*
+- **Resposta, verbatim:** *"Aceitar (Recomendado)"*. Descrição: *"O código das quatro partes está nesse verde. O item fecha e as transições podem começar."*
+- **Recusada:** *"Manter parcial"* (*"O item só fecha com uma conferência nova e exata, que custa mais uma rodada no servidor."*).
+- **O que fica decidido:** a `ANIM-INTERPOLATE` passa a ✅ com o verde posterior como prova, como na T6B (D-WP1-0647), e a `ANIM-TRANSITION` pode começar. O resto da linha já tinha se dividido pela D-WP1-0655.
+- **Medido por quem registra, em 29/12:** o run 52005738640, que o main indicou, saiu verde no `main` em `0ba40e70` (26/12/2026): 32 de 36 trabalhos verdes, nenhum com falha, e os 4 pulados são os dois geradores de pinagem, a conferência de versão e o trabalho só de texto. Os quatro commits de junção (IN-1 `e5ab8476`, IN-2 `1ce451de`, IN-3 `5396fa80` e o conserto da saturação `e6c34e1e`) estão no histórico de `0ba40e70`.
+- **Também medido:** o primeiro verde do `main` com as quatro partes juntas é anterior: o run 51588010634, em `29a3d45d` (24/12/2026), com 31 de 35 trabalhos verdes e 4 pulados, que também tem os quatro commits no histórico. A pergunta falava do "primeiro verde com as quatro partes juntas" sem dar o número; as duas rodadas contêm o código das quatro partes.
+- **Fora das perguntas:** as cinco propriedades que a IN-1 classifica como interpoláveis, sem interpolador, e que a pergunta da D-WP1-0655 não nomeou (`backdrop-filter`, `clip-path`, `transform-origin`, `background-position` e `aspect-ratio`) receberam a exigência nas linhas donas pela D-WP1-0660, decisão técnica da linha do CTO.
+
+## 29/12/2026, por volta das 15:01 (hora em que o estudo foi gravado) | Donos da interpolação de cinco propriedades (D-WP1-0660) | decisão técnica da linha do CTO (GL-49), a ratificar
+
+### D-WP1-0660 - Cinco propriedades com interpolação sem dono ganham a exigência nas linhas que as leem
+
+- **Quem decidiu:** decisão técnica (GL-49) que o main manda registrar como da linha do CTO. O estudo que a sustenta foi escrito por um agente de produto (`product-manager`), que o main despachou às 14:58 (hora do transcript), e gravado fora do repositório por volta das 15:01. A ratificar, como a GL-49 manda (passo 5).
+- **Dúvida:** que linha da tabela recebe a interpolação de `backdrop-filter`, `clip-path`, `transform-origin`, `background-position` e `aspect-ratio`. A IN-1 as classifica como interpoláveis, sem interpolador (`src/gfss/interpolation_class.cpp:69-77`, `origin/main` `610ef3aa`), e a pergunta da D-WP1-0655 não as nomeou. O estudo a classifica como técnica (GL-49, passo 1).
+- **Escolha:** nenhuma linha nova. Cada propriedade já tem a linha que a lê no registro de propriedades (`docs/gfss-property-registry-v1.md`), e a interpolação entra como exigência dela: `backdrop-filter` na `R2D-BACKDROP-BLUR`, `clip-path` na `GFSS-CLIP`, `transform-origin` na `R2D-TRANSFORM`, `background-position` na `GFSS-OBJECT-FIT` e `aspect-ratio` na `LAYOUT-ASPECT-RATIO`. As cinco guardam valor composto (lista, forma, par ou razão), e a mistura de um componente só, da IN-2, não basta: cada dona entrega o interpolador do seu valor. As cinco ganham a `ANIM-INTERPOLATE` como pré-requisito, e as três que misturam comprimento com porcentagem (`GFSS-CLIP`, `R2D-TRANSFORM` e `GFSS-OBJECT-FIT`) ganham também a `GFSS-RESOLVE`. O critério de cada uma segue o padrão da web, está escrito na linha dela e leva a mesma prova (GL-40).
+- **Inferência, separada do fato (GL-27):** a D-WP1-0655 diz *"o resto vira exigência de cada recurso"*. Ler esse "resto" como incluindo estas cinco é inferência da linha do CTO, porque a pergunta nomeou só sombra, `transform`, filtro e porcentagem.
+- **As 10 recomendações, por relevância (GL-49, passo 3), copiadas do estudo:**
+  1. Um interpolador só para `filter` e `backdrop-filter` ([Filter Effects 1](https://www.w3.org/TR/filter-effects-1/)).
+  2. Completar lista curta e `none` com valores neutros (mesma fonte).
+  3. Razão pelo logaritmo ([CSS Values 4](https://www.w3.org/TR/css-values-4/)).
+  4. Razão degenerada é discreta (mesma fonte).
+  5. Forma só mistura com a mesma função ([CSS Shapes 1](https://www.w3.org/TR/css-shapes-1/)).
+  6. Documentar o salto de forma e o contorno ([relato](https://gradientlab.pages.dev/blog/clip-path-animations)).
+  7. Unidades mistas em forma e posição não podem saltar ([fórum do GSAP](https://gsap.com/community/forums/topic/26644-clip-path-animation-not-working/)).
+  8. Origem e posição interpolam por valor calculado, eixo a eixo ([CSS Transforms 1](https://www.w3.org/TR/css-transforms-1/)).
+  9. Medir o custo do desfoque animado ([Chrome](https://developer.chrome.com/blog/animated-blur)).
+  10. Posição de fundo deve servir à folha de sprites ([guia](https://www.joshwcomeau.com/animation/sprites/)).
+- **Conferido por quem registra, em 29/12, por trechos das páginas lidos com ferramenta automática:** o [Filter Effects 2](https://drafts.csswg.org/filter-effects-2/) manda animar o `backdrop-filter` pela seção 14 do Filter Effects 1, e o §14.1 deste traz as regras da lista (par a par; lista curta completada com valores iniciais; `none` vira a outra lista; o resto é discreto) (1 e 2). O CSS Values 4 §5.7.1 interpola a razão pelo logaritmo e diz que razão degenerada não se interpola (3 e 4). O CSS Shapes 1 §3.4 só interpola formas da mesma função e diz que, nos outros casos, não há interpolação definida (5). O relato da gradientlab confirma o salto, mas o contorno que ensina, repetir pontos, vale só para `polygon()`, que o registro deixa de fora (6). No fórum do GSAP, a animação falhava com zero sem unidade de um lado e porcentagem do outro, e o conserto foi usar a mesma unidade nas duas pontas; "não podem saltar" é conclusão do estudo (7). O `transform-origin` (CSS Transforms 1) e o `aspect-ratio` (CSS Sizing 4) animam por valor calculado, e o `background-position` (CSS Backgrounds 3) anima como lista repetível, uma posição por camada (8). O Chrome diz que animar o desfoque é muito lento (9). O guia de sprites anima `object-position`, não `background-position`, com `steps()`, que o framework já tem (`include/glintfx/core/easing.hpp`) (10).
+- **O que ficou de fora:** ir além do padrão onde o navegador salta, que o estudo recomenda não fazer, e os achados vizinhos do mesmo estudo, não aplicados aqui: a animação do `blur()` e do `drop-shadow()` em `filter` não está escrita na `R2D-FILTER-BLUR` nem na `R2D-DROPSHADOW`; a `ANIM-TRANSITION` chega antes de várias donas, e o estudo sugere que a transição de uma propriedade ainda sem interpolador devolva recusa nomeada (§11.2 do registro); `px` contra `em` segue sem dono, segundo o estudo, com destino natural na `GFSS-RESOLVE`.
+- **Volta ao líder, segundo o estudo:** deixar alguma das cinco sem animação na 1.0, ou mandá-la para depois, que é corte de escopo; ir além do padrão onde o navegador salta; ou criar linha nova no lugar das donas. O estudo diz que hoje não há pergunta obrigatória ao líder.
+- **O que muda se o líder reverter:** saem das cinco linhas o trecho da exigência e os pré-requisitos que esta decisão pôs, e o destino que o líder escolher recebe o texto. As cinco linhas estão pendentes, e nenhum código depende disto hoje.
+- **Efeito na ordem, medido em 29/12:** a `GFSS-RESOLVE` (W-UI-3) está pendente, e a `GFSS-CLIP`, a `R2D-TRANSFORM` e a `GFSS-OBJECT-FIT` passam a esperar por ela. A ordem foi conferida pela posição na tabela: a `GFSS-RESOLVE` vem antes das três, e a `ANIM-INTERPOLATE`, já concluída, vem antes das cinco. A conferência de ordem (`tests/tools/check_todo_dep_order.py`) não julga quatro das arestas novas (`GFSS-CLIP`, `R2D-TRANSFORM` e `GFSS-OBJECT-FIT` para a `GFSS-RESOLVE`, e `R2D-TRANSFORM` para a `ANIM-INTERPOLATE`), porque a W-UI-3 e a W-UI-4 não têm ordem de onda declarada: ela só as conta. As dependências posteriores que ela acusa seguem as mesmas 5 de antes, todas no legado.
+- **Onde fica:** nas cinco linhas donas do `TODO.md`.

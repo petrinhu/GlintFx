@@ -10,6 +10,10 @@
 # camada (tools/ci/ci_camadas.py) terminaram em success, em modo completo. A camada 2 so' e' reaproveitada com a 1.
 # Qualquer duvida roda a camada inteira e imprime o motivo.
 #
+# A marca e' so' o que a rodada disse de si, e por isso o commit dela e' conferido (`conferir_origem`): ou ele tem a
+# arvore do HEAD, ou o PR estava atras do main e o HEAD e' a mesma mescla que a rodada testou (`mesma_mescla`, excecao
+# de 28/12/2026 na GL-04).
+#
 # O texto de status e' lido por testes de texto. Se ele mudou desde a rodada reaproveitada, esses testes rodam: na suite
 # inteira da camada 2, quando ela roda; no trabalho `texto`, quando as duas camadas sao reaproveitadas. Se o seletor
 # disser que a mudanca pede mais que texto, nada e' reaproveitado.
@@ -36,6 +40,7 @@ import seletor  # noqa: E402
 ARQUIVO_CI = ".github/workflows/ci.yml"
 STATUS = ("TODO.md", "docs/reviews/")
 HEX_CHAVE = re.compile(r"[0-9a-f]{64}")
+DATA_API = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
 
 
 class ErroApi(Exception):
@@ -123,17 +128,56 @@ def procurar(camada, chave_, evento, ref, api, repo, repo_id, run_atual):
     return None, motivos[0] if motivos else "sem marca"
 
 
-def status_mudado(raiz, sha):
-    """Arquivos de status mudados entre a rodada de origem e o HEAD, na arvore final ou em qualquer commit do meio (a
-    rodada de PR testou a mescla com o main da hora, que pode ter trazido um deles)."""
+def _criada_em(rodada):
+    """Data de criacao dada pelo GitHub. Nao usa `run_started_at`, que muda quando a rodada e' repetida."""
+    data = rodada.get("created_at")
+    if not isinstance(data, str) or not DATA_API.fullmatch(data):
+        raise RuntimeError(f"data de criacao ausente ou malformada: {data!r}")
+    return data
+
+
+def mesma_mescla(raiz, rodada, api, repo, repo_id):
+    """None se o HEAD e' a mescla que a rodada de PR testou; senao, o motivo. A prova vem do git, que refaz a mescla, e
+    das datas do GitHub: o primeiro pai ja estava no main quando a rodada foi criada."""
+    if rodada.get("event") != "pull_request":
+        return "a rodada nao e' de PR"
+    pais = _git(raiz, "rev-list", "--parents", "-n", "1", "HEAD").decode().split()[1:]
+    if len(pais) != 2 or pais[1] != rodada["head_sha"]:
+        return "o HEAD nao e' a mescla do main com esse commit"
+    # Com conflito, a saida traz tambem os arquivos em conflito e nunca e' igual a uma arvore so'.
+    refeita = subprocess.run(["git", "-C", raiz, "merge-tree", "--write-tree", "--no-messages", *pais],
+                             capture_output=True, timeout=60).stdout
+    if refeita.strip() != _git(raiz, "rev-parse", "HEAD^{tree}").strip():
+        return "a mescla refeita pelo git nao da' a arvore do HEAD"
+    resposta = api(f"repos/{repo}/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha={pais[0]}&per_page=100")
+    envios = resposta.get("workflow_runs") if isinstance(resposta, dict) else None
+    if not isinstance(envios, list) or len(envios) != 1:
+        return f"o envio de {pais[0]} ao main nao tem exatamente uma rodada"
+    envio = envios[0]
+    lido = [envio.get(k) for k in ("event", "head_branch", "head_sha", "path")] + [(envio.get("repository") or {}).get("id")]
+    if lido != ["push", "main", pais[0], ARQUIVO_CI, repo_id]:
+        return f"a rodada devolvida nao e' a do envio de {pais[0]} ao main"
+    if _criada_em(envio) >= _criada_em(rodada):
+        return f"{pais[0]} ainda nao estava no main quando a rodada comecou"
+    return None
+
+
+def conferir_origem(raiz, rodada, api, repo, repo_id):
+    """Recusa (RuntimeError) a rodada cujo commit nao prova, sem a marca, que ela testou a arvore do HEAD."""
+    sha = rodada["head_sha"]
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise RuntimeError(f"commit de origem invalido: {sha!r}")
     if subprocess.run(["git", "-C", raiz, "merge-base", "--is-ancestor", sha, "HEAD"], capture_output=True).returncode:
         raise RuntimeError(f"o commit da rodada de origem ({sha}) nao e' ancestral do HEAD")
-    # O nome da marca e' so' o que a rodada de origem disse. No PR, a cabeca com esta mesma arvore tambem prova que o PR
-    # nao estava atras do main; atras dele, roda tudo.
     if chave(raiz, sha) != chave(raiz):
-        raise RuntimeError(f"o commit da rodada de origem ({sha}) tem outra arvore")
+        motivo = mesma_mescla(raiz, rodada, api, repo, repo_id)
+        if motivo:
+            raise RuntimeError(f"o commit da rodada de origem ({sha}) tem outra arvore, e {motivo}")
+
+
+def status_mudado(raiz, sha):
+    """Arquivos de status mudados entre a rodada de origem e o HEAD, na arvore final ou em qualquer commit do meio (a
+    rodada de PR testou a mescla com o main da hora, que pode ter trazido um deles)."""
     final = _git(raiz, "diff", "--name-only", "--no-renames", "-z", sha, "HEAD", "--", *STATUS)
     meio = _git(raiz, "log", "--full-history", "-m", "--format=", "--name-only", "--no-renames", "-z", f"{sha}..HEAD", "--", *STATUS)
     return {os.fsdecode(p) for p in (final + b"\0" + meio).split(b"\0") if p.strip()}
@@ -156,6 +200,8 @@ def decidir(raiz, evento, ref, api, repo, repo_id, run_atual):
                 origens[camada] = rodada
         if not origens:
             return saidas, None, linhas
+        for rodada in origens.values():
+            conferir_origem(raiz, rodada, api, repo, repo_id)
         mudados = sorted(set().union(*(status_mudado(raiz, r["head_sha"]) for r in origens.values())))
         texto = seletor.classificar(raiz, "status", "HEAD", False, lista=mudados) if mudados else None
         linhas.append(f"texto de status mudado desde a rodada de origem: {len(mudados)} arquivo(s) {mudados}")

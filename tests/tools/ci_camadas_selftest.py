@@ -117,8 +117,12 @@ TRECHOS_DAS_DIVISOES = {
              "run: python3 tools/ci/inventario_paridade.py build-preci parity_inventory.txt"],
     "parity": ['python3 tests/tools/ci_systems.py --tool conferir-pernas inventarios/todos parity-inv- "$CAMADA"',
                "python3 tests/tools/ci_systems.py --tool conferir-pernas medidas/todos measured- 2"],
-    "windows": ["FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', "
-                "(matrix.modo == 'estatico' || needs.mudancas.outputs.so_texto != 'true') && 'montagem_propria' || 'nenhum') }}"],
+    # The shared legs of linux and windows are the only ones that run the self-tests of tools (label ferramenta_ci).
+    "linux": ["FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', "
+              "matrix.modo == 'estatico' && 'montagem_propria|ferramenta_ci' || 'nenhum') }}"],
+    "windows": ["FORA: ${{ format('^({0}|{1}|{2})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', "
+                "(matrix.modo == 'estatico' || needs.mudancas.outputs.so_texto != 'true') && 'montagem_propria' || 'nenhum', "
+                "matrix.modo == 'estatico' && 'ferramenta_ci' || 'nenhum') }}"],
     "windows-montagem": ["ctest --test-dir build-montagem -L '^montagem_propria$' --no-tests=error --output-on-failure "
                          "--output-junit ctest-results-junit.xml"],
 }
@@ -203,6 +207,11 @@ def _casos_ci_yml():
          "divisao: parity sem a linha `python3"),
         ("ninguem roda montagem_propria no Windows", bom.replace("-L '^montagem_propria$'", "-L '^outro$'"),
          "divisao: windows-montagem sem a linha `ctest"),
+        ("ninguem roda ferramenta_ci no Linux", bom.replace("matrix.modo == 'estatico' && 'montagem_propria|ferramenta_ci'",
+                                                            "'montagem_propria|ferramenta_ci'"),
+         "divisao: linux sem a linha `FORA"),
+        ("ninguem roda ferramenta_ci no Windows", bom.replace("matrix.modo == 'estatico' && 'ferramenta_ci'", "'ferramenta_ci'"),
+         "divisao: windows sem a linha `FORA"),
         ("final sem um trabalho", bom.replace("cachyos-repo-gerar, clang", "clang"), "diferenca ['cachyos-repo-gerar']"),
     ]
 

@@ -283,6 +283,29 @@ GLINTFX_TEST(a_nul_before_the_last_byte_is_still_an_error) {
     }
 }
 
+GLINTFX_TEST(a_nul_inside_a_comment_is_skipped_with_the_comment) {
+    using namespace std::string_view_literals;
+    for (const std::string_view source : {"a # c\0d\nb"sv, "a // c\0d\nb"sv, "a /* c\0d */ b"sv}) {
+        const drained d = drain(source);
+        GLINTFX_CHECK(!d.error.has_value());
+        GLINTFX_CHECK(d.tokens.size() == 3); // a, b, end_of_input
+        if (d.tokens.size() == 3) {
+            GLINTFX_CHECK(d.tokens[1].text == "b");
+        }
+    }
+}
+
+GLINTFX_TEST(a_nul_inside_a_string_is_kept_as_a_byte_of_it) {
+    using namespace std::string_view_literals;
+    const drained d = drain("\"a\0b\""sv);
+    GLINTFX_CHECK(!d.error.has_value());
+    GLINTFX_CHECK(d.tokens.size() == 2); // "a\0b", end_of_input
+    if (d.tokens.size() == 2) {
+        GLINTFX_CHECK(d.tokens[0].kind == token_kind::string);
+        GLINTFX_CHECK(d.tokens[0].text == "a\0b"sv);
+    }
+}
+
 GLINTFX_TEST(escaped_quote_does_not_close_the_string) {
     const drained d = drain("\"a\\\"b\" \"c\\\\\" d");
     GLINTFX_CHECK(!d.error.has_value());

@@ -1116,8 +1116,8 @@ run_cppcheck_batch() {
 # "consider std::find_if instead of this loop" - not a bug) and
 # `unusedFunction` (which false-positives on any function only used
 # from a translation unit outside whatever file list gets passed in a
-# single invocation, e.g. tests/embed_name_collision/dummy.cpp's
-# dummy_symbol - it IS used, from a sibling TU cppcheck never sees
+# single invocation, e.g. tests/embed/own_glintfx_target.cpp's
+# own_target_symbol - it IS used, from a sibling TU cppcheck never sees
 # here). CONTRACT.md's own gate philosophy is "0 security/bugprone
 # errors", not zero style opinions; measured both ways building this
 # slice before choosing this flag.

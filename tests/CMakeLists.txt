@@ -7159,16 +7159,20 @@ endif()
 # FetchContent takes after populating the tree), not just via the
 # installed package above, and that the GLINTFX_INSTALL=ON opt-in path
 # genuinely installs glintfx's headers and CMake package when an
-# embedding consumer asks for it. POSIX sh; same declared downgrade as
+# embedding consumer asks for it. The opt-in build also declares a
+# consumer target named `glintfx`, which must not hit CMake Error ...
+# policy CMP0002 against glintfx's own internal target (FIX-CONSUMO-2,
+# achado QA-3; see src/CMakeLists.txt). POSIX sh; same declared downgrade as
 # layers_test/consume_test above: runs in the Linux jobs of the matrix,
 # not on Windows, which does not have `sh` by default. Windows coverage
 # of this same embedding path is a dedicated CI step, not a ctest case,
 # same shape as consume_test's own Windows counterpart above -
-# tools/ci/check-embed.ps1 proves the identical five things (configure/
+# tools/ci/check-embed.ps1 proves the identical six things (configure/
 # build/run via add_subdirectory, generated headers scoped under the
 # embedded build dir, GLINTFX_INSTALL default not leaking headers, the
-# GLINTFX_INSTALL=ON opt-in genuinely installing them, and
-# GLINTFX_BUILD_EXAMPLES=OFF in the embedded cache), invoked from
+# GLINTFX_INSTALL=ON opt-in genuinely installing them,
+# GLINTFX_BUILD_EXAMPLES=OFF in the embedded cache, and a consumer
+# target named `glintfx` not colliding), invoked from
 # the `windows` job in .github/workflows/ci.yml (CI-CONSUME).
 if(UNIX)
     # glintfx-nested-build: heavy - monta um CMake + Ninja inteiro num diretorio temporario (35 a 115 s serial, medido pelo CTO no run 36202987723); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5
@@ -7483,23 +7487,6 @@ if(UNIX)
             "${CMAKE_CXX_COMPILER}"
     )
     set_tests_properties(output_name_test PROPERTIES LABELS consume RESOURCE_LOCK glintfx_build_dir)
-endif()
-
-# Target name collision gate (FIX-CONSUMO-2, achado QA-3): proves an
-# embedding consumer can declare its own `glintfx` target without
-# hitting CMake Error ... policy CMP0002 against glintfx's own internal
-# library target (renamed to glintfx_library; see src/CMakeLists.txt).
-# POSIX sh; same declared downgrade as the other consumption gates above.
-if(UNIX)
-    # glintfx-nested-build: heavy - monta um CMake + Ninja inteiro num diretorio temporario (35 a 115 s serial, medido pelo CTO no run 36202987723); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5
-    add_test(
-        NAME no_target_collision_test
-        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_no_target_collision.sh"
-            "${PROJECT_SOURCE_DIR}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
-            "${CMAKE_CXX_COMPILER}"
-    )
-    set_tests_properties(no_target_collision_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
 endif()
 
 # Controle do fallback de TMPDIR (GL-09, emenda de 22/10/2026): os gates de
@@ -9462,7 +9449,7 @@ if(WIN32)
     # itself, the "folga P2" line tests/tools/ctest_aggregate.py prints in every CI leg) got the
     # same rule, each with its own numbers at its own registration: public_name_collision_test,
     # pkgconfig_test, pkgconfig_validate_test, embed_test, gl_codegen_host_leak_test,
-    # install_packager_layout_test, no_target_collision_win_test, install_includedir_win_test,
+    # install_packager_layout_test, install_includedir_win_test,
     # dep_zero_selftest, claim_citations_test, claim_citations_selftest and examples_pass_test.
     # Where the file already recorded a worse completed time (re-read from that run's log), that
     # one counts. install_includedir_test timed out once (run 38247951304, where four tests timed
@@ -9516,21 +9503,6 @@ if(WIN32)
     # 38556511988); rule 4: 3 x 60.11 = 180.33 -> 210 s.
     set_tests_properties(install_includedir_win_test PROPERTIES TIMEOUT 210)
 
-    # glintfx-nested-build: heavy - monta um CMake + Ninja/MSVC inteiro num diretorio temporario (37,52 s serial no Windows, run 36202987723, medido pelo CTO); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5 (gemeo Windows do I1, GL-04)
-
-    add_test(
-        NAME no_target_collision_win_test
-        COMMAND "${GLINTFX_PWSH_EXECUTABLE}" -NoProfile -File
-            "${PROJECT_SOURCE_DIR}/tools/ci/check-no-target-collision-win.ps1"
-            -GlintfxSourceDir "${PROJECT_SOURCE_DIR}"
-            -FixtureSrcDir "${CMAKE_CURRENT_SOURCE_DIR}/embed_name_collision"
-    )
-    set_tests_properties(no_target_collision_win_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
-    # TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep
-    # are written at embed_win_test): worst completed time 61.04 s ("Windows - Debug", run
-    # 38533813188); rule 4: 3 x 61.04 = 183.12 -> 210 s.
-    set_tests_properties(no_target_collision_win_test PROPERTIES TIMEOUT 210)
-
     # glintfx-build-dir: escreve (RESOURCE_LOCK glintfx_build_dir) - INFERENCIA por leitura de check-output-name-win.ps1 (`cmake --install $buildDir`, gemeo do output_name_test); nao medido aqui
 
     add_test(
@@ -9566,8 +9538,8 @@ endif()
 # The nested builds use 3.5 of 4 cores each (27/12/2026, taskset -c 2-5), and two at a time take as long as one after the
 # other (83.9 s against 83.6 s): the lock stays, and PROCESSORS keeps ctest from starting more than one test beside them.
 foreach(glintfx_nested_test IN ITEMS embed_test install_includedir_test install_packager_layout_test
-        gl_codegen_host_leak_test no_target_collision_test pkgconfig_test pkgconfig_validate_test
-        embed_win_test install_includedir_win_test no_target_collision_win_test public_name_collision_test)
+        gl_codegen_host_leak_test pkgconfig_test pkgconfig_validate_test
+        embed_win_test install_includedir_win_test public_name_collision_test)
     if(TEST ${glintfx_nested_test})
         set_tests_properties(${glintfx_nested_test} PROPERTIES PROCESSORS 3)
     endif()

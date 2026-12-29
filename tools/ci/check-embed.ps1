@@ -23,6 +23,10 @@
 #      when embedded: the value is read from the CMakeCache.txt of the
 #      really embedded glintfx, the same assertion check_embed.sh makes on
 #      Linux (the function alone is proved by examples_option_default_test).
+#   5. A consumer can name its OWN CMake target `glintfx` (FIX-CONSUMO-2,
+#      achado QA-3): the opt-in build of item 3 also declares that target
+#      (EMBED_OWN_GLINTFX_TARGET), must configure without CMP0002, and its
+#      consumer runs, the same assertion check_embed.sh makes on Linux.
 #
 # Usage: check-embed.ps1 -GlintfxSourceDir <path> -EmbedSrcDir <path>
 #
@@ -71,7 +75,8 @@ function Invoke-ConfigureEmbed([string]$embedSrc, [string]$embedBuild, [string]$
 }
 
 # Same configure as above, plus the opt-in flag a consumer sets to get
-# glintfx installed alongside its own artifacts (GlintfxOptions.cmake).
+# glintfx installed alongside its own artifacts (GlintfxOptions.cmake), and
+# the consumer's own target named `glintfx` (item 5 of the header).
 # Kept as its own function, not a parameterized variant of
 # Invoke-ConfigureEmbed(), because the two configure different consumer
 # intent, not the same intent with a knob (GODS_LAWS.md GL-17: a name that
@@ -82,8 +87,11 @@ function Invoke-ConfigureEmbed([string]$embedSrc, [string]$embedBuild, [string]$
 # Ninja is single-config, so this variant also chooses its configuration
 # here, at configure time, not via a later --config flag.
 function Invoke-ConfigureEmbedWithInstallOptIn([string]$embedSrc, [string]$embedBuild, [string]$glintfxSrc) {
-    cmake -S $embedSrc -B $embedBuild -G Ninja -DCMAKE_BUILD_TYPE=Release -DGLINTFX_SOURCE_DIR="$glintfxSrc" -DGLINTFX_INSTALL=ON
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    cmake -S $embedSrc -B $embedBuild -G Ninja -DCMAKE_BUILD_TYPE=Release -DGLINTFX_SOURCE_DIR="$glintfxSrc" -DGLINTFX_INSTALL=ON -DEMBED_OWN_GLINTFX_TARGET=ON
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "check-embed.ps1: configure failed for the consumer that declares its OWN target named glintfx, with GLINTFX_INSTALL=ON (CMP0002 above means glintfx's internal target took the bare name glintfx back)"
+        exit 1
+    }
 }
 
 function Invoke-BuildEmbed([string]$embedBuild) {
@@ -261,6 +269,8 @@ function Invoke-CheckInstallOptIn([string]$embedSrc, [string]$glintfxSrc, [strin
 
     Invoke-ConfigureEmbedWithInstallOptIn $embedSrc $optInBuild $glintfxSrc
     Invoke-BuildEmbed $optInBuild
+    Invoke-RunEmbed $optInBuild
+    Write-Host "check-embed.ps1: a consumer target named glintfx does not collide with glintfx's own internal target"
     Assert-InstallOptInInstallsGlintfx $optInBuild $optInPrefix
 }
 

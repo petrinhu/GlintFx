@@ -25,7 +25,7 @@
 # decision a Windows-only test could not rehearse locally at all.
 #
 # NOT add_subdirectory()'d by the main build (same convention as
-# tests/embed/ and tests/embed_name_collision/): an independent
+# tests/embed/): an independent
 # configure, run via add_test() in tests/CMakeLists.txt.
 #
 # GODS_LAWS.md GL-17: each assert_* macro below asks exactly one

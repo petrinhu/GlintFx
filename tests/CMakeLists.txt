@@ -7417,29 +7417,10 @@ if(UNIX)
 endif()
 
 # GL-CODEGEN-HOST-TOOL H-5 (D-11 of docs/plano-fecho-w7b.md, the Qt 6
-# QT_HOST_PATH dor that gate's own header cites): proves none of
-# GLINTFX_GL_CODEGEN_EXECUTABLE/GLINTFX_HOST_CXX_COMPILER/etc. leak
-# into the INSTALLED glintfx-config.cmake or glintfx.pc. python3, NOT
-# guarded by if(UNIX) (GATE-TREE-PARITY, the SAME shape x11_test/
-# check_pkgconfig_validate.py already proved works on all five
-# platforms - unlike its sh siblings above, this gate never shells out
-# to anything but `cmake` itself).
-# glintfx-nested-build: heavy - monta um CMake + Ninja inteiro num diretorio temporario (35 a 115 s serial, medido pelo CTO no run 36202987723); trinco PROVISORIO, vira `PROCESSORS n` medido na etapa 3 da A5
-add_test(
-    NAME gl_codegen_host_leak_test
-    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_gl_codegen_host_leak.py"
-        "${PROJECT_SOURCE_DIR}"
-        "${CMAKE_CXX_COMPILER}"
-        "${CMAKE_GENERATOR}"
-)
-set_tests_properties(gl_codegen_host_leak_test PROPERTIES LABELS "consume;compila_biblioteca;montagem_propria" RESOURCE_LOCK glintfx_nested_build)
-# TIMEOUT override, MEASURED not guessed (EMBED-WIN-TIMEOUT, D-W8-526; the rule and the sweep are
-# written at embed_win_test): ***Timeout 120.90 sec on "Arch - estatico" (run 38247951304, a
-# killed process, not used as a time); worst completed time 72.61 s ("Windows - Debug", run
-# 38390738988); rule 4: 3 x 72.61 = 217.83 -> 240 s.
-set_tests_properties(gl_codegen_host_leak_test PROPERTIES TIMEOUT 240)
-
+# QT_HOST_PATH dor that gate's own header cites): controls of the check
+# that none of GLINTFX_GL_CODEGEN_EXECUTABLE/GLINTFX_HOST_CXX_COMPILER/
+# etc. leak into the INSTALLED glintfx-config.cmake or glintfx.pc. The
+# real install it scans is the one of pkgconfig_validate_test below.
 # glintfx-blob: fora - monta CMake + Ninja de fixtura (pesado); coberto pelo ctest do preci
 
 add_test(
@@ -7703,6 +7684,11 @@ set_tests_properties(pkgconfig_validate_test PROPERTIES LABELS "consume;compila_
 # written at embed_win_test): worst completed time 116.84 s ("Windows - estatico", run
 # 38672501272), 97% of the 120 s default; rule 4: 3 x 116.84 = 350.52 -> 360 s.
 set_tests_properties(pkgconfig_validate_test PROPERTIES TIMEOUT 360)
+# The same install is also scanned for GL-CODEGEN-HOST-TOOL variables
+# (H-5). REQUIRED_FILES names the imported check, so tools/ci/seletor.py
+# selects this test when that script changes.
+set_tests_properties(pkgconfig_validate_test PROPERTIES
+    REQUIRED_FILES "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_gl_codegen_host_leak.py")
 
 # --selftest: pure logic controls (normalize_wrapped_message's own
 # wrap-immunity across a range of widths - the fix that also closes the
@@ -9432,7 +9418,7 @@ if(WIN32)
     # test whose worst completed time reached a third of its own ceiling (the trigger of rule 4
     # itself, the "folga P2" line tests/tools/ctest_aggregate.py prints in every CI leg) got the
     # same rule, each with its own numbers at its own registration: public_name_collision_test,
-    # pkgconfig_test, pkgconfig_validate_test, embed_test, gl_codegen_host_leak_test,
+    # pkgconfig_test, pkgconfig_validate_test, embed_test,
     # install_packager_layout_test, install_includedir_win_test,
     # dep_zero_selftest, claim_citations_test, claim_citations_selftest and examples_pass_test.
     # Where the file already recorded a worse completed time (re-read from that run's log), that
@@ -9521,7 +9507,7 @@ endif()
 # The nested builds use 3.5 of 4 cores each (27/12/2026, taskset -c 2-5), and two at a time take as long as one after the
 # other (83.9 s against 83.6 s): the lock stays, and PROCESSORS keeps ctest from starting more than one test beside them.
 foreach(glintfx_nested_test IN ITEMS embed_test install_packager_layout_test
-        gl_codegen_host_leak_test pkgconfig_test pkgconfig_validate_test
+        pkgconfig_test pkgconfig_validate_test
         embed_win_test install_includedir_win_test public_name_collision_test)
     if(TEST ${glintfx_nested_test})
         set_tests_properties(${glintfx_nested_test} PROPERTIES PROCESSORS 3)

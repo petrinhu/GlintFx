@@ -254,7 +254,6 @@ MEASURED_HEAVY = {
     "version_matches_tag_selftest": "64,2 s Windows estatico, 37515318202",
     "install_packager_layout_test": "55,4 s Clang Fedora, 37438340098",
     "dep_zero_trace_selftest": "51,0 s Windows estatico, 37515318202",
-    "gl_codegen_host_leak_test": "49,1 s Windows compartilhado, 37438340098",
     "layers_selftest": "45,1 s Windows estatico, 37515318202",
     "install_includedir_win_test": "44,6 s Windows compartilhado, 37438340098",
     "dep_zero_selftest": "41,0 s Windows estatico, 37515318202",
@@ -291,7 +290,7 @@ def measured_heavy_errors(cmake_text, known):
     return errors, travados
 
 
-MEASURED_HEAVY_MIN = 20  # piso LITERAL: a lista so' cresce; encolher exige editar ESTA linha, visivel no diff
+MEASURED_HEAVY_MIN = 19  # piso LITERAL: a lista so' cresce; encolher exige editar ESTA linha, visivel no diff
 
 
 def measured_heavy_floor_errors(cmake_text, known, minimo):

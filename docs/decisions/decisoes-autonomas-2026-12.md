@@ -3851,6 +3851,15 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Onde entrou:** linha `RNG-DIST-COMPLETE`, ramo `w9c-rng-completo-2612`.
 - Autor: agente `backend-engineer`, implementador, a pedido do main.
 
+### 26/12/2026, ~21:15 (hora relatada pelo main) | Sorteio dado por concluído, diretiva inerte reprova e função interna da janela no modo estático | decisões do líder, por AskUserQuestion
+
+- Fonte: as respostas do líder, repassadas pelo main. Quem registra não leu o transcript.
+- **Sorteio:** à pergunta sobre fechar o sorteio usado só pelo cabeçalho, resposta, verbatim, *"ja respondi isso e vc já concluiu até a parte publica"*. Fecha `RNG-SO-CABECALHO`.
+- **Sorteio, depois:** o líder mandou revisar, verbatim *"entao revise"*. `RNG-API-REVIEW` e `RNG-DIST`, que depende só dela, seguem abertas até a revisão do `rng.hpp` inteiro terminar.
+- **Sorteio, complemento do líder, repassado pelo main:** verbatim *"esta concluida pois vc mandou a mensagem para o jogo pelo bus"*. O sorteio foi anunciado ao jogo como pronto, na versão 0.18.0.0.
+- **Diretiva inerte:** resposta, verbatim, *"Aprovar (Recomendado)"*. O portão passa a reprovar. Linha `NOLINT-INERTE`, parcial até o portão existir.
+- **Função interna da janela no modo estático:** resposta, verbatim, *"Aceitar e avisar (Recomendado)"*. O aviso entra no cabeçalho. Linha `DISPLAY-PASSKEY-CONTROL`.
+
 ## 26/12/2026, por volta das 09:00 | Imagem do Arch publicada nesta onda: revogação da proibição de republicar (D-WP1-0014) e exceções à GL-04 e à GL-32, só para essa imagem | decisão do líder, por AskUserQuestion
 
 ### D-WP1-0611 - A imagem do Arch (CI-IMAGEM-ARCH) entra nesta onda, com a cópia das fontes pública, como a do Ubuntu
@@ -4127,3 +4136,42 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Pergunta (06:42:29), verbatim:** *"CachyOS: publiquei nada ainda. O pacote cachyos-hooks não tem arquivo de licença no repositório dele; só a receita diz GPL 3 ou posterior. O que faço?"*
 - **Resposta (06:44:02), verbatim:** *"Publicar"*. Fora da opção recomendada, que era *"Ouvir o jurídico (Recomendado)"*. Descrição da opção escolhida: *"Aceito a declaração da receita como licença e publico com a ressalva escrita."*
 - **O que fica decidido:** publicar o código-fonte do `cachyos-hooks`, um dos quatro da D-WP1-0633, com a ressalva escrita. A licença vem só da receita (GPL 3 ou posterior), e o repositório dele não tem arquivo de licença. Relato do main; este registro não confirma a publicação.
+
+### D-WP1-0643 - Saem os testes que conferiam o texto dos pareceres fechados
+
+- **Quem decidiu:** o líder, por `AskUserQuestion` (28/12/2026, por volta de 21:00; repasse do main).
+- **Pergunta, em palavras simples:** um estudo dos testes achou cópias de outro teste, constante comparada com ela mesma e texto de documento, com retirada segura e ganho de tempo quase zero; tirar?
+- **Resposta, verbatim:** *"Tirar todos (Recomendado)"*.
+- **O que sai aqui:** `auditoria_texto_congelado_test`, `auditoria_manifesto_test` e os autotestes dos dois. Eles comparavam o resumo (hash) de pareceres já fechados, e o git guarda esse histórico.
+- **Revoga:** a parte da D-FECH-3 e a da D-W8-1990 (com a D-W8-1997) que mandavam conferir o apêndice dos pareceres a cada rodada. Eram decisões do CTO.
+- **O que fica:** os pareceres, os apêndices e os dois programas, `tools/auditoria_texto_congelado.py` e `tools/auditoria_manifesto.py`, que ainda geram e conferem o apêndice à mão. Linhas abertas do `TODO.md` pedem emenda de texto público pelo primeiro.
+
+### D-WP1-0644 - Sai o verificador que sabotava os outros portões
+
+- **Quem decidiu:** o líder, por `AskUserQuestion` (28/12/2026, por volta de 22:00; repasse do main).
+- **Pergunta, em palavras simples:** a ferramenta escolhida em 22/12/2026, que sabota os outros portões para ver se eles acusam, nunca foi ligada de verdade: só o autoteste dela roda; o que fazer?
+- **Resposta, verbatim:** *"Tirar (Recomendado)"*.
+- **O que sai aqui:** `tests/tools/check_exit_code_sabotage.py`, a lista `tests/tools/exit_code_sabotage_baseline.txt`, o `check_exit_code_sabotage_selftest` e a linha do programa em `tools/ci/varreduras-de-arvore.txt`.
+- **Revoga:** as respostas do líder de 22/12/2026 *"Um metaportão único"* e *"Catraca com baseline"*, da família `FAIL-EXIT-CODE-FAMILY`.
+- **O que fica:** o autoteste de cada portão. A linha `FAIL-EXIT-CODE-FAMILY` do `TODO.md` ainda descreve a ferramenta e as fatias seguintes dela; o destino da linha não foi perguntado.
+
+### D-WP1-0645 - Os autotestes das ferramentas do CI rodam só no CachyOS, no Fedora e no Windows
+
+- **Quem decidiu:** o líder, em 28/12/2026 (repasse do main).
+- **Pergunta (por volta de 22:00, por `AskUserQuestion`), em palavras simples:** a cada envio ao `main`, os testes das próprias ferramentas do CI, e não do framework, rodam em 11 máquinas; onde devem rodar?
+- **Resposta, verbatim:** *"cachyos, fedora, windows. Mas preciso de compatibilidade com os outros distros, o que sugere?"*.
+- **Orientação dada a ele:** só o autoteste de ferramenta sai das outras máquinas, com um trabalho de cada um dos três sistemas e sem repetir por variante. Os testes do framework seguem em toda distribuição e variante, e são eles que provam a compatibilidade.
+- **Aceite (por volta de 22:03), verbatim:** *"aceito a orientacao de Compatibilidade com as outras distribuições. execute"*.
+- **O que fica decidido:** sai das outras máquinas só o teste que exercita ferramenta do CI ou do repositório. O que exercita o framework (comportamento, construção, instalação, empacotamento, uso por um consumidor) fica em todas; na dúvida, fica. No pedido (PR), continuam rodando só quando uma ferramenta muda.
+- **Lei:** a GL-04 do projeto diz *"A mesma suíte roda em todo sistema"*. O líder confirmou a ressalva a essa frase por volta de 22:06, por `AskUserQuestion`, verbatim: *"Confirmar (Recomendado)"*. O texto está na GL-04.
+- **Estado:** aplicado em 28/12/2026. O rótulo `ferramenta_ci` marca esses testes no `tests/CMakeLists.txt`, e o filtro `FORA` do `ci.yml` os deixa num trabalho do Fedora, um do CachyOS e um do Windows, todos no modo compartilhado. O registro dos testes e o inventário de paridade não mudam.
+- **O que ficou em todas, por leitura de cada um:** o autoteste que usa o compilador ou os programas de binário do sistema, o que guarda o portão de construção, instalação, símbolos ou uso por um consumidor, e o que serve aos testes do framework (`expect_exit_and_line_selftest`, `app_main_error_report_cp1252_test`, `wire_relay_selftest`).
+
+### D-WP1-0646 - Sai o teste que procurava pasta temporária deixada pelos autotestes
+
+- **Quem decidiu:** o líder, por `AskUserQuestion` (28/12/2026, por volta de 22:34; repasse do main).
+- **Pergunta, em palavras simples:** o `selftest_tmp_leak_test`, com uns 50 s de máquina somados por envio ao `main`, roda sete autotestes de novo só para ver se sobrou pasta temporária; nasceu de um defeito real, nas ferramentas de teste e não no framework; tirar pede ampliar a ressalva da GL-04; o que fazer?
+- **Resposta, verbatim:** *"Tirar nesta fatia (Recomendado)"*.
+- **O que sai aqui:** `tests/tools/check_selftest_tmp_leak.py`, o registro do `selftest_tmp_leak_test` e a linha do programa em `tools/ci/varreduras-de-arvore.txt`.
+- **O que fica:** o conserto do `SELFTEST-TMP-LEAK`, em `tests/tools/selftest_scratch.py`, que os sete autotestes usam. Ele apaga a pasta e falha se ela continuar lá.
+- **Custo aceito:** se uma ferramenta voltar a deixar pasta por outro caminho, só a limpeza do disco percebe.

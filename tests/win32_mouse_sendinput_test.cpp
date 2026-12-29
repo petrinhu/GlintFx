@@ -404,13 +404,10 @@ bool send_mouse(DWORD flags, DWORD data) noexcept {
     return ::SendInput(1, &input, sizeof(INPUT)) == 1;
 }
 
-// Moves the pointer to a client point of hwnd and reads it back. It is the single move of the
-// file: place_pointer calls it twice, once away and once at the target.
-bool set_pointer(HWND hwnd, LONG x, LONG y) {
-    POINT point{x, y};
-    if (::ClientToScreen(hwnd, &point) == FALSE) {
-        return false;
-    }
+// The only SetCursorPos of the file: it records the request the failure report prints (point asked,
+// return value, GetLastError) and restarts the queue tally. point is in screen coordinates, x and y
+// are the same point in client coordinates, for the trace.
+bool request_pointer(POINT point, LONG x, LONG y) noexcept {
     trace_pointer(true, x, y);
     g_last_set = set_cursor_record{};
     g_last_set.valid = true;
@@ -419,6 +416,19 @@ bool set_pointer(HWND hwnd, LONG x, LONG y) {
     g_last_set.returned = ::SetCursorPos(point.x, point.y);
     if (g_last_set.returned == FALSE) {
         g_last_set.last_error = ::GetLastError();
+        return false;
+    }
+    return true;
+}
+
+// Moves the pointer to a client point of hwnd and reads it back: place_pointer calls it twice, once
+// away and once at the target.
+bool set_pointer(HWND hwnd, LONG x, LONG y) {
+    POINT point{x, y};
+    if (::ClientToScreen(hwnd, &point) == FALSE) {
+        return false;
+    }
+    if (!request_pointer(point, x, y)) {
         return false;
     }
     // The read may come back before SetCursorPos is visible to the caller: a read right after the
@@ -639,23 +649,24 @@ using dwm_flush_function = HRESULT(WINAPI *)();
 
 // Returns false (the test refuses, with the cause on stderr) when DwmFlush cannot be found. A
 // failing HRESULT is only printed: then the window order is what the window manager already has.
-bool wait_for_next_frame() {
+bool wait_for_next_frame(const char *before) {
     const HMODULE dwmapi = ::LoadLibraryW(L"dwmapi.dll");
     const auto raw = dwmapi == nullptr ? nullptr : ::GetProcAddress(dwmapi, "DwmFlush");
     if (raw == nullptr) {
         (void)std::fprintf(stderr,
                            "win32_mouse_sendinput_test: DwmFlush is not available (dwmapi.dll %s); "
-                           "the wheel would race the window raise, so the test refuses\n",
-                           dwmapi == nullptr ? "did not load" : "has no DwmFlush export");
+                           "the %s would race the window raise, so the test refuses\n",
+                           dwmapi == nullptr ? "did not load" : "has no DwmFlush export", before);
         return false;
     }
     const auto dwm_flush = reinterpret_cast<dwm_flush_function>(raw);
     const auto started = clock_type::now();
     const HRESULT result = dwm_flush();
     const std::chrono::duration<double, std::milli> took = clock_type::now() - started;
-    (void)std::fprintf(
-        stderr, "win32_mouse_sendinput_test: DwmFlush before the wheel: hresult=0x%08lX, %.3f ms\n",
-        static_cast<unsigned long>(result), took.count());
+    (void)std::fprintf(stderr,
+                       "win32_mouse_sendinput_test: DwmFlush before the %s: hresult=0x%08lX, "
+                       "%.3f ms\n",
+                       before, static_cast<unsigned long>(result), took.count());
     return true;
 }
 
@@ -672,7 +683,7 @@ bool wheel_over_focused_window(fixture &f, DWORD delta, step_outcome &seen) {
     if (!place_pointer(f.window.native_handle(), 10, 10)) {
         return false;
     }
-    if (!wait_for_next_frame()) {
+    if (!wait_for_next_frame("wheel")) {
         return false;
     }
     if (!wait_for_delivery(f.window.native_handle(), 10, 10)) {
@@ -750,15 +761,22 @@ GLINTFX_TEST(the_queue_sample_sees_a_real_mouse_move) {
         GLINTFX_CHECK(false);
         return;
     }
+    // The window was just raised: wait for the compositor to take its new order, so the flake under
+    // study in the wheel cases does not decide this one. It is a precondition only; the pump after
+    // it drains whatever arrived meanwhile, so the samples below still see only the next move.
+    GLINTFX_CHECK(wait_for_next_frame("move"));
     pump_messages();
     POINT target{120, 110};
     GLINTFX_CHECK(::ClientToScreen(f.window.native_handle(), &target) != FALSE);
-    g_since_set = {};
-    GLINTFX_CHECK(::SetCursorPos(target.x, target.y) != FALSE);
+    GLINTFX_CHECK(request_pointer(target, 120, 110));
     const auto deadline = clock_type::now() + k_deadline;
     while (g_since_set.flagged == 0 && clock_type::now() < deadline) {
         sample_queue_for_move();
         static_cast<void>(::MsgWaitForMultipleObjects(0, nullptr, FALSE, 10, QS_ALLINPUT));
+    }
+    if (g_since_set.flagged == 0) {
+        report_pointer_cause("win32_mouse_sendinput_test: the queue sample did not show the mouse "
+                             "move within 5 s");
     }
     GLINTFX_CHECK(g_since_set.flagged > 0);
     GLINTFX_CHECK(wait_until(

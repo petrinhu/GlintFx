@@ -131,8 +131,9 @@ size above 2^21 pixels. The comment on the function in `renderer_2d.hpp`
 gives the full rules and the limits of the smooth edge.
 
 A refused clip call is not an error of the frame: see `clip_calls_refused`
-in [The frame report](#the-frame-report). A clip changes what GL is left
-with: see [What the renderer leaves in GL](#what-the-renderer-leaves-in-gl).
+in [The frame report](#the-frame-report). A shape clip
+changes what GL is left with: see
+[What the renderer leaves in GL](#what-the-renderer-leaves-in-gl).
 
 ## Textures
 
@@ -379,7 +380,8 @@ token, never a sentence.
 |---|---|---|
 | `invalid_argument` | `context` | The context is not open. |
 | `unsupported` | the GL function name | The driver lacks a function the renderer needs. |
-| `platform_failure` | `vertex_shader`, `fragment_shader`, `program_link`, `clip_block` (not yet released) | The driver refused glintfx's own drawing program. The driver's message goes to the log sink as the field `driver_log` of the event `draw2d_program_rejected`, never into the error. |
+| `platform_failure` | `vertex_shader`, `fragment_shader`, `program_link` | The driver refused glintfx's own drawing program. The driver's message goes to the log sink as the field `driver_log` of the event `draw2d_program_rejected`, never into the error. |
+| `platform_failure` | `clip_block` (not yet released) | A drawing program of the clip shapes was built, but glintfx could not connect its uniform block to the uniform buffer. No message is logged for it. |
 | `platform_failure` | `vertex_array_create` | The card did not give the renderer its vertex array or buffers. |
 | `out_of_memory` | `vertex_array_create` or none | The room asked for could not be reserved, or the card itself ran out of memory while creating the renderer's objects. |
 

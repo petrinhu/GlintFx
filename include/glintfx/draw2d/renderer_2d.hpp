@@ -146,12 +146,16 @@ class gltfx_renderer_2d {
     //   - `unsupported`, rejected_value() naming the missing GL
     //     function (for example "glGenVertexArrays").
     //   - `platform_failure`, rejected_value() "vertex_shader",
-    //     "fragment_shader", "program_link" or "clip_block": the driver
-    //     refused one of the library's own drawing programs. The driver's
-    //     own message is
+    //     "fragment_shader" or "program_link": the driver refused one of
+    //     the library's own drawing programs. The driver's own message is
     //     sent to the log sink (core/log) as the field `driver_log` of
     //     the event `draw2d_program_rejected`; it is never put in the
     //     error, because it is a sentence in the driver's language.
+    //   - `platform_failure`, rejected_value() "clip_block": a drawing
+    //     program of the clip shapes was built, but the library could not
+    //     connect its uniform block to the uniform buffer (the driver
+    //     reports no such block, or an unusable offset alignment). No
+    //     message is logged for it.
     //   - `platform_failure`, rejected_value() "vertex_array_create":
     //     the graphics card did not give the renderer its vertex array
     //     or buffers (the GL error code, when there is one, is in

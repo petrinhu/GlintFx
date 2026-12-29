@@ -41,7 +41,8 @@ def run_process(args, timeout=PROCESS_TIMEOUT_SECONDS):
         output, _ = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
         kill_tree(process)
+        tail = ""
         with contextlib.suppress(subprocess.TimeoutExpired):
-            process.communicate(timeout=KILL_GRACE_SECONDS)
-        return 124, f"timeout after {timeout} s: {args[0]}"
+            tail, _ = process.communicate(timeout=KILL_GRACE_SECONDS)
+        return 124, f"timeout after {timeout} s: {args[0]}\n{tail}"
     return process.returncode, output

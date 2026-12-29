@@ -22,7 +22,8 @@
 // that corner. A zero radius on either axis makes a square corner.
 //
 // THE TURN is in radians through gltfx_angle, never a bare number. It follows gltfx_transform: a
-// positive turn is the direction the transform uses for its rotation.
+// positive turn is the direction the transform uses for its rotation, which on the screen (y down)
+// is clockwise.
 //
 // THE EDGE. smooth gives partial coverage in a band one pixel wide around the edge; hard takes a
 // pixel whose centre is inside. Declared limits of the smooth band are stated with

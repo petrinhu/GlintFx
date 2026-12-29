@@ -50,6 +50,8 @@ reported once, at the end of the frame, in the report.
 | `renderer.begin_batch(world_to_pixel)` | Starts a batch whose pieces are placed by a `gltfx_transform` (scale first, then rotation, then translation). Changing batch does not by itself cost a draw call. |
 | `renderer.fill_rect(rect, color, layer)` | A filled axis-aligned rectangle. `layer` defaults to the default layer. |
 | `renderer.fill_quad(corners, color, layer)` | A filled quadrilateral with four free corners, painted as two triangles. |
+| `renderer.push_clip_rect(rect)`, `renderer.pop_clip()` | Limit drawing to a rectangle, and undo it: see [Clipping](#clipping). |
+| `renderer.push_clip_shape(shape)` | A rounded, turned clip. Not yet released: see [Clipping](#clipping). |
 | `renderer.flush()` | A barrier: everything submitted so far is sent to the graphics card now, in its order. |
 | `renderer.finish_frame()` | Ends the frame and returns its report. It does not present. |
 | `renderer.last_frame_report()` | The report of the last `finish_frame()`, still readable when that call returned an error. |
@@ -100,6 +102,37 @@ blending happens in linear light and the surface encodes the result. With
 it off, the color is encoded to sRGB (the standard brightness encoding that
 most screens and image files use) before blending, which is what most
 2D libraries do, and the clear color is encoded the same way.
+
+## Clipping
+
+After `push_clip_rect(rect)`, drawing is painted only inside `rect`, until
+the matching `pop_clip()`. The rectangle is in screen pixels of the surface,
+never moved by the batch transform. Pushes nest, each one intersected with
+the clip in force, up to 64 open at once. `begin_frame()` empties the stack.
+
+**Not yet released:** `push_clip_shape(shape)` is in no tagged version. It is
+a clip with rounded corners and a turn, undone by the same `pop_clip()` and
+counted in the same 64. `gltfx_clip_shape`
+([`clip_shape.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/clip_shape.hpp))
+holds:
+
+- `rect`: the rectangle, in screen pixels.
+- `corners`: a radius pair for each corner, scaled down as CSS does when they
+  do not fit a side. A zero radius on either axis makes a square corner.
+- `turn`: an angle about the centre of the rectangle; positive is clockwise
+  on the screen.
+- `edge`: `smooth` (the default, a partly painted band one pixel wide) or
+  `hard` (a pixel is painted when its centre is inside).
+
+A refused push still pushes an empty clip, so `pop_clip()` stays balanced. A
+shape is refused for a NaN, an infinity, a negative size or radius, a corner
+radius above 65536 pixels after the scaling, or, when turned, a position or a
+size above 2^21 pixels. The comment on the function in `renderer_2d.hpp`
+gives the full rules and the limits of the smooth edge.
+
+A refused clip call is not an error of the frame: see `clip_calls_refused`
+in [The frame report](#the-frame-report). A clip changes what GL is left
+with: see [What the renderer leaves in GL](#what-the-renderer-leaves-in-gl).
 
 ## Textures
 
@@ -333,6 +366,7 @@ The four counters add up to the pieces submitted.
 | `batches`, `flushes` | How many times the transform changed, and how many barriers the frame had. |
 | `draw_calls` | How many draw calls reached the graphics card. A flush whose data or drawing the card refuses counts none of its draw calls: its pieces count in `pieces_dropped_graphics_failure`, and the frame then ends with an error. Printed for you to measure, never promised as a number. |
 | `texture_switches` | How many times the bound texture changed between two draw calls, a change to or from no texture included. The first draw call of every flush counts when it binds a texture, and a flush the card refuses counts none. A textured piece painted between two untextured ones costs two. Printed for you to measure, never promised as a number. |
+| `clip_calls_refused`, `first_clip_refusal` | Clip calls refused, one count per call, and the token of the first reason. Not an error of the frame. |
 
 ## Errors
 
@@ -345,7 +379,7 @@ token, never a sentence.
 |---|---|---|
 | `invalid_argument` | `context` | The context is not open. |
 | `unsupported` | the GL function name | The driver lacks a function the renderer needs. |
-| `platform_failure` | `vertex_shader`, `fragment_shader`, `program_link` | The driver refused glintfx's own drawing program. The driver's message goes to the log sink as the field `driver_log` of the event `draw2d_program_rejected`, never into the error. |
+| `platform_failure` | `vertex_shader`, `fragment_shader`, `program_link`, `clip_block` (not yet released) | The driver refused glintfx's own drawing program. The driver's message goes to the log sink as the field `driver_log` of the event `draw2d_program_rejected`, never into the error. |
 | `platform_failure` | `vertex_array_create` | The card did not give the renderer its vertex array or buffers. |
 | `out_of_memory` | `vertex_array_create` or none | The room asked for could not be reserved, or the card itself ran out of memory while creating the renderer's objects. |
 
@@ -354,7 +388,7 @@ token, never a sentence.
 | Code | Token | Meaning |
 |---|---|---|
 | `out_of_memory` | none, or the step | Pieces were dropped for lack of memory, or the card itself ran out of memory (the GL error code is in `os_error_code()`). |
-| `platform_failure` | `vertex_upload`, `index_upload`, `draw` | The card refused the frame's data. |
+| `platform_failure` | `vertex_upload`, `index_upload`, `draw`, `clip_upload` (not yet released) | The card refused the frame's data. |
 | `platform_failure` | the context's own | The context could not be made current. |
 | `invalid_argument` | `frame` | No frame was open. |
 
@@ -403,6 +437,12 @@ logic op and alpha-to-coverage off; the draw framebuffer zero; the
 viewport over the whole surface; and `GL_FRAMEBUFFER_SRGB` (the switch that makes the screen encode colors as sRGB) on exactly when
 `srgb_framebuffer` is on. Call `flush()` before you call GL yourself in
 the middle of a frame.
+
+Not yet released, with clip shapes: `open()` makes a uniform buffer and two
+more drawing programs and leaves the generic `GL_UNIFORM_BUFFER` binding with
+no buffer. A `flush()` or `finish_frame()` whose pieces used a shape also
+leaves binding point 0 of `GL_UNIFORM_BUFFER`, and the generic binding, with
+no buffer.
 
 `create_texture()` and `update_texture()` also make the renderer's context
 current before they touch GL. They set the pixel-unpack state (the settings

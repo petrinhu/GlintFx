@@ -177,6 +177,9 @@ struct gltfx_frame_2d_report {
     // card running out of ITS memory counts here, not in
     // pieces_dropped_out_of_memory). When this is not zero,
     // finish_frame() returns an error, and the error says why.
+    // The data of a clip shape is part of the frame's data: when the card
+    // refuses it, nothing of that flush is drawn, the pieces with no shape
+    // included.
     std::uint64_t pieces_dropped_graphics_failure = 0;
     // Pieces submitted with no frame open, since the previous report.
     std::uint64_t pieces_dropped_outside_frame = 0;

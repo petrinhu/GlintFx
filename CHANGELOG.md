@@ -10,7 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ### Added
 
-- **Rounded and turned clips: `push_clip_shape()` on `gltfx_renderer_2d`** (`include/glintfx/draw2d/renderer_2d.hpp`), with the types of `include/glintfx/draw2d/clip_shape.hpp`: `gltfx_clip_shape` (rectangle in screen pixels, four corners, turn, edge), `gltfx_clip_corners`, `gltfx_clip_radius` and `gltfx_clip_edge` (`smooth`, the default, or `hard`). It nests with `push_clip_rect()`, is undone by the same `pop_clip()`, and shares the ceiling of 64. A corner radius above 65536 pixels, the same on every screen, is refused and counted as `invalid_value`; a shape that leaves the surface is not refused. The comment on the function gives the full rules and the two limits of the smooth edge.
+- **Rounded and turned clips: `push_clip_shape()` on `gltfx_renderer_2d`** (`include/glintfx/draw2d/renderer_2d.hpp`), with the types of `include/glintfx/draw2d/clip_shape.hpp`: `gltfx_clip_shape` (rectangle in screen pixels, four corners, turn, edge), `gltfx_clip_corners`, `gltfx_clip_radius` and `gltfx_clip_edge` (`smooth`, the default, or `hard`). It nests with `push_clip_rect()`, is undone by the same `pop_clip()`, and shares the ceiling of 64. A shape with a NaN, an infinity or a negative width, height or radius, a corner radius above 65536 pixels (after the CSS scaling, the same on every screen), or a turned shape with a position or a size above 2^21 pixels is refused and counted as `invalid_value`; a shape that leaves the surface is not refused. The comment on the function gives the full rules and the two limits of the smooth edge.
+
+### Changed
+
+- **What `gltfx_renderer_2d` does to GL state.** `open()` also makes a uniform buffer and two drawing programs, and leaves the generic `GL_UNIFORM_BUFFER` binding with no buffer. A `flush()` or `finish_frame()` whose pieces used a clip shape also leaves binding point 0 of `GL_UNIFORM_BUFFER`, and the generic binding, with no buffer: bind yours again if your own programs use them.
 
 ## [0.18.0.0] - 2026-12-26
 

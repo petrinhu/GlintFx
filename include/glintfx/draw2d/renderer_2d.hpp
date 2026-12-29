@@ -146,8 +146,9 @@ class gltfx_renderer_2d {
     //   - `unsupported`, rejected_value() naming the missing GL
     //     function (for example "glGenVertexArrays").
     //   - `platform_failure`, rejected_value() "vertex_shader",
-    //     "fragment_shader" or "program_link": the driver refused the
-    //     library's own drawing program. The driver's own message is
+    //     "fragment_shader", "program_link" or "clip_block": the driver
+    //     refused one of the library's own drawing programs. The driver's
+    //     own message is
     //     sent to the log sink (core/log) as the field `driver_log` of
     //     the event `draw2d_program_rejected`; it is never put in the
     //     error, because it is a sentence in the driver's language.
@@ -167,6 +168,10 @@ class gltfx_renderer_2d {
     // points to, not the handle. Several renderers may be opened over
     // the same context; each owns its own GPU objects. `desc` is read,
     // never stored.
+    //
+    // WHAT open() DOES IN GL for the clip shapes: besides the other
+    // objects, it makes a uniform buffer and two drawing programs, and it
+    // leaves the generic GL_UNIFORM_BUFFER binding with no buffer.
     //
     // Proved by: renderer_2d_facade_refusal_test (over a link seam, no
     // window: each of the two refusals above reaches neither the
@@ -327,6 +332,9 @@ class gltfx_renderer_2d {
     // nothing else is promised:
     //   - no program, no vertex array, no buffer and no texture bound
     //     (all zero), texture unit 0 active;
+    //   - when the pieces sent used a clip shape (push_clip_shape()),
+    //     also no buffer on binding point 0 of GL_UNIFORM_BUFFER nor on
+    //     its generic binding; with no shape, those are not touched;
     //   - blending on, as (ONE, ONE_MINUS_SRC_ALPHA) for color and
     //     alpha, with the blend equation ADD for both;
     //   - the polygon mode FILL for both faces;
@@ -361,8 +369,8 @@ class gltfx_renderer_2d {
     //     rejected_value() names the step and os_error_code() holds the
     //     GL error code);
     //   - `platform_failure`: the graphics card refused the frame's data
-    //     (rejected_value() "vertex_upload", "index_upload" or "draw",
-    //     the GL error code in os_error_code()), or the context could
+    //     (rejected_value() "vertex_upload", "index_upload",
+    //     "clip_upload" or "draw", the GL error code in os_error_code()), or the context could
     //     not be made current (the context's own error, passed on);
     //   - `invalid_argument`, rejected_value() "frame": no frame was
     //     open.

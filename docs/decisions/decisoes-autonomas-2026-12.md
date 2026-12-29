@@ -4381,3 +4381,18 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **O que muda se o líder reverter:** saem das cinco linhas o trecho da exigência e os pré-requisitos que esta decisão pôs, e o destino que o líder escolher recebe o texto. As cinco linhas estão pendentes, e nenhum código depende disto hoje.
 - **Efeito na ordem, medido em 29/12:** a `GFSS-RESOLVE` (W-UI-3) está pendente, e a `GFSS-CLIP`, a `R2D-TRANSFORM` e a `GFSS-OBJECT-FIT` passam a esperar por ela. A ordem foi conferida pela posição na tabela: a `GFSS-RESOLVE` vem antes das três, e a `ANIM-INTERPOLATE`, já concluída, vem antes das cinco. A conferência de ordem (`tests/tools/check_todo_dep_order.py`) não julga quatro das arestas novas (`GFSS-CLIP`, `R2D-TRANSFORM` e `GFSS-OBJECT-FIT` para a `GFSS-RESOLVE`, e `R2D-TRANSFORM` para a `ANIM-INTERPOLATE`), porque a W-UI-3 e a W-UI-4 não têm ordem de onda declarada: ela só as conta. As dependências posteriores que ela acusa seguem as mesmas 5 de antes, todas no legado.
 - **Onde fica:** nas cinco linhas donas do `TODO.md`.
+
+## 29/12/2026, 15:01 a 15:45 (hora do transcript) | A conferência pública de UTF-8 fica como foi entregue (D-WP1-0661) | decisão do líder, por `AskUserQuestion`
+
+- **Fonte:** o main fez a pergunta às 15:01:31, e o líder respondeu às 15:45:47, pelas horas do transcript da sessão `78ceddba`.
+- **Quem registrou:** um agente redator, por ordem do main.
+
+### D-WP1-0661 - A conferência de UTF-8 fica com `truncated` e sem o tamanho do trecho ruim
+
+- **Quem decidiu:** o líder.
+- **Pergunta, verbatim:** *"A verificação de texto UTF-8 do framework diz se o texto é válido, onde está o primeiro erro e se ele foi cortado no fim. Não diz quantos bytes o trecho ruim tem, então quem quiser trocá-lo por um sinal de substituição precisa refazer essa conta. Fica assim?"*
+- **Resposta, verbatim:** *"Fica assim (Recomendado)"*. Descrição: *"O tamanho, se alguém pedir, entra depois como função nova, sem quebrar quem já usa. O item fecha agora."*
+- **Recusada:** *"Criar a função agora"* (*"O framework já entrega o tamanho do trecho ruim. Mais completo para a comunidade; o item só fecha depois de código, teste e servidor."*).
+- **O que fica decidido:** a forma pública de `gltfx_utf8_is_valid` e `gltfx_utf8_validate` fica como foi entregue: sim ou não, a posição onde começa o primeiro trecho recusado e o `truncated`, sem o tamanho desse trecho. Se alguém pedir o tamanho, ele entra depois por uma função nova. Segundo a revisão de API dedicada de 29/12, um campo novo em `gltfx_utf8_check` quebraria quem já usa a biblioteca compilada (ABI), e uma função nova não quebra. Fica fechado o ponto que a decisão de 24/12/2026, 18:06, deixou em aberto: se "Sim/não e posição" incluía o tamanho e o truncado.
+- **Fora da pergunta:** as decisões técnicas do CTO de 24/12 (cabeçalho em `include/glintfx/core/text/`, mover para `core/` e exportar) seguem a ratificar. Ficam sem entrega, na parte do tamanho, as exigências 7 (posição e tamanho do trecho ruim) e 8 (tamanho pela "maximal subpart") da lista de 24/12.
+- **A linha ainda não fecha:** a opção dizia *"O item fecha agora."*, mas a revisão de API dedicada de 29/12 reprovou num ponto de documento: a R12 de `docs/api-conventions.md` não citava prova. O conserto entra junto com este registro, e a nova rodada da revisão confere só esse ponto. Por ordem do main, a linha segue em verificação.

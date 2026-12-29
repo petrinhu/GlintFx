@@ -35,10 +35,11 @@
 //                                                     started without one), on Linux
 //                                                     descriptor 0 closed
 //
-// BLOCKING. The call returns only when the input ends. On Linux a standard input left in
-// non-blocking mode is waited for: the system signals when data arrives. On Windows only a
-// non-blocking pipe is waited for, not other kinds of non-blocking handle; it offers no such
-// signal, so it is asked again every few milliseconds. The mode of the input is not changed.
+// BLOCKING. A successful call returns only when the input ends; a refusal or a failure returns
+// earlier. On Linux a standard input left in non-blocking mode is waited for: the system signals
+// when data arrives. On Windows only a non-blocking pipe is waited for, not other kinds of
+// non-blocking handle. A non-blocking pipe offers no signal to wait on, so it is asked again every
+// few milliseconds. The mode of the input is not changed.
 //
 // THREADS. The function keeps no state of its own, and the standard input is one for the whole
 // process: calls made at the same time, or other code reading it meanwhile, may each receive only

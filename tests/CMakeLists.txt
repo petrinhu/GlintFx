@@ -390,6 +390,7 @@ foreach(long_path_case IN ITEMS
     device_namespace_spellings_are_refused_before_open
     path_over_32767_units_fails_without_abort
     legacy_device_name_nul_outcome_is_pinned
+    device_name_with_extension_file_reads_exact_bytes
     trailing_dot_reads_like_name_without_dot)
     add_test(NAME asset_long_path_${long_path_case} COMMAND asset_long_path_test ${long_path_case})
     set_tests_properties(asset_long_path_${long_path_case} PROPERTIES LABELS unit)

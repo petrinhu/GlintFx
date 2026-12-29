@@ -574,6 +574,39 @@ GLINTFX_TEST(legacy_device_name_nul_outcome_is_pinned) {
 #endif
 }
 
+// A real file whose name is a legacy device name plus an extension is an ordinary file on the
+// system measured here, and on POSIX always: it reads the same bytes through a short and a long
+// plain path.
+GLINTFX_TEST(device_name_with_extension_file_reads_exact_bytes) {
+    const std::filesystem::path base = unique_base("nome_de_dispositivo");
+    const scratch_tree scratch(base);
+
+    const std::filesystem::path deepest = deepest_directory(base);
+    make_tree(deepest);
+    const std::vector<std::byte> content = content_bytes();
+
+    for (const char *name : {"COM1.txt", "NUL.txt"}) {
+        GLINTFX_CHECK(write_bytes(base / name, content));
+        GLINTFX_CHECK(write_bytes(deepest / name, content));
+
+        const std::u8string short_text = (base / name).u8string();
+        const std::u8string long_text = (deepest / name).u8string();
+        GLINTFX_CHECK(utf16_units(short_text) < k_max_path_chars);
+        GLINTFX_CHECK(utf16_units(long_text) > k_max_path_chars);
+
+        const glintfx::gltfx_rslt<std::vector<std::byte>> short_result = load(short_text);
+        const glintfx::gltfx_rslt<std::vector<std::byte>> long_result = load(long_text);
+        static_cast<void>(std::fprintf(stderr, "measured %s short=%s long=%s\n", name,
+                                       outcome_of(short_result).c_str(),
+                                       outcome_of(long_result).c_str()));
+
+        GLINTFX_CHECK(short_result.has_value());
+        GLINTFX_CHECK(short_result.value() == content);
+        GLINTFX_CHECK(long_result.has_value());
+        GLINTFX_CHECK(long_result.value() == content);
+    }
+}
+
 // A name with a trailing dot reads the same file as the name without the dot. Windows strips the
 // trailing dot; POSIX keeps it, so the name with the dot names nothing there: that is measured and
 // declared, not forced to agree.

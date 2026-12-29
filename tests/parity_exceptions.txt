@@ -490,8 +490,10 @@ gpu_kind_report_smoke|windows|wgl_context_adapter.cpp tem a mesma chamada, mesmo
 #    privacy_win_selftest, exports_win_test, preci_win_selftest) - o
 #    par agora e um APELIDO (tests/parity_aliases.txt).
 #
-# 2. install_includedir_test, install_packager_layout_test, output_
-#    name_test, no_target_collision_test - nao tinham NENHUM mecanismo
+# 2. install_packager_layout_test (que hoje tambem confere o diretorio de
+#    cabecalhos exportado, par de install_includedir_win_test), output_
+#    name_test e a colisao de nome de alvo (hoje dentro de embed_test e
+#    embed_win_test) - nao tinham NENHUM mecanismo
 #    Windows. Ganharam um cada (tools/ci/*-win.ps1, if(WIN32)) - tres
 #    checagem real, um (install_packager_layout_win_test) ausencia
 #    DECLARADA por desenho (convencao Debian-multiarch que o MSVC nao

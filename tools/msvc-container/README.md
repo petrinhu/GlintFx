@@ -313,7 +313,7 @@ use o wine"*):
 > | `link.exe` para `.dll` + `.lib` | igual *se* `LIB`/`PATH` estiverem completos | **melhor** quando falha `rc`/`mt`/LTCG/manifest | (traço) |
 > | Forma do PE (`tools/ci/*-win.ps1`, exports, imports, machine, subsystem) | não | não | **aqui** |
 > | Núcleo puro executado (`color`, `err_*`, `gfss_*`, `gfui_*`, parsers) | **pista** | **oráculo** | (traço) |
-> | `embed_dll_colocation`, `embed_name_collision`, `LoadLibrary` | não | **aqui** | (traço) |
+> | `embed_dll_colocation`, `embed_win_test`, `LoadLibrary` | não | **aqui** | (traço) |
 > | Display Win32 / pump / DPI / posse de thread | não | **aqui** | (traço) |
 > | Contexto WGL / `opengl32` / ICD | não | **aqui** (Mesa/virtio, não a placa real) | (traço) |
 > | ASan / UBSan do MSVC contra o CRT Windows | não (falso negativo) | **aqui** | (traço) |

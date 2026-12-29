@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
-# ci_reuso_selftest.py - autoteste de tools/ci/ci_reuso.py (GODS_LAWS.md GL-18 e GL-11, emendas de 27/12/2026, e GL-40).
+# ci_reuso_selftest.py - autoteste de tools/ci/ci_reuso.py (GODS_LAWS.md GL-18 e GL-11, emendas de 27/12/2026, GL-04,
+# excecao de 28/12/2026, e GL-40).
 # A API de artefatos e' falsa: cada caso fabrica a resposta. O filtro por nome e' do servidor, entao os casos de nome
 # entregam a marca errada de proposito. O git e' real, num repositorio descartavel sob TMPDIR.
 #
@@ -51,10 +52,12 @@ def commit(raiz, **arquivos):
 
 
 class Api:
-    """marcas: {camada: [marca]}; rodadas: {id: rodada}; falha: trecho do caminho que da erro."""
+    """marcas: {camada: [marca]}; rodadas: {id: rodada}; falha: trecho do caminho que da erro; envios: a resposta para as
+    rodadas do envio do primeiro pai ao main."""
 
-    def __init__(self, marcas=None, rodadas=None, falha=None, resposta=None):
+    def __init__(self, marcas=None, rodadas=None, falha=None, resposta=None, envios=None):
         self.marcas, self.rodadas, self.falha, self.resposta = marcas or {}, rodadas or {}, falha, resposta
+        self.envios = envios
 
     def __call__(self, caminho):
         if self.falha and self.falha in caminho:
@@ -62,6 +65,8 @@ class Api:
         if "/actions/artifacts" in caminho:
             camada = caminho.split("name=verde-")[1][0]
             return self.resposta if self.resposta is not None else {"artifacts": self.marcas.get(camada, [])}
+        if "/workflows/ci.yml/runs?" in caminho:
+            return self.envios
         return self.rodadas.get(int(caminho.rsplit("/", 1)[1]))
 
 
@@ -175,6 +180,67 @@ def casos_de_origem(raiz):
     confere("status mudado dentro da mescla", cr.status_mudado(raiz, pr), {"TODO.md"})
 
 
+def casos_de_mescla(raiz):
+    """PR atras do main: a rodada testou a mescla, que e' o HEAD, e a cabeca do PR sozinha tem outra arvore."""
+    def ramo(origem, **arquivos):
+        git(raiz, "checkout", "-q", "--detach", origem)
+        return commit(raiz, **arquivos)
+
+    def mescla(*pais, arvore=None):
+        arvore = arvore or git(raiz, "merge-tree", "--write-tree", *pais[:2])
+        sha = git(raiz, "commit-tree", arvore, *(a for pai in pais for a in ("-p", pai)), "-m", "m")
+        git(raiz, "checkout", "-q", "--detach", sha)
+
+    ANTES, DEPOIS = "2026-12-28T17:59:53Z", "2026-12-28T18:12:02Z"
+    base = ramo("HEAD", comum_md="a\n")
+    main = ramo(base, main_md="a\n")
+    pr = ramo(base, pr_md="a\n")
+    envio = {"event": "push", "head_branch": "main", "head_sha": main, "path": cr.ARQUIVO_CI, "repository": {"id": REPO_ID},
+             "created_at": ANTES}
+
+    def confere_mescla(nome, trecho, envios=None, falha=None, sha=pr, **sobre):
+        ch = cr.chave(raiz)
+        api = Api({"1": [marca("1", ch)]}, {400: rodada(sha, **{"created_at": DEPOIS, **sobre})}, falha,
+                  envios={"workflow_runs": [envio]} if envios is None else envios)
+        saidas, _, linhas = cr.decidir(raiz, *MAIN, api, REPO, REPO_ID, RUN_ATUAL)
+        confere(f"mescla: {nome}, reuso", saidas["reuso_camada1"], "" if trecho else "400")
+        confere(f"mescla: {nome}, motivo", any((trecho or "acerto") in linha for linha in linhas), True)
+
+    mescla(main, pr)
+    confere("mescla: a cabeca do PR tem outra arvore", cr.chave(raiz, pr) != cr.chave(raiz), True)
+    confere_mescla("PR atras do main", "")
+    confere_mescla("rodada de envio", "nao e' de PR", event="push")
+    for nome, envios in [("sem envio", {"workflow_runs": []}), ("dois envios", {"workflow_runs": [envio, envio]}),
+                         ("lista malformada", {"workflow_runs": "x"}), ("resposta malformada", [])]:
+        confere_mescla(nome, "exatamente uma rodada", envios)
+    for campo, valor in [("event", "pull_request"), ("head_branch", "outro"), ("head_sha", base), ("path", "x.yml"),
+                         ("repository", {"id": 999}), ("repository", None)]:
+        confere_mescla(f"envio com outro {campo}", "nao e' a do envio", {"workflow_runs": [{**envio, campo: valor}]})
+    for nome, data in [("o main andou depois da rodada", "2026-12-28T18:12:03Z"), ("mesmo segundo", DEPOIS)]:
+        confere_mescla(nome, "ainda nao estava no main", {"workflow_runs": [{**envio, "created_at": data}]})
+    confere_mescla("rodada antiga repetida depois", "ainda nao estava no main", created_at="2026-12-28T17:00:00Z",
+                   run_started_at="2026-12-28T19:00:00Z")
+    for data in (None, "ontem"):
+        confere_mescla(f"envio com data {data}", "data de criacao", {"workflow_runs": [{**envio, "created_at": data}]})
+        confere_mescla(f"rodada com data {data}", "data de criacao", created_at=data)
+    confere_mescla("erro da API", "ErroApi", falha="/workflows/")
+
+    mescla(main, pr, arvore=git(raiz, "rev-parse", f"{ramo(pr, main_md='a', outro_md='a')}^{{tree}}"))
+    confere_mescla("mescla alterada a mao", "nao da' a arvore")
+    seguinte = ramo(pr, pr_md="b\n")
+    mescla(main, seguinte)
+    confere_mescla("marca de um commit anterior do PR", "nao e' a mescla do main")
+    mescla(main, pr, seguinte)
+    confere_mescla("mescla de tres pais", "nao e' a mescla do main")
+    mescla(pr, main)
+    confere_mescla("pais trocados", "nao e' a mescla do main")
+    conflito = ramo(base, main_md="b\n")
+    arvore = subprocess.run(["git", "-C", raiz, "merge-tree", "--write-tree", main, conflito], capture_output=True, text=True)
+    confere("mescla: o conflito existe", arvore.returncode, 1)
+    mescla(main, conflito, arvore=arvore.stdout.split()[0])
+    confere_mescla("mescla com conflito", "nao da' a arvore", sha=conflito)
+
+
 def casos_de_marcar():
     def needs(rodou, **saidas):
         base = {j: {"result": "success" if j in rodou else "skipped"} for j in cc.CONHECIDOS}
@@ -210,6 +276,7 @@ def selftest_main():
         casos_de_marca(raiz, sha)
         casos_de_status(raiz, sha)
         casos_de_origem(raiz)
+        casos_de_mescla(raiz)
     casos_de_marcar()
     confere("sem argumento sai com 2", subprocess.run([sys.executable, os.path.abspath(__file__)], capture_output=True).returncode, 2)
     for falha in falhas:

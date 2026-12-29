@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
-# check-install-includedir-win.ps1 - Windows twin of tests/tools/
-# check_install_includedir.sh (FIX-CONSUMO-2, achado QA-1), registered
-# as install_includedir_win_test (tests/CMakeLists.txt, if(WIN32)) and
-# paired with install_includedir_test in tests/parity_aliases.txt
-# (PARITY-GATE, GODS_LAWS.md GL-04).
+# check-install-includedir-win.ps1 - Windows twin of the exported
+# include dir assertion of tests/tools/check_install_packager_layout.sh
+# (FIX-CONSUMO-2, achado QA-1), registered as install_includedir_win_test
+# (tests/CMakeLists.txt, if(WIN32)) and paired with
+# install_packager_layout_test in tests/parity_aliases.txt (PARITY-GATE,
+# GODS_LAWS.md GL-04). It keeps its own build here because the packager
+# layout has no Windows run to share.
 #
 # WHAT THE LINUX SCRIPT PROVES, read for its INTENT and not its
 # mechanism (the lider's own instruction for closing this gap): a

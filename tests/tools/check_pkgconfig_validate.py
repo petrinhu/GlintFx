@@ -159,6 +159,12 @@
 #  31. run_shell_quoting_rejected_scenario - a quote or a backslash in a
 #      variable, Libs: or Cflags: is REJECTED by glintfx's own check (RED).
 #
+# ONE more assertion on the default-layout install of scenario 1, not a
+# scenario of its own (it needs no install of its own):
+# assert_no_host_tool_leak() - no GL-CODEGEN-HOST-TOOL cache variable in
+# any installed .cmake or .pc file (H-5; the check and its --selftest are
+# in check_gl_codegen_host_leak.py).
+#
 # What this script does NOT test, declared (GODS_LAWS.md GL-27):
 # component-scoped installs (`cmake --install --component X`) and
 # cross-compiled TARGET binaries - see
@@ -236,6 +242,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import check_gl_codegen_host_leak
 
 SCRIPT_NAME = "check_pkgconfig_validate.py"
 
@@ -848,6 +856,13 @@ def run_default_layout_scenario(build_dir, prefix):
         ),
     }
     print(f"ok: default-layout scenario - outcome={outcome}: {descriptions[outcome]}")
+
+
+# GL-CODEGEN-HOST-TOOL H-5: the Qt 6 QT_HOST_PATH defect that
+# check_gl_codegen_host_leak.py names in its own header.
+def assert_no_host_tool_leak(prefix):
+    if not check_gl_codegen_host_leak.check_gl_codegen_host_leak(prefix):
+        fail("variavel de ferramenta HOST do GL-CODEGEN-HOST-TOOL vazou para o instalado (ver acima)")
 
 
 # --- scenario 2 --------------------------------------------------------
@@ -2679,6 +2694,7 @@ def real_main(args):
         prefix_default = os.path.join(scratch, "prefix-default")
         run_default_layout_scenario(build_dir, prefix_default)
         record(1, "default-layout")
+        assert_no_host_tool_leak(prefix_default)
         real_libdir = find_libdir_relative_to_prefix(prefix_default)
 
         run_destdir_scenario(glintfx_src, cxx, build_dir, scratch)

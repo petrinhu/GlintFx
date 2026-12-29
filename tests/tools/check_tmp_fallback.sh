@@ -5,9 +5,8 @@
 # /tmp when TMPDIR is unset (GODS_LAWS.md GL-09, emenda de 22/10/2026:
 # "nunca usar /tmp").
 #
-# check_embed.sh and check_no_target_collision.sh create their scratch
-# folder with mktemp under ${TMPDIR:-/tmp}. Each one runs here with TMPDIR
-# unset, and a mktemp stub on PATH records the template it was asked for
+# check_embed.sh creates its scratch folder with mktemp under
+# ${TMPDIR:-/tmp}. It runs here with TMPDIR unset, and a mktemp stub on PATH records the template it was asked for
 # and fails, so the gate stops before any nested build (no cmake runs).
 # The recorded template must sit under the .trabalho/ of the MAIN checkout
 # (the folder preci.sh uses) and must not be /tmp or /var/tmp. An explicit
@@ -95,8 +94,7 @@ main() {
     explicit="$work/explicit"
     mkdir -p "$explicit"
 
-    for pair in "check_embed.sh tests/embed" \
-                "check_no_target_collision.sh tests/embed_name_collision"; do
+    for pair in "check_embed.sh tests/embed"; do
         script="${pair%% *}"
         fixture="${pair#* }"
         log="$work/$script.log"
@@ -108,7 +106,7 @@ main() {
         check_template "$script (TMPDIR explicito)" "$explicit" "$log"
     done
 
-    echo "check_tmp_fallback.sh: ok (2 gates, TMPDIR ausente e explicito)"
+    echo "check_tmp_fallback.sh: ok (1 gate, TMPDIR ausente e explicito)"
 }
 
 main "$@"

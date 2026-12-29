@@ -526,16 +526,14 @@ GLINTFX_TEST(long_cwd_relative_path_reads_exact_bytes) {
 
 // Legacy device name NUL, inside a short and a long directory. In the long directory a REAL regular
 // file named NUL is created through the \\?\ form (the verbatim form does not read device names),
-// so the pin below also says that the plain long spelling does not read that file. This case does
-// NOT prove the legacy device-name exclusion of file_win.cpp: with the exclusion off it still
-// passed on Windows (CI run 52391076981). The outcome of the long spelling is PINNED to the value
-// measured on the system, not forced to
-// equal the short one: the short spelling reaches the device refusal, the long one is refused by
-// the open, and the choice of error for a long name is the leader's (contract), not this test's.
-// The pins are measured: Windows in CI run 51744625780 (NUL short err:4:0, long err:3:0); POSIX on
-// the Linux build of the same commit. COM1.txt is printed with the four outcomes and NOT pinned,
-// because no CI run has yet printed it (the run above aborted at the NUL assertion before
-// COM1.txt).
+// so the pin below also says that the plain long spelling does not read that file: the system turns
+// the bare name into a device, which the loader never prefixes. The outcome of the long spelling is
+// PINNED to the value measured on the system, not forced to equal the short one: the short spelling
+// reaches the device refusal, the long one is refused by the open, and the choice of error for a
+// long name is the leader's (contract), not this test's. The pins are measured: Windows in CI run
+// 51744625780 (NUL short err:4:0, long err:3:0); POSIX on the Linux build of the same commit.
+// COM1.txt is printed with the four outcomes and NOT pinned, because no CI run has yet printed it
+// (the run above aborted at the NUL assertion before COM1.txt).
 GLINTFX_TEST(legacy_device_name_nul_outcome_is_pinned) {
     const std::filesystem::path base = unique_base("dispositivos");
     const scratch_tree scratch(base);

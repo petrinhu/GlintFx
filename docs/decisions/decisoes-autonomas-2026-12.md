@@ -4185,3 +4185,26 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Pergunta:** o que fazer com o caso de caminho longo do PR 405, que nunca rodou de verdade no Windows. O texto verbatim da pergunta não chegou a quem registrou.
 - **Resposta, verbatim:** *"Ligar e provar (Recomendado)"*. A opção, no relato do main: ligar o suporte a caminho longo na máquina de teste do Windows e provar o caso; muda essa máquina no meio da onda, o que cobre o congelamento da GL-04 para esta única mudança.
 - **Como foi feito:** `tools/ci/windows/prep.ps1` põe `LongPathsEnabled` em 1; só o executável `asset_long_path_cwd_test` leva o manifesto `longPathAware`. Relato de quem implementou; a prova é o CI.
+
+---
+
+## 29/12/2026, 11:04 (hora do `date`) | Nome com cara de dispositivo em caminho longo: quem decide é o `GetFullPathNameW` (D-WP1-0648) | decisão do CTO (GL-49), a ratificar
+
+### D-WP1-0648 - Retirar a exclusão por nome no leitor de arquivo do Windows
+
+- **Dúvida:** caminho longo com `COM1.txt` ou `NUL.txt` existente dá `not_found` no Windows 11 (PR #425).
+- **Classe:** técnica (GL-49).
+- **Escolha:** retirar a exclusão por nome e deixar o `GetFullPathNameW` decidir o que é dispositivo.
+- **Fora:** documentar o limite; manter só `NUL` (sem efeito); recusar nomes reservados (fica no item `FILE-NAME-PORTABLE`).
+- **Reverter:** barato.
+- **Recomendações com fonte (como o CTO escreveu; quem registrou não as conferiu):**
+  1. `\\?\` vai direto ao sistema de arquivos: <https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file>
+  2. `\\.\` é só para dispositivo: <https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file>
+  3. Antes do Windows 11, nome com extensão é dispositivo: <https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file>
+  4. Dispositivo vira caminho `\\.\`: <https://learn.microsoft.com/en-us/dotnet/standard/io/file-path-formats>
+  5. No Windows 11, `COM1.TXT` deixou de ser dispositivo: <https://learn.microsoft.com/en-us/dotnet/standard/io/file-path-formats>
+  6. Em caminho qualificado, só o `nul` puro é reservado: <https://bugs.python.org/issue45354>
+  7. Com extensão, é arquivo comum: <https://chrisdenton.github.io/omnipath/Special%20Dos%20Device%20Names.html>
+  8. O Rust prefixa sem lista de nomes: <https://raw.githubusercontent.com/rust-lang/rust/master/library/std/src/sys/path/windows.rs>
+  9. O Go também, poupando só `//./`: <https://raw.githubusercontent.com/golang/go/master/src/os/path_windows.go>
+  10. Quem recusa nomes deve cobrir espaço final e dígitos sobrescritos: <https://github.com/golang/go/issues/63713>

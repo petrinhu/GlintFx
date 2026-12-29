@@ -4139,7 +4139,7 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 
 ### D-WP1-0643 - Saem os testes que conferiam o texto dos pareceres fechados
 
-- **Quem decidiu:** o líder, por `AskUserQuestion` (28/12/2026; repasse do main, sem a hora).
+- **Quem decidiu:** o líder, por `AskUserQuestion` (28/12/2026, por volta de 21:00; repasse do main).
 - **Pergunta, em palavras simples:** um estudo dos testes achou cópias de outro teste, constante comparada com ela mesma e texto de documento, com retirada segura e ganho de tempo quase zero; tirar?
 - **Resposta, verbatim:** *"Tirar todos (Recomendado)"*.
 - **O que sai aqui:** `auditoria_texto_congelado_test`, `auditoria_manifesto_test` e os autotestes dos dois. Eles comparavam o resumo (hash) de pareceres já fechados, e o git guarda esse histórico.

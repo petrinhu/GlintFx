@@ -1,8 +1,10 @@
 # Veredito: revisão GL-12 do PR 409, limite do `--compare` do escopo de plano
 
-Commit revisado: 18956176d21dd2b46496ccd690a6b007bdb466b0
+Commit revisado: 3ff0cfabbdf9f50413a463740bc7989a00e7a36b
 
 Conferência da resolução de conflito com o `main` `da80f20c` (28/12/2026), só ela, sem reabrir o conteúdo: as linhas do `TODO.md` e o registro de decisões dos dois lados estão inteiros, nenhuma linha nem estado se perdeu; depois do merge, só a célula de Status de `PLAN-SCOPE-COLUMNS` mudou, porque dizia que o limite ainda estava por entregar.
+
+Delta até `3ff0cfab` (29/12/2026): duas junções do `main`, ambas com árvore igual à do `git merge-tree` dos pais, mais o commit do próprio veredito. Contra o `main` `1840cba8`, a mudança do ramo fora de `docs/reviews/` segue a já conferida.
 
 Veredito: APROVADO
 

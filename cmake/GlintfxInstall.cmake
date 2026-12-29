@@ -136,7 +136,7 @@ function(glintfx_install_library_target target)
     # The duplicate was harmless by construction (same value twice) but
     # it also silently compensated for a wrong/hardcoded value there, so
     # a regression of the real source of truth went uncaught (proven by
-    # mutation in check_install_includedir.sh). Single source of truth
+    # mutation in check_install_packager_layout.sh). Single source of truth
     # now: the target_include_directories() call in GlintfxLibrary.cmake.
     install(TARGETS ${target}
         EXPORT glintfxTargets

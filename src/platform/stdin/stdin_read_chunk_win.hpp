@@ -14,7 +14,8 @@
 namespace glintfx::platform {
 
 // The bytes read (0 means end of input) or the failure. On a pipe the end is the writer closing;
-// a write of zero bytes is not the end and is read past. A non-blocking
+// a write of zero bytes is not the end and is read past. A message
+// longer than the buffer, on a message-mode pipe, arrives over several calls. A non-blocking
 // pipe with no data yet is asked again after a short pause.
 [[nodiscard]] stdin_chunk_result read_chunk_win32(void *handle, std::byte *dst,
                                                   std::size_t capacity) noexcept;

@@ -77,6 +77,11 @@ stdin_chunk_result read_chunk_win32(void *handle, std::byte *dst, std::size_t ca
             continue;
         }
         const DWORD code = GetLastError();
+        // A message-mode pipe hands over a message longer than the buffer in parts: these bytes
+        // are good, and the next call gives the rest.
+        if (code == ERROR_MORE_DATA && got > 0) {
+            return static_cast<std::size_t>(got);
+        }
         if (!is_no_data_yet(handle, code)) {
             return outcome_of_failure(code);
         }

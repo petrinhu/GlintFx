@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cwchar>
 #include <expected>
 #include <span>
 #include <thread>
@@ -271,6 +272,30 @@ GLINTFX_TEST(nonblocking_pipe_with_a_slow_writer_is_read_to_the_end) {
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
             write_all(write_end.get(), std::span(input).subspan(done, 1000));
         }
+    });
+    const auto result = read_handle_to_end(read_end.get(), k_chunk);
+    read_end.release_now();
+    writer.join();
+    GLINTFX_CHECK(result.has_value() && *result == input);
+}
+
+// A message-mode pipe answers a message longer than the buffer with ERROR_MORE_DATA and the first
+// part of it. That is not a failure: the whole message is read, and then the end of input.
+GLINTFX_TEST(message_longer_than_one_chunk_on_a_message_pipe_is_read_whole) {
+    wchar_t name[64] = {};
+    static_cast<void>(
+        swprintf_s(name, L"\\\\.\\pipe\\glintfx_stdin_message_%lu", GetCurrentProcessId()));
+    handle_owner read_end(CreateNamedPipeW(name, PIPE_ACCESS_INBOUND,
+                                           PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT, 1,
+                                           0, 0, 0, nullptr));
+    GLINTFX_CHECK(read_end.get() != INVALID_HANDLE_VALUE);
+    const HANDLE write_raw =
+        CreateFileW(name, GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+    GLINTFX_CHECK(write_raw != INVALID_HANDLE_VALUE);
+    const std::vector<std::byte> input = patterned_input(k_chunk + 1);
+    std::jthread writer([write_raw, &input] {
+        const handle_owner write_end(write_raw);
+        write_all(write_end.get(), input);
     });
     const auto result = read_handle_to_end(read_end.get(), k_chunk);
     read_end.release_now();

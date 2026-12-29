@@ -170,6 +170,8 @@ O `Projects/GlintFx` nasce sem herança. Existiu uma biblioteca homônima em `gi
 
 **EXCEÇÃO de 27/12/2026, ordem do líder (*"comece glintfx"*):** a higiene de testes e de CI entra no meio da W9, em no máximo três fatias, incluído o cache de compilação. Ela não ocupa a trilha paralela. As imagens e as versões das ferramentas do CI continuam fixas na onda. Fatia além da terceira é decisão nova do líder. **Texto confirmado pelo líder no mesmo dia** (LEI DAS LEIS), por `AskUserQuestion`, verbatim *"Gravar (Recomendado)"*, na pergunta que mostrou o texto e o argumento contra.
 
+**EXCEÇÃO de 28/12/2026, ordem do líder:** o autoteste de ferramenta do CI ou do repositório roda só num trabalho do CachyOS, um do Fedora e um do Windows. É ressalva à frase "A mesma suíte roda em todo sistema" e às demais regras desta lei que pedem a suíte completa em cada sistema. Os testes do framework (comportamento, construção, instalação, empacotamento, uso por um consumidor) seguem em toda distribuição e variante; na dúvida, o teste fica em todas. Esta fatia de higiene, com a retirada do verificador de sabotagem (D-WP1-0644), fica autorizada, e só ela. **Texto confirmado pelo líder no mesmo dia** (LEI DAS LEIS), por volta de 22:06, por `AskUserQuestion`, verbatim *"Confirmar (Recomendado)"*, na pergunta que citou aquela frase, resumiu o texto, mostrado a ele logo antes, e trouxe o argumento contra.
+
 ## GL-05
 
 <!-- DUP-BLOCK:L05-WAYLAND:START -->

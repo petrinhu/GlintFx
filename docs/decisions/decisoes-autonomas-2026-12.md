@@ -4145,3 +4145,12 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **O que sai aqui:** `auditoria_texto_congelado_test`, `auditoria_manifesto_test` e os autotestes dos dois. Eles comparavam o resumo (hash) de pareceres já fechados, e o git guarda esse histórico.
 - **Revoga:** a parte da D-FECH-3 e a da D-W8-1990 (com a D-W8-1997) que mandavam conferir o apêndice dos pareceres a cada rodada. Eram decisões do CTO.
 - **O que fica:** os pareceres, os apêndices e os dois programas, `tools/auditoria_texto_congelado.py` e `tools/auditoria_manifesto.py`, que ainda geram e conferem o apêndice à mão. Linhas abertas do `TODO.md` pedem emenda de texto público pelo primeiro.
+
+### D-WP1-0644 - Sai o verificador que sabotava os outros portões
+
+- **Quem decidiu:** o líder, por `AskUserQuestion` (28/12/2026, por volta de 22:00; repasse do main).
+- **Pergunta, em palavras simples:** a ferramenta escolhida em 22/12/2026, que sabota os outros portões para ver se eles acusam, nunca foi ligada de verdade: só o autoteste dela roda; o que fazer?
+- **Resposta, verbatim:** *"Tirar (Recomendado)"*.
+- **O que sai aqui:** `tests/tools/check_exit_code_sabotage.py`, a lista `tests/tools/exit_code_sabotage_baseline.txt`, o `check_exit_code_sabotage_selftest` e a linha do programa em `tools/ci/varreduras-de-arvore.txt`.
+- **Revoga:** as respostas do líder de 22/12/2026 *"Um metaportão único"* e *"Catraca com baseline"*, da família `FAIL-EXIT-CODE-FAMILY`.
+- **O que fica:** o autoteste de cada portão. A linha `FAIL-EXIT-CODE-FAMILY` do `TODO.md` ainda descreve a ferramenta e as fatias seguintes dela; o destino da linha não foi perguntado.

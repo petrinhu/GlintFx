@@ -8,13 +8,12 @@
 # THE DEFECT (Windows, job 'Windows - estatico' of run 50445295240): a selftest
 # removed its scratch folder with shutil.rmtree(..., ignore_errors=True). The git
 # objects it created (.git/objects/*) are read-only on Windows, so os.unlink
-# fails, the error is swallowed, and the folder stays in TMPDIR. The control
-# check_selftest_tmp_leak.py then reproves. The fix below clears the read-only
-# bit and retries; if the folder still exists, it raises instead of passing.
+# fails, the error is swallowed, and the folder stays in TMPDIR. The fix below
+# clears the read-only bit and retries; if the folder still exists, it raises
+# instead of passing.
 #
-# This module is a library (no CLI, no selftest of its own): the five callers
-# are the selftests that own a scratch folder, and check_selftest_tmp_leak.py
-# is the control that measures the result.
+# This module is a library (no CLI, no selftest of its own): the callers are the
+# selftests that own a scratch folder.
 
 import os
 import shutil

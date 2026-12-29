@@ -75,8 +75,22 @@ package. A source without that checksum is rejected.
 
 **Official second address:** if the download fails, `cmake` is fetched from
 `github.com/Kitware/CMake`, `gdbm` from `git.savannah.gnu.org` and `gmp` from
-`ftp.gnu.org`. The checksum of
-the signed `PKGBUILD` is the same for both addresses.
+`ftp.gnu.org`. `coreutils` and `gnulib` are fetched from the mirrors
+their maintainers keep at `github.com/coreutils`. The checksum of
+the signed `PKGBUILD` is the same for both addresses (for `gnulib`, the commit that
+the checked main source names).
+
+**Second address outside the project of the package:** if `thrysoee.dk` fails, `libedit`
+is fetched from `deb.debian.org` (Debian's `orig` tarball, the same file under another
+name). It is accepted only if it matches the checksum of the signed `PKGBUILD`. Approved
+by the leader on 28/12/2026. Debian's pool keeps only the versions it currently ships, so
+after a version change this address may answer nothing; the copy then fails, it never
+accepts another file.
+
+**Archives that GitLab builds on request** (`/-/archive/`) have been served for the same
+tag with another name for the top folder. When the file misses the signed checksum, only
+that folder name is changed back, and the file is accepted only if it then matches the
+signed checksum exactly. `MANIFESTO.txt` marks each such file.
 
 ## Packages whose exact source was not obtained
 

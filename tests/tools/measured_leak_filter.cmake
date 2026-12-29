@@ -20,7 +20,8 @@ if(NOT CMAKE_SCRIPT_MODE_FILE)
 endif()
 
 # The two owners of the filter (D-W8-176). Each sets it through the variable, on the line right under its own
-# `set_tests_properties(<owner> PROPERTIES LABELS selftest`, and AFTER the include() that defines it (D-W8-201).
+# `set_tests_properties(<owner> PROPERTIES LABELS "selftest;ferramenta_ci"`, and AFTER the include() that defines it
+# (D-W8-201).
 set(MEASURED_LEAK_FILTER_OWNERS run_example_capture_win32_selftest run_capture_known_color_win32_selftest)
 
 # The size of the byte sweep below (D-W8-242): the bytes 1 to 255 after each of the two words. The judge requires
@@ -123,7 +124,7 @@ function(measured_leak_filter_count text out_owned out_consumers out_literals)
   string(FIND "${text}" "\ninclude(\"\${CMAKE_CURRENT_SOURCE_DIR}/tools/measured_leak_filter.cmake\")" include_at)
   set(owned 0)
   foreach(owner IN LISTS MEASURED_LEAK_FILTER_OWNERS)
-    string(FIND "${text}" "\nset_tests_properties(${owner} PROPERTIES LABELS selftest\n    ${use})" at)
+    string(FIND "${text}" "\nset_tests_properties(${owner} PROPERTIES LABELS \"selftest;ferramenta_ci\"\n    ${use})" at)
     if(include_at GREATER -1 AND at GREATER include_at)
       math(EXPR owned "${owned} + 1")
     endif()
@@ -324,8 +325,8 @@ function(measured_leak_filter_run_selftest)
                                    "count_line,identifier,digit,upper,lower")
   set(top "# registro sintetico\n")
   set(inc "include(\"\${CMAKE_CURRENT_SOURCE_DIR}/tools/measured_leak_filter.cmake\")\n")
-  set(head_a "set_tests_properties(run_example_capture_win32_selftest PROPERTIES LABELS selftest\n")
-  set(head_b "set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES LABELS selftest\n")
+  set(head_a "set_tests_properties(run_example_capture_win32_selftest PROPERTIES LABELS \"selftest;ferramenta_ci\"\n")
+  set(head_b "set_tests_properties(run_capture_known_color_win32_selftest PROPERTIES LABELS \"selftest;ferramenta_ci\"\n")
   set(head_other "set_tests_properties(outro_selftest PROPERTIES LABELS selftest\n")
   set(use "    FAIL_REGULAR_EXPRESSION \"\${GLINTFX_MEASURED_LEAK_FILTER}\")\n")
   set(old "    FAIL_REGULAR_EXPRESSION \"(MEASURED|SCANCOUNT)< >\")\n")

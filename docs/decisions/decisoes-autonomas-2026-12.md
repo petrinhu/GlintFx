@@ -4166,3 +4166,12 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Lei:** a GL-04 do projeto diz *"A mesma suíte roda em todo sistema"*. O líder confirmou a ressalva a essa frase por volta de 22:06, por `AskUserQuestion`, verbatim: *"Confirmar (Recomendado)"*. O texto está na GL-04.
 - **Estado:** aplicado em 28/12/2026. O rótulo `ferramenta_ci` marca esses testes no `tests/CMakeLists.txt`, e o filtro `FORA` do `ci.yml` os deixa num trabalho do Fedora, um do CachyOS e um do Windows, todos no modo compartilhado. O registro dos testes e o inventário de paridade não mudam.
 - **O que ficou em todas, por leitura de cada um:** o autoteste que usa o compilador ou os programas de binário do sistema, o que guarda o portão de construção, instalação, símbolos ou uso por um consumidor, e o que serve aos testes do framework (`expect_exit_and_line_selftest`, `app_main_error_report_cp1252_test`, `wire_relay_selftest`).
+
+### D-WP1-0646 - Sai o teste que procurava pasta temporária deixada pelos autotestes
+
+- **Quem decidiu:** o líder, por `AskUserQuestion` (28/12/2026, por volta de 22:34; repasse do main).
+- **Pergunta, em palavras simples:** o `selftest_tmp_leak_test`, com uns 50 s de máquina somados por envio ao `main`, roda sete autotestes de novo só para ver se sobrou pasta temporária; nasceu de um defeito real, nas ferramentas de teste e não no framework; tirar pede ampliar a ressalva da GL-04; o que fazer?
+- **Resposta, verbatim:** *"Tirar nesta fatia (Recomendado)"*.
+- **O que sai aqui:** `tests/tools/check_selftest_tmp_leak.py`, o registro do `selftest_tmp_leak_test` e a linha do programa em `tools/ci/varreduras-de-arvore.txt`.
+- **O que fica:** o conserto do `SELFTEST-TMP-LEAK`, em `tests/tools/selftest_scratch.py`, que os sete autotestes usam. Ele apaga a pasta e falha se ela continuar lá.
+- **Custo aceito:** se uma ferramenta voltar a deixar pasta por outro caminho, só a limpeza do disco percebe.

@@ -17,7 +17,8 @@
 #       so' a pasta publicar/;
 #   R4  nenhum passo publica imagem ou release (docker push, docker commit,
 #       docker save, gh release, action-gh-release). ghcr.io so' aparece na
-#       chave `imagem:` da matriz, por digest do projeto (recorte da F2);
+#       chave `imagem:` da matriz, por digest do projeto, e so' as imagens do
+#       Ubuntu e do Arch (CachyOS e pacotes de fontes continuam reprovados);
 #   R5  piso (GL-40): ha job gerador, ha upload-artifact varrido, e cada passo
 #       varrido e' contado na saida. Zero varredura reprova.
 #
@@ -40,12 +41,12 @@ CI_YML = REPO / ".github" / "workflows" / "ci.yml"
 JOB_GERADOR = "cachyos-repo-gerar"
 PROIBIDOS_IMAGEM = ("docker push", "docker commit", "docker save",
                     "gh release", "action-gh-release")
-# R4, recorte (F2 da imagem pronta): o ghcr.io so' aparece na chave `imagem:` da matriz,
+# R4, recorte (F2 da imagem pronta, e CI-IMAGEM-ARCH): o ghcr.io so' aparece na chave `imagem:` da matriz,
 # com 12 espacos de recuo (como as outras chaves `imagem:` do ci.yml), e so' por digest
-# do proprio projeto. Puxar a imagem pelo digest nao e' publicar; tag, outro dono e
+# do proprio projeto, numa lista fechada de duas imagens (ubuntu e arch). Puxar a imagem pelo digest nao e' publicar; tag, outro dono, outra imagem e
 # ghcr.io num passo continuam reprovados.
 IMAGEM_PULL_PERMITIDA = re.compile(
-    r"^ {12}imagem: ghcr\.io/petrinhu/glintfx-ci-ubuntu@sha256:[0-9a-f]{64}\s*$")
+    r"^ {12}imagem: ghcr\.io/petrinhu/glintfx-ci-(?:ubuntu|arch)@sha256:[0-9a-f]{64}\s*$")
 PROIBIDOS_CACHE = ("pacman", "/var/cache", "glintfx-onda", "cachyos")
 PROIBIDOS_UPLOAD = ("pacman", "/var/cache", "trabalho/", "/ala", "/pkgs", "/cache/", "glintfx-onda")
 
@@ -905,6 +906,22 @@ def _autoteste():
              base + "            imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu@sha256:" + "a" * 63 + "\n", True)
     controle("negativo R4: ghcr.io num passo run, mesmo com digest do projeto",
              base + "      - run: docker pull " + img_ok + "\n", True)
+    # CI-IMAGEM-ARCH: a imagem pronta do Arch do projeto entra pelo mesmo recorte. A do
+    # CachyOS e os pacotes das copias de fontes nunca sao imagem de trabalho.
+    sha = "@sha256:" + "a" * 64
+    chave = "            imagem: ghcr.io/petrinhu/"
+    controle("positivo R4: imagem do Arch do projeto por digest passa",
+             base + chave + "glintfx-ci-arch" + sha + "\n", False)
+    controle("negativo R4: imagem do CachyOS por digest (republicacao segue proibida)",
+             base + chave + "glintfx-ci-cachyos" + sha + "\n", True)
+    controle("negativo R4: pacote das fontes do Arch como imagem",
+             base + chave + "glintfx-ci-arch-fontes" + sha + "\n", True)
+    controle("negativo R4: imagem do Arch so' por tag",
+             base + chave + "glintfx-ci-arch:latest\n", True)
+    controle("negativo R4: imagem do Arch com digest de 63 digitos",
+             base + chave + "glintfx-ci-arch@sha256:" + "a" * 63 + "\n", True)
+    controle("negativo R4: ghcr.io do Arch num passo run",
+             base + "      - run: docker pull ghcr.io/petrinhu/glintfx-ci-arch" + sha + "\n", True)
     controle("negativo R5: sem nenhum upload", base.replace("uses: actions/upload-artifact@v7", "uses: actions/checkout@v4"), True)
     controle("negativo R3: sem job gerador", base.replace("  cachyos-repo-gerar:", "  outro:"), True)
 

@@ -25,6 +25,17 @@ endif()
 # test can assert on it below, mirroring what FetchContent itself does.
 add_subdirectory("${GLINTFX_SOURCE_DIR}" glintfx-build)
 
+# Target name collision (FIX-CONSUMO-2, achado QA-3): a consumer that
+# embeds glintfx can name its OWN target exactly `glintfx`. CMake target
+# names share one global namespace, and glintfx's internal target used to
+# have this bare name; if it takes the name back, this add_library() stops
+# the configure with `CMake Error ... policy CMP0002`. The embed gate turns
+# it ON in one of its two builds, so both shapes of consumer are proved.
+option(EMBED_OWN_GLINTFX_TARGET "Declare a consumer target named glintfx" OFF)
+if(EMBED_OWN_GLINTFX_TARGET)
+    add_library(glintfx STATIC own_glintfx_target.cpp)
+endif()
+
 add_executable(embed_consumer main.cpp)
 target_link_libraries(embed_consumer PRIVATE glintfx::glintfx)
 set_target_properties(embed_consumer PROPERTIES

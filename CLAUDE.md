@@ -119,6 +119,13 @@ Modo shared; para o estático, acrescente `-DBUILD_SHARED_LIBS=OFF`. Antes: `exp
 - Um único teste: `ctest --test-dir build -R <nome> --output-on-failure` (ex.: `-R version_test`)
 - Lint / análise estática: `tools/preci.sh --lint-only` (espelha o job `lint` do CI: clang-format, clang-tidy, cppcheck)
 
+## Fila do CI: leia antes de enviar ou de pôr rótulo num PR
+
+**Ordem do líder, 28/12/2026, por volta das 21:01**, por `AskUserQuestion`, verbatim: *"Gravar nos dois (Recomendado)"*. Todos os projetos da conta dividem as mesmas máquinas, e o GlintFx usa a maior parte delas: rodada cancelada, ou dois fechamentos ao mesmo tempo, faz os outros esperarem.
+
+1. **Com uma rodada do PR em andamento, não envie o veredito da revisão nem ponha rótulo.** Qualquer um dos dois cancela a rodada e começa outra do zero. Espere o verde e mande o veredito e o rótulo juntos. O rótulo vai primeiro, e o envio do veredito logo depois: assim a rodada cancelada fica no commit antigo. Na ordem inversa, ela fica no mesmo commit da rodada de fechamento, e a trava de merge (L-78 global) recusa o PR mesmo com o fechamento verde. Só o conserto de um defeito real pode cancelar a rodada.
+2. **Um fechamento por vez.** O rótulo `fecha-parte` vai só no próximo PR a mesclar, com a base atualizada logo antes. Os outros esperam sem ele, porque cada mescla de código move o `main` e invalida a prova deles. O custo, aceito pelo líder: os merges passam a ser em série.
+
 ## Isolamento obrigatório de teste (teclado, mouse, tela)
 
 **Ordem do líder, 21/08/2026: teste que toca teclado, mouse ou tela roda em contêiner. Nunca na sessão viva.** Vale para toda a área que o projeto ocupa: janela, tela cheia, foco, minimização (iconify), captura de entrada, cursor, atalho global, screenshot e GL na tela. O porquê e o detalhe de cada regra: [`docs/manuals/isolamento-de-teste.md`](docs/manuals/isolamento-de-teste.md).

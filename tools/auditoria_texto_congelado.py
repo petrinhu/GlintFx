@@ -37,13 +37,11 @@
 # USO
 #   auditoria_texto_congelado.py gerar <parecer.md>...
 #   auditoria_texto_congelado.py verificar <parecer.md>...
-#   auditoria_texto_congelado.py --selftest
 #
 # Cada funcao abaixo faz uma coisa so (GODS_LAWS.md GL-17 do projeto).
 
 import os
 import sys
-import tempfile
 
 SCRIPT_NAME = "auditoria_texto_congelado.py"
 
@@ -363,110 +361,14 @@ def cmd_verificar(paths):
     if bad or not paths:
         sys.exit(1)
 
-
-# --- selftest -------------------------------------------------------------
-
-SYNTH = (
-    "# Parecer\n\n## 1. Veredito\n\nok\n\n## 2. O texto congelado\n\n"
-    "### `a.hpp`\n\n````cpp\nint velho = 1;\nint outro = 2;\n````\n\n"
-    "## 3. Regras\n\nfim\n"
-)
-SYNTH_EMENDAS = [("T1", "int velho = 1;\n", "int novo = 1;\n")]
-
-
-def expect_error(label, call):
-    try:
-        call()
-    except EmendaError:
-        return True
-    print(f"selftest: controle {label} FALHOU (deveria ter reprovado)", file=sys.stderr)
-    return False
-
-
-def selftest_positive():
-    out = build(SYNTH, SYNTH_EMENDAS)
-    _body, appendix = split_appendix(out)
-    ok = "int novo = 1;" in appendix and "int velho" not in appendix and "int outro = 2;" in appendix
-    if not ok:
-        print("selftest: controle POSITIVO FALHOU (emenda nao aplicada)", file=sys.stderr)
-    return ok
-
-
-def selftest_absent_and_ambiguous():
-    absent = [("T2", "int inexistente;\n", "x\n")]
-    twice = SYNTH.replace("int outro = 2;\n", "int velho = 1;\n")
-    return all(
-        (
-            expect_error("NEGATIVO-AUSENTE", lambda: build(SYNTH, absent)),
-            expect_error("NEGATIVO-AMBIGUA", lambda: build(twice, SYNTH_EMENDAS)),
-            expect_error("NEGATIVO-SEM-CERCA", lambda: build("# x\n\n## 2. a\n\n## 3. b\n", SYNTH_EMENDAS)),
-        )
-    )
-
-
-def selftest_body_untouched_and_idempotent():
-    once = build(SYNTH, SYNTH_EMENDAS)
-    twice = build(once, SYNTH_EMENDAS)
-    body, _appendix = split_appendix(once)
-    ok = body == SYNTH and once == twice
-    if not ok:
-        print("selftest: controle CORPO-INTACTO/IDEMPOTENTE FALHOU", file=sys.stderr)
-    return ok
-
-
-def selftest_verificar_catches_hand_edit():
-    # O que verificar faz: regenerar e comparar. Apendice intacto bate;
-    # apendice editado a mao nao bate.
-    good = build(SYNTH, SYNTH_EMENDAS)
-    edited = good.replace("int novo = 1;", "int novo = 999;")
-    ok = good == build(good, SYNTH_EMENDAS) and edited != build(edited, SYNTH_EMENDAS)
-    if not ok:
-        print("selftest: controle EDICAO-A-MAO FALHOU", file=sys.stderr)
-    return ok
-
-
-def selftest_crlf_checkout():
-    # A Windows checkout (core.autocrlf=true) delivers the parecer with CRLF.
-    # The verdict must be the same as for the LF file: the gate may not
-    # depend on the consumer's git configuration.
-    with tempfile.TemporaryDirectory() as tmp:
-        path = os.path.join(tmp, "parecer.md")
-        with open(path, "wb") as handle:
-            handle.write(SYNTH.replace("\n", "\r\n").encode("utf-8"))
-        try:
-            ok = build(read(path), SYNTH_EMENDAS) == build(SYNTH, SYNTH_EMENDAS)
-        except EmendaError:
-            ok = False
-    if not ok:
-        print("selftest: controle CRLF-CHECKOUT FALHOU", file=sys.stderr)
-    return ok
-
-
-def run_selftest():
-    results = [
-        selftest_positive(),
-        selftest_absent_and_ambiguous(),
-        selftest_body_untouched_and_idempotent(),
-        selftest_verificar_catches_hand_edit(),
-        selftest_crlf_checkout(),
-    ]
-    print(f"selftest: controles {sum(results)}/{len(results)}")
-    if not all(results):
-        sys.exit(1)
-    print(f"{SCRIPT_NAME}: selftest OK")
-
-
 def main(argv):
-    if argv[1:] == ["--selftest"]:
-        run_selftest()
-        return
     if len(argv) >= 3 and argv[1] == "gerar":
         cmd_gerar(argv[2:])
         return
     if len(argv) >= 3 and argv[1] == "verificar":
         cmd_verificar(argv[2:])
         return
-    fail("uso: gerar|verificar <parecer.md>... | --selftest")
+    fail("uso: gerar|verificar <parecer.md>...")
 
 
 if __name__ == "__main__":

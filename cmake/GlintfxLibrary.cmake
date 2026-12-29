@@ -150,7 +150,7 @@ function(glintfx_set_target_include_dirs target)
     # target (FIX-CONSUMO-2, achado QA-1: the redundant
     # `INCLUDES DESTINATION` clause that used to duplicate this value in
     # GlintfxInstall.cmake was removed, because it masked a regression of
-    # this very line - proven by mutation in check_install_includedir.sh).
+    # this very line - proven by mutation in check_install_packager_layout.sh).
     target_include_directories(${target} PUBLIC
         $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
         $<BUILD_INTERFACE:${GLINTFX_GENERATED_INCLUDE_DIR}>

@@ -315,8 +315,9 @@ jobs:
     container: ${{ matrix.imagem }}
     # Rotulos que o ctest desta perna nao executa (-LE). O registro e o inventario de paridade nao mudam.
     # montagem_propria: monta a propria arvore, igual nos dois modos, e roda so' na perna compartilhada.
+    # ferramenta_ci (self-test of a CI or repository tool): Fedora and CachyOS, shared legs only (GL-04, D-WP1-0645).
     env:
-      FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', matrix.modo == 'estatico' && 'montagem_propria' || 'nenhum') }}
+      FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', matrix.modo == 'estatico' && 'montagem_propria|ferramenta_ci' || 'nenhum') }}
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && !contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}
       matrix:
@@ -707,14 +708,15 @@ jobs:
     if: github.ref_type != 'tag' && needs.mudancas.outputs.camada2 == 'true' && needs.mudancas.outputs.so_documento != 'true'  # VERSION-TAG-SYNC, ver on:push:tags acima
     needs: mudancas
     container: ${{ matrix.imagem }}
+    # ferramenta_ci: the self-tests of tools do not run here (GL-04, D-WP1-0645). The tests of the framework do.
     env:
-      FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', matrix.modo == 'estatico' && 'montagem_propria' || 'nenhum') }}
+      FORA: ${{ format('^({0}|{1}|ferramenta_ci)$', needs.mudancas.outputs.rotulos_fora || 'nenhum', matrix.modo == 'estatico' && 'montagem_propria' || 'nenhum') }}
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && !contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}
       matrix:
         include:
-          # A imagem pronta do Ubuntu é puxada por digest e traz uma marca, conferida em tools/ci/env/ubuntu.sh; sem a
-          # marca, o job instala tudo pelo caminho antigo.
+          # As imagens prontas do Ubuntu e do Arch são puxadas por digest e trazem uma marca, conferida em
+          # tools/ci/env/ubuntu.sh e tools/ci/env/arch.sh; sem a marca, o job instala tudo pelo caminho antigo.
           - nome: Ubuntu - compartilhado
             slug: ubuntu
             imagem: ghcr.io/petrinhu/glintfx-ci-ubuntu@sha256:3fb4764f0ab729d32a3d15ee59dd356c659b0bdd1bd6b4edce4adf72470d4c2a
@@ -724,7 +726,7 @@ jobs:
             oracle_flag: "-DGLINTFX_LAYERS_ORACLE=ON"
           - nome: Arch - compartilhado
             slug: arch
-            imagem: archlinux:latest@sha256:d4594bb2300cba11f41c2f27923eb56f63d9988909c402f9c95517d1e362c899
+            imagem: ghcr.io/petrinhu/glintfx-ci-arch@sha256:8457c2cbe025aca9c616cd2544072e2d6aa58285373d588e696623b11b3dc612
             modo: compartilhado
             builddir: build-shared
             shared_flag: ""
@@ -739,8 +741,9 @@ jobs:
     needs: mudancas
     # Rotulos que o ctest desta perna nao executa (-LE). O registro e o inventario de paridade nao mudam.
     # montagem_propria: roda no windows-montagem; no pedido só de texto, que não tem esse job, na perna compartilhada.
+    # ferramenta_ci (self-test of a CI or repository tool): shared leg only (GL-04, D-WP1-0645).
     env:
-      FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', (matrix.modo == 'estatico' || needs.mudancas.outputs.so_texto != 'true') && 'montagem_propria' || 'nenhum') }}
+      FORA: ${{ format('^({0}|{1}|{2})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', (matrix.modo == 'estatico' || needs.mudancas.outputs.so_texto != 'true') && 'montagem_propria' || 'nenhum', matrix.modo == 'estatico' && 'ferramenta_ci' || 'nenhum') }}
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && !contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}
       matrix:
@@ -4303,7 +4306,8 @@ jobs:
         env:
           # montagem_propria: esses testes montam a propria arvore em Release, igual em toda perna (nenhum assert()); a
           # perna compartilhada do job `linux` os roda.
-          GLINTFX_ROTULOS_FORA: ${{ format('{0}|montagem_propria', needs.mudancas.outputs.rotulos_fora || 'nenhum') }}
+          # ferramenta_ci: the self-tests of tools do not run here (GL-04, D-WP1-0645). The tests of the framework do.
+          GLINTFX_ROTULOS_FORA: ${{ format('{0}|montagem_propria|ferramenta_ci', needs.mudancas.outputs.rotulos_fora || 'nenhum') }}
           DEBUG_TESTES: ${{ needs.mudancas.outputs.debug }}
           CTEST_PARALELO: ${{ inputs.ctest_paralelo }}
         run: |
@@ -4330,7 +4334,8 @@ jobs:
     # Rotulos que o ctest desta perna nao executa (-LE). O registro e o inventario de paridade nao mudam.
     env:
       # montagem_propria: monta a propria arvore em Release; o job `windows-montagem` a roda.
-      FORA: ${{ format('^({0}|montagem_propria)$', needs.mudancas.outputs.rotulos_fora || 'nenhum') }}
+      # ferramenta_ci: the self-tests of tools do not run here (GL-04, D-WP1-0645). The tests of the framework do.
+      FORA: ${{ format('^({0}|montagem_propria|ferramenta_ci)$', needs.mudancas.outputs.rotulos_fora || 'nenhum') }}
     steps:
       # fetch-depth 0 e etiquetas: version_matches_tag_test lê o histórico.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -4953,8 +4958,9 @@ jobs:
     container: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
     # Rotulos que o ctest desta perna nao executa (-LE). O registro e o inventario de paridade nao mudam.
     # montagem_propria: monta a propria arvore, igual nos dois modos, e roda so' na perna compartilhada.
+    # ferramenta_ci: the self-tests of tools do not run here (GL-04, D-WP1-0645). The tests of the framework do.
     env:
-      FORA: ${{ format('^({0}|{1})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', matrix.modo == 'estatico' && 'montagem_propria' || 'nenhum') }}
+      FORA: ${{ format('^({0}|{1}|ferramenta_ci)$', needs.mudancas.outputs.rotulos_fora || 'nenhum', matrix.modo == 'estatico' && 'montagem_propria' || 'nenhum') }}
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'ci-completo') && !contains(github.event.pull_request.labels.*.name, 'fecha-parte') }}
       matrix:

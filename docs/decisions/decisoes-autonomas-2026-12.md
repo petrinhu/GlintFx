@@ -4177,6 +4177,20 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **O que fica:** o conserto do `SELFTEST-TMP-LEAK`, em `tests/tools/selftest_scratch.py`, que os sete autotestes usam. Ele apaga a pasta e falha se ela continuar lá.
 - **Custo aceito:** se uma ferramenta voltar a deixar pasta por outro caminho, só a limpeza do disco percebe.
 
+## 28/12/2026, 18:38 (hora da resposta no transcript) | O PR #200 é fechado agora, e a imagem de teste que recompila só o que mudou é refeita na manutenção (D-WP1-0635) | decisão do líder, por AskUserQuestion, na opção recomendada
+
+- **Fonte:** o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. A pergunta saiu às 18:37 (21:37:22 UTC) e foi respondida às 18:38 (21:38:02 UTC). Registro feito em 28/12/2026.
+- **Autor:** agente `tech-lead`, a pedido do main. Ramo `w9c-dag-nota-2812`.
+
+### D-WP1-0635 - PR #200 fechado sem mesclar; o desenho fica no CONTAINER-BUILD-DAG-ESTAGIOS, na onda de manutenção
+
+- **Pergunta ("#200"), verbatim:** *"O ramo #200, que você mandou juntar em 26/12, hoje aceleraria só 1 de cada 123 mudanças. O que faço com ele?"*
+- **Resposta, verbatim:** *"Fechar e refazer depois (Recomendado)"*, com a descrição *"O ramo sai agora; o desenho melhor fica para a manutenção. O trabalho antigo continua guardado no GitHub."*
+- **Recusadas:** *"Refazer melhor agora"* (*"O ganho chega antes, mas passa na frente do produto e mexe no ambiente de testes no meio da onda."*) e *"Juntar o antigo"* (*"Cumpre a decisão de 26/12: dá o trabalho de refazê-lo para um ganho quase nulo."*).
+- **O que fica decidido:** o PR #200 fecha agora, sem mesclar, e o desenho do item `CONTAINER-BUILD-DAG-ESTAGIOS` é feito na onda de manutenção. Isto muda a D-WP1-0618, que mandava atualizar, testar de novo e mesclar aquela proposta.
+- **O número da pergunta:** o "1 de cada 123" é o texto da pergunta. Este registro não refez a medição.
+- **O que foi feito (FATO, 28/12/2026):** o PR #200 foi fechado e o ramo remoto `w9c-layers-split-2012` foi apagado, depois de conferido que `refs/pull/200/head` apontava para o mesmo commit, `f1039e5596f9503593f13be647d4572dbd19233e`. As linhas `CONTAINER-BUILD-PER-FIXTURE-LAYERS` e `CONTAINER-BUILD-DAG-ESTAGIOS` do `TODO.md` receberam a nota. O Status de `CONTAINER-BUILD-PER-FIXTURE-LAYERS` passou de `🔍 Pendente verificação` para `⏳ Pendente`, a pedido do main, porque não há mais entrega a verificar; o da outra linha não mudou.
+
 ### D-WP1-0647 - Cinco respostas do líder sobre pendências abertas (29/12/2026)
 
 - **Quem decidiu:** o líder, por `AskUserQuestion` (29/12/2026, por volta de 08:10; repasse do main).

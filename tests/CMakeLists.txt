@@ -394,16 +394,34 @@ foreach(long_path_case IN ITEMS
     forward_slash_verbatim_spelling_is_invalid_argument
     device_namespace_spellings_are_refused_before_open
     path_over_32767_units_fails_without_abort
-    long_cwd_relative_path_reads_exact_bytes
     legacy_device_name_nul_outcome_is_pinned
+    device_name_with_extension_file_reads_exact_bytes
     trailing_dot_reads_like_name_without_dot)
     add_test(NAME asset_long_path_${long_path_case} COMMAND asset_long_path_test ${long_path_case})
     set_tests_properties(asset_long_path_${long_path_case} PROPERTIES LABELS unit)
 endforeach()
 set_tests_properties(asset_long_path_unc_long_path_reads_exact_bytes
     PROPERTIES SKIP_REGULAR_EXPRESSION "DOWNGRADE unc_long_path_reads_exact_bytes:")
+# The long current directory case is its own executable, from the same source: on Windows it carries
+# the longPathAware manifest, which the other cases must not have (with it the system accepts a long
+# path without the loader's prefix, and they would prove nothing). Where the CI sets
+# GLINTFX_REQUIRE_LONG_CWD (tools/ci/windows/prep.ps1, which enables long paths), a refusal to enter
+# the long directory fails the case; elsewhere it stays a declared skip.
+add_executable(asset_long_path_cwd_test "${CMAKE_CURRENT_SOURCE_DIR}/asset_long_path_test.cpp")
+target_link_libraries(asset_long_path_cwd_test PRIVATE glintfx::glintfx glintfx_test_harness)
+glintfx_apply_compile_options(asset_long_path_cwd_test)
+glintfx_copy_runtime_dlls_after_build(asset_long_path_cwd_test)
+if(MSVC)
+    target_sources(asset_long_path_cwd_test PRIVATE asset_long_path_cwd.manifest)
+endif()
+if(DEFINED ENV{GLINTFX_REQUIRE_LONG_CWD})
+    target_compile_definitions(asset_long_path_cwd_test PRIVATE GLINTFX_REQUIRE_LONG_CWD)
+endif()
+add_test(NAME asset_long_path_long_cwd_relative_path_reads_exact_bytes
+    COMMAND asset_long_path_cwd_test long_cwd_relative_path_reads_exact_bytes)
 set_tests_properties(asset_long_path_long_cwd_relative_path_reads_exact_bytes
-    PROPERTIES SKIP_REGULAR_EXPRESSION "DOWNGRADE long_cwd_relative_path_reads_exact_bytes:")
+    PROPERTIES LABELS unit
+    SKIP_REGULAR_EXPRESSION "DOWNGRADE long_cwd_relative_path_reads_exact_bytes:")
 
 # GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28): the gfss tokenizer's
 # closed token-class vocabulary and its two value types - see
@@ -1806,6 +1824,14 @@ glintfx_add_test(evdev_key_usage_test)
 target_include_directories(evdev_key_usage_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(evdev_key_usage_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+)
+
+# KEYMAP-LEX-TOKENS (GL-06): the pure lexer of the XKB keymap text. Compiles the .cpp in, because
+# the lexer is internal and not exported from the library. No device and no window is touched.
+glintfx_add_test(xkb_lexer_test)
+target_include_directories(xkb_lexer_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(xkb_lexer_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/xkb_lexer.cpp"
 )
 
 # GP-EVDEV EV-2: the pure evdev decoder (SYN_DROPPED resync through an injected ioctl port, and

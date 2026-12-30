@@ -494,7 +494,9 @@ GLINTFX_TEST(path_over_32767_units_fails_without_abort) {
 
 // A relative name read from a long current directory. Windows must resolve the long directory
 // through the same normalisation as an absolute path; where the system refuses to change into it
-// (no long-path opt-in), that is declared.
+// (no long-path opt-in), that is declared, unless the build requires it (GLINTFX_REQUIRE_LONG_CWD,
+// set on CI). This case runs from asset_long_path_cwd_test, the opted-in executable. In an opted-in
+// process it proves that the loader reads the name, not that the prefix is what makes it work.
 GLINTFX_TEST(long_cwd_relative_path_reads_exact_bytes) {
     const std::filesystem::path base = unique_base("cwd");
     const scratch_tree scratch(base);
@@ -506,7 +508,7 @@ GLINTFX_TEST(long_cwd_relative_path_reads_exact_bytes) {
 
     const cwd_guard restore;
     if (!cwd_guard::enter(deepest)) {
-#if defined(_WIN32)
+#if defined(_WIN32) && !defined(GLINTFX_REQUIRE_LONG_CWD)
         declare_downgrade("long_cwd_relative_path_reads_exact_bytes",
                           "runner refuses a long current directory (no long-path opt-in)");
         return;
@@ -522,20 +524,27 @@ GLINTFX_TEST(long_cwd_relative_path_reads_exact_bytes) {
     GLINTFX_CHECK(result.value() == content);
 }
 
-// Legacy device name NUL, inside a short and a long directory. Nothing is created under that name.
-// The outcome of the long spelling is PINNED to the value measured on the system, not forced to
-// equal the short one: the short spelling reaches the device refusal, the long one is refused by
-// the open, and the choice of error for a long name is the leader's (contract), not this test's.
-// The pins are measured: Windows in CI run 51744625780 (NUL short err:4:0, long err:3:0); POSIX on
-// the Linux build of the same commit. COM1.txt is printed with the four outcomes and NOT pinned,
-// because no CI run has yet printed it (the run above aborted at the NUL assertion before
-// COM1.txt).
+// Legacy device name NUL, inside a short and a long directory. In the long directory a REAL regular
+// file named NUL is created through the \\?\ form (the verbatim form does not read device names),
+// so the pin below also says that the plain long spelling does not read that file: the system turns
+// the bare name into a device, which the loader never prefixes. The outcome of the long spelling is
+// PINNED to the value measured on the system, not forced to equal the short one: the short spelling
+// reaches the device refusal, the long one is refused by the open, and the choice of error for a
+// long name is the leader's (contract), not this test's. The pins are measured: Windows in CI run
+// 51744625780 (NUL short err:4:0, long err:3:0); POSIX on the Linux build of the same commit.
+// COM1.txt is printed with the four outcomes and NOT pinned, because no CI run has yet printed it
+// (the run above aborted at the NUL assertion before COM1.txt).
 GLINTFX_TEST(legacy_device_name_nul_outcome_is_pinned) {
     const std::filesystem::path base = unique_base("dispositivos");
     const scratch_tree scratch(base);
 
     const std::filesystem::path deepest = deepest_directory(base);
     make_tree(deepest);
+#if defined(_WIN32)
+    // A regular file literally named NUL, created through the verbatim form (setup_form). The
+    // plain long spelling must not reach it.
+    GLINTFX_CHECK(write_bytes(deepest / "NUL", content_bytes()));
+#endif
 
     const std::u8string nul_short = (base / "NUL").u8string();
     const std::u8string nul_long = (deepest / "NUL").u8string();
@@ -561,6 +570,39 @@ GLINTFX_TEST(legacy_device_name_nul_outcome_is_pinned) {
     GLINTFX_CHECK(nul_short_outcome == "err:3:0");
     GLINTFX_CHECK(nul_long_outcome == "err:3:0");
 #endif
+}
+
+// A real file whose name is a legacy device name plus an extension is an ordinary file on the
+// system measured here, and on POSIX always: it reads the same bytes through a short and a long
+// plain path.
+GLINTFX_TEST(device_name_with_extension_file_reads_exact_bytes) {
+    const std::filesystem::path base = unique_base("nome_de_dispositivo");
+    const scratch_tree scratch(base);
+
+    const std::filesystem::path deepest = deepest_directory(base);
+    make_tree(deepest);
+    const std::vector<std::byte> content = content_bytes();
+
+    for (const char *name : {"COM1.txt", "NUL.txt"}) {
+        GLINTFX_CHECK(write_bytes(base / name, content));
+        GLINTFX_CHECK(write_bytes(deepest / name, content));
+
+        const std::u8string short_text = (base / name).u8string();
+        const std::u8string long_text = (deepest / name).u8string();
+        GLINTFX_CHECK(utf16_units(short_text) < k_max_path_chars);
+        GLINTFX_CHECK(utf16_units(long_text) > k_max_path_chars);
+
+        const glintfx::gltfx_rslt<std::vector<std::byte>> short_result = load(short_text);
+        const glintfx::gltfx_rslt<std::vector<std::byte>> long_result = load(long_text);
+        static_cast<void>(std::fprintf(stderr, "measured %s short=%s long=%s\n", name,
+                                       outcome_of(short_result).c_str(),
+                                       outcome_of(long_result).c_str()));
+
+        GLINTFX_CHECK(short_result.has_value());
+        GLINTFX_CHECK(short_result.value() == content);
+        GLINTFX_CHECK(long_result.has_value());
+        GLINTFX_CHECK(long_result.value() == content);
+    }
 }
 
 // A name with a trailing dot reads the same file as the name without the dot. Windows strips the

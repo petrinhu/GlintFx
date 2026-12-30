@@ -179,12 +179,25 @@ function Invoke-VerifyCmake {
     Write-Host "cmake pinado OK: $line"
 }
 
+# Long paths on the runner (leader's decision, 28/12/2026, D-WP1-0637), so that a test can stand in a
+# current directory longer than MAX_PATH. Only processes with the longPathAware manifest are affected.
+# GLINTFX_REQUIRE_LONG_CWD makes that test fail, instead of skip, if the directory is still refused.
+function Enable-LongPaths {
+    $key = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'
+    Set-ItemProperty -Path $key -Name LongPathsEnabled -Value 1 -Type DWord
+    if ((Get-ItemProperty -Path $key -Name LongPathsEnabled).LongPathsEnabled -ne 1) {
+        Stop-Floor 'LongPathsEnabled nao ficou em 1'
+    }
+    Add-Content -Path $env:GITHUB_ENV -Value 'GLINTFX_REQUIRE_LONG_CWD=1'
+}
+
 function Invoke-Prep {
     if (-not $env:RUNNER_TEMP) { Stop-Floor 'RUNNER_TEMP nao definido' }
     Install-Cmake $CmakeVersion $env:RUNNER_TEMP
     $cmakeLine = Assert-CmakeFloor
     Assert-MsvcAcceptsCxx23 $env:RUNNER_TEMP
     Assert-PythonPresent
+    Enable-LongPaths
     Write-Host "piso de ferramentas OK (Windows): $cmakeLine, MSVC aceita /std:c++latest, python presente"
 }
 

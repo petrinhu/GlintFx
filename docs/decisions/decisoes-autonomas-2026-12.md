@@ -4193,6 +4193,18 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **O que fica:** o conserto do `SELFTEST-TMP-LEAK`, em `tests/tools/selftest_scratch.py`, que os sete autotestes usam. Ele apaga a pasta e falha se ela continuar lá.
 - **Custo aceito:** se uma ferramenta voltar a deixar pasta por outro caminho, só a limpeza do disco percebe.
 
+## 28/12/2026 | Os ramos de ondas futuras são terminados agora, e o PR #350 sai da guarda para a W11 (D-WP1-0636) | ordem do líder, relatada pelo main
+
+- **Fonte:** a ordem de serviço do main a um agente `backend-engineer`, em 28/12/2026. Este registro não leu a fala do líder no transcript: não há verbatim nem hora conferidos.
+- **Autor:** agente `backend-engineer`, ramo `w9c-keymap-lex-tokens-2812`.
+
+### D-WP1-0636 - Terminar agora os ramos de ondas futuras
+
+- **O que fica decidido:** os ramos de trabalho de ondas futuras são terminados agora. No caso do PR #350 (o leitor em itens do texto do mapa de teclado), isto substitui a decisão de 24/12/2026, ~07:25, *"Guardar (Recomendado)"* para a onda W11.
+- **O que entra por aqui:** só o leitor em itens, no item `KEYMAP-LEX-TOKENS` do `TODO.md`. O restante da leitura do mapa de teclado continua pendente.
+- **O PR #350:** continua aberto; o conteúdo dele é reaplicado num ramo novo, com os cinco defeitos conhecidos consertados.
+- **O número:** a D-WP1-0635 está no PR #421, ainda aberto.
+
 ## 28/12/2026 | Leitura da entrada padrão: terminar inteira, com o cabeçalho público (D-WP1-0638)
 
 ### D-WP1-0638 - A leitura da entrada padrão é terminada, inclusive a parte que o jogo consegue chamar
@@ -4212,6 +4224,41 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Pergunta, em palavras simples:** se o programa que abre o jogo entrega os dados em modo sem espera, o Linux aguarda os dados chegarem e o Windows devolve erro, e a lei do projeto pede comportamento igual nos sistemas; o que fazer?
 - **Resposta, verbatim:** *"Windows espera também (Recomendado)"*. Descrição da opção, como repassada: o Windows aguarda como o Linux, tentando de novo depois de uma pausa curta, com um teste que falha antes.
 - **O que entra:** cano do Windows em `PIPE_NOWAIT` sem dados é consultado de novo a cada 10 ms; o caso de teste entrou antes do conserto. A pausa de 10 ms é escolha técnica.
+
+---
+
+## 28/12/2026, por volta de 18:57 (hora informada pelo main) | Caminho longo: ligar na máquina de teste do Windows e provar (D-WP1-0637) | decisão do líder, por AskUserQuestion, na opção recomendada
+
+### D-WP1-0637 - Suporte a caminho longo ligado no CI do Windows
+
+- **Pergunta:** o que fazer com o caso de caminho longo do PR 405, que nunca rodou de verdade no Windows. O texto verbatim da pergunta não chegou a quem registrou.
+- **Resposta, verbatim:** *"Ligar e provar (Recomendado)"*. A opção, no relato do main: ligar o suporte a caminho longo na máquina de teste do Windows e provar o caso; muda essa máquina no meio da onda, o que cobre o congelamento da GL-04 para esta única mudança.
+- **Como foi feito:** `tools/ci/windows/prep.ps1` põe `LongPathsEnabled` em 1; só o executável `asset_long_path_cwd_test` leva o manifesto `longPathAware`. Relato de quem implementou; a prova é o CI.
+
+---
+
+## 29/12/2026, 11:04 (hora do `date`) | Nome com cara de dispositivo em caminho longo: quem decide é o `GetFullPathNameW` (D-WP1-0648) | decisão do CTO (GL-49), a ratificar
+
+### D-WP1-0648 - Retirar a exclusão por nome no leitor de arquivo do Windows
+
+- **Dúvida:** caminho longo com `COM1.txt` ou `NUL.txt` existente dá `not_found` no Windows 11 (PR #425).
+- **Classe:** técnica (GL-49).
+- **Escolha:** retirar a exclusão por nome e deixar o `GetFullPathNameW` decidir o que é dispositivo.
+- **Fora:** documentar o limite; manter só `NUL` (sem efeito); recusar nomes reservados (fica no item `FILE-NAME-PORTABLE`).
+- **Reverter:** barato.
+- **Recomendações com fonte (como o CTO escreveu; quem registrou não as conferiu):**
+  1. `\\?\` vai direto ao sistema de arquivos: <https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file>
+  2. `\\.\` é só para dispositivo: <https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file>
+  3. Antes do Windows 11, nome com extensão é dispositivo: <https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file>
+  4. Dispositivo vira caminho `\\.\`: <https://learn.microsoft.com/en-us/dotnet/standard/io/file-path-formats>
+  5. No Windows 11, `COM1.TXT` deixou de ser dispositivo: <https://learn.microsoft.com/en-us/dotnet/standard/io/file-path-formats>
+  6. Em caminho qualificado, só o `nul` puro é reservado: <https://bugs.python.org/issue45354>
+  7. Com extensão, é arquivo comum: <https://chrisdenton.github.io/omnipath/Special%20Dos%20Device%20Names.html>
+  8. O Rust prefixa sem lista de nomes: <https://raw.githubusercontent.com/rust-lang/rust/master/library/std/src/sys/path/windows.rs>
+  9. O Go também, poupando só `//./`: <https://raw.githubusercontent.com/golang/go/master/src/os/path_windows.go>
+  10. Quem recusa nomes deve cobrir espaço final e dígitos sobrescritos: <https://github.com/golang/go/issues/63713>
+
+---
 
 ## 28/12/2026, 18:38 (hora da resposta no transcript) | O PR #200 é fechado agora, e a imagem de teste que recompila só o que mudou é refeita na manutenção (D-WP1-0635) | decisão do líder, por AskUserQuestion, na opção recomendada
 

@@ -17,6 +17,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 - **What `gltfx_renderer_2d` does to GL state.** `open()` also makes a uniform buffer and two drawing programs, and leaves the generic `GL_UNIFORM_BUFFER` binding with no buffer. A `flush()` or `finish_frame()` whose pieces used a clip shape also leaves binding point 0 of `GL_UNIFORM_BUFFER`, and the generic binding, with no buffer: bind yours again if your own programs use them.
 
+### Fixed
+
+- **Windows: an ordinary file whose name looks like a legacy device name, such as `COM1.txt` or `NUL.txt`, gets the `\\?\` prefix like any other file.** Since `0.17.0.0`, `gltfx_load_file_bytes()` kept the caller's spelling for every path whose file name looked like `CON`, `NUL`, `COMn`, `LPTn` and the like, with or without an extension, so a long path to such a file never got the `\\?\` prefix. The loader no longer keeps its own list of these names: Windows decides what is a device when the loader asks it for the full path before the open. A name that Windows resolves to a device keeps the caller's spelling, as before. A name that Windows leaves in its folder is an ordinary file and gets the prefix like any other drive or UNC path. No signature changes.
+
 ## [0.18.0.0] - 2026-12-26
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It completes the random draws of `core/rng.hpp`, and it moves five internal headers, which breaks code that included one of them by name (see "Changed"). `find_package(glintfx 0.18)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.17)` against it (`SameMinorVersion`), so a consumer asks for `0.18`.

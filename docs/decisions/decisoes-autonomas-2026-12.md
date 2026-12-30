@@ -4430,3 +4430,15 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **O que fica decidido:** a forma pública de `gltfx_utf8_is_valid` e `gltfx_utf8_validate` fica como foi entregue: sim ou não, a posição onde começa o primeiro trecho recusado e o `truncated`, sem o tamanho desse trecho. Se alguém pedir o tamanho, ele entra depois por uma função nova. Segundo a revisão de API dedicada de 29/12, um campo novo em `gltfx_utf8_check` quebraria quem já usa a biblioteca compilada (ABI), e uma função nova não quebra. Fica fechado o ponto que a decisão de 24/12/2026, 18:06, deixou em aberto: se "Sim/não e posição" incluía o tamanho e o truncado.
 - **Fora da pergunta:** as decisões técnicas do CTO de 24/12 (cabeçalho em `include/glintfx/core/text/`, mover para `core/` e exportar) seguem a ratificar. Ficam sem entrega, na parte do tamanho, as exigências 7 (posição e tamanho do trecho ruim) e 8 (tamanho pela "maximal subpart") da lista de 24/12.
 - **A linha ainda não fecha:** a opção dizia *"O item fecha agora."*, mas a revisão de API dedicada de 29/12 reprovou num ponto de documento: a R12 de `docs/api-conventions.md` não citava prova. O conserto entra junto com este registro, e a nova rodada da revisão confere só esse ponto. Por ordem do main, a linha segue em verificação.
+
+## 30/12/2026, 01:08 a 07:35 (hora do transcript) | PR 427: uma conferência a mais, só dos consertos feitos depois da segunda rodada (D-WP1-0662) | decisão do líder, por `AskUserQuestion`
+
+### D-WP1-0662 - PR 427: conferência extra do main, só do que mudou depois da segunda rodada
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`. A pergunta saiu às 01:08:30 e a resposta voltou às 07:35:51 de 30/12/2026, pelas horas do transcript da sessão `78ceddba`.
+- **Quem registrou:** um agente redator, por ordem do main.
+- **Pergunta, verbatim:** *"A #427 (ler a entrada padrão) saiu inteiramente verde. Ela já usou as duas rodadas de revisão (GL-12) e depois recebeu consertos: no framework (mensagem longa lida inteira no Windows e um valor inicial), mais testes, comentários e uma marca para o conferidor de estilo. Libera uma conferência extra minha, só do que mudou depois da segunda rodada?"*
+- **Resposta, verbatim:** *"Sim, só desses consertos (Recomendado)"*. Descrição da opção: *"Olho só o que mudou depois da segunda rodada, sem critério novo, como na #424 e na #425. Se passar, a #427 entra no principal."*
+- **Recusada:** *"Não, fica parada"*. Descrição: *"A #427 não entra agora; sigo com a #425."*
+- **O que fica decidido:** uma conferência a mais, feita pelo main, só do que mudou depois da segunda rodada, sem critério novo. Se passar, a #427 entra no `main`.
+- **Onde fica:** o resultado está em `docs/reviews/veredito-stdin.md`.

@@ -17,6 +17,8 @@ target_include_directories(glintfx_test_harness PUBLIC "${CMAKE_CURRENT_SOURCE_D
 glintfx_apply_compile_options(glintfx_test_harness)
 
 glintfx_add_test(version_test)
+# WIN32-MOUSE-WHEEL-FLAKE: the rule of the Windows mouse diagnostic, proved on every system.
+glintfx_add_test(mouse_move_verdict_test)
 glintfx_add_test(fill_polygon_types_test)
 glintfx_add_test(err_code_test)
 glintfx_add_test(err_no_alloc_test)
@@ -389,16 +391,34 @@ foreach(long_path_case IN ITEMS
     forward_slash_verbatim_spelling_is_invalid_argument
     device_namespace_spellings_are_refused_before_open
     path_over_32767_units_fails_without_abort
-    long_cwd_relative_path_reads_exact_bytes
     legacy_device_name_nul_outcome_is_pinned
+    device_name_with_extension_file_reads_exact_bytes
     trailing_dot_reads_like_name_without_dot)
     add_test(NAME asset_long_path_${long_path_case} COMMAND asset_long_path_test ${long_path_case})
     set_tests_properties(asset_long_path_${long_path_case} PROPERTIES LABELS unit)
 endforeach()
 set_tests_properties(asset_long_path_unc_long_path_reads_exact_bytes
     PROPERTIES SKIP_REGULAR_EXPRESSION "DOWNGRADE unc_long_path_reads_exact_bytes:")
+# The long current directory case is its own executable, from the same source: on Windows it carries
+# the longPathAware manifest, which the other cases must not have (with it the system accepts a long
+# path without the loader's prefix, and they would prove nothing). Where the CI sets
+# GLINTFX_REQUIRE_LONG_CWD (tools/ci/windows/prep.ps1, which enables long paths), a refusal to enter
+# the long directory fails the case; elsewhere it stays a declared skip.
+add_executable(asset_long_path_cwd_test "${CMAKE_CURRENT_SOURCE_DIR}/asset_long_path_test.cpp")
+target_link_libraries(asset_long_path_cwd_test PRIVATE glintfx::glintfx glintfx_test_harness)
+glintfx_apply_compile_options(asset_long_path_cwd_test)
+glintfx_copy_runtime_dlls_after_build(asset_long_path_cwd_test)
+if(MSVC)
+    target_sources(asset_long_path_cwd_test PRIVATE asset_long_path_cwd.manifest)
+endif()
+if(DEFINED ENV{GLINTFX_REQUIRE_LONG_CWD})
+    target_compile_definitions(asset_long_path_cwd_test PRIVATE GLINTFX_REQUIRE_LONG_CWD)
+endif()
+add_test(NAME asset_long_path_long_cwd_relative_path_reads_exact_bytes
+    COMMAND asset_long_path_cwd_test long_cwd_relative_path_reads_exact_bytes)
 set_tests_properties(asset_long_path_long_cwd_relative_path_reads_exact_bytes
-    PROPERTIES SKIP_REGULAR_EXPRESSION "DOWNGRADE long_cwd_relative_path_reads_exact_bytes:")
+    PROPERTIES LABELS unit
+    SKIP_REGULAR_EXPRESSION "DOWNGRADE long_cwd_relative_path_reads_exact_bytes:")
 
 # GFSS-TOKEN (TODO.md, GODS_LAWS.md GL-19/GL-20/GL-28): the gfss tokenizer's
 # closed token-class vocabulary and its two value types - see
@@ -1801,6 +1821,14 @@ glintfx_add_test(evdev_key_usage_test)
 target_include_directories(evdev_key_usage_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_sources(evdev_key_usage_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/platform/input/evdev_key_usage.cpp"
+)
+
+# KEYMAP-LEX-TOKENS (GL-06): the pure lexer of the XKB keymap text. Compiles the .cpp in, because
+# the lexer is internal and not exported from the library. No device and no window is touched.
+glintfx_add_test(xkb_lexer_test)
+target_include_directories(xkb_lexer_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(xkb_lexer_test PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/core/xkb_lexer.cpp"
 )
 
 # GP-EVDEV EV-2: the pure evdev decoder (SYN_DROPPED resync through an injected ioctl port, and
@@ -5701,7 +5729,7 @@ glintfx_add_test(png_read_no_alloc_test)
 
 # IMG-PNG-LOAD (D-WP1-0202): the one-call forms, written out one by one, not in a foreach (the citation gate
 # reads glintfx_add_test(<name>) literally). Each one counts the requests of the global operator new, so
-# harness/png_alloc_counter.cpp is linked into both and into no other test (see the headers of both files).
+# harness/png_alloc_counter.cpp is linked into both and into stdin_bytes_alloc_probe (see the headers of both files).
 glintfx_add_test(png_decode_owned_test)
 target_sources(png_decode_owned_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_alloc_counter.cpp")
 glintfx_add_test(png_load_file_test)
@@ -8652,6 +8680,18 @@ add_test(
 # time); Linux legs ran it in 27 to 44 s, because each control starts many git processes.
 set_tests_properties(trava_check_verde_selftest PROPERTIES LABELS "selftest;ferramenta_ci" TIMEOUT 360)
 
+# GL-51 (trava de agentes do bigtech): o autoteste do hook roda em processo proprio e exige
+# a saida exata da contagem de controles; controle perdido reprova. Python puro.
+add_test(
+    NAME trava_agente_bigtech_selftest
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
+        "-DEXPECT_LINE=selftest OK: 17 controles"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tools/hooks/trava_agente_bigtech.py" --selftest
+)
+set_tests_properties(trava_agente_bigtech_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
+
 # CI-SPLIT-PER-OS (achado 4 da revisao do CTO, 29/09/2026): o agregado
 # declarados/executados/passaram/falharam dos jobs de ctest e' medido por
 # este script nos dois sistemas (era `executados=$declarados`, uma
@@ -10152,7 +10192,7 @@ set_tests_properties(capture_vs_readback_selftest PROPERTIES LABELS "selftest;fe
 add_test(
     NAME run_capture_known_color_win32_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 124 controles OK"
+        "-DEXPECT_LINE=selftest: 129 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_capture_known_color_win32.py" --selftest
@@ -10562,10 +10602,10 @@ set_tests_properties(citation_grammar_selftest PROPERTIES
 # achou o orfao no dia em que nasceu, 10/09/2026 - exceção reservada em
 # tests/tools/selftest_orphan_exceptions.txt, apagada neste mesmo
 # commit). plan_scope_diff_test roda o modo --audit (F0): varre TODO
-# docs/plano-*.md contra o esquema v1 e tests/plan_scope_legacy.txt,
+# docs/plans/plano-*.md contra o esquema v1 e tests/plan_scope_legacy.txt,
 # nunca uma linha so - o modo --compare (fechamento de UMA fatia
 # especifica) continua sendo ferramenta manual, exercida pelo proprio
-# --selftest (28 controles, a maioria via real_main()) e por quem fecha
+# --selftest (a maioria dos controles via real_main()) e por quem fecha
 # uma fatia, nao um ctest automatico contra um marcador fixo. Registrado
 # UNGUARDED (le texto e git, nao constroi nada - GODS_LAWS.md GL-04),
 # mesma forma de claim_citations_test acima.
@@ -11576,6 +11616,45 @@ target_sources(clip_shape_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
 )
 
+# STDIN-BYTES: o laco de leitura ate o fim e a fonte de cada sistema (stdin_read_chunk_posix, stdin_read_chunk_win).
+# Os .cpp entram direto no alvo, como em error_report_rules_test. O mesmo nome de teste nos dois sistemas, cada um
+# com o seu arquivo (GL-04).
+if(UNIX)
+    set(_glintfx_stdin_test_sources stdin_read_to_end_test.cpp
+        "${PROJECT_SOURCE_DIR}/src/platform/stdin/stdin_read_chunk_posix.cpp")
+elseif(WIN32)
+    set(_glintfx_stdin_test_sources stdin_read_to_end_win_test.cpp
+        "${PROJECT_SOURCE_DIR}/src/platform/stdin/stdin_read_chunk_win.cpp")
+endif()
+add_executable(stdin_read_to_end_test ${_glintfx_stdin_test_sources}
+    "${PROJECT_SOURCE_DIR}/src/platform/stdin/stdin_read_to_end.cpp")
+target_include_directories(stdin_read_to_end_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(stdin_read_to_end_test PRIVATE glintfx_test_harness)
+glintfx_apply_compile_options(stdin_read_to_end_test)
+add_test(NAME stdin_read_to_end_test COMMAND stdin_read_to_end_test)
+set_tests_properties(stdin_read_to_end_test PROPERTIES LABELS unit TIMEOUT 60)
+
+# STDIN-BYTES: a funcao publica gltfx_read_stdin_bytes le a entrada padrao do PROPRIO processo, entao cada caso
+# roda em um processo filho (stdin_bytes_probe, que nao cria processo algum) com a entrada montada pelo script.
+# Sem guarda de sistema (GL-04).
+add_executable(stdin_bytes_probe "${CMAKE_CURRENT_SOURCE_DIR}/stdin_bytes_probe.cpp")
+target_link_libraries(stdin_bytes_probe PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(stdin_bytes_probe)
+glintfx_copy_runtime_dlls_after_build(stdin_bytes_probe)
+# R5(b): o segundo filho troca o operator new e conta o pedido do vetor do lado do consumidor.
+add_executable(stdin_bytes_alloc_probe "${CMAKE_CURRENT_SOURCE_DIR}/stdin_bytes_alloc_probe.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_alloc_counter.cpp")
+target_include_directories(stdin_bytes_alloc_probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(stdin_bytes_alloc_probe PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(stdin_bytes_alloc_probe)
+glintfx_copy_runtime_dlls_after_build(stdin_bytes_alloc_probe)
+# glintfx-build-dir: private-subdir - tests/stdin_bytes_child/ (o script cria o arquivo de entrada so' ali)
+add_test(NAME stdin_bytes_child_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/stdin_bytes_child_test.py"
+        "$<TARGET_FILE:stdin_bytes_probe>" "${CMAKE_CURRENT_BINARY_DIR}/stdin_bytes_child"
+        "$<TARGET_FILE:stdin_bytes_alloc_probe>")
+set_tests_properties(stdin_bytes_child_test PROPERTIES LABELS unit TIMEOUT 120)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -
@@ -11629,4 +11708,3 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
-

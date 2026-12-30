@@ -20,9 +20,10 @@
 // Every other path is opened exactly as the caller gave it, and so is:
 //   - a path already in the verbatim form: the exact backslash prefix \\?\ followed by a drive
 //     X:\ or by UNC\ (any letter case, the separator after UNC included). The prefix means "do not
-//     normalise", so the text is opened as it is;
-//   - a path whose last component names a legacy device (CON, NUL, COM1...), which must not gain a
-//     prefix: a prefixed device name would reach the device through another spelling.
+//     normalise", so the text is opened as it is.
+// What is a legacy device (CON, NUL, COM1...) is decided by GetFullPathNameW, not by a list here:
+// a name it turns into \\.\NAME is neither a drive path nor a UNC share, so it gets no prefix, and
+// a name it leaves in its directory is an ordinary file, prefixed like any other.
 // The other \\?\ spellings (the device namespace, a physical drive, \\?\GLOBALROOT) are not
 // normalised here; they are refused by check_path_encoding in file.hpp before this file runs. The
 // device refusal of win_fd_is_regular still applies after the open.
@@ -111,60 +112,6 @@ HANDLE handle_of(native_fd fd) noexcept {
     }
     return (path[4] == L'U' || path[4] == L'u') && (path[5] == L'N' || path[5] == L'n') &&
            (path[6] == L'C' || path[6] == L'c') && path[7] == L'\\';
-}
-
-// Upper-case ASCII letter of c, for the comparison of device names (no locale is involved).
-[[nodiscard]] wchar_t ascii_upper(wchar_t c) noexcept {
-    return (c >= L'a' && c <= L'z') ? static_cast<wchar_t>(c - (L'a' - L'A')) : c;
-}
-
-// True for the one character that ends a legacy device number: 0 to 9, or the superscript 1, 2 and
-// 3 that Windows also reserves (U+00B9, U+00B2, U+00B3).
-[[nodiscard]] bool is_device_digit(wchar_t c) noexcept {
-    return (c >= L'0' && c <= L'9') || c == L'\u00B9' || c == L'\u00B2' || c == L'\u00B3';
-}
-
-// True when the component [first, end) names a legacy device: its stem, the text before the first
-// dot with trailing spaces left out, is CON, PRN, AUX, NUL, COMn or LPTn (n a device digit). The
-// comparison ignores ASCII case. Windows applies the same rule in every directory, with or without
-// an extension, so "nul", "NUL.txt" and "NUL . x" are all the device.
-[[nodiscard]] bool is_reserved_device_component(const wchar_t *first, const wchar_t *end) noexcept {
-    const wchar_t *stem_end = first;
-    while (stem_end != end && *stem_end != L'.') {
-        ++stem_end;
-    }
-    while (stem_end != first && *(stem_end - 1) == L' ') {
-        --stem_end;
-    }
-    const std::size_t stem_length = static_cast<std::size_t>(stem_end - first);
-    if (stem_length == 3) {
-        const wchar_t a = ascii_upper(first[0]);
-        const wchar_t b = ascii_upper(first[1]);
-        const wchar_t c = ascii_upper(first[2]);
-        return (a == L'C' && b == L'O' && c == L'N') || (a == L'P' && b == L'R' && c == L'N') ||
-               (a == L'A' && b == L'U' && c == L'X') || (a == L'N' && b == L'U' && c == L'L');
-    }
-    if (stem_length == 4) {
-        const wchar_t a = ascii_upper(first[0]);
-        const wchar_t b = ascii_upper(first[1]);
-        const wchar_t c = ascii_upper(first[2]);
-        return ((a == L'C' && b == L'O' && c == L'M') || (a == L'L' && b == L'P' && c == L'T')) &&
-               is_device_digit(first[3]);
-    }
-    return false;
-}
-
-// True when the last component of the path, the text after its last separator, names a legacy
-// device. Such a path is opened exactly as the caller gave it, never prefixed.
-[[nodiscard]] bool last_component_is_reserved(const wchar_t *path, std::size_t length) noexcept {
-    const wchar_t *first = path;
-    const wchar_t *end = path + length;
-    for (const wchar_t *at = path; at != end; ++at) {
-        if (*at == L'\\' || *at == L'/') {
-            first = at + 1;
-        }
-    }
-    return is_reserved_device_component(first, end);
 }
 
 // True when the resolved text is an absolute drive path, X:\ (the length is in UTF-16 units).
@@ -275,8 +222,8 @@ struct prefix_out {
 
 // Resolves path with GetFullPathNameW and, for a drive path or a UNC share, adds the prefix.
 // open_path receives the path to pass to CreateFileW: a pointer into resolved when the prefix was
-// added, or the caller's original path otherwise (a verbatim drive or UNC path, a legacy device
-// name, and any shape that is neither a drive path nor a UNC share). Returns false with os_code set
+// added, or the caller's original path otherwise (a verbatim drive or UNC path, and any shape that
+// is neither a drive path nor a UNC share, which includes a device). Returns false with os_code set
 // on any failure.
 [[nodiscard]] bool resolve_for_open(const wchar_t *path, heap_buffer &resolved,
                                     const wchar_t *&open_path, unsigned long *os_code) noexcept {
@@ -293,11 +240,6 @@ struct prefix_out {
     std::size_t length = 0;
     if (!resolve_full_path(path, full, length, os_code)) {
         return false;
-    }
-
-    // A legacy device name keeps the caller's own spelling: open_path stays the original path.
-    if (last_component_is_reserved(full.get(), length)) {
-        return true;
     }
 
     // The drive and UNC shapes exclude each other, so at most one of the two adds a prefix. A

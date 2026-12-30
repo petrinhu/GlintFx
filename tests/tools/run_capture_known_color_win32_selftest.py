@@ -14,6 +14,7 @@ import subprocess
 import sys
 from run_capture_known_color_win32 import *  # the driver's names, unqualified, as before the move
 from selftest_controls import CHECKS, check
+import win32_capture_process
 from win32_capture_protocol import directory_links
 
 DRIVER_SCRIPT = Path(__file__).resolve().parent / "run_capture_known_color_win32.py"
@@ -363,6 +364,13 @@ def _filho_isolado(nome):
     return True
 
 
+def _check_child(name, ok, output):
+    """check() over a child process: on failure the child's own output is printed first, so the red names its cause."""
+    if not ok:
+        print(f"selftest: saida do filho de {name}:\n{output}", file=sys.stderr)
+    check(name, ok)
+
+
 def _roda_filho(modo, nome):
     """The driver's --selftest in a child, os.symlink refused where `modo` is true. A timeout FAILS by name."""
     if _classifica_filho(sys.flags.isolated, getattr(builtins, "_GLINTFX_FILHO_PAI", None), os.getppid()) is not None:
@@ -389,7 +397,7 @@ def selftest_vinculo_recusado_pinned_by_name():
         ok = proc.returncode == 1 and MOTIVO_TODOS_PULADOS in texto
     else:
         ok = proc.returncode == 0 and MOTIVO_TODOS_PULADOS not in texto
-    check(f"{nome}: recusa total reprova num posix com o motivo nomeado; fora de posix passa", ok)
+    _check_child(f"{nome}: recusa total reprova num posix com o motivo nomeado; fora de posix passa", ok, texto)
 
 
 def selftest_pulado_fora_da_contagem():
@@ -403,10 +411,10 @@ def selftest_pulado_fora_da_contagem():
     if proc is None:
         return
     linhas = (proc.stdout + proc.stderr).splitlines()
-    esperadas = ["selftest: 124 controles OK",
+    esperadas = ["selftest: 129 controles OK",
                  "selftest: vinculos: 2 ok, 1 PULADO(s) declarado(s), fora dos controles OK (SYMLINK-DIR)"]
-    check(f"{nome}: recusa parcial mantem a linha invariante e declara o pulo fora dos OK",
-          proc.returncode == 0 and all(linha in linhas for linha in esperadas))
+    _check_child(f"{nome}: recusa parcial mantem a linha invariante e declara o pulo fora dos OK",
+                 proc.returncode == 0 and all(linha in linhas for linha in esperadas), proc.stdout + proc.stderr)
 
 
 def _forjador_controle(nome, sitecustomize):
@@ -432,7 +440,7 @@ def _forjador_controle(nome, sitecustomize):
         ok = proc.returncode == 1 and SUBSTITUIDO_MOTIVO in texto
     else:
         ok = proc.returncode == 0 and "FALHOU" not in texto
-    check(f"{nome}: os.symlink substituido por ambiente nao passa (rejeitado nomeado no posix)", ok)
+    _check_child(f"{nome}: os.symlink substituido por ambiente nao passa (rejeitado nomeado no posix)", ok, texto)
 
 
 def selftest_vinculo_forjado_nao_passa():
@@ -690,10 +698,10 @@ def selftest_process_level():
         missing = [str(Path(tmp) / "no-such-tool.exe"), str(Path(tmp) / "no-such-fixture.exe"), str(Path(tmp) / "out")]
         proc = subprocess.run([sys.executable, str(DRIVER_SCRIPT), *missing],
                               capture_output=True, text=True, check=False)
-        check("processo: ferramenta inexistente sai 1 e imprime o resumo com os modos",
-              proc.returncode == 1 and "modos=off on reprovados=2" in proc.stdout)
+        _check_child("processo: ferramenta inexistente sai 1 e imprime o resumo com os modos",
+                     proc.returncode == 1 and "modos=off on reprovados=2" in proc.stdout, proc.stdout + proc.stderr)
     proc = subprocess.run([sys.executable, str(DRIVER_SCRIPT)], capture_output=True, text=True, check=False)
-    check("processo: sem argumentos sai 2", proc.returncode == 2)
+    _check_child("processo: sem argumentos sai 2", proc.returncode == 2, proc.stdout + proc.stderr)
 
 
 def tool_writing_readback(mode="off"):
@@ -854,6 +862,21 @@ def selftest_capture_verdict_exit():
               and run.calls_of("capture_vs_readback.py") == [])
 
 
+# A task in one of these states is already dead: Z (zombie, not reaped yet) and X or x (EXIT_DEAD, visible in /proc
+# for an instant while the parent reaps it).
+DEAD_STATES = ("Z", "X", "x")
+
+
+def stat_is_alive(read_stat):
+    """Judges the text of /proc/<pid>/stat as `read_stat` returns it. OSError means the process is gone (ENOENT at the
+    open, ESRCH between the open and the read)."""
+    try:
+        state = read_stat().rsplit(")", 1)[1].split()[0]
+    except OSError:
+        return False
+    return state not in DEAD_STATES
+
+
 def process_alive(pid):
     """Without ever signalling it: os.kill(pid, 0) TERMINATES the process on Windows."""
     if sys.platform == "win32":
@@ -865,11 +888,18 @@ def process_alive(pid):
         return False
     except PermissionError:
         return True
-    try:  # a zombie answers kill(0) but is dead; the process can also vanish between the two reads
-        state = Path(f"/proc/{pid}/stat").read_text().split(") ")[-1].split()[0]
-    except OSError:
-        return False
-    return state != "Z"
+    # a zombie answers kill(0) but is dead; the process can also vanish between the two reads
+    return stat_is_alive(Path(f"/proc/{pid}/stat").read_text)
+
+
+def still_alive_after(pid, alive, seconds=5.0, step=0.1):
+    """Waits until `alive(pid)` is False or the time passes. Returns the LAST observation."""
+    deadline = time.monotonic() + seconds
+    while True:
+        living = alive(pid)
+        if not living or time.monotonic() >= deadline:
+            return living
+        time.sleep(step)
 
 
 def grandchild_fate(grandchild, alive):
@@ -881,16 +911,60 @@ def grandchild_fate(grandchild, alive):
 
 
 SLEEPER = "import time; time.sleep(20)"
+
+
+def selftest_process_death_reading():
+    # RUN-CAPTURE-WIN32-SELFTEST-FLAKE: the two ways the tree control called a dead grandchild alive.
+    check("processo morto: lido do stat, Z, X e x contam como mortos; S, R e D como vivos",
+          [stat_is_alive(lambda text=f"7 (a) b) {state} 1 1": text) for state in "ZXxSRD"]
+          == [False, False, False, True, True, True])
+
+    def vanished():
+        raise ProcessLookupError(3, "simulado: ESRCH entre abrir e ler")
+
+    check("processo morto: sumir entre abrir e ler (ESRCH) conta como morto", stat_is_alive(vanished) is False)
+    check("espera do neto: um processo que segue vivo ate o prazo ainda reprova",
+          still_alive_after(1, lambda _pid: True, seconds=0.2, step=0.05) is True)
+    answers = iter([False, True])
+    check("espera do neto: a observacao que viu o processo morto decide, sem segunda leitura",
+          still_alive_after(1, lambda _pid: next(answers)) is False)
+
+
+def selftest_timeout_keeps_child_output():
+    # No process is started: the double times out once and then hands over what the child had printed.
+    class hung_child:
+        calls = 0
+
+        def __init__(self, *_args, **_kwargs):
+            self.returncode = None
+
+        def communicate(self, timeout=None):
+            hung_child.calls += 1
+            if hung_child.calls == 1:
+                raise subprocess.TimeoutExpired("double", timeout)
+            return "printed before the hang\n", None
+
+    real_popen, real_kill = subprocess.Popen, win32_capture_process.kill_tree
+    subprocess.Popen, win32_capture_process.kill_tree = hung_child, lambda _process: None
+    try:
+        code, output = run_process(["double"], timeout=1)
+    finally:
+        subprocess.Popen, win32_capture_process.kill_tree = real_popen, real_kill
+    _check_child("run_process: no 124 a saida do filho e guardada depois da mensagem do prazo",
+                 code == 124 and "timeout after 1 s" in output and "printed before the hang" in output, output)
+
+
 def selftest_run_process():
     code, output = run_process([sys.executable, "-c", "import sys; print('hello'); sys.exit(3)"])
-    check("run_process: devolve o codigo e a saida do filho", code == 3 and "hello" in output)
+    _check_child("run_process: devolve o codigo e a saida do filho", code == 3 and "hello" in output, output)
     started = time.monotonic()
     code, output = run_process([sys.executable, "-c", SLEEPER], timeout=0.5)
-    check("run_process: filho que nao termina vira 124 dentro do prazo",
-          code == 124 and time.monotonic() - started < 10)
-    check("run_process: a mensagem do 124 nomeia o prazo", "timeout after 0.5 s" in output)
+    _check_child("run_process: filho que nao termina vira 124 dentro do prazo",
+                 code == 124 and time.monotonic() - started < 10, output)
+    _check_child("run_process: a mensagem do 124 nomeia o prazo", "timeout after 0.5 s" in output, output)
     code, output = run_process(["/nonexistent/no-such-tool.exe"])
-    check("run_process: programa inexistente vira 127 (nunca 0, nunca excecao)", code == 127 and "cannot run" in output)
+    _check_child("run_process: programa inexistente vira 127 (nunca 0, nunca excecao)",
+                 code == 127 and "cannot run" in output, output)
     with tempfile.TemporaryDirectory() as tmp:
         pid_file = Path(tmp) / "grandchild.pid"
         parent = ("import subprocess, sys, time; "
@@ -899,17 +973,14 @@ def selftest_run_process():
         # The risk the review named (A4): the child's own child inherits the pipe, so killing only the child
         # leaves the pipe open and a plain Windows subprocess.run keeps waiting for its EOF. The tree must die.
         started = time.monotonic()
-        code, _ = run_process([sys.executable, "-c", parent], timeout=1.5)
+        code, output = run_process([sys.executable, "-c", parent], timeout=1.5)
         elapsed = time.monotonic() - started
-        check(f"run_process: neto que segura o tubo nao pendura o executor (124 em {elapsed:.1f} s, teto 12 s)",
-              code == 124 and elapsed < 12)
+        _check_child(f"run_process: neto que segura o tubo nao pendura o executor (124 em {elapsed:.1f} s, teto 12 s)",
+                     code == 124 and elapsed < 12, output)
         grandchild = int(pid_file.read_text()) if pid_file.is_file() else 0
-        deadline = time.monotonic() + 5
-        while grandchild and process_alive(grandchild) and time.monotonic() < deadline:
-            time.sleep(0.1)
-        alive = grandchild != 0 and process_alive(grandchild)
-        check(f"run_process: o prazo estourado mata a ARVORE ({grandchild_fate(grandchild, alive)})",
-              grandchild != 0 and not alive)
+        alive = grandchild != 0 and still_alive_after(grandchild, process_alive)
+        _check_child(f"run_process: o prazo estourado mata a ARVORE ({grandchild_fate(grandchild, alive)})",
+                     grandchild != 0 and not alive, output)
 
 
 class real_helpers_run:
@@ -1112,6 +1183,8 @@ def selftest_main():
     selftest_unknown_and_reserved_codes()
     selftest_motivo_and_codigo_are_printed()
     selftest_incoherent_and_unknown_reject_the_driver()
+    selftest_process_death_reading()
+    selftest_timeout_keeps_child_output()
     selftest_run_process()
     selftest_absence_needs_the_declared_line_and_an_exact_exit()
     selftest_each_mode_uses_its_own_probe_file()

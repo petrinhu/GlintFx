@@ -46,7 +46,7 @@
 | [GL-18](#gl-18) | ir executar qualquer trabalho de produto | Main só orquestra; C-level audita e cria e o agente operacional implementa, cada um no modelo e esforço de `/modelos_sessao`, sem modelo fixo, e prosa ou texto longo para leitor humano vai em `opus` com effort max (emendas de 02/10/2026 e 20/11/2026; `fable` só como advisor); commit ao fim de cada fatia; push ao fim de cada onda só se o GHA fechar verde, se todos os testes verdes. Desde 26/11, push ao `main` ao fim de cada parte, e CI seletivo no meio do ramo, completo no fechamento e no merge (no pedido só de documento, só no merge, 11/12). |
 | [GL-19](#gl-19) | criar módulo, tocar a fronteira do SO, ou desenhar API pública | Camadas, portas em compile-time, fronteira pública opaca |
 | [GL-20](#gl-20) | escrever qualquer código com comportamento | TDD estrito: vermelho antes de verde, sem exceção |
-| [GL-21](#gl-21) | nomear qualquer coisa, ou escrever comentário e commit | Identificador e comentário em inglês, `snake_case`; commit escrito para quem não estava lá: título claro, texto explicativo em português e o mesmo em inglês, códigos internos só na linha de referências do fim (emenda de 21/10/2026) |
+| [GL-21](#gl-21) | nomear qualquer coisa, ou escrever comentário e commit | Identificador e comentário em inglês, `snake_case`; commit escrito para quem não estava lá: título claro, texto explicativo em português e o mesmo em inglês, códigos internos só na linha de referências do fim (emenda de 21/10/2026); a mensagem que o Dependabot escreve sozinho fica só em inglês (29/12) |
 | [GL-22](#gl-22) | projetar assinatura pública ou tratar erro | Nenhuma exceção cruza a API pública |
 | [GL-23](#gl-23) | commitar, ou fechar uma fatia, ou dar push | Portões de qualidade; a cada fatia, o `preci.sh --changed` confere só o que ela tocou, e a rodada `--fast` inteira roda antes do envio só quando a fatia mexe em construção, ferramenta de CI ou seletor; o portão é o CI (26/11 e 27/12) |
 | [GL-24](#gl-24) | pensar em cobertura, formatação ou auditoria | Sem meta de cobertura; clang-format LLVM; dossiê só antes da 1.0 |
@@ -76,6 +76,7 @@
 | [GL-48](#gl-48) | alguma coisa do GlintFx é escrita em assembly e faz parte da v1 | Ordem do líder de 24/12/2026: entra na v1, em assembly; a escolha do que será feito ainda está aberta |
 | [GL-49](#gl-49) | tiver uma dúvida durante o trabalho (técnica, de lore, design, arquitetura ou de gasto e permissão) | Classificar antes de agir; técnica se resolve sem o líder, com pesquisa, 10 recomendações com fonte e o C-level do domínio; o resto vai ao líder. Vale no que conflitar com GL-34 e GL-44 |
 | [GL-50](#gl-50) | ir dizer a um consumidor que algo do framework está pronto, fechado ou disponível, criar ou enviar etiqueta, publicar release, mesclar no `main`, ou escrever em documento ou wiki que algo está disponível | Ordem do líder de 26/12/2026: nada do framework se libera para uso sem check verde; desde 27/12/2026, "check verde" é o CI do commit exato concluído com sucesso e a revisão da mudança liberada terminada (veredito `APROVADO` em `docs/reviews/veredito-*.md`, trazido por ela); a trava `tools/hooks/trava_check_verde.py` barra etiqueta, release, merge e aviso no bus sem verde, e bloqueia quando não consegue conferir |
+| [GL-51](#gl-51) | abrir QUALQUER agente (`Agent` ou `Task`) neste projeto | Ordem do líder de 26/12/2026: só agente do plugin bigtech, com `subagent_type` começando por `bigtech:`; o resto é negado pela trava `tools/hooks/trava_agente_bigtech.py` |
 
 ---
 
@@ -851,6 +852,16 @@ O manual `TESTES.md` continua normativo para **como** testar; esta lei fixa **qu
 
 **Vale para todo commit:** de produto, de teste, de CI e também os `docs(decisoes)` do orquestrador. A mensagem que o CTO grava como anexo da ordem (`blocos/msg.txt`) segue a mesma forma, e quem escreve a ordem confere isso antes de congelá-la. Mensagem só de código, ou sem o texto em inglês, é defeito de revisão (IMPORTANTE).
 
+**Exceção do Dependabot, decisão do líder de 29/12/2026, por `AskUserQuestion` (D-WP1-0653).** A frase *"Vale para todo commit"*, acima, ganha uma exceção, e só uma: a mensagem de commit que o Dependabot, o robô de atualização do GitHub, escreve sozinho na proposta de atualização dele fica só em inglês, como ele a escreve. Todo commit que o projeto escreve, de pessoa ou de agente, segue em português e em inglês. O motivo da pergunta: o aviso mensal das ferramentas fixas do CI passa a vir por proposta automática desse robô (D-WP1-0652), e ele escreve só em inglês.
+
+- **Data:** 29/12/2026. A primeira pergunta saiu às 13:37:20 e foi respondida às 13:39:16; a segunda saiu às 13:39:28 e foi respondida às 13:40:07 (hora do transcript da sessão `78ceddba`).
+- **Primeira pergunta, verbatim:** *"O robô do GitHub escreve a mensagem de cada atualização só em inglês, e a lei do projeto (GL-21) exige português e inglês. O que fazer?"* As opções eram *"Exceção para o robô (Recomendado)"*, descrita como *"A lei ganha uma exceção escrita, só para as mensagens automáticas dele. Muda a lei, por isso a pergunta é sua."*, e *"Reescrever à mão"*, descrita como *"A lei fica como está e cada proposta do robô é reescrita antes de entrar."*
+- **Verbatim da resposta, escrita por ele, fora das opções:** *"ingles apenas"*.
+- **Segunda pergunta, sobre o alcance, verbatim:** *"O senhor respondeu "ingles apenas" sobre as mensagens do robô do GitHub. A lei GL-21 hoje exige português e inglês em toda mensagem de commit. Qual é o alcance da mudança?"*
+- **Verbatim da resposta:** *"Só o robô (Recomendado)"*, descrita como *"Só as mensagens automáticas dele ficam em inglês. As nossas seguem em português e inglês, para o senhor continuar lendo o histórico na sua língua."* Recusada: *"Todas as mensagens"*, descrita como *"Todo commit do projeto passa a ser só em inglês. Contra: o histórico deixa de ter português, e travas e modelos que exigem as duas línguas teriam de mudar."*
+- **Texto confirmado pelo líder** (LEI DAS LEIS), por `AskUserQuestion`, em 29/12/2026: pergunta às 14:29:41, resposta às 14:45:55 (hora do transcript da sessão `78ceddba`; D-WP1-0658). A pergunta mostrou as duas frases da regra, verbatim: *"Este é o texto que entra na lei GL-21, e o senhor ainda não o tinha visto: "a mensagem de commit que o Dependabot, o robô de atualização do GitHub, escreve sozinho na proposta de atualização dele fica só em inglês, como ele a escreve. Todo commit que o projeto escreve, de pessoa ou de agente, segue em português e em inglês." Confirma?"*
+- **Verbatim da resposta:** *"Confirmar (Recomendado)"*, descrita como *"A lei ganha essa única exceção. Contra: é o primeiro commit no histórico que o senhor não lerá em português; é só troca de versão, uma vez por mês."* Recusada: *"Cancelar"*, descrita como *"A lei fica como está, e cada proposta mensal do robô precisa ser reescrita nas duas línguas antes de entrar."* A segunda frase da regra, acima, foi acertada para a forma exata que o líder confirmou.
+
 **O que NÃO muda:** identificador e comentário de código seguem em inglês e `snake_case`; histórico publicado não é reescrito (L-25 global: nada de `amend` em commit publicado). A forma nova vale daqui em diante.
 
 
@@ -895,6 +906,14 @@ Continua valendo do `CONTRACT.md` §6.4: erro nunca é engolido em silêncio, se
 - A rodada `--fast` inteira vai pela fila `pesado` com teto de 35 minutos (emenda de 09/12/2026 na GL-09 do projeto; antes, 25; medida em 17 minutos em 26/11/2026); a do `--changed`, com o teto padrão da fila.
 - O N4 continua sem espelho (GL-12 do projeto).
 - **Exceção nomeada à L-35 global**, no precedente da GL-45 do projeto: a L-35 global diz que, com CI na nuvem, não se faz pré-CI obrigatório antes do push. Aqui a rodada inteira antes do envio continua, porque foi a escolha do líder nesta resposta.
+
+**EXCEÇÃO TEMPORÁRIA de 28/12/2026, 18:52, ordem do líder: o teste local fica dispensado nos ramos em resolução nesse dia, e a exceção caduca ao fim dele.** A hora é a da resposta, lida no histórico da sessão que fez a pergunta. Por `AskUserQuestion`, a pergunta foi, verbatim: *"Para a fila andar, posso dispensar o teste local nos ramos que estão sendo resolvidos hoje e deixar só o servidor testar? O servidor continua obrigatório antes de qualquer coisa entrar."* O líder escolheu, verbatim, *"Dispensar hoje (Recomendado)"*, opção cuja descrição dizia *"Vale só para estes ramos, só hoje. Os agentes enviam direto; o que já está rodando termina."*; a outra opção era *"Manter o teste local"*, com a descrição *"Nada muda; a fila anda uma por vez."* **Quebra confirmada pelo líder às 19:16** (LEI DAS LEIS), por nova `AskUserQuestion` que nomeou a GL-23, disse o que se perde sem o teste local e trouxe o argumento contra: à pergunta *"Confirma a quebra, só para os ramos de hoje, até 23:59?"*, ele respondeu, verbatim, *"Confirmo (Recomendado)"*. **A exceção** (os três primeiros itens são a decisão dele; os outros são leitura do agente, para torná-la executável):
+- Nos ramos que estão sendo resolvidos em 28/12/2026, o teste local fica dispensado e só o servidor testa: os agentes enviam direto.
+- O servidor continua obrigatório antes de qualquer coisa entrar.
+- O que já estava rodando na hora da resposta termina.
+- O teste local dispensado é a conferência desta lei: o `tools/preci.sh --changed` da fatia e a rodada `--fast` antes do envio. O portão continua o CI do servidor, como no resto desta lei, e o merge segue a GL-11 e a GL-50 do projeto.
+- A dispensa não toca os ganchos de commit, que continuam rodando (L-25 global: pular gancho só a pedido expresso do líder). Nada mais nesta lei muda.
+- Vale até 23:59 de 28/12/2026, hora de Recife. A partir de 29/12/2026, a regra acima volta inteira sem nova ordem, também no ramo que não fechou no dia 28, e este parágrafo fica só como registro.
 
 ## GL-24
 
@@ -1314,9 +1333,13 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 **Nota de descumprimento, registrada porque é a causa do pedido:** o `PROTOCOL.md` do bus **já obrigava** a "Resposta 2" automática — o resultado da decisão do líder vai a ele sem reaprovação de texto. **Ele não deveria ter precisado pedir.** Se pediu, a resposta automática não estava saindo, e vale conferir se alguma ideia dele ficou sem retorno.
 
-**Formato, quando a resposta for na discussion 7** (o catálogo de bugs que ele mantém): timestamp, uma das três classificações que ele fixou (**Bug Consertado**, **Bug Funcional**, **Bug Possível**) e itens numerados entre parênteses. Ele é criança, programa, usa Manjaro e git — **o que ele não merece é resposta vaga**, e "não existe código disso ainda" é melhor resposta que estimativa inventada.
+**Formato, quando a resposta for na discussion 7** (o catálogo de bugs que ele mantém): timestamp, uma das três classificações que ele fixou (**Bug Consertado**, **Bug Funcional**, **Bug Possível**) e itens numerados entre parênteses. Ele é criança, programa, usa CachyOS e git — **o que ele não merece é resposta vaga**, e "não existe código disso ainda" é melhor resposta que estimativa inventada.
 
 **Texto ajustado em 23/12/2026, decisão do líder por `AskUserQuestion`, verbatim *"Tirar daqui em diante (Recomendado)"*:** a idade do Gus Dragon saiu do texto público daqui em diante, nesta lei, na GL-16, na GL-39 e em dois documentos de plano; no lugar dela está a palavra criança. O agradecimento do README fica. O histórico do repositório não é reescrito. **Texto confirmado pelo líder no mesmo dia** (LEI DAS LEIS), por `AskUserQuestion`, verbatim *"Confirmo nas três (Recomendado)"*; a pergunta nomeou a GL-16, a GL-37 e a GL-39.
+
+**Amendment, leader's decision, by `AskUserQuestion`.** The operating system named in this law changed from Manjaro to CachyOS; nothing else changed. The question said that the bus document and a commit of his of 22/08 show CachyOS, and that only the leader changes the text of a law.
+
+**Data:** 29/12/2026, ~08:10. **Verbatim:** *"Corrigir para CachyOS (Recomendado)"*.
 
 ## GL-38
 
@@ -1346,11 +1369,15 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 - ⛔ **Prioridade não é instantaneidade.** Sessão não é serviço rodando, e isso se **diz a ele**, nunca se esconde. Nunca prometer aviso instantâneo.
 - ⛔ **Prioridade não é aprovação.** Ideia dele entra na pauta pelo caminho normal — absorve, ack, **decisão do líder**, Resposta 2. **Agente nenhum aprova ideia dele sozinho.**
-- ⛔ **Nunca mentir para uma criança.** Linguagem adequada a uma criança **não** significa conteúdo técnico simplificado: ele programa, usa Manjaro e git, e anunciou classe de bug antes de o código existir. *"Não existe código disso ainda"* é melhor resposta que estimativa inventada.
+- ⛔ **Nunca mentir para uma criança.** Linguagem adequada a uma criança **não** significa conteúdo técnico simplificado: ele programa, usa CachyOS e git, e anunciou classe de bug antes de o código existir. *"Não existe código disso ainda"* é melhor resposta que estimativa inventada.
 
 **Por que isto virou lei em vez de continuar como boa vontade.** O `PROTOCOL.md` **já obrigava** a Resposta 2 automática — e mesmo assim, medido nas quatro sessões: a issue 8, onde ele escreveu *"Irei esperar as outras 3 IAs lerem e responderem"*, ficou **dois dias sem a nossa resposta**, e o canal de issue **não tinha vigilância em nenhuma das quatro sessões**, porque o ritual de abertura só olhava a pasta da `inbox`. **A regra existia e não estava sendo cumprida.** Regra que depende de lembrar não se cumpre; por isso vira lei com gatilho, e o gatilho é *"ver qualquer coisa vinda dele"*, não *"quando der"*.
 
 **Relação com a GL-37, para não se ler como duplicata.** A **GL-37 é a direção de saída**: avisá-lo **sem ele perguntar**, quando o líder aprova, rejeita ou muda algo dele, ou quando item de alta prioridade fecha. A **GL-39 é a direção de entrada**: o que **ele manda** tem precedência e resposta garantida. Uma não implica a outra, e as duas juntas fecham o circuito.
+
+**Amendment, leader's decision, by `AskUserQuestion`.** The operating system named in this law changed from Manjaro to CachyOS; nothing else changed. The question said that the bus document and a commit of his of 22/08 show CachyOS, and that only the leader changes the text of a law.
+
+**Data:** 29/12/2026, ~08:10. **Verbatim:** *"Corrigir para CachyOS (Recomendado)"*.
 
 
 ## GL-40
@@ -1680,3 +1707,18 @@ Quando o `gh` não responde, ou a trava não consegue ler o comando que libera a
 **Ordem das 00:00 de 27/12/2026 (fora desta lei):** "status concluído em todas as fatias antes de juntar em `main`" é a lei global L-78, com trava própria; esta lei não a cobre.
 
 **Liga a:** `GL-11` (envio, merge e marca), `GL-16` (bus), `GL-26` (etiqueta), `GL-27` (fato e interpretação) e `GL-40` (contou zero, reprova).
+## GL-51
+
+**Data:** 26/12/2026, por volta das 22:58 (hora lida do `date`), ordem do líder dada nesta sessão. **Verbatim dele:**
+
+> *"crie trava para nao abrir agentes que nao sejam bigtech neste projeto"*
+
+Contexto: o main despachou agentes de uso geral (`general-purpose`), e o líder perguntou por que não eram agentes do bigtech.
+
+**Regra:** neste projeto, só se abre agente do plugin bigtech. Um `Agent` ou `Task` só passa se `subagent_type` começar por `bigtech:` e tiver nome depois do prefixo. Sem `subagent_type`, com `fork` ou com outro valor, a chamada é negada pela trava `tools/hooks/trava_agente_bigtech.py` (`PreToolUse`, matcher `Agent|Task`). A entrada ilegível também é negada (fail closed). As outras ferramentas não passam pela trava.
+
+**O que a trava não pega:** agentes abertos por scripts de Workflow, por skills que rodam no próprio processo e por outra sessão do Claude Code. Só as chamadas `Agent` e `Task` da sessão que registra o hook em `.claude/settings.local.json` são vistas.
+
+**Origem:** a ordem do líder é o verbatim citado acima. Os detalhes a seguir foram decididos pelo agente que redigiu a lei: recusar `fork` e chamada sem tipo, exigir um nome depois de `bigtech:`, recusar entrada ilegível, o matcher, os limites declarados e as linhas "Contexto" e "Liga a". O líder confirmou o texto com esta correção em 28/12/2026.
+
+**Liga a:** `GL-34` (quem executa a fatia é agente especialista) e `GL-12` (agente especialista para produto).

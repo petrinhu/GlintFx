@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Added
+
+- **The whole standard input can be read in binary** (`include/glintfx/platform/io/stdin_bytes.hpp`, experimental): `glintfx::io::gltfx_read_stdin_bytes(max_bytes)` returns every byte up to the end of the input, unchanged on Linux and Windows. The default ceiling is 512 MiB. An input over the ceiling returns `limit_exceeded`, a terminal is refused at once with `invalid_argument`, a refusal of memory returns `out_of_memory`, and a failed read or a missing standard input returns `io_failure`. No failure returns part of the input, and the bytes already read by a failed call are lost. Bytes already buffered by `std::cin` or stdio are not returned.
+
 ## [0.18.0.0] - 2026-12-26
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It completes the random draws of `core/rng.hpp`, and it moves five internal headers, which breaks code that included one of them by name (see "Changed"). `find_package(glintfx 0.18)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.17)` against it (`SameMinorVersion`), so a consumer asks for `0.18`.

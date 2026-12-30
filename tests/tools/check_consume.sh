@@ -59,6 +59,9 @@ run_consumer() {
     [ -x "$binary" ] || fail "consumer binary not found after build: $binary"
     echo "check_consume.sh: running $binary"
     "$binary"
+    # GODS_LAWS.md GL-04: the CR LF, NUL, 0x1A and 0xFF here are the data under test, not a line ending
+    # of this script; main.cpp --stdin expects exactly these six bytes on every system.
+    printf '\000\r\n\032\377\n' | "$binary" --stdin
 }
 
 main() {

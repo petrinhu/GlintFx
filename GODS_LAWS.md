@@ -46,7 +46,7 @@
 | [GL-18](#gl-18) | ir executar qualquer trabalho de produto | Main só orquestra; C-level audita e cria e o agente operacional implementa, cada um no modelo e esforço de `/modelos_sessao`, sem modelo fixo, e prosa ou texto longo para leitor humano vai em `opus` com effort max (emendas de 02/10/2026 e 20/11/2026; `fable` só como advisor); commit ao fim de cada fatia; push ao fim de cada onda só se o GHA fechar verde, se todos os testes verdes. Desde 26/11, push ao `main` ao fim de cada parte, e CI seletivo no meio do ramo, completo no fechamento e no merge (no pedido só de documento, só no merge, 11/12). |
 | [GL-19](#gl-19) | criar módulo, tocar a fronteira do SO, ou desenhar API pública | Camadas, portas em compile-time, fronteira pública opaca |
 | [GL-20](#gl-20) | escrever qualquer código com comportamento | TDD estrito: vermelho antes de verde, sem exceção |
-| [GL-21](#gl-21) | nomear qualquer coisa, ou escrever comentário e commit | Identificador e comentário em inglês, `snake_case`; commit escrito para quem não estava lá: título claro, texto explicativo em português e o mesmo em inglês, códigos internos só na linha de referências do fim (emenda de 21/10/2026) |
+| [GL-21](#gl-21) | nomear qualquer coisa, ou escrever comentário e commit | Identificador e comentário em inglês, `snake_case`; commit escrito para quem não estava lá: título claro, texto explicativo em português e o mesmo em inglês, códigos internos só na linha de referências do fim (emenda de 21/10/2026); a mensagem que o Dependabot escreve sozinho fica só em inglês (29/12) |
 | [GL-22](#gl-22) | projetar assinatura pública ou tratar erro | Nenhuma exceção cruza a API pública |
 | [GL-23](#gl-23) | commitar, ou fechar uma fatia, ou dar push | Portões de qualidade; a cada fatia, o `preci.sh --changed` confere só o que ela tocou, e a rodada `--fast` inteira roda antes do envio só quando a fatia mexe em construção, ferramenta de CI ou seletor; o portão é o CI (26/11 e 27/12) |
 | [GL-24](#gl-24) | pensar em cobertura, formatação ou auditoria | Sem meta de cobertura; clang-format LLVM; dossiê só antes da 1.0 |
@@ -852,6 +852,16 @@ O manual `TESTES.md` continua normativo para **como** testar; esta lei fixa **qu
 
 **Vale para todo commit:** de produto, de teste, de CI e também os `docs(decisoes)` do orquestrador. A mensagem que o CTO grava como anexo da ordem (`blocos/msg.txt`) segue a mesma forma, e quem escreve a ordem confere isso antes de congelá-la. Mensagem só de código, ou sem o texto em inglês, é defeito de revisão (IMPORTANTE).
 
+**Exceção do Dependabot, decisão do líder de 29/12/2026, por `AskUserQuestion` (D-WP1-0653).** A frase *"Vale para todo commit"*, acima, ganha uma exceção, e só uma: a mensagem de commit que o Dependabot, o robô de atualização do GitHub, escreve sozinho na proposta de atualização dele fica só em inglês, como ele a escreve. Todo commit que o projeto escreve, de pessoa ou de agente, segue em português e em inglês. O motivo da pergunta: o aviso mensal das ferramentas fixas do CI passa a vir por proposta automática desse robô (D-WP1-0652), e ele escreve só em inglês.
+
+- **Data:** 29/12/2026. A primeira pergunta saiu às 13:37:20 e foi respondida às 13:39:16; a segunda saiu às 13:39:28 e foi respondida às 13:40:07 (hora do transcript da sessão `78ceddba`).
+- **Primeira pergunta, verbatim:** *"O robô do GitHub escreve a mensagem de cada atualização só em inglês, e a lei do projeto (GL-21) exige português e inglês. O que fazer?"* As opções eram *"Exceção para o robô (Recomendado)"*, descrita como *"A lei ganha uma exceção escrita, só para as mensagens automáticas dele. Muda a lei, por isso a pergunta é sua."*, e *"Reescrever à mão"*, descrita como *"A lei fica como está e cada proposta do robô é reescrita antes de entrar."*
+- **Verbatim da resposta, escrita por ele, fora das opções:** *"ingles apenas"*.
+- **Segunda pergunta, sobre o alcance, verbatim:** *"O senhor respondeu "ingles apenas" sobre as mensagens do robô do GitHub. A lei GL-21 hoje exige português e inglês em toda mensagem de commit. Qual é o alcance da mudança?"*
+- **Verbatim da resposta:** *"Só o robô (Recomendado)"*, descrita como *"Só as mensagens automáticas dele ficam em inglês. As nossas seguem em português e inglês, para o senhor continuar lendo o histórico na sua língua."* Recusada: *"Todas as mensagens"*, descrita como *"Todo commit do projeto passa a ser só em inglês. Contra: o histórico deixa de ter português, e travas e modelos que exigem as duas línguas teriam de mudar."*
+- **Texto confirmado pelo líder** (LEI DAS LEIS), por `AskUserQuestion`, em 29/12/2026: pergunta às 14:29:41, resposta às 14:45:55 (hora do transcript da sessão `78ceddba`; D-WP1-0658). A pergunta mostrou as duas frases da regra, verbatim: *"Este é o texto que entra na lei GL-21, e o senhor ainda não o tinha visto: "a mensagem de commit que o Dependabot, o robô de atualização do GitHub, escreve sozinho na proposta de atualização dele fica só em inglês, como ele a escreve. Todo commit que o projeto escreve, de pessoa ou de agente, segue em português e em inglês." Confirma?"*
+- **Verbatim da resposta:** *"Confirmar (Recomendado)"*, descrita como *"A lei ganha essa única exceção. Contra: é o primeiro commit no histórico que o senhor não lerá em português; é só troca de versão, uma vez por mês."* Recusada: *"Cancelar"*, descrita como *"A lei fica como está, e cada proposta mensal do robô precisa ser reescrita nas duas línguas antes de entrar."* A segunda frase da regra, acima, foi acertada para a forma exata que o líder confirmou.
+
 **O que NÃO muda:** identificador e comentário de código seguem em inglês e `snake_case`; histórico publicado não é reescrito (L-25 global: nada de `amend` em commit publicado). A forma nova vale daqui em diante.
 
 
@@ -1323,9 +1333,13 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 **Nota de descumprimento, registrada porque é a causa do pedido:** o `PROTOCOL.md` do bus **já obrigava** a "Resposta 2" automática — o resultado da decisão do líder vai a ele sem reaprovação de texto. **Ele não deveria ter precisado pedir.** Se pediu, a resposta automática não estava saindo, e vale conferir se alguma ideia dele ficou sem retorno.
 
-**Formato, quando a resposta for na discussion 7** (o catálogo de bugs que ele mantém): timestamp, uma das três classificações que ele fixou (**Bug Consertado**, **Bug Funcional**, **Bug Possível**) e itens numerados entre parênteses. Ele é criança, programa, usa Manjaro e git — **o que ele não merece é resposta vaga**, e "não existe código disso ainda" é melhor resposta que estimativa inventada.
+**Formato, quando a resposta for na discussion 7** (o catálogo de bugs que ele mantém): timestamp, uma das três classificações que ele fixou (**Bug Consertado**, **Bug Funcional**, **Bug Possível**) e itens numerados entre parênteses. Ele é criança, programa, usa CachyOS e git — **o que ele não merece é resposta vaga**, e "não existe código disso ainda" é melhor resposta que estimativa inventada.
 
 **Texto ajustado em 23/12/2026, decisão do líder por `AskUserQuestion`, verbatim *"Tirar daqui em diante (Recomendado)"*:** a idade do Gus Dragon saiu do texto público daqui em diante, nesta lei, na GL-16, na GL-39 e em dois documentos de plano; no lugar dela está a palavra criança. O agradecimento do README fica. O histórico do repositório não é reescrito. **Texto confirmado pelo líder no mesmo dia** (LEI DAS LEIS), por `AskUserQuestion`, verbatim *"Confirmo nas três (Recomendado)"*; a pergunta nomeou a GL-16, a GL-37 e a GL-39.
+
+**Amendment, leader's decision, by `AskUserQuestion`.** The operating system named in this law changed from Manjaro to CachyOS; nothing else changed. The question said that the bus document and a commit of his of 22/08 show CachyOS, and that only the leader changes the text of a law.
+
+**Data:** 29/12/2026, ~08:10. **Verbatim:** *"Corrigir para CachyOS (Recomendado)"*.
 
 ## GL-38
 
@@ -1355,11 +1369,15 @@ Fora do modo autônomo esta emenda não se aplica: lá a dúvida vai ao líder p
 
 - ⛔ **Prioridade não é instantaneidade.** Sessão não é serviço rodando, e isso se **diz a ele**, nunca se esconde. Nunca prometer aviso instantâneo.
 - ⛔ **Prioridade não é aprovação.** Ideia dele entra na pauta pelo caminho normal — absorve, ack, **decisão do líder**, Resposta 2. **Agente nenhum aprova ideia dele sozinho.**
-- ⛔ **Nunca mentir para uma criança.** Linguagem adequada a uma criança **não** significa conteúdo técnico simplificado: ele programa, usa Manjaro e git, e anunciou classe de bug antes de o código existir. *"Não existe código disso ainda"* é melhor resposta que estimativa inventada.
+- ⛔ **Nunca mentir para uma criança.** Linguagem adequada a uma criança **não** significa conteúdo técnico simplificado: ele programa, usa CachyOS e git, e anunciou classe de bug antes de o código existir. *"Não existe código disso ainda"* é melhor resposta que estimativa inventada.
 
 **Por que isto virou lei em vez de continuar como boa vontade.** O `PROTOCOL.md` **já obrigava** a Resposta 2 automática — e mesmo assim, medido nas quatro sessões: a issue 8, onde ele escreveu *"Irei esperar as outras 3 IAs lerem e responderem"*, ficou **dois dias sem a nossa resposta**, e o canal de issue **não tinha vigilância em nenhuma das quatro sessões**, porque o ritual de abertura só olhava a pasta da `inbox`. **A regra existia e não estava sendo cumprida.** Regra que depende de lembrar não se cumpre; por isso vira lei com gatilho, e o gatilho é *"ver qualquer coisa vinda dele"*, não *"quando der"*.
 
 **Relação com a GL-37, para não se ler como duplicata.** A **GL-37 é a direção de saída**: avisá-lo **sem ele perguntar**, quando o líder aprova, rejeita ou muda algo dele, ou quando item de alta prioridade fecha. A **GL-39 é a direção de entrada**: o que **ele manda** tem precedência e resposta garantida. Uma não implica a outra, e as duas juntas fecham o circuito.
+
+**Amendment, leader's decision, by `AskUserQuestion`.** The operating system named in this law changed from Manjaro to CachyOS; nothing else changed. The question said that the bus document and a commit of his of 22/08 show CachyOS, and that only the leader changes the text of a law.
+
+**Data:** 29/12/2026, ~08:10. **Verbatim:** *"Corrigir para CachyOS (Recomendado)"*.
 
 
 ## GL-40

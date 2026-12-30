@@ -1,8 +1,10 @@
 # Veredito: revisão do PR 428, registro do fechamento do PR 200 (D-WP1-0635)
 
-Commit revisado: 67804dfd515142650c8808f37ee2c699c889e8c8
+Commit revisado: c224297dd86fc1c01ab7f6a9ab907a995e5aff2d
 
 Conferência da resolução de conflito com o `main` `da80f20c` (28/12/2026), só ela, sem reabrir o conteúdo: as linhas do `TODO.md` e o registro de decisões dos dois lados estão inteiros; em `CONTAINER-BUILD-PER-FIXTURE-LAYERS` ficou o `⏳ Pendente` do ramo, no lugar da nota do `main` que ainda dava o PR 200 como aberto.
+
+Delta até `c224297d` (29/12/2026): duas junções do `main`. A de `a9d40ed9` resolveu conflito no registro de decisões; a de `c224297d` é mecânica. Contra o `main` `71bd4d32`, as linhas acrescentadas e retiradas do registro são as já conferidas, e as duas linhas do `TODO.md` têm o mesmo texto de antes.
 
 Veredito: APROVADO
 
@@ -25,3 +27,5 @@ A linha "Autor" do registro cita o ramo `w9c-dag-nota-2812`, onde o texto foi es
 # Verdict: review of PR 428 (record of the closing of PR 200, D-WP1-0635)
 
 APPROVED on the commit named above. Round 1 (GL-12), docs only, on three criteria given before reading. The added and removed lines of `TODO.md` and the decision record are identical to those of `b8beda5e`; only the old verdict file was dropped. The diff is record only, and both table rows stay open. `D-WP1-0635` does not collide with `main` (series ends at 0634); the only other heading with it is on the branch of PR 421, which this one replaces. Not blocking: the "Autor" line of the record names the branch where the text was first written.
+
+Delta up to `c224297d`: two merges of `main`, one with a conflict resolved in the decision record (`a9d40ed9`), one mechanical. The record lines and the two table rows are unchanged. The verdict stands.

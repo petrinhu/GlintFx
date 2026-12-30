@@ -569,11 +569,11 @@ struct shape_count {
 };
 
 void report_shape(const cells_context &c, const std::string &name, const shape_count &n) {
-    std::fprintf(stdout,
-                 "draw2d_clip_parity_test: PIXELS [srgb=%s] %s: dentro=%d (ruins %d) fora=%d "
-                 "(ruins %d) faixa=%d (ruins %d)\n",
-                 c.mode, name.c_str(), n.inside, n.bad_inside, n.outside, n.bad_outside, n.band,
-                 n.bad_band);
+    (void)std::fprintf(stdout,
+                       "draw2d_clip_parity_test: PIXELS [srgb=%s] %s: dentro=%d (ruins %d) fora=%d "
+                       "(ruins %d) faixa=%d (ruins %d)\n",
+                       c.mode, name.c_str(), n.inside, n.bad_inside, n.outside, n.bad_outside,
+                       n.band, n.bad_band);
     report(c, name + ": dentro", n.inside > 0 && n.bad_inside == 0);
     report(c, name + ": fora", n.outside > 0 && n.bad_outside == 0);
     report(c, name + ": faixa", n.band > 0 && n.bad_band == 0);

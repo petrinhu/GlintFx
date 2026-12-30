@@ -214,6 +214,7 @@ struct captured_event {
 };
 std::vector<captured_event> captured;
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void capture_sink(void *, const gltfx_log_event &event) noexcept {
     captured_event entry;
     entry.name = std::string(event.name());

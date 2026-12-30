@@ -869,10 +869,10 @@ void cell_attribute_of_q(const cells_context &c) {
             ++at_three;
         }
     }
-    std::fprintf(stdout,
-                 "draw2d_texture_parity_test: [srgb=%s] K2 programas=%d da_biblioteca=%d "
-                 "a_texcoord_q_na_3=%d\n",
-                 c.mode, programs, library, at_three);
+    (void)std::fprintf(stdout,
+                       "draw2d_texture_parity_test: [srgb=%s] K2 programas=%d da_biblioteca=%d "
+                       "a_texcoord_q_na_3=%d\n",
+                       c.mode, programs, library, at_three);
     constexpr int k_library_programs = 4;
     report(c, "K2 quatro programas da biblioteca vivos no contexto", library == k_library_programs,
            std::to_string(library));

@@ -4037,6 +4037,7 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - FATO: o veredito está no commit `a104a4a2`, das 03:19, no ramo `w9c-revisao-plan-2712`, que está no remoto e não tem PR. O arquivo `docs/reviews/veredito-plan-scope.md` dá a rodada 1 (GL-12) como `REPROVADO`, sobre o `9b47fbe8`, topo do PR #409 (ramo `w9c-plan-scope-2712`, linha `PLAN-SCOPE-COLUMNS`, aberto). O veredito liga o PR à resposta *"Fechar com limite (Recomendado)"*, da D-WP1-0617.
 - Os três motivos, pelo veredito, são de texto que afirma mais do que o código prova: a frase *"O `--compare` roda no fechamento de cada fatia"* afirma um processo que nada aplica; a explicação da falha do Gitleaks no `preci.sh --changed` contradiz o histórico; e o controle `selftest_scope_limit_is_declared` prova que o texto está lá, e não o limite.
 - Próximo passo, pelo veredito: corrigir os três pontos no ramo do PR e voltar à rodada 2, que confere só eles e o selftest.
+- Nota de 28/12/2026, 18:36 (pelo `date`): o parecer do commit `a104a4a2` passou a viver em `docs/reviews/registro-veredito-plan-scope-rodada-1.md`, com o texto sem alteração abaixo de um cabeçalho de origem; o ramo `w9c-revisao-plan-2712` deixa de ser a única cópia quando o PR #409 entrar no `main`.
 
 ### Os mutantes do FILE-UTF8 no servidor: o 1 reprovou só no caso previsto; o 2 passou no Windows, e o teste dele não percebe a exclusão retirada
 

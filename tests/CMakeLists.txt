@@ -17,6 +17,8 @@ target_include_directories(glintfx_test_harness PUBLIC "${CMAKE_CURRENT_SOURCE_D
 glintfx_apply_compile_options(glintfx_test_harness)
 
 glintfx_add_test(version_test)
+# WIN32-MOUSE-WHEEL-FLAKE: the rule of the Windows mouse diagnostic, proved on every system.
+glintfx_add_test(mouse_move_verdict_test)
 glintfx_add_test(fill_polygon_types_test)
 glintfx_add_test(err_code_test)
 glintfx_add_test(err_no_alloc_test)
@@ -10164,7 +10166,7 @@ set_tests_properties(capture_vs_readback_selftest PROPERTIES LABELS "selftest;fe
 add_test(
     NAME run_capture_known_color_win32_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 124 controles OK"
+        "-DEXPECT_LINE=selftest: 129 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/run_capture_known_color_win32.py" --selftest
@@ -10574,10 +10576,10 @@ set_tests_properties(citation_grammar_selftest PROPERTIES
 # achou o orfao no dia em que nasceu, 10/09/2026 - exceção reservada em
 # tests/tools/selftest_orphan_exceptions.txt, apagada neste mesmo
 # commit). plan_scope_diff_test roda o modo --audit (F0): varre TODO
-# docs/plano-*.md contra o esquema v1 e tests/plan_scope_legacy.txt,
+# docs/plans/plano-*.md contra o esquema v1 e tests/plan_scope_legacy.txt,
 # nunca uma linha so - o modo --compare (fechamento de UMA fatia
 # especifica) continua sendo ferramenta manual, exercida pelo proprio
-# --selftest (28 controles, a maioria via real_main()) e por quem fecha
+# --selftest (a maioria dos controles via real_main()) e por quem fecha
 # uma fatia, nao um ctest automatico contra um marcador fixo. Registrado
 # UNGUARDED (le texto e git, nao constroi nada - GODS_LAWS.md GL-04),
 # mesma forma de claim_citations_test acima.

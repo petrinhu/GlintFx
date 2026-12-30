@@ -26,6 +26,14 @@ O único commit depois do `9f2c9876` é o `bfe103b9`, que muda só uma linha do 
 
 A linha da busca na etiqueta continua aberta. Esta execução foi de PR, e só uma etiqueta enviada de verdade prova que a busca roda nela.
 
+## Incidente na execução do veredito (30/12/2026)
+
+- Execução `52840277570`, tentativa 1: o trabalho `Windows - compartilhado`, job `163572039198`, falhou no passo dos testes com a anotação `The hosted runner lost communication with the server`.
+- Tentativa 2, por `rerun --failed`: o `rerun_guard` recusou, com `falha nao classificavel`.
+- O mesmo código já tinha passado inteiro na execução `52832646900`.
+- A causa da perda de comunicação não é conhecida.
+- O líder escolheu uma execução nova, a deste commit. O `rerun_guard` fica como está. Se travar de novo, o teste é investigado antes de qualquer outra tentativa.
+
 ---
 
 # Verdict: review of PR 436, CI hygiene and XKB reader tests
@@ -39,3 +47,5 @@ One exception to the GL-40 floor is accepted: zero commits read passes only when
 Three XKB reader tests were added. The main thread reports that each one failed under its own sabotage; that proof is the main thread's, not this file's. Full run `52832646900` is green on `9f2c9876`. In it, job `163546085461` printed `os 8 controles OK`.
 
 The only later commit, `bfe103b9`, changes one `TODO.md` row and nothing else. The tag-scan row stays open until a real tag push runs the scan.
+
+Incident on 30/12/2026: in run `52840277570`, attempt 1, job `163572039198` (`Windows - compartilhado`) failed during the tests step with the annotation `The hosted runner lost communication with the server`. Attempt 2 (`rerun --failed`) was refused by `rerun_guard` (`falha nao classificavel`). The same code had passed in full in run `52832646900`. The cause of the lost communication is not known. The leader chose a new run, the one for this commit; `rerun_guard` stays as it is, and if the job hangs again the test is investigated before any other attempt.

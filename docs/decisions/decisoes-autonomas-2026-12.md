@@ -4138,6 +4138,22 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Resposta (06:44:02), verbatim:** *"Publicar"*. Fora da opção recomendada, que era *"Ouvir o jurídico (Recomendado)"*. Descrição da opção escolhida: *"Aceito a declaração da receita como licença e publico com a ressalva escrita."*
 - **O que fica decidido:** publicar o código-fonte do `cachyos-hooks`, um dos quatro da D-WP1-0633, com a ressalva escrita. A licença vem só da receita (GPL 3 ou posterior), e o repositório dele não tem arquivo de licença. Relato do main; este registro não confirma a publicação.
 
+### D-WP1-0639 - Recorte com forma (PR 380): a função pública entra, com teto de raio fixo e grande
+
+- **Primeira resposta (28/12/2026, 18:56), por AskUserQuestion, opção escolhida, verbatim:** *"Entra (Recomendado)"*.
+- **O que fica decidido:** a função pública `push_clip_shape` entra. Vale sobre o registro de 26/12, 12:04, que a deixava pendente.
+- **Segunda resposta (28/12/2026, cerca de 19:01), por AskUserQuestion, opção escolhida, verbatim:** *"Teto fixo e grande (Recomendado)"*. A opção dizia que dá mais trabalho e que é fiel à escolha de 25/12: recusar só o raio gigantesco que não pode ser calculado exatamente.
+- **O que fica decidido:** o limite de raio é um número fixo, grande e igual em qualquer tela, medido no caminho da placa antes de ser publicado.
+- **Como foi aplicado (técnico, a ratificar):** o teto é 65536 pixels. Uma conta em precisão simples, fora da placa, deu erro máximo de cerca de 0,01 pixel nesse teto. A medida na placa é o caso P21 de `draw2d_clip_parity_test`, que só o CI roda.
+- **Fonte:** as duas respostas chegaram a este trabalho repassadas pelo main; o texto das perguntas não foi copiado aqui.
+
+### D-WP1-0640 - PR 380: exceção à GL-12, só para o conserto de compilação
+
+- **Pergunta (respondida em 28/12/2026, 19:24, hora do transcript da sessão), por AskUserQuestion, verbatim:** *"O recorte arredondado (#380) foi reprovado na segunda revisão, a última que a lei GL-12 permite: o código não compila porque sobraram duas funções sem uso. Os quatro defeitos da primeira revisão estão consertados. Quebrar a lei para uma conferência a mais?"*
+- **Resposta, verbatim:** *"Sim, só desse conserto (Recomendado)"*. Descrição da opção: *"Exceção à GL-12: apagar as duas funções e conferir apenas esse ajuste, com teste do servidor verde obrigatório."*
+- **Recusada:** *"Não, deixar parada"*.
+- **O que fica decidido:** exceção à GL-12, válida só para este conserto: apagar `same_radius` e `same_corners` de `src/draw2d/clip_shape.cpp` e conferir apenas esse ajuste. O teste do servidor verde é obrigatório antes de juntar.
+
 ### D-WP1-0643 - Saem os testes que conferiam o texto dos pareceres fechados
 
 - **Quem decidiu:** o líder, por `AskUserQuestion` (28/12/2026, por volta de 21:00; repasse do main).
@@ -4489,6 +4505,58 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Recusada:** *"Não, fica parada"*. Descrição: *"A #427 não entra agora; sigo com a #425."*
 - **O que fica decidido:** uma conferência a mais, feita pelo main, só do que mudou depois da segunda rodada, sem critério novo. Se passar, a #427 entra no `main`.
 - **Onde fica:** o resultado está em `docs/reviews/veredito-stdin.md`.
+
+## 30/12/2026, 07:46 a 11:34 (hora do transcript) | PR 380 e a linha de várias partes: cinco respostas (D-WP1-0663 a D-WP1-0667) | decisões do líder, por `AskUserQuestion`
+
+### D-WP1-0663 - PR 380: conferência extra do main, só do que mudou desde 28/12
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`. A pergunta saiu às 07:46:48 e a resposta voltou às 07:47:10 de 30/12/2026, pelas horas do transcript da sessão `78ceddba`.
+- **Quem registrou:** um agente redator, por ordem do main.
+- **Pergunta, verbatim:** *"A #380 (recorte com cantos arredondados e giro) já usou as duas rodadas de revisão (GL-12) e a conferência extra que você liberou em 28/12. Depois dela recebeu consertos para o teste no servidor, inclusive um defeito real no framework: com canto de elipse muito achatada, uma linha de pixels saía toda pintada. Libera mais uma conferência minha, só do que mudou desde a conferência de 28/12?"*
+- **Resposta, verbatim:** *"Sim, só desses consertos (Recomendado)"*. Descrição da opção: *"Olho só o que mudou desde 28/12, sem critério novo. A entrada no principal ainda exige o teste completo verde, com Windows, e o item concluído."*
+- **Recusadas:** *"Revisão nova completa"* (*"Um revisor olha a proposta inteira de novo. Demora mais e custa mais."*). *"Deixar parada"* (*"A #380 não entra por enquanto; sigo com as outras."*).
+- **O que fica decidido:** mais uma conferência, feita pelo main, só do que mudou desde a conferência de 28/12, sem critério novo. A entrada no `main` ainda exige o teste completo verde, com Windows, e a linha concluída.
+- **Onde fica:** o resultado está em `docs/reviews/veredito-clip-shape.md`.
+
+### D-WP1-0664 - O recorte com forma fecha como o retangular, com Fedora e Windows
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`. A pergunta saiu às 10:37:26 e a resposta voltou às 10:41:46 de 30/12/2026, pelas horas do transcript da sessão `78ceddba`.
+- **Quem registrou:** um agente redator, por ordem do main.
+- **Pergunta, verbatim:** *"O recorte com cantos arredondados (#380) já foi conferido pixel a pixel no Fedora e vai ser conferido no Windows. No CachyOS, no Ubuntu e no Arch, a conferência por pixel de todo o desenho 2D (inclusive o recorte retangular, já entregue) ainda não existe: falta uma tela de teste em cada um, planejada para depois da 1.0. Posso fechar o recorte com forma do mesmo jeito que fechei o retangular?"*
+- **Resposta, verbatim:** *"Fechar como o retangular (Recomendado)"*. Descrição da opção: *"Fecha com Fedora e Windows. Nos outros três, o desenho 2D inteiro ganha a conferência por pixel de uma vez, quando a tela de teste de cada sistema chegar."*
+- **Recusada:** *"Esperar os cinco"* (*"Só fecha quando os cinco sistemas conferirem os pixels. A tela de teste dos outros três teria de ser feita antes da 1.0, mudando o teste do servidor no meio da onda."*).
+- **O que fica decidido:** a `R2D-CLIP-SHAPE` fecha com a conferência por pixel no Fedora e no Windows. No CachyOS, no Ubuntu e no Arch ela fica dispensada para esta linha; o desenho 2D inteiro ganha a conferência nos três quando a tela de teste de cada sistema chegar, planejada para depois da 1.0.
+- **Onde fica:** na linha `R2D-CLIP-SHAPE` do `TODO.md`.
+
+### D-WP1-0665 - PR 380: o conserto do teste da faixa suave entra na mesma conferência extra
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`. A pergunta saiu às 10:37:26 e a resposta voltou às 10:41:46 de 30/12/2026, pelas horas do transcript da sessão `78ceddba`.
+- **Quem registrou:** um agente redator, por ordem do main.
+- **Pergunta, verbatim:** *"Hoje você liberou uma conferência extra minha na #380, só dos consertos feitos desde 28/12. Depois apareceu mais uma falha do teste: a borda suave da sombra era aceita sem ser julgada. Está sendo corrigida agora, só no arquivo de teste. Posso incluir esse conserto na mesma conferência extra?"*
+- **Resposta, verbatim:** *"Sim, incluir (Recomendado)"*. Descrição da opção: *"Olho também essa mudança no teste, sem critério novo. Continua exigindo o teste completo verde, com Windows."*
+- **Recusada:** *"Não"* (*"A #380 fica parada até você decidir outro caminho."*).
+- **O que fica decidido:** a conferência da D-WP1-0663 inclui o conserto do caso P14 no arquivo de teste (a faixa suave da sombra era aceita sem ser julgada), sem critério novo.
+- **Onde fica:** o resultado está em `docs/reviews/veredito-clip-shape.md`.
+
+### D-WP1-0666 - A linha de várias partes ganha a borda suave logo em seguida
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`. A pergunta saiu às 10:58:03 e a resposta voltou às 11:34:43 de 30/12/2026, pelas horas do transcript da sessão `78ceddba`.
+- **Quem registrou:** um agente redator, por ordem do main.
+- **Pergunta, verbatim:** *"A linha de várias partes (stroke_polyline), na ordem que você escolheu em 29/12, fica pronta antes de ter borda suave: a serrilha aparece, a menos que o jogo ligue a suavização da placa de vídeo. Quando ela ganha a borda suave?"*
+- **Resposta, verbatim:** *"Logo em seguida (Recomendado)"*. Descrição da opção: *"A ordem não muda, a linha chega antes, e a borda suave dela é o trabalho de borda seguinte. A serrilha dura pouco."*
+- **Recusadas:** *"Só sai já suave"* (*"Nunca existe linha serrilhada no framework, mas demora mais e a ordem de 29/12 muda."*). *"Em algum momento antes da 1.0"* (*"Como o plano está hoje. Pode ficar serrilhada por várias versões, mesmo depois de a linha reta ficar suave."*).
+- **O que fica decidido:** a ordem de 29/12 não muda; a `stroke_polyline` chega antes, e a borda suave dela é o trabalho de borda seguinte.
+- **Onde fica:** nesta entrada; o `TODO.md` não foi mudado nesta passada.
+
+### D-WP1-0667 - Contorno fechado: opção única mais lista
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`. A pergunta saiu às 10:58:03 e a resposta voltou às 11:34:43 de 30/12/2026, pelas horas do transcript da sessão `78ceddba`.
+- **Quem registrou:** um agente redator, por ordem do main.
+- **Pergunta, verbatim:** *"Para contornar um hexágono ou uma seleção, a linha de várias partes precisa se fechar. Como quem usa o framework pede isso?"*
+- **Resposta, verbatim:** *"Opção única + lista (Recomendado)"*. Descrição da opção: *"O caso comum se escreve numa palavra (fechada ou aberta); quem mistura voltas diferentes numa chamada passa uma lista."*
+- **Recusadas:** *"Só a opção única"* (*"Mais simples; misturar volta aberta e fechada exige duas chamadas, que se sobrepõem se forem translúcidas."*). *"Só a lista (plano atual)"* (*"Quem quer uma volta fechada precisa criar uma lista de um item; a forma curta óbvia não compila."*).
+- **O que fica decidido:** quem usa o framework pede o fechamento por uma opção única (fechada ou aberta) no caso comum, ou por uma lista quando mistura voltas diferentes numa chamada.
+- **Onde fica:** nesta entrada; o `TODO.md` não foi mudado nesta passada.
 
 ## 28/12/2026, 20:00 (hora da resposta no transcript) | PR 90: exceção à GL-12 para mais uma conferência, só dos 4 erros do teste do servidor (D-WP1-0642) | decisão do líder, por AskUserQuestion, na opção recomendada
 

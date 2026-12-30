@@ -113,12 +113,13 @@ enum class gltfx_draw_2d_refusal : std::uint8_t {
 [[nodiscard]] GLINTFX_API std::string_view
 gltfx_draw_2d_refusal_name(gltfx_draw_2d_refusal reason) noexcept;
 
-// Why a clip call was refused (push_clip_rect() and pop_clip() in renderer_2d.hpp), the first one
-// of a frame. The token of each value (gltfx_clip_refusal_name()) is an identifier. APPEND-ONLY:
-// a value is never renumbered and never reused.
+// Why a clip call was refused (push_clip_rect(), push_clip_shape() and pop_clip() in
+// renderer_2d.hpp), the first one of a frame. The token of each value (gltfx_clip_refusal_name())
+// is an identifier. APPEND-ONLY: a value is never renumbered and never reused.
 enum class gltfx_clip_refusal : std::uint8_t {
     none = 0,
-    // A rectangle with a NaN, an infinity or a negative width or height. The clip is empty.
+    // A rectangle or a shape with a NaN, an infinity or a negative size or radius, or a shape
+    // beyond the limits of push_clip_shape() (renderer_2d.hpp). The clip is empty.
     invalid_value = 1,
     // A push beyond the depth of 64 clips. Everything is clipped until its matching pop.
     too_deep = 2,
@@ -176,6 +177,9 @@ struct gltfx_frame_2d_report {
     // card running out of ITS memory counts here, not in
     // pieces_dropped_out_of_memory). When this is not zero,
     // finish_frame() returns an error, and the error says why.
+    // The data of a clip shape is part of the frame's data: when the card
+    // refuses it, nothing of that flush is drawn, the pieces with no shape
+    // included.
     std::uint64_t pieces_dropped_graphics_failure = 0;
     // Pieces submitted with no frame open, since the previous report.
     std::uint64_t pieces_dropped_outside_frame = 0;

@@ -19,7 +19,8 @@
 // THE CLOSED LIST of what the layer leaves (the one flush() and finish_frame() promise in
 // include/glintfx/draw2d/renderer_2d.hpp, and nothing else is promised):
 //   - no program, no vertex array, no buffer and no texture bound (all zero), texture unit 0
-//   active;
+//   active; after a segment with a clip shape, uniform buffer point 0 and the generic uniform
+//   binding hold no buffer either (release_clip_chain(), called only then: R2D-CLIP-SHAPE F3);
 //   - blending on, as (ONE, ONE_MINUS_SRC_ALPHA) for color and alpha, with the equation ADD for
 //   both;
 //   - the polygon mode FILL for both faces;

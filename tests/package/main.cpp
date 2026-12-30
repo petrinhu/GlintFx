@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
+#include <algorithm>
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <print>
 #include <string_view>
 
 #include <glintfx/core/text/utf8.hpp>
 #include <glintfx/core/version.hpp>
+#include <glintfx/platform/io/stdin_bytes.hpp>
 #include <glintfx/version_macros.hpp>
 
 // main.cpp - minimal consumer that proves the installed glintfx
@@ -13,7 +17,29 @@
 // version matches the build macros that generated the installed
 // package.
 
-int main() {
+namespace {
+
+// STDIN-BYTES: "consumer --stdin" checks that the installed package reads standard input in
+// binary. The script that runs it feeds exactly these six bytes.
+bool stdin_arrives_unchanged() {
+    constexpr std::array expected{std::byte{0x00}, std::byte{0x0D}, std::byte{0x0A},
+                                  std::byte{0x1A}, std::byte{0xFF}, std::byte{0x0A}};
+    const auto read = glintfx::io::gltfx_read_stdin_bytes();
+    return read.has_value() && read.value().size() == expected.size() &&
+           std::equal(expected.begin(), expected.end(), read.value().begin());
+}
+
+} // namespace
+
+int main(int argc, char **argv) {
+    if (argc > 1 && std::string_view{argv[1]} == "--stdin") {
+        if (!stdin_arrives_unchanged()) {
+            std::println(stderr, "consumer: standard input did not arrive unchanged");
+            return 1;
+        }
+        std::println("consumer: standard input arrived unchanged");
+        return 0;
+    }
     const glintfx::version v = glintfx::runtime_version();
     const bool major_ok = v.major_version == static_cast<std::uint32_t>(GLINTFX_VERSION_MAJOR);
     const bool minor_ok = v.minor_version == static_cast<std::uint32_t>(GLINTFX_VERSION_MINOR);

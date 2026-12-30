@@ -5711,7 +5711,7 @@ glintfx_add_test(png_read_no_alloc_test)
 
 # IMG-PNG-LOAD (D-WP1-0202): the one-call forms, written out one by one, not in a foreach (the citation gate
 # reads glintfx_add_test(<name>) literally). Each one counts the requests of the global operator new, so
-# harness/png_alloc_counter.cpp is linked into both and into no other test (see the headers of both files).
+# harness/png_alloc_counter.cpp is linked into both and into stdin_bytes_alloc_probe (see the headers of both files).
 glintfx_add_test(png_decode_owned_test)
 target_sources(png_decode_owned_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_alloc_counter.cpp")
 glintfx_add_test(png_load_file_test)
@@ -11598,6 +11598,45 @@ target_sources(clip_shape_test PRIVATE
     "${PROJECT_SOURCE_DIR}/src/draw2d/clip_shape.cpp"
 )
 
+# STDIN-BYTES: o laco de leitura ate o fim e a fonte de cada sistema (stdin_read_chunk_posix, stdin_read_chunk_win).
+# Os .cpp entram direto no alvo, como em error_report_rules_test. O mesmo nome de teste nos dois sistemas, cada um
+# com o seu arquivo (GL-04).
+if(UNIX)
+    set(_glintfx_stdin_test_sources stdin_read_to_end_test.cpp
+        "${PROJECT_SOURCE_DIR}/src/platform/stdin/stdin_read_chunk_posix.cpp")
+elseif(WIN32)
+    set(_glintfx_stdin_test_sources stdin_read_to_end_win_test.cpp
+        "${PROJECT_SOURCE_DIR}/src/platform/stdin/stdin_read_chunk_win.cpp")
+endif()
+add_executable(stdin_read_to_end_test ${_glintfx_stdin_test_sources}
+    "${PROJECT_SOURCE_DIR}/src/platform/stdin/stdin_read_to_end.cpp")
+target_include_directories(stdin_read_to_end_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(stdin_read_to_end_test PRIVATE glintfx_test_harness)
+glintfx_apply_compile_options(stdin_read_to_end_test)
+add_test(NAME stdin_read_to_end_test COMMAND stdin_read_to_end_test)
+set_tests_properties(stdin_read_to_end_test PROPERTIES LABELS unit TIMEOUT 60)
+
+# STDIN-BYTES: a funcao publica gltfx_read_stdin_bytes le a entrada padrao do PROPRIO processo, entao cada caso
+# roda em um processo filho (stdin_bytes_probe, que nao cria processo algum) com a entrada montada pelo script.
+# Sem guarda de sistema (GL-04).
+add_executable(stdin_bytes_probe "${CMAKE_CURRENT_SOURCE_DIR}/stdin_bytes_probe.cpp")
+target_link_libraries(stdin_bytes_probe PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(stdin_bytes_probe)
+glintfx_copy_runtime_dlls_after_build(stdin_bytes_probe)
+# R5(b): o segundo filho troca o operator new e conta o pedido do vetor do lado do consumidor.
+add_executable(stdin_bytes_alloc_probe "${CMAKE_CURRENT_SOURCE_DIR}/stdin_bytes_alloc_probe.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_alloc_counter.cpp")
+target_include_directories(stdin_bytes_alloc_probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(stdin_bytes_alloc_probe PRIVATE glintfx::glintfx)
+glintfx_apply_compile_options(stdin_bytes_alloc_probe)
+glintfx_copy_runtime_dlls_after_build(stdin_bytes_alloc_probe)
+# glintfx-build-dir: private-subdir - tests/stdin_bytes_child/ (o script cria o arquivo de entrada so' ali)
+add_test(NAME stdin_bytes_child_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/stdin_bytes_child_test.py"
+        "$<TARGET_FILE:stdin_bytes_probe>" "${CMAKE_CURRENT_BINARY_DIR}/stdin_bytes_child"
+        "$<TARGET_FILE:stdin_bytes_alloc_probe>")
+set_tests_properties(stdin_bytes_child_test PROPERTIES LABELS unit TIMEOUT 120)
+
 # FIM DESTE ARQUIVO, DE PROPOSITO (LAYERS-ORACLE-REPORT J2): a
 # propriedade de DIRETORIO "TESTS" e' a lista, mantida pelo proprio
 # CMake, de todo nome passado a add_test() neste diretorio ate aqui -
@@ -11651,4 +11690,3 @@ foreach(_glintfx_test_name IN LISTS _glintfx_every_registered_test)
     # dependencia assim reprova em vez de passar so nesta maquina.
     set_property(TEST "${_glintfx_test_name}" APPEND PROPERTY ENVIRONMENT "PYTHONNOUSERSITE=1")
 endforeach()
-

@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ### Fixed
 
+- **Windows: `os_error_code()` of a failed file read is now the Windows code.** `gltfx_load_file_bytes()` returned a C runtime `errno` value in place of `GetLastError()` (a path above 32,767 characters came back as `5`, not `206`). The error code (`io_failure`, `not_found`, `invalid_argument`) does not change.
 - **Windows: an ordinary file whose name looks like a legacy device name, such as `COM1.txt` or `NUL.txt`, gets the `\\?\` prefix like any other file.** Since `0.17.0.0`, `gltfx_load_file_bytes()` kept the caller's spelling for every path whose file name looked like `CON`, `NUL`, `COMn`, `LPTn` and the like, with or without an extension, so a long path to such a file never got the `\\?\` prefix. The loader no longer keeps its own list of these names: Windows decides what is a device when the loader asks it for the full path before the open. A name that Windows resolves to a device keeps the caller's spelling, as before. A name that Windows leaves in its folder is an ordinary file and gets the prefix like any other drive or UNC path. No signature changes.
 
 ## [0.18.0.0] - 2026-12-26

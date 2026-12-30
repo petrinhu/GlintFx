@@ -33,6 +33,32 @@
 // non_utf8_bytes_open_the_file_with_those_bytes (POSIX only), F4
 // invalid_utf8_path_is_invalid_argument (Windows only).
 //
+// Long paths on Windows (FILE-UTF8, leader's decision of 25/12/2026, published after the proof on
+// the CI server): gltfx_load_file_bytes(), and every call that reads through it, opens a path
+// longer than MAX_PATH (260) with no setting in the program (no longPathAware manifest) and none
+// in the registry (no LongPathsEnabled value). file_win.cpp resolves the path with
+// GetFullPathNameW and, when the result is a drive path or a network share, opens it with the
+// extended-length prefix (see the header of file_win.cpp for the other shapes). A relative path is
+// resolved against the process's current directory at the moment of the call, as Windows does.
+// Limits, declared:
+//   - The ceiling is 32,767 UTF-16 units, counted on the path as it is opened, with the prefix
+//     the framework adds (\\?\ for a drive path, \\?\UNC\ for a network share). A character
+//     outside the BMP counts as two units. A longer path fails with io_failure, as a path past
+//     PATH_MAX does on Linux, and nothing is opened. The reads were proved on paths of a few
+//     hundred units; the ceiling itself is proved by its refusal.
+//   - A network share is refused unless allow_network_paths is true (see gltfx_load_file_bytes).
+//   - Windows lets a process stand in a current directory longer than MAX_PATH only when the
+//     program opts in to long paths (manifest and registry). A relative name read from such a
+//     directory was proved only in that opted-in setting.
+//   - The framework does not lift the file system's own limit on the length of one name.
+//   - Linux is unchanged: the path goes to the system as it is, and PATH_MAX applies.
+// Proved by: asset_long_path_test (built without the manifest), cases
+// path_longer_than_260_chars_reads_exact_bytes,
+// relative_path_longer_than_260_chars_reads_exact_bytes, accented_long_path_reads_exact_bytes,
+// unc_long_path_reads_exact_bytes and path_over_32767_units_fails_without_abort;
+// asset_long_path_cwd_test (built with the manifest), case
+// long_cwd_relative_path_reads_exact_bytes.
+//
 // platform/asset/file.hpp - ASSET-LOAD (wave W3, GODS_LAWS.md
 // GL-19/GL-20/GL-22/GL-40, scope §2 decisions 4 and 8): the "path to
 // bytes" atom. gltfx_load_file_bytes() does exactly the three things

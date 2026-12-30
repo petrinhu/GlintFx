@@ -61,6 +61,7 @@ constexpr DWORD k_no_data_pause_ms = 10;
 
 [[nodiscard]] stdin_chunk_result read_chunk_of_handle(std::intptr_t handle, std::byte *dst,
                                                       std::size_t capacity) noexcept {
+    // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: undoes the HANDLE cast in stdin_source.
     return read_chunk_win32(reinterpret_cast<void *>(handle), dst, capacity);
 }
 

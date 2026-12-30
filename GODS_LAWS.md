@@ -76,6 +76,7 @@
 | [GL-48](#gl-48) | alguma coisa do GlintFx é escrita em assembly e faz parte da v1 | Ordem do líder de 24/12/2026: entra na v1, em assembly; a escolha do que será feito ainda está aberta |
 | [GL-49](#gl-49) | tiver uma dúvida durante o trabalho (técnica, de lore, design, arquitetura ou de gasto e permissão) | Classificar antes de agir; técnica se resolve sem o líder, com pesquisa, 10 recomendações com fonte e o C-level do domínio; o resto vai ao líder. Vale no que conflitar com GL-34 e GL-44 |
 | [GL-50](#gl-50) | ir dizer a um consumidor que algo do framework está pronto, fechado ou disponível, criar ou enviar etiqueta, publicar release, mesclar no `main`, ou escrever em documento ou wiki que algo está disponível | Ordem do líder de 26/12/2026: nada do framework se libera para uso sem check verde; desde 27/12/2026, "check verde" é o CI do commit exato concluído com sucesso e a revisão da mudança liberada terminada (veredito `APROVADO` em `docs/reviews/veredito-*.md`, trazido por ela); a trava `tools/hooks/trava_check_verde.py` barra etiqueta, release, merge e aviso no bus sem verde, e bloqueia quando não consegue conferir |
+| [GL-51](#gl-51) | abrir QUALQUER agente (`Agent` ou `Task`) neste projeto | Ordem do líder de 26/12/2026: só agente do plugin bigtech, com `subagent_type` começando por `bigtech:`; o resto é negado pela trava `tools/hooks/trava_agente_bigtech.py` |
 
 ---
 
@@ -1706,3 +1707,18 @@ Quando o `gh` não responde, ou a trava não consegue ler o comando que libera a
 **Ordem das 00:00 de 27/12/2026 (fora desta lei):** "status concluído em todas as fatias antes de juntar em `main`" é a lei global L-78, com trava própria; esta lei não a cobre.
 
 **Liga a:** `GL-11` (envio, merge e marca), `GL-16` (bus), `GL-26` (etiqueta), `GL-27` (fato e interpretação) e `GL-40` (contou zero, reprova).
+## GL-51
+
+**Data:** 26/12/2026, por volta das 22:58 (hora lida do `date`), ordem do líder dada nesta sessão. **Verbatim dele:**
+
+> *"crie trava para nao abrir agentes que nao sejam bigtech neste projeto"*
+
+Contexto: o main despachou agentes de uso geral (`general-purpose`), e o líder perguntou por que não eram agentes do bigtech.
+
+**Regra:** neste projeto, só se abre agente do plugin bigtech. Um `Agent` ou `Task` só passa se `subagent_type` começar por `bigtech:` e tiver nome depois do prefixo. Sem `subagent_type`, com `fork` ou com outro valor, a chamada é negada pela trava `tools/hooks/trava_agente_bigtech.py` (`PreToolUse`, matcher `Agent|Task`). A entrada ilegível também é negada (fail closed). As outras ferramentas não passam pela trava.
+
+**O que a trava não pega:** agentes abertos por scripts de Workflow, por skills que rodam no próprio processo e por outra sessão do Claude Code. Só as chamadas `Agent` e `Task` da sessão que registra o hook em `.claude/settings.local.json` são vistas.
+
+**Origem:** a ordem do líder é o verbatim citado acima. Os detalhes a seguir foram decididos pelo agente que redigiu a lei: recusar `fork` e chamada sem tipo, exigir um nome depois de `bigtech:`, recusar entrada ilegível, o matcher, os limites declarados e as linhas "Contexto" e "Liga a". O líder confirmou o texto com esta correção em 28/12/2026.
+
+**Liga a:** `GL-34` (quem executa a fatia é agente especialista) e `GL-12` (agente especialista para produto).

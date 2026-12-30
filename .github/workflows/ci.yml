@@ -5610,29 +5610,21 @@ jobs:
         id: prep
         run: echo "preparo concluido"
 
-      # GL-23, portão 4. .gitleaksignore suprime por fingerprint de commit, nunca por termo genérico.
-      # Alcance (decisão do líder, 27/12/2026): no PR, só os commits dele (base..cabeça); fora do PR, o histórico do
-      # commit enviado. Nunca os outros ramos. O valor sai oculto (--redact). Zero commits reprova (GL-40).
-      # --remerge-diff: sem ele o git log não mostra o que foi escrito dentro do próprio commit de mescla.
-      # Não alcança mescla de 3 ou mais pais (o histórico não tem nenhuma).
+      # A busca so' vale se morde: segredo falso, sorteado na hora, plantado dentro de um commit de mescla
+      # (CI-SEGREDOS-EM-MERGE-SELFTEST). Usa o mesmo script e o mesmo gitleaks do passo de baixo.
+      - name: Autoteste da busca de segredo (mescla)
+        run: python3 tests/tools/gitleaks_varredura_selftest.py --selftest-real
+
+      # GL-23, portão 4: alcance, opções e pisos (GL-40) em tools/ci/gitleaks_varredura.py. Na etiqueta, o histórico
+      # do commit marcado.
       - name: gitleaks detect
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -eu
-          if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
-            echo "FALHOU: clone raso, o historico nao esta inteiro" >&2; exit 1
-          fi
-          faixa=HEAD
-          if [ "$EVENT_NAME" = pull_request ]; then faixa="$BASE_SHA..$HEAD_SHA"; fi
-          commits="$(git rev-list --count "$faixa")"
-          echo "faixa: $faixa ($commits commits)"
-          if [ "$commits" -eq 0 ]; then echo "FALHOU: zero commits na faixa $faixa (GL-40)" >&2; exit 1; fi
-          gitleaks detect --no-banner --redact --verbose --source . --log-opts="--remerge-diff $faixa"
+        run: python3 tools/ci/gitleaks_varredura.py
 
-  # VERSION-TAG-SYNC: único job que roda em push de etiqueta. Confere a etiqueta contra a versão do CMakeLists.txt do
+  # VERSION-TAG-SYNC: só roda em push de etiqueta. Confere a etiqueta contra a versão do CMakeLists.txt do
   # commit.
   version-tag:
     name: Versao == etiqueta (VERSION-TAG-SYNC)

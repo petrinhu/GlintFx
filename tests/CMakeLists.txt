@@ -10073,6 +10073,16 @@ add_test(
 )
 set_tests_properties(ci_camadas_ci_yml_test PROPERTIES LABELS consume)
 
+# Busca de segredo do CI (CI-SEGREDOS-EM-MERGE-SELFTEST, GL-23 portao 4): controles de tools/ci/gitleaks_varredura.py
+# com scanner de mentira e git real num repositorio descartavel. Os controles com o gitleaks de verdade
+# (--selftest-real) rodam no trabalho `gitleaks` do ci.yml, onde o binario fixado existe. Sem guarda de sistema.
+add_test(
+    NAME gitleaks_varredura_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/gitleaks_varredura_selftest.py" --selftest
+)
+set_tests_properties(gitleaks_varredura_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
+
 # Reuso da rodada verde no main (GODS_LAWS.md GL-18 e GL-11, emendas de 27/12/2026): autoteste de tools/ci/ci_reuso.py,
 # com API falsa e git real num repositorio descartavel. Sem guarda de sistema: exige git no PATH.
 add_test(

@@ -124,6 +124,8 @@ TRECHOS_DAS_DIVISOES = {
     "windows": ["FORA: ${{ format('^({0}|{1}|{2})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', "
                 "(matrix.modo == 'estatico' || needs.mudancas.outputs.so_texto != 'true') && 'montagem_propria' || 'nenhum', "
                 "matrix.modo == 'estatico' && 'ferramenta_ci' || 'nenhum') }}"],
+    "gitleaks": ["run: python3 tests/tools/gitleaks_varredura_selftest.py --selftest-real",
+                 "run: python3 tools/ci/gitleaks_varredura.py"],
     "windows-montagem": ["ctest --test-dir build-montagem -L '^montagem_propria$' --no-tests=error --output-on-failure "
                          "--output-junit ctest-results-junit.xml"],
 }
@@ -219,6 +221,8 @@ def _casos_ci_yml():
          "divisao: windows sem a linha `FORA"),
         ("gitleaks de volta a pular a etiqueta", bom.replace("  gitleaks:\n", "  gitleaks:\n    if: github.ref_type != 'tag'\n"),
          "gitleaks com `if:`"),
+        ("busca de segredo sem o autoteste real", bom.replace("gitleaks_varredura_selftest.py --selftest-real", "x.py"),
+         "divisao: gitleaks sem a linha `run: python3 tests"),
         ("final sem um trabalho", bom.replace("cachyos-repo-gerar, clang", "clang"), "diferenca ['cachyos-repo-gerar']"),
     ]
 

@@ -14,7 +14,7 @@ run-name: ${{ (github.event_name == 'workflow_dispatch' && inputs.modo != 'compl
 on:
   push:
     branches: [main]
-    # Etiqueta vA.B.C.D dispara só o job `version-tag`; todo outro job recusa github.ref_type == 'tag'.
+    # Etiqueta vA.B.C.D dispara só `version-tag` e `gitleaks` (mais o `final`); os demais recusam ref_type == 'tag'.
     tags: ['v[0-9]*']
   # EFIC-FAIL-FAST (GL-04 do projeto, emenda de 26/11): `labeled` entra para que pôr o
   # rotulo `ci-completo` (fecha a fatia) ou `fecha-parte` (fecha a parte) num PR dispare a rodada dele. Rotulo de outro nome dispara
@@ -5574,7 +5574,7 @@ jobs:
     name: Gitleaks (scan de segredo)
     runs-on: ubuntu-24.04
     timeout-minutes: 10  # classe `curta` - ver o bloco de classes logo abaixo de `jobs:`
-    if: github.ref_type != 'tag'  # VERSION-TAG-SYNC, ver on:push:tags acima
+    # Sem `if:` (CI-SEGREDOS-NA-MARCA): roda em todo evento, na etiqueta tambem.
     steps:
       # fetch-depth 0: a faixa do PR e o historico do main precisam dos commits; o checkout raso default
       # (profundidade 1) so exporia o ultimo commit ao scanner. O passo do scan reprova em clone raso.

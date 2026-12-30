@@ -50,6 +50,11 @@ function Invoke-RunConsumer([string]$consumerBuild) {
     Write-Host "check-consume.ps1: running $binary"
     & $binary
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    # The PowerShell pipeline rewrites bytes, so the input is a file redirected by cmd.
+    $bytes = Join-Path $consumerBuild "stdin.bin"
+    [System.IO.File]::WriteAllBytes($bytes, [byte[]](0x00, 0x0D, 0x0A, 0x1A, 0xFF, 0x0A))
+    cmd /c "`"$binary`" --stdin < `"$bytes`""
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
 function New-ScratchWorkdir() {

@@ -4193,6 +4193,26 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **O que fica:** o conserto do `SELFTEST-TMP-LEAK`, em `tests/tools/selftest_scratch.py`, que os sete autotestes usam. Ele apaga a pasta e falha se ela continuar lá.
 - **Custo aceito:** se uma ferramenta voltar a deixar pasta por outro caminho, só a limpeza do disco percebe.
 
+## 28/12/2026 | Leitura da entrada padrão: terminar inteira, com o cabeçalho público (D-WP1-0638)
+
+### D-WP1-0638 - A leitura da entrada padrão é terminada, inclusive a parte que o jogo consegue chamar
+
+- **Quem decidiu:** o líder, por `AskUserQuestion` (repasse do main; a hora da resposta não veio no repasse).
+- **Pergunta, verbatim:** *"Na leitura da entrada padrão (#392), termino também a parte que o jogo consegue chamar? Em 26/12 você mandou deixá-la de fora."*
+- **Resposta, verbatim:** *"Terminar (Recomendado)"*.
+- **O que muda:** substitui, só para a linha `STDIN-BYTES`, a ordem de 26/12/2026, 12:04, de registrar sem construir o cabeçalho público. O nome (`gltfx_read_stdin_bytes`), o teto de 512 MiB e a recusa do terminal são os de 25/12/2026.
+- **Técnico, sem decisão do líder:** espaço de nomes `glintfx::io`, cabeçalho `platform/io/stdin_bytes.hpp`, marcado como experimental.
+- **Segunda pergunta, por `AskUserQuestion` (28/12/2026, por volta de 19:10; repasse do main):** em palavras simples, a função nova tem dois pontos que, só na compilação de depuração da Microsoft, podem derrubar o jogo se faltar memória; a leitura de arquivo já tem os mesmos dois pontos, registrados; a lista desses pontos só cresce com autorização do líder.
+- **Resposta, verbatim:** *"Autorizar (Recomendado)"*.
+- **O que entra:** as duas linhas de `collect_stdin_bytes` em `tests/noexcept_alloc_family_a_baseline.txt`, e só elas.
+
+### D-WP1-0641 - Entrada em modo sem espera: o Windows espera também
+
+- **Quem decidiu:** o líder, por `AskUserQuestion` (28/12/2026, por volta de 19:20; repasse do main).
+- **Pergunta, em palavras simples:** se o programa que abre o jogo entrega os dados em modo sem espera, o Linux aguarda os dados chegarem e o Windows devolve erro, e a lei do projeto pede comportamento igual nos sistemas; o que fazer?
+- **Resposta, verbatim:** *"Windows espera também (Recomendado)"*. Descrição da opção, como repassada: o Windows aguarda como o Linux, tentando de novo depois de uma pausa curta, com um teste que falha antes.
+- **O que entra:** cano do Windows em `PIPE_NOWAIT` sem dados é consultado de novo a cada 10 ms; o caso de teste entrou antes do conserto. A pausa de 10 ms é escolha técnica.
+
 ## 28/12/2026, 18:38 (hora da resposta no transcript) | O PR #200 é fechado agora, e a imagem de teste que recompila só o que mudou é refeita na manutenção (D-WP1-0635) | decisão do líder, por AskUserQuestion, na opção recomendada
 
 - **Fonte:** o transcript da sessão `78ceddba`, com as horas convertidas de UTC para -03. A pergunta saiu às 18:37 (21:37:22 UTC) e foi respondida às 18:38 (21:38:02 UTC). Registro feito em 28/12/2026.
@@ -4426,3 +4446,15 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **O que fica decidido:** a forma pública de `gltfx_utf8_is_valid` e `gltfx_utf8_validate` fica como foi entregue: sim ou não, a posição onde começa o primeiro trecho recusado e o `truncated`, sem o tamanho desse trecho. Se alguém pedir o tamanho, ele entra depois por uma função nova. Segundo a revisão de API dedicada de 29/12, um campo novo em `gltfx_utf8_check` quebraria quem já usa a biblioteca compilada (ABI), e uma função nova não quebra. Fica fechado o ponto que a decisão de 24/12/2026, 18:06, deixou em aberto: se "Sim/não e posição" incluía o tamanho e o truncado.
 - **Fora da pergunta:** as decisões técnicas do CTO de 24/12 (cabeçalho em `include/glintfx/core/text/`, mover para `core/` e exportar) seguem a ratificar. Ficam sem entrega, na parte do tamanho, as exigências 7 (posição e tamanho do trecho ruim) e 8 (tamanho pela "maximal subpart") da lista de 24/12.
 - **A linha ainda não fecha:** a opção dizia *"O item fecha agora."*, mas a revisão de API dedicada de 29/12 reprovou num ponto de documento: a R12 de `docs/api-conventions.md` não citava prova. O conserto entra junto com este registro, e a nova rodada da revisão confere só esse ponto. Por ordem do main, a linha segue em verificação.
+
+## 30/12/2026, 01:08 a 07:35 (hora do transcript) | PR 427: uma conferência a mais, só dos consertos feitos depois da segunda rodada (D-WP1-0662) | decisão do líder, por `AskUserQuestion`
+
+### D-WP1-0662 - PR 427: conferência extra do main, só do que mudou depois da segunda rodada
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`. A pergunta saiu às 01:08:30 e a resposta voltou às 07:35:51 de 30/12/2026, pelas horas do transcript da sessão `78ceddba`.
+- **Quem registrou:** um agente redator, por ordem do main.
+- **Pergunta, verbatim:** *"A #427 (ler a entrada padrão) saiu inteiramente verde. Ela já usou as duas rodadas de revisão (GL-12) e depois recebeu consertos: no framework (mensagem longa lida inteira no Windows e um valor inicial), mais testes, comentários e uma marca para o conferidor de estilo. Libera uma conferência extra minha, só do que mudou depois da segunda rodada?"*
+- **Resposta, verbatim:** *"Sim, só desses consertos (Recomendado)"*. Descrição da opção: *"Olho só o que mudou depois da segunda rodada, sem critério novo, como na #424 e na #425. Se passar, a #427 entra no principal."*
+- **Recusada:** *"Não, fica parada"*. Descrição: *"A #427 não entra agora; sigo com a #425."*
+- **O que fica decidido:** uma conferência a mais, feita pelo main, só do que mudou depois da segunda rodada, sem critério novo. Se passar, a #427 entra no `main`.
+- **Onde fica:** o resultado está em `docs/reviews/veredito-stdin.md`.

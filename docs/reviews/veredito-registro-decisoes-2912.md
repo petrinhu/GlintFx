@@ -1,6 +1,6 @@
 # Veredito: revisão do ramo `w9c-registro-decisoes-2912`, registro das decisões de 29/12/2026
 
-Commit revisado: e30895b7190cfaf79b122f7730fff16ed0684d4d
+Commit revisado: 580566030eca0a6801a24e889985146f949edfc8
 
 Veredito: APROVADO
 
@@ -14,6 +14,10 @@ Revisão inteira de `30a36e61..e30895b7` (dois commits).
 - R12 de `docs/api-conventions.md`: os onze casos, os portões e os programas citados existem. Os onze casos já estavam em `8b85f3a7`, o commit vermelho. No run 52005738640, `utf8_public_api_test`, `nodiscard_rslt_test`, `consume_test` e `consume_win_test` passaram. O teste muda só um comentário.
 - Mensagens dos commits: a função de julgamento da trava da L-78, sobre `71bd4d32..e30895b7`, não recusa nada. Título e corpo do pedido precisam seguir o mesmo cuidado.
 - `git merge-tree` com o `origin/main` `71bd4d32`: sem conflito (árvore `9aa7f5da`), e a árvore resultante não repete identificador nem número de decisão. A junção não foi feita.
+
+## Junção com o `main` `56c57c3c` (conferida pelo main)
+
+Desde o líder ter dito em 29/12 que a revisão é do main, esta conferência é dele. Medido com `git diff -U0`: o ramo acrescenta e remove as mesmas 320 linhas antes e depois da junção; as 6 linhas do `TODO.md` que a junção muda sobre a ponta do ramo são as que o `main` mudou desde `30a36e61`. Sem marcador de conflito; a tabela do `TODO.md` segue inteira e sem identificador repetido; os cabeçalhos de decisão novos sobre o `main` são só os do ramo (D-WP1-0647 a D-WP1-0661).
 
 ---
 

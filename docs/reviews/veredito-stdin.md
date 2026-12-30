@@ -1,6 +1,6 @@
 # Veredito: revisão do PR 427, leitura da entrada padrão (STDIN-BYTES)
 
-Commit revisado: b570587f5f8114dcaa52f12fc5c573864f8317eb
+Commit revisado: eef77005f04a10d815776ddd7c43d4ca318e3af9
 
 Veredito: APROVADO
 
@@ -33,7 +33,7 @@ O caso `nonblocking_pipe_with_a_slow_writer_is_read_to_the_end` entrou em commit
 
 ## Conferência extra, só do que veio depois da rodada 2 (feita pelo main, 30/12)
 
-Liberada pelo líder por `AskUserQuestion`, opção "Sim, só desses consertos (Recomendado)", sem critério novo; a revisão passou a ser do main por fala dele em 29/12. Lidos os commits `b7533f2a`, `15ca161d`, `f76a551f`, `d7544424`, `a3a0b3c0`, `0126f899` e `af56bd44`: no Windows, `ERROR_MORE_DATA` com bytes já lidos devolve o pedaço e a leitura continua; a categoria do erro ganha valor inicial; o cabeçalho passa a dizer o que a leitura consome, quando retorna e o que ela não faz entre threads; há uma prova de quem aloca; e uma marca para o conferidor de estilo do Windows. A execução `52671194122`, completa, saiu verde em `b570587f`, com o Windows. Ressalva: o teste do cano de mensagens entrou no mesmo commit do conserto (`d7544424`) e não foi visto em vermelho no servidor.
+Liberada pelo líder por `AskUserQuestion`, opção "Sim, só desses consertos (Recomendado)", sem critério novo; a revisão passou a ser do main por fala dele em 29/12. Lidos os commits `b7533f2a`, `15ca161d`, `f76a551f`, `d7544424`, `a3a0b3c0`, `0126f899` e `af56bd44`: no Windows, `ERROR_MORE_DATA` com bytes já lidos devolve o pedaço e a leitura continua; a categoria do erro ganha valor inicial; o cabeçalho passa a dizer o que a leitura consome, quando retorna e o que ela não faz entre threads; há uma prova de quem aloca; e uma marca para o conferidor de estilo do Windows. A execução `52671194122`, completa, saiu verde em `b570587f`, com o Windows. Ressalva: o teste do cano de mensagens entrou no mesmo commit do conserto (`d7544424`) e não foi visto em vermelho no servidor. Lido também o registro D-WP1-0662, gravado depois em `eef77005`, que só muda documento.
 
 ---
 

@@ -8662,6 +8662,18 @@ add_test(
 # time); Linux legs ran it in 27 to 44 s, because each control starts many git processes.
 set_tests_properties(trava_check_verde_selftest PROPERTIES LABELS "selftest;ferramenta_ci" TIMEOUT 360)
 
+# GL-51 (trava de agentes do bigtech): o autoteste do hook roda em processo proprio e exige
+# a saida exata da contagem de controles; controle perdido reprova. Python puro.
+add_test(
+    NAME trava_agente_bigtech_selftest
+    COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
+        "-DEXPECT_LINE=selftest OK: 17 controles"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
+        "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tools/hooks/trava_agente_bigtech.py" --selftest
+)
+set_tests_properties(trava_agente_bigtech_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
+
 # CI-SPLIT-PER-OS (achado 4 da revisao do CTO, 29/09/2026): o agregado
 # declarados/executados/passaram/falharam dos jobs de ctest e' medido por
 # este script nos dois sistemas (era `executados=$declarados`, uma

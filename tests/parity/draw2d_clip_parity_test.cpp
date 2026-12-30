@@ -568,12 +568,13 @@ struct shape_count {
     int bad_band = 0;
 };
 
-void report_shape(const cells_context &c, const std::string &name, const shape_count &n) {
+void report_shape(const cells_context &c, const std::string &name, const shape_count &n,
+                  const std::string &tail = {}) {
     (void)std::fprintf(stdout,
                        "draw2d_clip_parity_test: PIXELS [srgb=%s] %s: dentro=%d (ruins %d) fora=%d "
-                       "(ruins %d) faixa=%d (ruins %d)\n",
+                       "(ruins %d) faixa=%d (ruins %d)%s\n",
                        c.mode, name.c_str(), n.inside, n.bad_inside, n.outside, n.bad_outside,
-                       n.band, n.bad_band);
+                       n.band, n.bad_band, tail.c_str());
     report(c, name + ": dentro", n.inside > 0 && n.bad_inside == 0);
     report(c, name + ": fora", n.outside > 0 && n.bad_outside == 0);
     report(c, name + ": faixa", n.band > 0 && n.bad_band == 0);
@@ -659,8 +660,27 @@ void cases_p11_to_p13_and_p18(const cells_context &c) {
                  {40.25, 30.25, 239.5, 179.5, 40, 40, 0.0}, 2);
 }
 
+// P14, the smooth band (renderer_2d.hpp:434-435 and :1213-1215), written before the first run. With
+// cov = clamp(0.5 - d, 0, 1):
+//   - IDEAL, the piece darkened once and the ground once: R = 0.5, G = B = 0.5 * (1 - cov);
+//   - UNSHADED, the second shadow not reaching the piece: R = cov + 0.5 * (1 - cov), same G and B.
+// A pixel with alpha under 1 does not release the mark, so "darkens the band less" is every channel
+// between the two, within k_cov_slack and two levels. Darker than the ideal (the ground darkened
+// twice) or lighter than the unshaded is a finding about the product.
+bool between_ideal_and_unshaded(const cells_context &c, const pixel &got, double cov) {
+    const double ground = 0.5 * (1.0 - cov);
+    const auto fits = [&](int channel, double ideal, double unshaded) {
+        const double low = std::clamp(std::min(ideal, unshaded) - k_cov_slack, 0.0, 1.0);
+        const double high = std::clamp(std::max(ideal, unshaded) + k_cov_slack, 0.0, 1.0);
+        return channel >= level_of(c, low) - 2.0 && channel <= level_of(c, high) + 2.0;
+    };
+    return fits(got.red, 0.5, cov + ground) && fits(got.green, ground, ground) &&
+           fits(got.blue, ground, ground);
+}
+
 // P14: a shadow, an opaque piece under a rounded clip, a shadow. Away from the edge, the piece is
-// darkened once and so is the ground, in both edge modes.
+// darkened once and so is the ground, in both edge modes. In the smooth band the piece is darkened
+// less, and some pixel there must show it: lighter than the ideal.
 void case_p14_shadows_around_a_shaped_piece(const cells_context &c, glintfx::gltfx_clip_edge edge,
                                             const std::string &name) {
     const oracle_shape s{96, 64, 128, 96, 30, 30, 0.0};
@@ -671,11 +691,24 @@ void case_p14_shadows_around_a_shaped_piece(const cells_context &c, glintfx::glt
     c.renderer.pop_clip();
     c.renderer.fill_shadow(whole(), k_shade, layer_of(0));
     report(c, name + ": quadro termina", close_clean(c).has_value());
-    report_shape(c, name,
-                 judge(
-                     read_image(c), [&](double x, double y) { return oracle_distance(s, x, y); },
-                     rgb(c, 0.5, 0.0, 0.0), rgb(c, 0.5, 0.5, 0.5), 0.75,
-                     [](const pixel &, double) { return true; }));
+    // The hard band is not judged: a hard edge has no partly painted pixel to promise.
+    const bool smooth = edge == glintfx::gltfx_clip_edge::smooth;
+    const double ideal_ceiling = level_of(c, 0.5 + k_cov_slack) + 2.0;
+    int lighter = 0;
+    const shape_count n = judge(
+        read_image(c), [&](double x, double y) { return oracle_distance(s, x, y); },
+        rgb(c, 0.5, 0.0, 0.0), rgb(c, 0.5, 0.5, 0.5), 0.75,
+        [&](const pixel &got, double d) {
+            if (!smooth) {
+                return true;
+            }
+            lighter += got.red > ideal_ceiling ? 1 : 0;
+            return between_ideal_and_unshaded(c, got, std::clamp(0.5 - d, 0.0, 1.0));
+        });
+    report_shape(c, name, n, smooth ? " mais_claras=" + std::to_string(lighter) : std::string{});
+    if (smooth) {
+        report(c, name + ": faixa escurece menos", lighter > 0);
+    }
 }
 
 // P15: a turned shape inside a rounded one inside a rectangle: nothing outside the intersection.
@@ -946,9 +979,9 @@ int main() {
     std::fprintf(stdout, "draw2d_clip_parity_test: %d verificacao(oes), %d reprovada(s)\n", g_cells,
                  g_failures);
     // Piso de varredura nao-vazia (GODS_LAWS.md GL-40): a run that checked nothing is not a pass.
-    // Each mode runs 141 checks (22 of the rectangle, 119 of the shapes); the floor is the off
+    // Each mode runs 142 checks (22 of the rectangle, 120 of the shapes); the floor is the off
     // mode's count, so a run that lost cases of the only mode it has also fails.
-    if (g_cells < 141) {
+    if (g_cells < 142) {
         return fail("menos verificacoes do que o piso (varredura quebrada)");
     }
     return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

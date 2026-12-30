@@ -46,7 +46,9 @@ enum class lex_error_kind : std::uint8_t {
 
 struct lex_error {
     lex_error_kind kind = lex_error_kind::invalid_character;
-    std::uint32_t line = 0; // where the offending construct starts
+    // 1-based. For every kind this is the start of the failing construct, except
+    // invalid_keycode_name_character, which points at the offending character inside <...>.
+    std::uint32_t line = 0;
     std::uint32_t column = 0;
 };
 

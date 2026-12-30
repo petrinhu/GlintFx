@@ -70,6 +70,7 @@ const char *kind_name(glintfx::gltfx_input_event_kind kind) {
     }
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void on_event(void *context, glintfx::gltfx_app &,
               const glintfx::gltfx_input_event &event) noexcept {
     auto &p = *static_cast<probe *>(context);
@@ -78,8 +79,8 @@ void on_event(void *context, glintfx::gltfx_app &,
         ++p.delivered_total;
         return;
     }
-    std::fprintf(stderr, "app_input_test: not counted, a non-key event: %s (kind %u)\n",
-                 kind_name(event.kind), static_cast<unsigned>(event.kind));
+    (void)std::fprintf(stderr, "app_input_test: not counted, a non-key event: %s (kind %u)\n",
+                       kind_name(event.kind), static_cast<unsigned>(event.kind));
 }
 
 // The keys are sent only once the window has the focus: a key sent before that is lost, and the
@@ -103,6 +104,7 @@ void close_step(probe &p, glintfx::gltfx_app &app) {
     p.current = step_record{};
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void on_frame(void *context, glintfx::gltfx_app &app, const glintfx::gltfx_frame_tick &) noexcept {
     auto &p = *static_cast<probe *>(context);
     inject_once(p, app.window().input());
@@ -175,8 +177,8 @@ GLINTFX_TEST(app_input_events_are_the_listed_ones_once_and_in_order) {
     p.driver = glintfx::parity::make_platform_driver();
     GLINTFX_CHECK(p.driver != nullptr);
     if (p.driver == nullptr) {
-        std::fputs("app_input_test: the platform driver refused (the guard or the compositor)\n",
-                   stderr);
+        (void)std::fputs(
+            "app_input_test: the platform driver refused (the guard or the compositor)\n", stderr);
         return;
     }
     glintfx::gltfx_app_desc desc{};
@@ -190,9 +192,9 @@ GLINTFX_TEST(app_input_events_are_the_listed_ones_once_and_in_order) {
     callbacks.on_render = &on_render;
     (void)glintfx::gltfx_run_app(desc, callbacks);
     if (p.delivered_total != k_expected_events) {
-        std::fprintf(stderr,
-                     "app_input_test: %zu of %zu events arrived before the %zu-tick deadline\n",
-                     p.delivered_total, k_expected_events, k_max_steps);
+        (void)std::fprintf(
+            stderr, "app_input_test: %zu of %zu events arrived before the %zu-tick deadline\n",
+            p.delivered_total, k_expected_events, k_max_steps);
     }
     GLINTFX_CHECK(p.delivered_total == k_expected_events);
     GLINTFX_CHECK(sequence_is_expected(p.steps));

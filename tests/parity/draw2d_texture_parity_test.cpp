@@ -142,8 +142,8 @@ struct gl_api {
 template <typename F> bool resolve(glintfx::gltfx_gl_context &context, const char *name, F &out) {
     void *address = context.proc_address(name);
     if (address == nullptr) {
-        std::fprintf(stderr, "draw2d_texture_parity_test: FAIL %s nao resolvido pelo contexto\n",
-                     name);
+        (void)std::fprintf(
+            stderr, "draw2d_texture_parity_test: FAIL %s nao resolvido pelo contexto\n", name);
         return false;
     }
     out = reinterpret_cast<F>(address);
@@ -183,13 +183,13 @@ void report(const cells_context &c, const char *cell, bool ok, const std::string
     ++g_cells;
     if (!ok) {
         ++g_failures;
-        std::fprintf(stderr, "draw2d_texture_parity_test: FAIL [srgb=%s] %s %s\n", c.mode, cell,
-                     detail.c_str());
+        (void)std::fprintf(stderr, "draw2d_texture_parity_test: FAIL [srgb=%s] %s %s\n", c.mode,
+                           cell, detail.c_str());
     } else if (!detail.empty()) {
         // GL-40: a passing cell says what it read (the counts), so an empty scan cannot pass
         // silently.
-        std::fprintf(stdout, "draw2d_texture_parity_test: ok [srgb=%s] %s %s\n", c.mode, cell,
-                     detail.c_str());
+        (void)std::fprintf(stdout, "draw2d_texture_parity_test: ok [srgb=%s] %s %s\n", c.mode, cell,
+                           detail.c_str());
     }
 }
 
@@ -229,7 +229,7 @@ std::string code_name(const glintfx::gltfx_err &error) {
 }
 
 int fail(const char *what) {
-    std::fprintf(stderr, "draw2d_texture_parity_test: FAIL %s\n", what);
+    (void)std::fprintf(stderr, "draw2d_texture_parity_test: FAIL %s\n", what);
     return EXIT_FAILURE;
 }
 
@@ -358,9 +358,9 @@ void cell_filter_linear_srgb_order(const cells_context &c) {
         report(c, what.c_str(), ok,
                text_of(got) + " esperado " + std::to_string(want) + " +-2 " + named);
         if (k == 100) {
-            std::fprintf(stdout,
-                         "MEASURED draw2d_texture_parity_test.srgb_filter_midpoint_srgb_%s=%d\n",
-                         c.mode, got.red);
+            (void)std::fprintf(
+                stdout, "MEASURED draw2d_texture_parity_test.srgb_filter_midpoint_srgb_%s=%d\n",
+                c.mode, got.red);
         }
     }
 }
@@ -410,7 +410,9 @@ void cell_pixel_art_block_centres(const cells_context &c) {
                     const int x = static_cast<int>(std::floor(k_pa_x0 + scale * (column + 0.5)));
                     const int y = static_cast<int>(std::floor(k_pa_y0 + scale * (row + 0.5)));
                     const pixel got = read_at(c, x, y);
-                    const rgba want = texels[static_cast<std::size_t>(row * k_pa_side + column)];
+                    const rgba want =
+                        texels[static_cast<std::size_t>(row) * static_cast<std::size_t>(k_pa_side) +
+                               static_cast<std::size_t>(column)];
                     const bool ok = within(got.red, want[0], 1.0) &&
                                     within(got.green, want[1], 1.0) &&
                                     within(got.blue, want[2], 1.0);
@@ -423,8 +425,8 @@ void cell_pixel_art_block_centres(const cells_context &c) {
             }
         }
     }
-    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.pixel_art_blocks_checked=%zu\n",
-                 blocks);
+    (void)std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.pixel_art_blocks_checked=%zu\n",
+                       blocks);
     // 16 blocks x 3 scales x 2 level settings, in each sRGB mode.
     report(c, "PA2 block_centres: 96 blocos certos", blocks == 96U, std::to_string(blocks));
 }
@@ -517,12 +519,13 @@ void cell_pixel_art_seam_band(const cells_context &c) {
             }
         }
     }
-    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.pixel_art_seams_checked=%zu\n",
-                 tally.seams);
-    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.pixel_art_pure_pixels=%zu\n",
-                 tally.pure);
-    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.pixel_art_band_pixels_strict=%zu\n",
-                 tally.strict);
+    (void)std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.pixel_art_seams_checked=%zu\n",
+                       tally.seams);
+    (void)std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.pixel_art_pure_pixels=%zu\n",
+                       tally.pure);
+    (void)std::fprintf(stdout,
+                       "MEASURED draw2d_texture_parity_test.pixel_art_band_pixels_strict=%zu\n",
+                       tally.strict);
     // 8 lines x 3 seams x 3 scales x 2 level settings, in each sRGB mode.
     report(c, "PA3 seam_band: 144 juntas com os dois lados puros", tally.seams == 144U,
            std::to_string(tally.seams));
@@ -827,10 +830,10 @@ void cell_projective_trapezoid(const cells_context &c) {
             const int want = is_white(*projective) ? 255 : 0;
             if (!is_exact(read_at(c, x, y), want, want, want)) {
                 ++wrong;
-                std::fprintf(stderr,
-                             "draw2d_texture_parity_test: [srgb=%s] K1 pixel (%d,%d) %s, "
-                             "esperado %d\n",
-                             c.mode, x, y, text_of(read_at(c, x, y)).c_str(), want);
+                (void)std::fprintf(stderr,
+                                   "draw2d_texture_parity_test: [srgb=%s] K1 pixel (%d,%d) %s, "
+                                   "esperado %d\n",
+                                   c.mode, x, y, text_of(read_at(c, x, y)).c_str(), want);
             }
             const std::optional<square> affine_square = square_inside(*affine);
             if (affine_square.has_value() && is_white(*affine_square) != is_white(*projective)) {
@@ -838,10 +841,10 @@ void cell_projective_trapezoid(const cells_context &c) {
             }
         }
     }
-    std::fprintf(stdout,
-                 "draw2d_texture_parity_test: [srgb=%s] K1 trapezio sondas=%d erradas=%d "
-                 "que_o_afim_erra=%d\n",
-                 c.mode, checked, wrong, discriminating);
+    (void)std::fprintf(stdout,
+                       "draw2d_texture_parity_test: [srgb=%s] K1 trapezio sondas=%d erradas=%d "
+                       "que_o_afim_erra=%d\n",
+                       c.mode, checked, wrong, discriminating);
     report(c, "K1 trapezio: toda sonda tem a cor da homografia", checked > 0 && wrong == 0);
     report(c, "K1 trapezio: sondas que o desenho afim erraria >= 10",
            discriminating >= k_discriminating, std::to_string(discriminating));
@@ -1730,7 +1733,7 @@ void cell_atlas_reused_place(const cells_context &c) {
 // ---------------------------------------------------------------------------------------------------------
 // One mode: a window, a context with srgb_framebuffer as asked, a renderer, and every cell.
 // ---------------------------------------------------------------------------------------------------------
-enum class mode_result { ran, absent, fatal };
+enum class mode_result : std::uint8_t { ran, absent, fatal };
 
 std::optional<glintfx::gltfx_gl_context> open_context(glintfx::gltfx_window &window, bool srgb,
                                                       mode_result &result) {
@@ -1744,16 +1747,16 @@ std::optional<glintfx::gltfx_gl_context> open_context(glintfx::gltfx_window &win
     }
     if (srgb && opened.err().code() == glintfx::gltfx_err_code::unsupported &&
         opened.err().rejected_value() == "srgb_framebuffer") {
-        std::fprintf(stdout, "draw2d_texture_parity_test: AUSENCIA DECLARADA: "
-                             "srgb_framebuffer=on nao e suportado aqui\n");
+        (void)std::fprintf(stdout, "draw2d_texture_parity_test: AUSENCIA DECLARADA: "
+                                   "srgb_framebuffer=on nao e suportado aqui\n");
         result = mode_result::absent;
         return std::nullopt;
     }
-    std::fprintf(stderr,
-                 "draw2d_texture_parity_test: FAIL gltfx_gl_context::open(srgb=%d): %s "
-                 "(rejected_value=%s)\n",
-                 srgb ? 1 : 0, code_name(opened.err()).c_str(),
-                 std::string(opened.err().rejected_value()).c_str());
+    (void)std::fprintf(stderr,
+                       "draw2d_texture_parity_test: FAIL gltfx_gl_context::open(srgb=%d): %s "
+                       "(rejected_value=%s)\n",
+                       srgb ? 1 : 0, code_name(opened.err()).c_str(),
+                       std::string(opened.err().rejected_value()).c_str());
     result = mode_result::fatal;
     return std::nullopt;
 }
@@ -1889,9 +1892,9 @@ void cell_np1_nine_parts(const cells_context &c) {
     }
     report(c, "NP1 nove partes: nove regioes conferidas", matched == 9,
            "nine_patch_regions_checked=" + std::to_string(matched));
-    std::fprintf(stdout,
-                 "MEASURED draw2d_texture_parity_test.nine_patch_regions_checked_srgb_%s=%d\n",
-                 c.mode, matched);
+    (void)std::fprintf(
+        stdout, "MEASURED draw2d_texture_parity_test.nine_patch_regions_checked_srgb_%s=%d\n",
+        c.mode, matched);
 }
 
 // NP2 (P-05): a frame with the top and bottom cuts and widths at zero is three parts across; with
@@ -1929,9 +1932,9 @@ void cell_np2_three_part_frames(const cells_context &c) {
     }
     report(c, "NP2 tres partes: seis regioes conferidas", matched == 6,
            "three_patch_regions_checked=" + std::to_string(matched));
-    std::fprintf(stdout,
-                 "MEASURED draw2d_texture_parity_test.three_patch_regions_checked_srgb_%s=%d\n",
-                 c.mode, matched);
+    (void)std::fprintf(
+        stdout, "MEASURED draw2d_texture_parity_test.three_patch_regions_checked_srgb_%s=%d\n",
+        c.mode, matched);
 }
 
 // NP3 (P-21): the top edge is tiled with two colours. The rule is CSS Backgrounds 3
@@ -2019,8 +2022,8 @@ void cell_np3_repeat_modes(const cells_context &c) {
     }
     report(c, "NP3 modos de repeticao: os quatro modos conferidos", modes_ok == 4,
            "modes_checked=" + std::to_string(modes_ok));
-    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.modes_checked_srgb_%s=%d\n", c.mode,
-                 modes_ok);
+    (void)std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.modes_checked_srgb_%s=%d\n",
+                       c.mode, modes_ok);
 }
 
 // NP4 (P-05): a 10 x 30 box, cuts of 3 texels in an 8 x 8 texture, widths of 10 on every side. The
@@ -2033,7 +2036,8 @@ void cell_np4_shrunk_corners(const cells_context &c) {
     std::vector<rgba> texels(64, k_px_white);
     for (int y = 0; y < 8; ++y) {
         for (int x = 0; x < 8; ++x) {
-            rgba &texel = texels[static_cast<std::size_t>(y * 8 + x)];
+            rgba &texel = texels[static_cast<std::size_t>(y) * static_cast<std::size_t>(8) +
+                                 static_cast<std::size_t>(x)];
             if (x < 3 && y < 3) {
                 texel = k_px_red;
             } else if (x >= 5 && y < 3) {
@@ -2083,9 +2087,9 @@ void cell_np4_shrunk_corners(const cells_context &c) {
     }
     report(c, "NP4 cantos encolhidos: trezentos pixels conferidos", matched == 300,
            "nine_patch_f_pixels_checked=" + std::to_string(matched));
-    std::fprintf(stdout,
-                 "MEASURED draw2d_texture_parity_test.nine_patch_f_pixels_checked_srgb_%s=%d\n",
-                 c.mode, matched);
+    (void)std::fprintf(
+        stdout, "MEASURED draw2d_texture_parity_test.nine_patch_f_pixels_checked_srgb_%s=%d\n",
+        c.mode, matched);
 }
 
 // NP5 (P-07): a fractional rectangle, nine parts of one opaque white over black. Every pixel that
@@ -2125,8 +2129,9 @@ void cell_np5_no_crack(const cells_context &c) {
     }
     report(c, "NP5 sem fresta: nenhum pixel inteiro dentro sem cor", cracks == 0 && checked > 0,
            "crack_pixels_checked=" + std::to_string(checked) + " fresta=" + std::to_string(cracks));
-    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.crack_pixels_checked_srgb_%s=%d\n",
-                 c.mode, checked);
+    (void)std::fprintf(stdout,
+                       "MEASURED draw2d_texture_parity_test.crack_pixels_checked_srgb_%s=%d\n",
+                       c.mode, checked);
 }
 
 // NP6 (P-10): under each mirror the nine parts take the colours of the mirrored source parts. The
@@ -2185,8 +2190,9 @@ void cell_np6_mirrors(const cells_context &c) {
     }
     report(c, "NP6 espelhos: trinta e seis regioes conferidas", matched == 36,
            "mirror_regions_checked=" + std::to_string(matched));
-    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.mirror_regions_checked_srgb_%s=%d\n",
-                 c.mode, matched);
+    (void)std::fprintf(stdout,
+                       "MEASURED draw2d_texture_parity_test.mirror_regions_checked_srgb_%s=%d\n",
+                       c.mode, matched);
 }
 
 // NP7 (P-12; plan :271-273, dor 5): a tiled edge of one solid colour, between corners of another
@@ -2282,7 +2288,9 @@ void cell_np9_pixel_art(const cells_context &c) {
             for (int column = 0; column < 4; ++column) {
                 const int x = static_cast<int>(std::floor(20.0 + 2.5 * (column + 0.5)));
                 const int y = static_cast<int>(std::floor(150.0 + 2.5 * (row + 0.5)));
-                const rgba want = checker[static_cast<std::size_t>(row * 4 + column)];
+                const rgba want =
+                    checker[static_cast<std::size_t>(row) * static_cast<std::size_t>(4) +
+                            static_cast<std::size_t>(column)];
                 const pixel got = read_at(c, x, y);
                 const bool ok = is_rgb(got, want);
                 blocks += ok ? 1 : 0;
@@ -2334,9 +2342,9 @@ void cell_np9_pixel_art(const cells_context &c) {
            "pixel_art_blocks_checked=" + std::to_string(blocks));
     report(c, "NP9 pixel art: borda ladrilhada sem cor mista", edge_checked > 0 && edge_bad == 0,
            "pixel_art_edge_checked=" + std::to_string(edge_checked));
-    std::fprintf(stdout,
-                 "MEASURED draw2d_texture_parity_test.pixel_art_blocks_checked_srgb_%s=%d\n",
-                 c.mode, blocks);
+    (void)std::fprintf(stdout,
+                       "MEASURED draw2d_texture_parity_test.pixel_art_blocks_checked_srgb_%s=%d\n",
+                       c.mode, blocks);
 }
 
 // NP10 (P-17): a frame at its defaults, with the middle drawn, paints the same pixels, byte for
@@ -2544,15 +2552,17 @@ void print_nine_patch_diff(const char *name, const std::vector<pixel> &got,
         }
         if (printed < k_max_printed) {
             ++printed;
-            std::fprintf(stderr,
-                         "G9 diff %s: x=%d y=%d junction_dist=%d got=(%d,%d,%d) want=(%d,%d,%d) "
-                         "delta=(%d,%d,%d)\n",
-                         name, x, y, to_junction, got[i].red, got[i].green, got[i].blue,
-                         want[i].red, want[i].green, want[i].blue, dr, dg, db);
+            (void)std::fprintf(
+                stderr,
+                "G9 diff %s: x=%d y=%d junction_dist=%d got=(%d,%d,%d) want=(%d,%d,%d) "
+                "delta=(%d,%d,%d)\n",
+                name, x, y, to_junction, got[i].red, got[i].green, got[i].blue, want[i].red,
+                want[i].green, want[i].blue, dr, dg, db);
         }
     }
-    std::fprintf(stderr, "G9 diff %s: |delta|=1 count=%d, |delta|>1 count=%d, max |delta|=%d\n",
-                 name, off_by_one, off_by_more, max_abs);
+    (void)std::fprintf(stderr,
+                       "G9 diff %s: |delta|=1 count=%d, |delta|>1 count=%d, max |delta|=%d\n", name,
+                       off_by_one, off_by_more, max_abs);
 }
 
 // Draws one nine-patch over a texture and reads back the block it covered.
@@ -2689,8 +2699,8 @@ void cell_atlas_nine_patch_pixels(const cells_context &c) {
     if (!c.srgb) {
         check_standalone({stretch, rect(20, 20, 26, 18), "stretched-26x18"});
     } else {
-        std::fprintf(stdout, "G9 stretched-26x18: AUSENCIA DECLARADA contra a textura avulsa "
-                             "com srgb_framebuffer=on\n");
+        (void)std::fprintf(stdout, "G9 stretched-26x18: AUSENCIA DECLARADA contra a textura avulsa "
+                                   "com srgb_framebuffer=on\n");
     }
 
     // A stale receipt paints nothing: release the slot, draw again, the block stays black.
@@ -3167,8 +3177,9 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
     glintfx::gltfx_rslt<glintfx::gltfx_window> window_opened =
         glintfx::gltfx_window::open(display, window_desc);
     if (window_opened.has_error()) {
-        std::fprintf(stderr, "draw2d_texture_parity_test: FAIL gltfx_window::open(srgb=%s): %s\n",
-                     mode, code_name(window_opened.err()).c_str());
+        (void)std::fprintf(stderr,
+                           "draw2d_texture_parity_test: FAIL gltfx_window::open(srgb=%s): %s\n",
+                           mode, code_name(window_opened.err()).c_str());
         return mode_result::fatal;
     }
     glintfx::gltfx_window window = std::move(window_opened.value());
@@ -3188,15 +3199,16 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
             const char *value = reinterpret_cast<const char *>(gl.get_string(name));
             return std::string(value != nullptr ? value : "?");
         };
-        std::fprintf(
+        (void)std::fprintf(
             stdout, "draw2d_texture_parity_test: GL_VENDOR=%s GL_RENDERER=%s GL_VERSION=%s\n",
             text(k_gl_vendor).c_str(), text(k_gl_renderer).c_str(), text(k_gl_version).c_str());
     }
     glintfx::gltfx_rslt<glintfx::gltfx_renderer_2d> renderer_opened =
         glintfx::gltfx_renderer_2d::open(*context, glintfx::gltfx_renderer_2d_desc{});
     if (renderer_opened.has_error()) {
-        std::fprintf(stderr, "draw2d_texture_parity_test: FAIL renderer_2d::open(srgb=%s): %s\n",
-                     mode, code_name(renderer_opened.err()).c_str());
+        (void)std::fprintf(stderr,
+                           "draw2d_texture_parity_test: FAIL renderer_2d::open(srgb=%s): %s\n",
+                           mode, code_name(renderer_opened.err()).c_str());
         return mode_result::fatal;
     }
     glintfx::gltfx_renderer_2d renderer = std::move(renderer_opened.value());
@@ -3205,7 +3217,7 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
     gl_int viewport[4] = {0, 0, 0, 0};
     gl.get_integerv(k_gl_viewport, viewport);
     if (viewport[2] < 320 || viewport[3] < 240) {
-        std::fprintf(
+        (void)std::fprintf(
             stderr, "draw2d_texture_parity_test: FAIL superficie menor que a geometria (%d x %d)\n",
             viewport[2], viewport[3]);
         return mode_result::fatal;
@@ -3216,12 +3228,13 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
 
 } // namespace
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 int main() {
-    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    (void)std::setvbuf(stdout, nullptr, _IONBF, 0);
     glintfx::gltfx_rslt<glintfx::gltfx_display> display_opened = glintfx::gltfx_display::open();
     if (display_opened.has_error()) {
-        std::fprintf(stderr, "draw2d_texture_parity_test: gltfx_display::open() failed: %s\n",
-                     code_name(display_opened.err()).c_str());
+        (void)std::fprintf(stderr, "draw2d_texture_parity_test: gltfx_display::open() failed: %s\n",
+                           code_name(display_opened.err()).c_str());
         return EXIT_FAILURE;
     }
     glintfx::gltfx_display display = std::move(display_opened.value());
@@ -3235,11 +3248,12 @@ int main() {
         return fail(
             "o modo srgb_framebuffer=on falhou por outro motivo que nao a falta de suporte");
     }
-    std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.srgb_on_cells_absent=%d\n",
-                 on == mode_result::absent ? 1 : 0);
+    (void)std::fprintf(stdout, "MEASURED draw2d_texture_parity_test.srgb_on_cells_absent=%d\n",
+                       on == mode_result::absent ? 1 : 0);
     // Piso de varredura nao-vazia (GODS_LAWS.md GL-40): a run that checked nothing is not a pass.
-    std::fprintf(stdout, "draw2d_texture_parity_test: %d celula(s) conferida(s), %d reprovada(s)\n",
-                 g_cells, g_failures);
+    (void)std::fprintf(stdout,
+                       "draw2d_texture_parity_test: %d celula(s) conferida(s), %d reprovada(s)\n",
+                       g_cells, g_failures);
     if (g_cells < 72) {
         return fail("menos celulas do que o piso (varredura quebrada)");
     }

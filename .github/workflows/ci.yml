@@ -3443,16 +3443,19 @@ jobs:
         env:
           MODO_LINT: ${{ needs.mudancas.outputs.modo }}
         run: |
-          $arquivos = @(git ls-files -- 'src/*.cpp')
-          if ($arquivos.Count -eq 0) {
-            Write-Error "Nenhum .cpp rastreado em src/ - varredura RECUSADA (GODS_LAWS.md GL-40, piso de varredura nao-vazia)."
+          # LINT-WIN-TESTS: o universo e' src/*.cpp e tests/*.cpp. O de tests/ que so' compila no Linux fica fora do
+          # banco deste job e sai listado abaixo. Cada arvore tem o proprio piso (GL-40).
+          $arquivosSrc = @(git ls-files -- 'src/*.cpp')
+          $arquivosTests = @(git ls-files -- 'tests/*.cpp')
+          if ($arquivosSrc.Count -eq 0 -or $arquivosTests.Count -eq 0) {
+            Write-Error "Nenhum .cpp rastreado em src/ ou em tests/ - varredura RECUSADA (GODS_LAWS.md GL-40, piso de varredura nao-vazia)."
             exit 1
           }
-          Write-Host "Encontrados $($arquivos.Count) arquivo(s) rastreado(s) em src/."
+          $arquivos = @($arquivosSrc + $arquivosTests)
+          Write-Host "Encontrados $($arquivosSrc.Count) arquivo(s) rastreado(s) em src/ e $($arquivosTests.Count) em tests/."
 
-          # LINT-WIN-UNIVERSO (12/12/2026, decisao do CTO): o universo do lint Windows e
-          # src/*.cpp MAIS SO os arquivos que o Fedora entregou pelo artefato,
-          # isto e, os que o Linux nao analisa. Nunca tests/ inteiro. Sem o artefato,
+          # LINT-WIN-UNIVERSO: a esse universo somam-se os arquivos que o Fedora entregou pelo artefato,
+          # isto e, os que o Linux nao analisa. Cada um deles tem de estar no banco deste job. Sem o artefato,
           # reprova; nunca presume lista vazia.
           $listaEntregue = Join-Path $env:RUNNER_TEMP 'lint-linux\lint-fora-do-banco-linux.txt'
           if (-not (Test-Path -LiteralPath $listaEntregue)) {
@@ -3461,7 +3464,7 @@ jobs:
           }
           $entregueLinux = @(Get-Content -LiteralPath $listaEntregue | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
           $universo = @(@($arquivos) + @($entregueLinux) | Select-Object -Unique)
-          Write-Host "lint Windows: universo = $($arquivos.Count) de src/ + $($entregueLinux.Count) entregue(s) pelo lint Linux = $($universo.Count)"
+          Write-Host "lint Windows: universo = $($arquivos.Count) de src/ e tests/ + $($entregueLinux.Count) entregue(s) pelo lint Linux, sem repeticao = $($universo.Count)"
 
           # Casa pelo caminho inteiro, com barra normalizada e sem diferença de caixa: há arquivos de mesmo nome em
           # wayland/ e win32/ (L-17, GL-40).
@@ -3549,7 +3552,7 @@ jobs:
           Write-Host "banco Windows: $dbTests entrada(s) de tests/"
 
           # EFIC-CI-SELETIVO (E3, D6): em subconjunto, o clang-tidy roda so' na interseccao do universo
-          # src/ com a lista de lint do resolver. O piso de varredura acima continua sobre o universo inteiro.
+          # src/ e tests/ com a lista de lint do resolver. O piso de varredura acima continua sobre o universo inteiro.
           $aRodar = @($noBanco)
           if ($env:MODO_LINT -eq 'subconjunto') {
             $listaArq = Join-Path $env:RUNNER_TEMP 'ci-selecao\lint.txt'
@@ -3560,9 +3563,9 @@ jobs:
             }
             $aRodar = @(@($noBanco | Where-Object { $lista -contains $_ }) + @($entregueLinux) | Select-Object -Unique)
             $foraDeSrc = @($lista | Where-Object { $arquivos -notcontains $_ })
-            Write-Host "lint: lista $($lista.Count); universo src $($arquivos.Count); a rodar $($aRodar.Count); fora de src $($foraDeSrc.Count)"
+            Write-Host "lint: lista $($lista.Count); universo src e tests $($arquivos.Count); a rodar $($aRodar.Count); fora do universo $($foraDeSrc.Count)"
             if ($aRodar.Count -eq 0) {
-              Write-Host "clang-tidy PULADO neste passo: 0 de $($lista.Count) da lista de lint em src/"
+              Write-Host "clang-tidy PULADO neste passo: 0 de $($lista.Count) da lista de lint no universo"
               exit 0
             }
           }
@@ -3592,7 +3595,7 @@ jobs:
             Write-Error "clang-tidy reprovou em $($comFalha.Count) de $analisados arquivo(s): $($comFalha -join ', ')"
             exit 1
           }
-          Write-Host "ok: clang-tidy passou nos $analisados arquivo(s) de src/ presentes no banco de compilacao."
+          Write-Host "ok: clang-tidy passou nos $analisados arquivo(s) de src/ e tests/ presentes no banco de compilacao."
 
   sanitizer:
     name: Sanitizer (Fedora - ASan/UBSan)

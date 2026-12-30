@@ -161,8 +161,8 @@ struct gl_api {
 template <typename F> bool resolve(glintfx::gltfx_gl_context &context, const char *name, F &out) {
     void *address = context.proc_address(name);
     if (address == nullptr) {
-        std::fprintf(stderr, "draw2d_shapes_parity_test: FAIL %s nao resolvido pelo contexto\n",
-                     name);
+        (void)std::fprintf(
+            stderr, "draw2d_shapes_parity_test: FAIL %s nao resolvido pelo contexto\n", name);
         return false;
     }
     out = reinterpret_cast<F>(address);
@@ -195,7 +195,7 @@ void cell(bool ok, const char *name) {
     ++g_cells;
     if (!ok) {
         ++g_failures;
-        std::fprintf(stderr, "draw2d_shapes_parity_test: FAIL %s\n", name);
+        (void)std::fprintf(stderr, "draw2d_shapes_parity_test: FAIL %s\n", name);
     }
 }
 
@@ -843,10 +843,11 @@ void cell_polygon_translucent_star(const session &s) {
     const std::vector<unsigned char> rgba = read_frame(s);
     const pixel reference = frame_at(rgba, s, 240, 120);
     const band_scan scan = scan_band(rgba, s, star, reference);
-    std::fprintf(stdout,
-                 "draw2d_shapes_parity_test: varredura 6a: %d pixel(s) de dentro a mais de 1,5 px "
-                 "do contorno, valor comum %d,%d,%d, fora da faixa %d\n",
-                 scan.counted, reference.red, reference.green, reference.blue, scan.off);
+    (void)std::fprintf(
+        stdout,
+        "draw2d_shapes_parity_test: varredura 6a: %d pixel(s) de dentro a mais de 1,5 px "
+        "do contorno, valor comum %d,%d,%d, fora da faixa %d\n",
+        scan.counted, reference.red, reference.green, reference.blue, scan.off);
     cell(finished.has_value() && scan.counted >= 500,
          "C32 cena 6a: ha pelo menos 500 pixels a mais de 1,5 px do contorno");
     cell(is_half_white(reference) && scan.off == 0,
@@ -862,10 +863,11 @@ void cell_polygon_translucent_comb(const session &s) {
     const std::vector<unsigned char> rgba = read_frame(s);
     const pixel reference = frame_at(rgba, s, 150, 180);
     const band_scan scan = scan_band(rgba, s, comb, reference);
-    std::fprintf(stdout,
-                 "draw2d_shapes_parity_test: varredura 6b: %d pixel(s) de dentro a mais de 1,5 px "
-                 "do contorno, valor comum %d,%d,%d, fora da faixa %d\n",
-                 scan.counted, reference.red, reference.green, reference.blue, scan.off);
+    (void)std::fprintf(
+        stdout,
+        "draw2d_shapes_parity_test: varredura 6b: %d pixel(s) de dentro a mais de 1,5 px "
+        "do contorno, valor comum %d,%d,%d, fora da faixa %d\n",
+        scan.counted, reference.red, reference.green, reference.blue, scan.off);
     cell(finished.has_value() && scan.counted >= 500,
          "C34 cena 6b: o pente tem pelo menos 500 pixels a mais de 1,5 px do contorno");
     cell(
@@ -957,12 +959,14 @@ void run_all_cells(const session &s, glintfx::gltfx_gl_context &context) {
 
 // Piso de varredura nao-vazia (GODS_LAWS.md GL-40): a run that checked nothing is not a pass.
 int verdict() {
-    std::fprintf(stdout, "draw2d_shapes_parity_test: %d celula(s) conferida(s), %d reprovada(s)\n",
-                 g_cells, g_failures);
+    (void)std::fprintf(stdout,
+                       "draw2d_shapes_parity_test: %d celula(s) conferida(s), %d reprovada(s)\n",
+                       g_cells, g_failures);
     // The floor is exact (GL-40): 68 cells is what this file checks on every system. Fewer, or
     // more, means a cell was skipped or added, and the run is not the proof the CI relies on.
     if (g_cells != 68) {
-        std::fprintf(stderr, "draw2d_shapes_parity_test: %d celula(s), esperadas 68\n", g_cells);
+        (void)std::fprintf(stderr, "draw2d_shapes_parity_test: %d celula(s), esperadas 68\n",
+                           g_cells);
         return EXIT_FAILURE;
     }
     return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
@@ -972,7 +976,7 @@ int verdict() {
 // steps of the old main(), split so that each stays within 40 lines, GL-17).
 int run_with_context(glintfx::gltfx_gl_context &context) {
     if (const glintfx::gltfx_rslt<void> current = context.make_current(); current.has_error()) {
-        std::fprintf(stderr, "draw2d_shapes_parity_test: FAIL make_current()\n");
+        (void)std::fprintf(stderr, "draw2d_shapes_parity_test: FAIL make_current()\n");
         return EXIT_FAILURE;
     }
     gl_api gl;
@@ -982,7 +986,7 @@ int run_with_context(glintfx::gltfx_gl_context &context) {
     glintfx::gltfx_rslt<glintfx::gltfx_renderer_2d> renderer_opened =
         glintfx::gltfx_renderer_2d::open(context, glintfx::gltfx_renderer_2d_desc{});
     if (renderer_opened.has_error()) {
-        std::fprintf(stderr, "draw2d_shapes_parity_test: FAIL gltfx_renderer_2d::open()\n");
+        (void)std::fprintf(stderr, "draw2d_shapes_parity_test: FAIL gltfx_renderer_2d::open()\n");
         return EXIT_FAILURE;
     }
     glintfx::gltfx_renderer_2d renderer = std::move(renderer_opened.value());
@@ -993,7 +997,8 @@ int run_with_context(glintfx::gltfx_gl_context &context) {
     gl_int viewport[4] = {0, 0, 0, 0};
     gl.get_integerv(k_gl_viewport, viewport);
     if (viewport[2] < 320 || viewport[3] < 240) {
-        std::fprintf(stderr, "draw2d_shapes_parity_test: FAIL superficie menor que 320 x 240\n");
+        (void)std::fprintf(stderr,
+                           "draw2d_shapes_parity_test: FAIL superficie menor que 320 x 240\n");
         return EXIT_FAILURE;
     }
     run_all_cells(session{renderer, gl, viewport[3]}, context);
@@ -1010,15 +1015,15 @@ int run_with_display(glintfx::gltfx_display &display) {
     glintfx::gltfx_rslt<glintfx::gltfx_window> window_opened =
         glintfx::gltfx_window::open(display, window_desc);
     if (window_opened.has_error()) {
-        std::fprintf(stderr, "draw2d_shapes_parity_test: FAIL gltfx_window::open()\n");
+        (void)std::fprintf(stderr, "draw2d_shapes_parity_test: FAIL gltfx_window::open()\n");
         return EXIT_FAILURE;
     }
     glintfx::gltfx_window window = std::move(window_opened.value());
     glintfx::gltfx_rslt<glintfx::gltfx_gl_context> opened =
         glintfx::gltfx_gl_context::open(window, glintfx::gltfx_gl_context_desc{});
     if (opened.has_error()) {
-        std::fprintf(stderr, "draw2d_shapes_parity_test: FAIL gltfx_gl_context::open(): %s\n",
-                     std::string(opened.err().rejected_value()).c_str());
+        (void)std::fprintf(stderr, "draw2d_shapes_parity_test: FAIL gltfx_gl_context::open(): %s\n",
+                           std::string(opened.err().rejected_value()).c_str());
         return EXIT_FAILURE;
     }
     glintfx::gltfx_gl_context context = std::move(opened.value());
@@ -1027,12 +1032,13 @@ int run_with_display(glintfx::gltfx_display &display) {
 
 } // namespace
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 int main() {
-    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    (void)std::setvbuf(stdout, nullptr, _IONBF, 0);
     glintfx::gltfx_rslt<glintfx::gltfx_display> display_opened = glintfx::gltfx_display::open();
     if (display_opened.has_error()) {
-        std::fprintf(stderr, "draw2d_shapes_parity_test: gltfx_display::open() falhou: %s\n",
-                     std::string(display_opened.err().rejected_value()).c_str());
+        (void)std::fprintf(stderr, "draw2d_shapes_parity_test: gltfx_display::open() falhou: %s\n",
+                           std::string(display_opened.err().rejected_value()).c_str());
         return EXIT_FAILURE;
     }
     glintfx::gltfx_display display = std::move(display_opened.value());

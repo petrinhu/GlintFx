@@ -204,12 +204,14 @@ gltfx_rslt<texture_atlas_made> make_texture_atlas(const texture_gl_access &,
         texture_atlas_made{&interiors[index], &texture_records[index]});
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void destroy_texture_atlas(texture_atlas_impl *atlas) noexcept {
     if (atlas != nullptr) {
         given_back.push_back(atlas);
     }
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void release_texture_object(texture_2d_impl *texture) noexcept {
     if (texture != nullptr) {
         given_back.push_back(texture);

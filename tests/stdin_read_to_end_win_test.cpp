@@ -290,8 +290,7 @@ GLINTFX_TEST(message_longer_than_one_chunk_on_a_message_pipe_is_read_whole) {
                                            PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT, 1,
                                            0, 0, 0, nullptr));
     GLINTFX_CHECK(read_end.get() != INVALID_HANDLE_VALUE);
-    const HANDLE write_raw =
-        CreateFileW(name, GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+    HANDLE write_raw = CreateFileW(name, GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
     GLINTFX_CHECK(write_raw != INVALID_HANDLE_VALUE);
     const std::vector<std::byte> input = patterned_input(k_chunk + 1);
     std::jthread writer([write_raw, &input] {

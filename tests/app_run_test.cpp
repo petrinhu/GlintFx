@@ -68,24 +68,35 @@ struct fake_ports {
         }
         return gltfx_rslt<void>::ok();
     }
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     gltfx_rslt<void> open_display() noexcept { return open_step(0, "open_display"); }
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     gltfx_rslt<void> open_window(const gltfx_app_desc &) noexcept {
         return open_step(1, "open_window");
     }
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     gltfx_rslt<void> open_context(const gltfx_app_desc &) noexcept {
         return open_step(2, "open_context");
     }
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     gltfx_rslt<void> open_renderer(const gltfx_app_desc &) noexcept {
         return open_step(3, "open_renderer");
     }
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     gltfx_rslt<void> open_loop() noexcept { return open_step(4, "open_loop"); }
 
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     void close_loop() noexcept { log->emplace_back("close_loop"); }
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     void close_renderer() noexcept { log->emplace_back("close_renderer"); }
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     void close_context() noexcept { log->emplace_back("close_context"); }
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     void close_window() noexcept { log->emplace_back("close_window"); }
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     void close_display() noexcept { log->emplace_back("close_display"); }
 
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     gltfx_rslt<gltfx_frame_tick> next_tick() noexcept {
         log->emplace_back("tick");
         if (tick_fails) {
@@ -103,6 +114,7 @@ struct fake_ports {
         return gltfx_rslt<gltfx_frame_tick>::ok(tick);
     }
     std::span<const gltfx_input_event> input_events() const noexcept { return current; }
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     gltfx_rslt<void> present() noexcept {
         log->emplace_back("present");
         return gltfx_rslt<void>::ok();
@@ -111,6 +123,7 @@ struct fake_ports {
     app_pieces *pieces() noexcept { return nullptr; }
     // Logged only where a case asks for it, so the sequences of the other cases stay as they were.
     bool log_prepare = false;
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     gltfx_rslt<void> prepare_render() noexcept {
         if (log_prepare) {
             log->emplace_back("prepare_render");
@@ -166,6 +179,7 @@ void maybe_decide(const scripted_game &g, at here, gltfx_app &app) noexcept {
 
 void nested_call(scripted_game &g) noexcept;
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 gltfx_rslt<void> cb_start(void *c, gltfx_app &app) noexcept {
     auto &g = *static_cast<scripted_game *>(c);
     g.log->emplace_back("start");
@@ -180,6 +194,7 @@ gltfx_rslt<void> cb_start(void *c, gltfx_app &app) noexcept {
     return gltfx_rslt<void>::ok();
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void cb_event(void *c, gltfx_app &app, const gltfx_input_event &) noexcept {
     const auto &g = *static_cast<scripted_game *>(c);
     g.log->emplace_back("event");
@@ -189,6 +204,7 @@ void cb_event(void *c, gltfx_app &app, const gltfx_input_event &) noexcept {
 void noop_frame(void *, gltfx_app &, const gltfx_frame_tick &) noexcept {}
 void noop_render(void *, gltfx_app &, const gltfx_frame_tick &) noexcept {}
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void cb_frame(void *c, gltfx_app &app, const gltfx_frame_tick &tick) noexcept {
     auto &g = *static_cast<scripted_game *>(c);
     g.log->emplace_back("frame");
@@ -200,24 +216,28 @@ void cb_frame(void *c, gltfx_app &app, const gltfx_frame_tick &tick) noexcept {
     maybe_decide(g, at::frame, app);
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void cb_render(void *c, gltfx_app &app, const gltfx_frame_tick &) noexcept {
     const auto &g = *static_cast<scripted_game *>(c);
     g.log->emplace_back("render");
     maybe_decide(g, at::render, app);
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void cb_stop(void *c, gltfx_app &app) noexcept {
     const auto &g = *static_cast<scripted_game *>(c);
     g.log->emplace_back("stop");
     maybe_decide(g, at::stop, app);
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void cb_destroy(void *c) noexcept {
     const auto &g = *static_cast<scripted_game *>(c);
     g.log->emplace_back("destroy");
 }
 
 // A second run, started from inside a callback of the first. Its refusal is recorded in the game.
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void nested_call(scripted_game &g) noexcept {
     gltfx_app_callbacks inner{};
     inner.context = &g;
@@ -846,6 +866,7 @@ GLINTFX_TEST(app_run_file_read_before_and_after_the_run_is_unchanged) {
 // debug.
 namespace {
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void capture_name(void *context, const glintfx::gltfx_log_event &event) noexcept {
     static_cast<std::vector<std::string> *>(context)->emplace_back(std::string(event.name()));
 }

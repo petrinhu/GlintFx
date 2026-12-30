@@ -49,6 +49,7 @@ struct call_record {
     const void *last_context = nullptr;
 };
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void recording_sink(void *sink_context, const gltfx_log_event &event) noexcept {
     auto *record = static_cast<call_record *>(sink_context);
     ++record->count;
@@ -143,6 +144,7 @@ GLINTFX_TEST(log_sink_minimum_filters_below_and_admits_equal) {
 // extern "C" (RFC 2137 concern, plano/core-log.md 1.2): no capture, no
 // C++-only type crossing the boundary beyond the reference itself -
 // this is what proves gltfx_log_sink_fn is usable from any binding.
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 extern "C" void extern_c_sink(void *sink_context, const gltfx_log_event &event) noexcept {
     auto *record = static_cast<call_record *>(sink_context);
     ++record->count;
@@ -153,6 +155,7 @@ extern "C" void extern_c_sink(void *sink_context, const gltfx_log_event &event) 
 namespace {
 
 struct static_member_sink_owner {
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     static void handle(void *sink_context, const gltfx_log_event &event) noexcept {
         auto *record = static_cast<call_record *>(sink_context);
         ++record->count;

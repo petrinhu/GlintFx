@@ -61,7 +61,7 @@
 // destroyed while the moved-to window is still open. The moved-to window keeps its size, its title
 // and its open state; the husk closes nothing that the moved-to window owns. Nothing here reads the
 // husk.
-bool window_moved_from_destructor_is_safe(glintfx::gltfx_display &display) {
+static bool window_moved_from_destructor_is_safe(glintfx::gltfx_display &display) {
     const glintfx::gltfx_window_desc desc{
         .title = "janela movida",
         .application_id = "org.glintfx.window_parity_test",
@@ -69,8 +69,8 @@ bool window_moved_from_destructor_is_safe(glintfx::gltfx_display &display) {
     };
     glintfx::gltfx_rslt<glintfx::gltfx_window> opened = glintfx::gltfx_window::open(display, desc);
     if (opened.has_error()) {
-        std::fprintf(stderr, "window_parity_test: MOVED-WINDOW open() failed: %s\n",
-                     std::string(glintfx::gltfx_err_code_name(opened.err().code())).c_str());
+        (void)std::fprintf(stderr, "window_parity_test: MOVED-WINDOW open() failed: %s\n",
+                           std::string(glintfx::gltfx_err_code_name(opened.err().code())).c_str());
         return false;
     }
     std::optional<glintfx::gltfx_window> husk;
@@ -80,20 +80,20 @@ bool window_moved_from_destructor_is_safe(glintfx::gltfx_display &display) {
     husk.reset(); // the moved-from destructor runs here, while target is still open
 
     if (!target->is_open()) {
-        std::fprintf(stderr,
-                     "window_parity_test: MOVED-WINDOW is_open() is false after the husk died\n");
+        (void)std::fprintf(
+            stderr, "window_parity_test: MOVED-WINDOW is_open() is false after the husk died\n");
         return false;
     }
     const glintfx::gltfx_window_size size = target->logical_size();
     if (size.width != 320 || size.height != 240) {
-        std::fprintf(stderr,
-                     "window_parity_test: MOVED-WINDOW logical_size() is %ux%u, expected 320x240\n",
-                     size.width, size.height);
+        (void)std::fprintf(
+            stderr, "window_parity_test: MOVED-WINDOW logical_size() is %ux%u, expected 320x240\n",
+            size.width, size.height);
         return false;
     }
-    glintfx::gltfx_rslt<void> retitled = target->set_title("janela movida, titulo trocado");
+    const glintfx::gltfx_rslt<void> retitled = target->set_title("janela movida, titulo trocado");
     if (retitled.has_error()) {
-        std::fprintf(
+        (void)std::fprintf(
             stderr, "window_parity_test: MOVED-WINDOW set_title() failed after the husk died: %s\n",
             std::string(glintfx::gltfx_err_code_name(retitled.err().code())).c_str());
         return false;
@@ -103,11 +103,11 @@ bool window_moved_from_destructor_is_safe(glintfx::gltfx_display &display) {
 
 // MOVED-STATE-TESTES (display.hpp, "Safe on a moved-from instance"): same shape for the display.
 // The moved-to display keeps its connection after the husk's destructor has run.
-bool display_moved_from_destructor_is_safe() {
+static bool display_moved_from_destructor_is_safe() {
     glintfx::gltfx_rslt<glintfx::gltfx_display> opened = glintfx::gltfx_display::open();
     if (opened.has_error()) {
-        std::fprintf(stderr, "window_parity_test: MOVED-DISPLAY open() failed: %s\n",
-                     std::string(glintfx::gltfx_err_code_name(opened.err().code())).c_str());
+        (void)std::fprintf(stderr, "window_parity_test: MOVED-DISPLAY open() failed: %s\n",
+                           std::string(glintfx::gltfx_err_code_name(opened.err().code())).c_str());
         return false;
     }
     std::optional<glintfx::gltfx_display> husk;
@@ -117,13 +117,13 @@ bool display_moved_from_destructor_is_safe() {
     husk.reset(); // the moved-from destructor runs here, while target is still open
 
     if (!target->is_open()) {
-        std::fprintf(stderr,
-                     "window_parity_test: MOVED-DISPLAY is_open() is false after the husk died\n");
+        (void)std::fprintf(
+            stderr, "window_parity_test: MOVED-DISPLAY is_open() is false after the husk died\n");
         return false;
     }
-    glintfx::gltfx_rslt<void> pumped = target->pump_events();
+    const glintfx::gltfx_rslt<void> pumped = target->pump_events();
     if (pumped.has_error()) {
-        std::fprintf(
+        (void)std::fprintf(
             stderr,
             "window_parity_test: MOVED-DISPLAY pump_events() failed after the husk died: %s\n",
             std::string(glintfx::gltfx_err_code_name(pumped.err().code())).c_str());
@@ -132,6 +132,7 @@ bool display_moved_from_destructor_is_safe() {
     return true;
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 int main() {
     // Unbuffer stdout explicitly - same fix, same reason, applied
     // to all ten fixtures in this family (tests/container/connect_
@@ -152,11 +153,11 @@ int main() {
     // one mode MSVC's own docs confirm actually disables buffering on
     // Win32 (`_IOLBF` there behaves exactly like `_IOFBF`, full
     // buffering, never line-by-line).
-    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    (void)std::setvbuf(stdout, nullptr, _IONBF, 0);
 
     glintfx::gltfx_rslt<glintfx::gltfx_display> display_opened = glintfx::gltfx_display::open();
     if (display_opened.has_error()) {
-        std::fprintf(
+        (void)std::fprintf(
             stderr, "window_parity_test: gltfx_display::open() failed: %s\n",
             std::string(glintfx::gltfx_err_code_name(display_opened.err().code())).c_str());
         return EXIT_FAILURE;
@@ -177,10 +178,10 @@ int main() {
     glintfx::gltfx_rslt<glintfx::gltfx_window> window_opened =
         glintfx::gltfx_window::open(display, desc);
     if (window_opened.has_error()) {
-        std::fprintf(stderr,
-                     "window_parity_test: gltfx_window::open() failed: %s (rejected_value=%s)\n",
-                     std::string(glintfx::gltfx_err_code_name(window_opened.err().code())).c_str(),
-                     std::string(window_opened.err().rejected_value()).c_str());
+        (void)std::fprintf(
+            stderr, "window_parity_test: gltfx_window::open() failed: %s (rejected_value=%s)\n",
+            std::string(glintfx::gltfx_err_code_name(window_opened.err().code())).c_str(),
+            std::string(window_opened.err().rejected_value()).c_str());
         return EXIT_FAILURE;
     }
     glintfx::gltfx_window window = std::move(window_opened.value());
@@ -192,26 +193,30 @@ int main() {
     // system would pass a weaker "non-zero" check too.
     const glintfx::gltfx_window_size logical = window.logical_size();
     if (logical.width != 800 || logical.height != 600) {
-        std::fprintf(stderr, "window_parity_test: logical_size() is %ux%u, expected 800x600\n",
-                     logical.width, logical.height);
+        (void)std::fprintf(stderr,
+                           "window_parity_test: logical_size() is %ux%u, expected 800x600\n",
+                           logical.width, logical.height);
         return EXIT_FAILURE;
     }
 
     const glintfx::gltfx_window_size pixel = window.pixel_size();
     if (pixel.width == 0 || pixel.height == 0) {
-        std::fprintf(stderr, "window_parity_test: pixel_size() is %ux%u, expected non-zero\n",
-                     pixel.width, pixel.height);
+        (void)std::fprintf(stderr, "window_parity_test: pixel_size() is %ux%u, expected non-zero\n",
+                           pixel.width, pixel.height);
         return EXIT_FAILURE;
     }
     // MEASURED-COLLECTOR: pixel_size() is the OTHER accessor this
     // file's own PARITY-STATE-PRINT paragraph names as divergent by
     // reading, never yet measured for real (both CI executors run at
     // scale 1 today) - collected the same way the state bits are.
-    std::fprintf(stdout, "MEASURED window_parity_test.pixel_width_after_open=%u\n", pixel.width);
-    std::fprintf(stdout, "MEASURED window_parity_test.pixel_height_after_open=%u\n", pixel.height);
+    (void)std::fprintf(stdout, "MEASURED window_parity_test.pixel_width_after_open=%u\n",
+                       pixel.width);
+    (void)std::fprintf(stdout, "MEASURED window_parity_test.pixel_height_after_open=%u\n",
+                       pixel.height);
 
     if (window.close_requested()) {
-        std::fprintf(stderr, "window_parity_test: close_requested() is true right after open()\n");
+        (void)std::fprintf(stderr,
+                           "window_parity_test: close_requested() is true right after open()\n");
         return EXIT_FAILURE;
     }
 
@@ -237,44 +242,48 @@ int main() {
         static_cast<int>(window.state(glintfx::gltfx_window_state_bit::maximized));
     const int fullscreen_after_open =
         static_cast<int>(window.state(glintfx::gltfx_window_state_bit::fullscreen));
-    std::fprintf(stdout,
-                 "window_parity_test: state right after open() - active=%d maximized=%d "
-                 "fullscreen=%d (measured, not asserted)\n",
-                 active_after_open, maximized_after_open, fullscreen_after_open);
+    (void)std::fprintf(stdout,
+                       "window_parity_test: state right after open() - active=%d maximized=%d "
+                       "fullscreen=%d (measured, not asserted)\n",
+                       active_after_open, maximized_after_open, fullscreen_after_open);
     // MEASURED-COLLECTOR (tests/tools/collect_measured.py): three
     // separate lines, one per key - the parity job (PARITY-GATE) reads
     // these back and lines them up against whatever the Windows leg
     // wrote for the SAME three keys, this exact file being the one
     // that runs on both systems (this file's own top comment).
-    std::fprintf(stdout, "MEASURED window_parity_test.active_after_open=%d\n", active_after_open);
-    std::fprintf(stdout, "MEASURED window_parity_test.maximized_after_open=%d\n",
-                 maximized_after_open);
-    std::fprintf(stdout, "MEASURED window_parity_test.fullscreen_after_open=%d\n",
-                 fullscreen_after_open);
+    (void)std::fprintf(stdout, "MEASURED window_parity_test.active_after_open=%d\n",
+                       active_after_open);
+    (void)std::fprintf(stdout, "MEASURED window_parity_test.maximized_after_open=%d\n",
+                       maximized_after_open);
+    (void)std::fprintf(stdout, "MEASURED window_parity_test.fullscreen_after_open=%d\n",
+                       fullscreen_after_open);
 
     // 50 pumps, same budget wayland_window_adapter::wait_first_
     // configure() already uses internally - LOOP-RUN's own contract
     // (display.hpp), exercised here through the PUBLIC gltfx_display
     // itself.
     for (int i = 0; i < 50; ++i) {
-        glintfx::gltfx_rslt<void> pumped = display.pump_events();
+        const glintfx::gltfx_rslt<void> pumped = display.pump_events();
         if (pumped.has_error()) {
-            std::fprintf(stderr, "window_parity_test: pump_events() failed on iteration %d: %s\n",
-                         i, std::string(glintfx::gltfx_err_code_name(pumped.err().code())).c_str());
+            (void)std::fprintf(
+                stderr, "window_parity_test: pump_events() failed on iteration %d: %s\n", i,
+                std::string(glintfx::gltfx_err_code_name(pumped.err().code())).c_str());
             return EXIT_FAILURE;
         }
     }
 
-    glintfx::gltfx_rslt<void> retitled = window.set_title("titulo trocado em tempo de execucao");
+    const glintfx::gltfx_rslt<void> retitled =
+        window.set_title("titulo trocado em tempo de execucao");
     if (retitled.has_error()) {
-        std::fprintf(stderr, "window_parity_test: set_title() failed: %s\n",
-                     std::string(glintfx::gltfx_err_code_name(retitled.err().code())).c_str());
+        (void)std::fprintf(
+            stderr, "window_parity_test: set_title() failed: %s\n",
+            std::string(glintfx::gltfx_err_code_name(retitled.err().code())).c_str());
         return EXIT_FAILURE;
     }
 
-    std::fprintf(stdout,
-                 "window_parity_test: logical=%ux%u pixel=%ux%u, title changed, 50 pumps ok\n",
-                 logical.width, logical.height, pixel.width, pixel.height);
+    (void)std::fprintf(
+        stdout, "window_parity_test: logical=%ux%u pixel=%ux%u, title changed, 50 pumps ok\n",
+        logical.width, logical.height, pixel.width, pixel.height);
 
     // WINDOW-SIZE-REFUSE, through the PUBLIC API: a zero in either
     // dimension is refused before either backend ever sees it - proven
@@ -286,23 +295,24 @@ int main() {
         .application_id = "org.glintfx.window_parity_test",
         .logical_size = {.width = 0, .height = 600},
     };
-    glintfx::gltfx_rslt<glintfx::gltfx_window> zero_width_opened =
+    const glintfx::gltfx_rslt<glintfx::gltfx_window> zero_width_opened =
         glintfx::gltfx_window::open(display, zero_width_desc);
     if (!zero_width_opened.has_error()) {
-        std::fprintf(stderr,
-                     "window_parity_test: gltfx_window::open() with 0x600 succeeded, expected "
-                     "invalid_argument\n");
+        (void)std::fprintf(
+            stderr, "window_parity_test: gltfx_window::open() with 0x600 succeeded, expected "
+                    "invalid_argument\n");
         return EXIT_FAILURE;
     }
     if (zero_width_opened.err().rejected_value() != std::string_view{"logical_size"}) {
-        std::fprintf(
+        (void)std::fprintf(
             stderr,
             "window_parity_test: 0x600 refused with rejected_value=%s, expected logical_size\n",
             std::string(zero_width_opened.err().rejected_value()).c_str());
         return EXIT_FAILURE;
     }
-    std::fprintf(stdout, "window_parity_test: 0x600 request refused (rejected_value=logical_size, "
-                         "as expected)\n");
+    (void)std::fprintf(stdout,
+                       "window_parity_test: 0x600 request refused (rejected_value=logical_size, "
+                       "as expected)\n");
 
     if (!window_moved_from_destructor_is_safe(display)) {
         return EXIT_FAILURE;
@@ -310,8 +320,9 @@ int main() {
     if (!display_moved_from_destructor_is_safe()) {
         return EXIT_FAILURE;
     }
-    std::fprintf(stdout, "window_parity_test: moved-from husks of window and display destroyed "
-                         "with the moved-to handle alive, both kept working\n");
+    (void)std::fprintf(stdout,
+                       "window_parity_test: moved-from husks of window and display destroyed "
+                       "with the moved-to handle alive, both kept working\n");
 
     // No explicit close() call on either object - GODS_LAWS.md GL-22's
     // own RAII shape: `window` (declared after `display`) is destroyed

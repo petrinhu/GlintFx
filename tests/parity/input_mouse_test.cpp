@@ -27,7 +27,7 @@ GLINTFX_TEST(a_move_by_is_the_same_move_in_the_window) {
         return;
     }
     driver_release release{*driver};
-    auto display = glintfx::parity::open_display_for_case();
+    const auto display = glintfx::parity::open_display_for_case();
     if (display == nullptr) {
         return;
     }
@@ -50,10 +50,10 @@ GLINTFX_TEST(a_move_by_is_the_same_move_in_the_window) {
             const bool moved = step_until(
                 loop, context, [&] { return input.mouse_pixel_position().x - before == 20.0; });
             if (!moved) {
-                std::fprintf(stderr,
-                             "a_move_by_is_the_same_move_in_the_window: antes "
-                             "%.2f, depois %.2f, pediu 20\n",
-                             before, input.mouse_pixel_position().x);
+                (void)std::fprintf(stderr,
+                                   "a_move_by_is_the_same_move_in_the_window: antes "
+                                   "%.2f, depois %.2f, pediu 20\n",
+                                   before, input.mouse_pixel_position().x);
             }
             GLINTFX_CHECK(moved);
         }));
@@ -67,7 +67,7 @@ GLINTFX_TEST(a_drag_out_of_the_window_keeps_the_mouse_inside_until_released) {
         return;
     }
     driver_release release{*driver};
-    auto display = glintfx::parity::open_display_for_case();
+    const auto display = glintfx::parity::open_display_for_case();
     if (display == nullptr) {
         return;
     }

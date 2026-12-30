@@ -118,21 +118,22 @@ void pump_messages() noexcept {
 
 // The cause of a timeout, on stderr: who has the focus and the keys the window received.
 void report_key_cause(const char *what) noexcept {
-    std::fprintf(stderr, "%s\n", what);
-    std::fprintf(stderr, "  GetForegroundWindow=%p GetFocus=%p\n",
-                 static_cast<void *>(::GetForegroundWindow()), static_cast<void *>(::GetFocus()));
-    std::fprintf(stderr, "  MapVirtualKeyW(VK_LEFT, MAPVK_VK_TO_VSC_EX)=0x%04X\n",
-                 static_cast<unsigned int>(system_map(VK_LEFT, MAPVK_VK_TO_VSC_EX)));
+    (void)std::fprintf(stderr, "%s\n", what);
+    (void)std::fprintf(stderr, "  GetForegroundWindow=%p GetFocus=%p\n",
+                       static_cast<void *>(::GetForegroundWindow()),
+                       static_cast<void *>(::GetFocus()));
+    (void)std::fprintf(stderr, "  MapVirtualKeyW(VK_LEFT, MAPVK_VK_TO_VSC_EX)=0x%04X\n",
+                       static_cast<unsigned int>(system_map(VK_LEFT, MAPVK_VK_TO_VSC_EX)));
     const std::size_t kept =
         g_seen_key_count < g_seen_keys.size() ? g_seen_key_count : g_seen_keys.size();
     for (std::size_t i = 0; i < kept; ++i) {
         const seen_key &key = g_seen_keys[(g_seen_key_count - kept + i) % g_seen_keys.size()];
-        std::fprintf(stderr, "  received msg=0x%04X wParam=0x%llX lParam=0x%llX\n", key.msg,
-                     static_cast<unsigned long long>(key.wparam),
-                     static_cast<unsigned long long>(key.lparam));
+        (void)std::fprintf(stderr, "  received msg=0x%04X wParam=0x%llX lParam=0x%llX\n", key.msg,
+                           static_cast<unsigned long long>(key.wparam),
+                           static_cast<unsigned long long>(key.lparam));
     }
     if (kept == 0) {
-        std::fprintf(stderr, "  no key message reached the queue\n");
+        (void)std::fprintf(stderr, "  no key message reached the queue\n");
     }
 }
 

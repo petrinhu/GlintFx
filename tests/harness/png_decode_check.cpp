@@ -149,6 +149,7 @@ std::string_view expected_ficha_of_rule(std::string_view rule) noexcept {
 }
 
 glintfx::gltfx_rslt<image::gltfx_png_decoded>
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 kit_decode(std::span<const std::byte> file, const image::gltfx_png_read_options &options,
            std::vector<std::byte> &pixels) noexcept {
     pixels.clear();

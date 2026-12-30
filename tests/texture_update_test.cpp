@@ -88,6 +88,7 @@ constexpr GLenum k_invalid_enum = 0x0500;
 constexpr GLenum k_invalid_operation = 0x0502;
 
 // One glTexSubImage2D as the card received it, with the state around it at that moment.
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 struct sub_upload {
     GLint level = -1;
     GLint x = -1;
@@ -384,6 +385,7 @@ struct logged_event {
 };
 std::vector<logged_event> logged;
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void log_sink(void *, const glintfx::gltfx_log_event &event) noexcept {
     logged_event entry;
     entry.name = std::string(event.name());

@@ -33,7 +33,6 @@
 
 namespace {
 
-using glintfx::gltfx_physical_key;
 using glintfx::gltfx_time_point;
 using glintfx::platform::key_state_reader;
 using glintfx::platform::keyboard_sources;

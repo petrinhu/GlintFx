@@ -34,6 +34,7 @@ glintfx::gltfx_app_setup gltfx_app_main(glintfx::gltfx_command_line args) noexce
 
 #if !defined(GLINTFX_MAIN_HANDLED)
 #if defined(_WIN32)
+// NOLINTNEXTLINE(bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp) reason: SDK tag
 struct HINSTANCE__;
 // NOLINTNEXTLINE(misc-definitions-in-headers) reason: the entry is this header's purpose
 extern "C" int __stdcall WinMain(HINSTANCE__ *, HINSTANCE__ *, char *, int) {

@@ -272,8 +272,8 @@ void check(const char *mode, const char *key, bool condition, const char *criter
     if (!condition) {
         ++g_assertions_failed;
     }
-    std::fprintf(stdout, "loop_hidden_test: [vsync=%s] %s=%s (criterio %s) %s\n", mode, key,
-                 observed.c_str(), criterion, condition ? "OK" : "FALHOU");
+    (void)std::fprintf(stdout, "loop_hidden_test: [vsync=%s] %s=%s (criterio %s) %s\n", mode, key,
+                       observed.c_str(), criterion, condition ? "OK" : "FALHOU");
 }
 
 // process_cpu_ns() - GetProcessTimes(), o substituto que a propria
@@ -334,8 +334,8 @@ void check(const char *mode, const char *key, bool condition, const char *criter
 // print sitting at the bottom of the case body would never run.
 struct scope_reporter {
     ~scope_reporter() noexcept {
-        std::fprintf(stdout, "loop_hidden_test: assercoes %d de %d avaliadas\n",
-                     g_assertions_evaluated, k_planned_assertions);
+        (void)std::fprintf(stdout, "loop_hidden_test: assercoes %d de %d avaliadas\n",
+                           g_assertions_evaluated, k_planned_assertions);
     }
 };
 
@@ -363,7 +363,7 @@ struct mode_result {
 } // namespace
 
 GLINTFX_TEST(loop_hidden_vsync_on_and_off) {
-    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    (void)std::setvbuf(stdout, nullptr, _IONBF, 0);
     const scope_reporter reporter;
 
     glintfx::gltfx_rslt<glintfx::gltfx_display> display_opened = glintfx::gltfx_display::open();
@@ -410,9 +410,9 @@ GLINTFX_TEST(loop_hidden_vsync_on_and_off) {
             glintfx::gltfx_window::open(display, desc);
         GLINTFX_CHECK(!window_opened.has_error());
         glintfx::gltfx_window window = std::move(window_opened.value());
-        glintfx::window_impl *w_impl = glintfx::window_internal_access::get(window);
+        const glintfx::window_impl *w_impl = glintfx::window_internal_access::get(window);
         GLINTFX_CHECK(w_impl != nullptr);
-        const HWND hwnd = w_impl->adapter.native_handle();
+        HWND hwnd = w_impl->adapter.native_handle();
         GLINTFX_CHECK(hwnd != nullptr);
 
         const glintfx::gltfx_gl_context_desc empty_desc{};
@@ -462,8 +462,9 @@ GLINTFX_TEST(loop_hidden_vsync_on_and_off) {
             glintfx::gltfx_rslt<glintfx::gltfx_present_outcome> presented = loop.present();
             if (presented.has_error()) {
                 swap_failure_seen = true;
-                std::fprintf(stderr, "loop_hidden_test: [vsync=%s] present() visivel falhou: %s\n",
-                             mode, err_text(presented.err()).c_str());
+                (void)std::fprintf(stderr,
+                                   "loop_hidden_test: [vsync=%s] present() visivel falhou: %s\n",
+                                   mode, err_text(presented.err()).c_str());
                 continue;
             }
             if (presented.value() == glintfx::gltfx_present_outcome::presented) {
@@ -489,11 +490,11 @@ GLINTFX_TEST(loop_hidden_vsync_on_and_off) {
         // dessa distincao.
         const bool suspended_before_hiding =
             window.state(glintfx::gltfx_window_state_bit::suspended);
-        std::fprintf(stdout,
-                     "loop_hidden_test: [vsync=%s] diagnostico: suspended_antes_de_esconder=%d, "
-                     "presents_visiveis_bem_sucedidos=%d de 5, fase_visivel_limpa=%d\n",
-                     mode, suspended_before_hiding ? 1 : 0, visible_presented,
-                     result.visible_clean ? 1 : 0);
+        (void)std::fprintf(
+            stdout,
+            "loop_hidden_test: [vsync=%s] diagnostico: suspended_antes_de_esconder=%d, "
+            "presents_visiveis_bem_sucedidos=%d de 5, fase_visivel_limpa=%d\n",
+            mode, suspended_before_hiding ? 1 : 0, visible_presented, result.visible_clean ? 1 : 0);
 
         // --- hide it ------------------------------------------------
         // pump_events() after EVERY ShowWindow (win32_iconic_present_
@@ -536,18 +537,18 @@ GLINTFX_TEST(loop_hidden_vsync_on_and_off) {
                 loop.present();
             if (settle_present.has_error()) {
                 swap_failure_seen = true;
-                std::fprintf(stderr,
-                             "loop_hidden_test: [vsync=%s] present() pos-minimizar falhou: %s\n",
-                             mode, err_text(settle_present.err()).c_str());
+                (void)std::fprintf(
+                    stderr, "loop_hidden_test: [vsync=%s] present() pos-minimizar falhou: %s\n",
+                    mode, err_text(settle_present.err()).c_str());
                 continue;
             }
         }
         result.suspended_seen = window.state(glintfx::gltfx_window_state_bit::suspended);
-        std::fprintf(stdout,
-                     "loop_hidden_test: [vsync=%s] diagnostico: ciclos_ate_assentar=%d de 20\n",
-                     mode, settle_cycles);
-        std::fprintf(stdout, "loop_hidden_test: [vsync=%s] IsIconic=%d\n", mode,
-                     ::IsIconic(hwnd) != 0 ? 1 : 0);
+        (void)std::fprintf(
+            stdout, "loop_hidden_test: [vsync=%s] diagnostico: ciclos_ate_assentar=%d de 20\n",
+            mode, settle_cycles);
+        (void)std::fprintf(stdout, "loop_hidden_test: [vsync=%s] IsIconic=%d\n", mode,
+                           ::IsIconic(hwnd) != 0 ? 1 : 0);
 
         // --- ten hidden ticks, measured ------------------------------
         bool p_a_holds = true;
@@ -598,8 +599,9 @@ GLINTFX_TEST(loop_hidden_vsync_on_and_off) {
             const glintfx::gltfx_rslt<glintfx::gltfx_present_outcome> presented = loop.present();
             if (presented.has_error()) {
                 swap_failure_seen = true;
-                std::fprintf(stderr, "loop_hidden_test: [vsync=%s] present() oculto falhou: %s\n",
-                             mode, err_text(presented.err()).c_str());
+                (void)std::fprintf(stderr,
+                                   "loop_hidden_test: [vsync=%s] present() oculto falhou: %s\n",
+                                   mode, err_text(presented.err()).c_str());
                 continue;
             }
         }
@@ -611,8 +613,8 @@ GLINTFX_TEST(loop_hidden_vsync_on_and_off) {
         const std::int64_t cpu_ns = cpu_end_ns - cpu_start_ns;
         result.cpu_ratio_permille = wall_ns > 0 ? (cpu_ns * 1000) / wall_ns : 1000;
 
-        std::fprintf(stdout, "loop_hidden_test: [vsync=%s] wall_ns=%lld cpu_ns=%lld\n", mode,
-                     static_cast<long long>(wall_ns), static_cast<long long>(cpu_ns));
+        (void)std::fprintf(stdout, "loop_hidden_test: [vsync=%s] wall_ns=%lld cpu_ns=%lld\n", mode,
+                           static_cast<long long>(wall_ns), static_cast<long long>(cpu_ns));
 
         // Gateado pela calibracao (este arquivo's own header comment,
         // "TROCA DE INSTRUMENTO DE CPU"): instrumento suspeito nunca
@@ -662,9 +664,9 @@ GLINTFX_TEST(loop_hidden_vsync_on_and_off) {
             glintfx::gltfx_rslt<glintfx::gltfx_present_outcome> presented = loop.present();
             if (presented.has_error()) {
                 swap_failure_seen = true;
-                std::fprintf(stderr,
-                             "loop_hidden_test: [vsync=%s] present() de recuperacao falhou: %s\n",
-                             mode, err_text(presented.err()).c_str());
+                (void)std::fprintf(
+                    stderr, "loop_hidden_test: [vsync=%s] present() de recuperacao falhou: %s\n",
+                    mode, err_text(presented.err()).c_str());
                 continue;
             }
             if (presented.value() == glintfx::gltfx_present_outcome::presented) {
@@ -726,16 +728,17 @@ GLINTFX_TEST(loop_hidden_vsync_on_and_off) {
                                           : results[1].cpu_ratio_permille;
     const bool swap_interval_honored = results[1].visible_wall_ms < 200;
 
-    std::fprintf(stdout, "MEASURED loop_hidden_test.hidden_detected=%d\n",
-                 hidden_detected_all ? 1 : 0);
-    std::fprintf(stdout, "MEASURED loop_hidden_test.suspended_while_minimized=%d\n",
-                 suspended_all ? 1 : 0);
-    std::fprintf(stdout, "MEASURED loop_hidden_test.rendered_while_hidden_vsync_off=%d\n",
-                 results[1].rendered_while_hidden);
-    std::fprintf(stdout, "MEASURED loop_hidden_test.restored=%d\n", restored_all ? 1 : 0);
-    std::fprintf(stdout, "MEASURED loop_hidden_test.cpu_ratio_permille=%lld\n", worst_cpu_ratio);
-    std::fprintf(stdout, "MEASURED loop_hidden_test.swap_interval_honored=%d\n",
-                 swap_interval_honored ? 1 : 0);
+    (void)std::fprintf(stdout, "MEASURED loop_hidden_test.hidden_detected=%d\n",
+                       hidden_detected_all ? 1 : 0);
+    (void)std::fprintf(stdout, "MEASURED loop_hidden_test.suspended_while_minimized=%d\n",
+                       suspended_all ? 1 : 0);
+    (void)std::fprintf(stdout, "MEASURED loop_hidden_test.rendered_while_hidden_vsync_off=%d\n",
+                       results[1].rendered_while_hidden);
+    (void)std::fprintf(stdout, "MEASURED loop_hidden_test.restored=%d\n", restored_all ? 1 : 0);
+    (void)std::fprintf(stdout, "MEASURED loop_hidden_test.cpu_ratio_permille=%lld\n",
+                       worst_cpu_ratio);
+    (void)std::fprintf(stdout, "MEASURED loop_hidden_test.swap_interval_honored=%d\n",
+                       swap_interval_honored ? 1 : 0);
 
     GLINTFX_CHECK(results[0].ran && results[1].ran);
     GLINTFX_CHECK(g_assertions_evaluated == k_planned_assertions);

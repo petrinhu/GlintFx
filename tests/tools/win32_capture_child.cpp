@@ -26,7 +26,7 @@ constexpr DWORD k_terminate_wait_ms = 5000;
 HANDLE as_handle(void *opaque) { return static_cast<HANDLE>(opaque); }
 
 std::wstring quote_argument(const std::string &argument) {
-    const std::wstring wide = utf8_to_wide(argument);
+    std::wstring wide = utf8_to_wide(argument);
     if (!wide.empty() && wide.find_first_of(L" \t") == std::wstring::npos) {
         return wide;
     }
@@ -68,9 +68,9 @@ bool create_with_handle_list(std::wstring &command_line, HANDLE (&handles)[2],
     if (::InitializeProcThreadAttributeList(attributes, 1, 0, &size) == 0) {
         return false;
     }
-    const bool listed =
-        ::UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, handles,
-                                    sizeof(handles), nullptr, nullptr) != 0;
+    const bool listed = ::UpdateProcThreadAttribute(
+                            attributes, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
+                            static_cast<void *>(handles), sizeof(handles), nullptr, nullptr) != 0;
     STARTUPINFOEXW startup{};
     startup.StartupInfo.cb = sizeof(startup);
     startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES; // deliberately NOT STARTF_USESHOWWINDOW
@@ -98,11 +98,12 @@ bool create_with_pipe(std::wstring &command_line, HANDLE output_write, HANDLE in
 bool launch_child(const std::vector<std::string> &argv, child_process &child) {
     HANDLE output_read = nullptr;
     HANDLE output_write = nullptr;
-    const HANDLE input = open_nul_for_input();
+    HANDLE input = open_nul_for_input();
     if (argv.empty() || input == INVALID_HANDLE_VALUE ||
         !make_output_pipe(output_read, output_write)) {
-        std::fprintf(stderr, "win32_window_capture: cannot prepare the child's pipes (error %lu)\n",
-                     ::GetLastError());
+        (void)std::fprintf(stderr,
+                           "win32_window_capture: cannot prepare the child's pipes (error %lu)\n",
+                           ::GetLastError());
         return false;
     }
     std::wstring command_line = build_command_line(argv);
@@ -113,7 +114,8 @@ bool launch_child(const std::vector<std::string> &argv, child_process &child) {
     ::CloseHandle(input);
     if (!created) {
         ::CloseHandle(output_read);
-        std::fprintf(stderr, "win32_window_capture: CreateProcessW failed (error %lu)\n", error);
+        (void)std::fprintf(stderr, "win32_window_capture: CreateProcessW failed (error %lu)\n",
+                           error);
         return false;
     }
     ::CloseHandle(info.hThread);
@@ -133,9 +135,9 @@ void drain_output(const child_process &child, std::string &captured) {
             return;
         }
         captured.append(buffer, read);
-        std::fwrite(buffer, 1, read, stdout);
+        (void)std::fwrite(buffer, 1, read, stdout);
     }
-    std::fflush(stdout);
+    (void)std::fflush(stdout);
 }
 
 wait_outcome wait_for_output(const child_process &child, std::string_view needle, int budget_ms,

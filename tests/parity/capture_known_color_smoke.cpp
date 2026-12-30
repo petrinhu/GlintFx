@@ -2,6 +2,7 @@
 // Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -116,11 +117,11 @@ struct frame_bytes {
 };
 
 void say(const char *what, const std::string &detail) {
-    std::fprintf(stdout, "capture_known_color_smoke: %s %s\n", what, detail.c_str());
+    (void)std::fprintf(stdout, "capture_known_color_smoke: %s %s\n", what, detail.c_str());
 }
 
 int fail(const char *what, const std::string &detail = "") {
-    std::fprintf(stderr, "capture_known_color_smoke: FAIL %s %s\n", what, detail.c_str());
+    (void)std::fprintf(stderr, "capture_known_color_smoke: FAIL %s %s\n", what, detail.c_str());
     return EXIT_FAILURE;
 }
 
@@ -146,7 +147,7 @@ bool read_hold_ms(const char *text, int &value) {
 
 // <off|on> <directory> [--hold-until-close <ms>] [<sabotage>]: the Linux driver's two or three
 // arguments stay valid as they were.
-std::optional<run_options> parse_options(int argc, char **argv) {
+std::optional<run_options> parse_options(int argc, char *const *argv) {
     if (argc < 3) {
         return std::nullopt;
     }
@@ -283,7 +284,7 @@ struct opened_surface {
     std::optional<glintfx::gltfx_gl_context> context;
 };
 
-enum class surface_outcome { opened, absent, failed };
+enum class surface_outcome : std::uint8_t { opened, absent, failed };
 
 // srgb_framebuffer=on refused BY NAME (code unsupported, rejected_value "srgb_framebuffer"): a
 // declared absence (D-SRGB2-13). A refusal that names another option is a defect of the adapter.
@@ -431,8 +432,9 @@ int run(const run_options &options) {
 
 } // namespace
 
+// NOLINTNEXTLINE(bugprone-exception-escape,misc-const-correctness) reason: test, standard main
 int main(int argc, char **argv) {
-    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    (void)std::setvbuf(stdout, nullptr, _IONBF, 0);
     const std::optional<run_options> options = parse_options(argc, argv);
     if (!options.has_value()) {
         return fail("usage: capture_known_color_smoke <off|on> <readback-directory> "

@@ -45,6 +45,7 @@ using glintfx::style::detail::gfss_simple_selector_kind;
 // Builds one bare "[name]" or "[name<op>value]" attribute simple
 // selector by hand - no parser involved, so fatia A proves the
 // evaluator itself, independent of GFSS-SEL-PARSE-ATTR's own grammar.
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 [[nodiscard]] gfss_simple_selector make_attribute_selector(std::string_view name,
                                                            gfss_attribute_operator op,
                                                            std::string_view value) noexcept {
@@ -57,6 +58,7 @@ using glintfx::style::detail::gfss_simple_selector_kind;
     return simple;
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 [[nodiscard]] gfss_simple_selector make_presence_selector(std::string_view name) noexcept {
     gfss_simple_selector simple;
     simple.kind = gfss_simple_selector_kind::attribute;

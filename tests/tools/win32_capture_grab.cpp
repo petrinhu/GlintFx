@@ -150,8 +150,8 @@ pixel_rect virtual_screen_rect() {
 std::vector<occlusion_probe> probe_occlusion(void *window, const pixel_rect &client) {
     std::vector<occlusion_probe> probes;
     for (const screen_point &point : occlusion_points(client)) {
-        const HWND hit = ::WindowFromPoint(POINT{point.x, point.y});
-        const HWND root = hit == nullptr ? nullptr : ::GetAncestor(hit, GA_ROOT);
+        HWND hit = ::WindowFromPoint(POINT{point.x, point.y});
+        HWND root = hit == nullptr ? nullptr : ::GetAncestor(hit, GA_ROOT);
         probes.push_back({.point = point,
                           .owned_by_target = root != nullptr && root == as_window(window),
                           .owner_class = window_class_name(root)});
@@ -194,7 +194,7 @@ grab_result grab_with_bitblt(const pixel_rect &client, captured_image &image) {
     if (width <= 0 || height <= 0 || !dib.ok()) {
         return failed("CreateDIBSection");
     }
-    const HDC screen = ::GetDC(nullptr);
+    HDC screen = ::GetDC(nullptr);
     if (screen == nullptr) {
         return failed("GetDC(nullptr)");
     }

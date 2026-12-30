@@ -14,6 +14,7 @@
 #include <glintfx/core/err_code.hpp>
 #include <glintfx/platform/io/stdin_bytes.hpp>
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 int main(int argc, char *const *argv) {
     const unsigned long long max_bytes = argc > 1 ? std::strtoull(argv[1], nullptr, 10) : 0;
     const auto result = glintfx::io::gltfx_read_stdin_bytes(max_bytes);

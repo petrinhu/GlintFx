@@ -26,6 +26,7 @@ class static_probe {
   public:
     static_probe() noexcept : value_(static_base) {}
 
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     ~static_probe() {
         if (marker_path == nullptr) {
             return;
@@ -47,6 +48,7 @@ const static_probe probe_object{};
 
 } // namespace
 
+// NOLINTNEXTLINE(misc-const-correctness) reason: main signature
 int main(int argc, char **argv) {
     if (argc < 2) {
         return 2;

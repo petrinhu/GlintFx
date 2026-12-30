@@ -97,6 +97,7 @@ struct fake_ports {
         }
         return argument_list_from_raw(k_system_argc, k_system_argv);
     }
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     void write_stderr(std::string_view text) noexcept {
         ++stderr_calls;
         stderr_text.append(text);

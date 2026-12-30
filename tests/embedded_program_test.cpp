@@ -259,24 +259,29 @@ struct captured_event {
 captured_event captured;
 
 void capture_sink(void *, const gltfx_log_event &event) noexcept {
-    ++captured.count;
-    captured.severity = event.severity();
-    captured.category = std::string(event.category());
-    captured.name = std::string(event.name());
-    captured.field_count = static_cast<int>(event.fields().size());
-    if (!event.fields().empty()) {
-        captured.first_field_name = std::string(event.fields()[0].name);
-        captured.first_field_text = std::string(event.fields()[0].value.text());
-    }
-    if (event.fields().size() > 1) {
-        captured.second_field_name = std::string(event.fields()[1].name);
-        captured.second_field_is_boolean =
-            event.fields()[1].value.kind == glintfx::gltfx_log_value_kind::boolean;
-        captured.second_field_value = event.fields()[1].value.boolean();
-    }
-    if (event.fields().size() > 2) {
-        captured.third_field_name = std::string(event.fields()[2].name);
-        captured.third_field_text = std::string(event.fields()[2].value.text());
+    try {
+        ++captured.count;
+        captured.severity = event.severity();
+        captured.category = std::string(event.category());
+        captured.name = std::string(event.name());
+        captured.field_count = static_cast<int>(event.fields().size());
+        if (!event.fields().empty()) {
+            captured.first_field_name = std::string(event.fields()[0].name);
+            captured.first_field_text = std::string(event.fields()[0].value.text());
+        }
+        if (event.fields().size() > 1) {
+            captured.second_field_name = std::string(event.fields()[1].name);
+            captured.second_field_is_boolean =
+                event.fields()[1].value.kind == glintfx::gltfx_log_value_kind::boolean;
+            captured.second_field_value = event.fields()[1].value.boolean();
+        }
+        if (event.fields().size() > 2) {
+            captured.third_field_name = std::string(event.fields()[2].name);
+            captured.third_field_text = std::string(event.fields()[2].value.text());
+        }
+    } catch (...) {
+        // An allocation failed: an empty capture makes the assertions fail.
+        captured = captured_event{};
     }
 }
 

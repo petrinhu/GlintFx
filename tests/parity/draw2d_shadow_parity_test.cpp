@@ -141,8 +141,8 @@ struct gl_api {
 template <typename F> bool resolve(glintfx::gltfx_gl_context &context, const char *name, F &out) {
     void *address = context.proc_address(name);
     if (address == nullptr) {
-        std::fprintf(stderr, "draw2d_shadow_parity_test: FAIL %s nao resolvido pelo contexto\n",
-                     name);
+        (void)std::fprintf(
+            stderr, "draw2d_shadow_parity_test: FAIL %s nao resolvido pelo contexto\n", name);
         return false;
     }
     out = reinterpret_cast<F>(address);
@@ -193,8 +193,8 @@ void report(const cells_context &c, const std::string &cell, bool ok) {
     ++g_cells;
     if (!ok) {
         ++g_failures;
-        std::fprintf(stderr, "draw2d_shadow_parity_test: FAIL [srgb=%s] %s\n", c.mode,
-                     cell.c_str());
+        (void)std::fprintf(stderr, "draw2d_shadow_parity_test: FAIL [srgb=%s] %s\n", c.mode,
+                           cell.c_str());
     }
 }
 
@@ -601,15 +601,16 @@ void cell_the_stencil_buffer_of_the_consumer(const cells_context &c) {
 void cell_the_bits_of_the_surface(const cells_context &c) {
     gl_int bits = -1;
     c.gl.get_attachment(k_gl_draw_framebuffer, k_gl_stencil, k_gl_attachment_stencil_size, &bits);
-    std::fprintf(stdout, "MEASURED draw2d_shadow_parity_test.stencil_bits_%s=%d\n", c.mode, bits);
+    (void)std::fprintf(stdout, "MEASURED draw2d_shadow_parity_test.stencil_bits_%s=%d\n", c.mode,
+                       bits);
     report(c, "H12 a superficie tem pelo menos 8 bits", bits >= 8);
     begin_white(c);
     c.renderer.fill_shadow(box(20, 20, 60, 60), k_shade);
     const auto finished = c.renderer.finish_frame();
     const std::uint64_t refused =
         finished.has_value() ? finished.value().pieces_refused_stencil_unavailable : 99U;
-    std::fprintf(stdout, "MEASURED draw2d_shadow_parity_test.stencil_unavailable_%s=%llu\n", c.mode,
-                 static_cast<unsigned long long>(refused));
+    (void)std::fprintf(stdout, "MEASURED draw2d_shadow_parity_test.stencil_unavailable_%s=%llu\n",
+                       c.mode, static_cast<unsigned long long>(refused));
     report(c, "H12 o desenhador nao recusou a sombra", refused == 0U);
 }
 
@@ -744,9 +745,9 @@ void cell_silhouette_in_a_trapezoid(const cells_context &c) {
             ++at;
         }
     }
-    std::fprintf(stdout,
-                 "draw2d_shadow_parity_test: [srgb=%s] H17 sondas=%zu diferentes=%d escuras=%d\n",
-                 c.mode, at, different, dark);
+    (void)std::fprintf(
+        stdout, "draw2d_shadow_parity_test: [srgb=%s] H17 sondas=%zu diferentes=%d escuras=%d\n",
+        c.mode, at, different, dark);
     report(c, "H17 a silhueta cobre os pixels que draw_texture_quad pinta", different == 0);
     report(c, "H17 a sonda viu os dois lados", dark > 100 && dark + 100 < static_cast<int>(at));
 }
@@ -850,8 +851,8 @@ void cell_open_with_a_framebuffer_of_the_consumer(const cells_context &c) {
         report(c, "H12 um open com a ligacao do consumidor limpa abre", plain.has_value());
     }
     glintfx::gltfx_log_set_sink(previous);
-    std::fprintf(stdout, "MEASURED draw2d_shadow_parity_test.stencil_bits_unread_%s=%d\n", c.mode,
-                 g_unread_events);
+    (void)std::fprintf(stdout, "MEASURED draw2d_shadow_parity_test.stencil_bits_unread_%s=%d\n",
+                       c.mode, g_unread_events);
     report(c, "H12 a leitura dos bits nao da erro neste driver", g_unread_events == 0);
     gl_uint framebuffer = 0;
     c.gl.gen_framebuffers(1, &framebuffer);
@@ -900,13 +901,14 @@ std::optional<glintfx::gltfx_gl_context> open_context(glintfx::gltfx_window &win
     }
     if (srgb && opened.err().code() == glintfx::gltfx_err_code::unsupported &&
         opened.err().rejected_value() == "srgb_framebuffer") {
-        std::fprintf(stdout, "draw2d_shadow_parity_test: AUSENCIA DECLARADA: "
-                             "srgb_framebuffer=on nao e suportado aqui\n");
+        (void)std::fprintf(stdout, "draw2d_shadow_parity_test: AUSENCIA DECLARADA: "
+                                   "srgb_framebuffer=on nao e suportado aqui\n");
         result = mode_result::absent;
         return std::nullopt;
     }
-    std::fprintf(stderr, "draw2d_shadow_parity_test: FAIL gltfx_gl_context::open(srgb=%d): %s\n",
-                 srgb ? 1 : 0, std::string(opened.err().rejected_value()).c_str());
+    (void)std::fprintf(stderr,
+                       "draw2d_shadow_parity_test: FAIL gltfx_gl_context::open(srgb=%d): %s\n",
+                       srgb ? 1 : 0, std::string(opened.err().rejected_value()).c_str());
     result = mode_result::fatal;
     return std::nullopt;
 }
@@ -920,8 +922,8 @@ mode_result run_with_context(glintfx::gltfx_gl_context &context, bool srgb) {
     glintfx::gltfx_rslt<glintfx::gltfx_renderer_2d> opened =
         glintfx::gltfx_renderer_2d::open(context, glintfx::gltfx_renderer_2d_desc{});
     if (opened.has_error()) {
-        std::fprintf(stderr, "draw2d_shadow_parity_test: FAIL renderer_2d::open(srgb=%d)\n",
-                     srgb ? 1 : 0);
+        (void)std::fprintf(stderr, "draw2d_shadow_parity_test: FAIL renderer_2d::open(srgb=%d)\n",
+                           srgb ? 1 : 0);
         return mode_result::fatal;
     }
     glintfx::gltfx_renderer_2d renderer = std::move(opened.value());
@@ -930,7 +932,8 @@ mode_result run_with_context(glintfx::gltfx_gl_context &context, bool srgb) {
     gl_int viewport[4] = {0, 0, 0, 0};
     gl.get_integerv(k_gl_viewport, viewport);
     if (viewport[2] < 320 || viewport[3] < 240) {
-        std::fprintf(stderr, "draw2d_shadow_parity_test: FAIL superficie menor que a geometria\n");
+        (void)std::fprintf(stderr,
+                           "draw2d_shadow_parity_test: FAIL superficie menor que a geometria\n");
         return mode_result::fatal;
     }
     run_cells(cells_context{renderer, context, gl, srgb, viewport[3], srgb ? "on" : "off"});
@@ -946,7 +949,7 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
     glintfx::gltfx_rslt<glintfx::gltfx_window> window_opened =
         glintfx::gltfx_window::open(display, window_desc);
     if (window_opened.has_error()) {
-        std::fprintf(stderr, "draw2d_shadow_parity_test: FAIL gltfx_window::open()\n");
+        (void)std::fprintf(stderr, "draw2d_shadow_parity_test: FAIL gltfx_window::open()\n");
         return mode_result::fatal;
     }
     glintfx::gltfx_window window = std::move(window_opened.value());
@@ -959,14 +962,15 @@ mode_result run_mode(glintfx::gltfx_display &display, bool srgb) {
 }
 
 int fail(const char *why) {
-    std::fprintf(stderr, "draw2d_shadow_parity_test: FAIL %s\n", why);
+    (void)std::fprintf(stderr, "draw2d_shadow_parity_test: FAIL %s\n", why);
     return EXIT_FAILURE;
 }
 
 } // namespace
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 int main() {
-    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    (void)std::setvbuf(stdout, nullptr, _IONBF, 0);
     glintfx::gltfx_rslt<glintfx::gltfx_display> display_opened = glintfx::gltfx_display::open();
     if (display_opened.has_error()) {
         return fail("gltfx_display::open()");
@@ -980,10 +984,11 @@ int main() {
         return fail(
             "o modo srgb_framebuffer=on falhou por outro motivo que nao a falta de suporte");
     }
-    std::fprintf(stdout, "MEASURED draw2d_shadow_parity_test.srgb_on_cells_absent=%d\n",
-                 on == mode_result::absent ? 1 : 0);
-    std::fprintf(stdout, "draw2d_shadow_parity_test: %d celula(s) conferida(s), %d reprovada(s)\n",
-                 g_cells, g_failures);
+    (void)std::fprintf(stdout, "MEASURED draw2d_shadow_parity_test.srgb_on_cells_absent=%d\n",
+                       on == mode_result::absent ? 1 : 0);
+    (void)std::fprintf(stdout,
+                       "draw2d_shadow_parity_test: %d celula(s) conferida(s), %d reprovada(s)\n",
+                       g_cells, g_failures);
     // Piso de varredura nao-vazia (GODS_LAWS.md GL-40): a run that checked nothing is not a pass.
     if (g_cells < 112) {
         return fail("menos celulas do que o piso (varredura quebrada)");

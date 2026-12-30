@@ -75,7 +75,7 @@ constexpr int k_dwm_flushes = 2;
 
 void say(const std::string &line) {
     std::printf("win32_window_capture: %s\n", line.c_str());
-    std::fflush(stdout);
+    (void)std::fflush(stdout);
 }
 
 struct window_search {
@@ -85,6 +85,7 @@ struct window_search {
 };
 
 BOOL CALLBACK collect_matching_window(HWND window, LPARAM parameter) {
+    // NOLINTNEXTLINE(performance-no-int-to-ptr) reason: EnumWindows context pointer
     auto &search = *reinterpret_cast<window_search *>(parameter);
     DWORD owner = 0;
     ::GetWindowThreadProcessId(window, &owner);
@@ -115,12 +116,11 @@ dwm_flush_function find_dwm_flush() {
     if (dwmapi == nullptr) {
         return nullptr;
     }
-    return reinterpret_cast<dwm_flush_function>(
-        reinterpret_cast<void *>(::GetProcAddress(dwmapi, "DwmFlush")));
+    return reinterpret_cast<dwm_flush_function>(::GetProcAddress(dwmapi, "DwmFlush"));
 }
 
 void flush_dwm() {
-    const dwm_flush_function dwm_flush = find_dwm_flush();
+    dwm_flush_function dwm_flush = find_dwm_flush();
     for (int flush = 1; flush <= k_dwm_flushes; ++flush) {
         say(glintfx::capture_tool::describe_dwm_flush(
             flush, dwm_flush == nullptr ? std::nullopt : std::optional<long>(dwm_flush())));
@@ -325,15 +325,16 @@ int run(const tool_options &options) {
 
 } // namespace
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 int main(int argc, char **argv) {
-    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    (void)std::setvbuf(stdout, nullptr, _IONBF, 0);
     const std::vector<std::string> args(argv + 1, argv + argc);
     tool_options options;
     if (!glintfx::capture_tool::parse_tool_options(args, options)) {
-        std::fprintf(stderr,
-                     "usage: win32_window_capture --title <title> --out <directory> "
-                     "[--present-budget-ms <n>] [--exit-budget-ms <n>] [--ready-line <text>] "
-                     "[--sabotage-occlude] [--tap-escape] -- <fixture.exe> [args...]\n");
+        (void)std::fprintf(stderr,
+                           "usage: win32_window_capture --title <title> --out <directory> "
+                           "[--present-budget-ms <n>] [--exit-budget-ms <n>] [--ready-line <text>] "
+                           "[--sabotage-occlude] [--tap-escape] -- <fixture.exe> [args...]\n");
         return k_exit_tool;
     }
     const int code = run(options);

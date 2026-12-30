@@ -199,7 +199,7 @@ GLINTFX_TEST(proc_address_does_not_terminate_under_an_armed_allocator) {
 
     g_force_alloc_failure = true;
     g_calls_to_allow_before_failure = 0; // the very next allocation, if any, fails
-    void *first = glintfx::platform::resolve_wgl_proc_address("glGetUnsignedBytevEXT");
+    const void *first = glintfx::platform::resolve_wgl_proc_address("glGetUnsignedBytevEXT");
     g_force_alloc_failure = false;
 
     // Reaching this line at all already proves the process did not
@@ -212,7 +212,7 @@ GLINTFX_TEST(proc_address_does_not_terminate_under_an_armed_allocator) {
     // A second, healthy call (override no longer armed) proves the
     // function carries no corrupted state forward - the same shape the
     // Linux sibling case already uses.
-    void *second = glintfx::platform::resolve_wgl_proc_address("wglGetExtensionsStringARB");
+    const void *second = glintfx::platform::resolve_wgl_proc_address("wglGetExtensionsStringARB");
     (void)second;
 }
 
@@ -231,7 +231,7 @@ GLINTFX_TEST(proc_address_allocates_nothing_resolving_a_long_name) {
     }
 
     const std::size_t calls_before = g_override_new_call_count;
-    void *result = glintfx::platform::resolve_wgl_proc_address("glGetUnsignedBytevEXT");
+    const void *result = glintfx::platform::resolve_wgl_proc_address("glGetUnsignedBytevEXT");
     (void)result;
     GLINTFX_CHECK_EQ(g_override_new_call_count, calls_before);
 }

@@ -74,6 +74,7 @@ std::uint64_t field_value(const gltfx_log_event &event, std::string_view name) n
     return 0;
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void ordering_sink(void *sink_context, const gltfx_log_event &event) noexcept {
     auto *record = static_cast<ordering_record *>(sink_context);
     const std::uint64_t thread_id = field_value(event, "thread_id");

@@ -115,6 +115,7 @@ class scratch_tree {
     scratch_tree(scratch_tree &&) = delete;
     scratch_tree &operator=(scratch_tree &&) = delete;
 
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     ~scratch_tree() {
         std::error_code ignored;
         std::filesystem::remove_all(setup_form(root_), ignored);
@@ -182,6 +183,7 @@ void make_tree(const std::filesystem::path &dir) {
 // Writes the bytes exactly, NUL and high-bit bytes included. Returns false if the stream failed.
 [[nodiscard]] bool write_bytes(const std::filesystem::path &path,
                                const std::vector<std::byte> &content) {
+    // NOLINTNEXTLINE(bugprone-signed-bitwise) reason: MSVC openmode is signed
     std::ofstream out(setup_form(path), std::ios::binary | std::ios::trunc);
     if (!out) {
         return false;

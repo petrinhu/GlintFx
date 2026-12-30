@@ -61,9 +61,9 @@ bool window_occluder::cover(const pixel_rect &area) {
     const int width = area.right - area.left;
     const int height = area.bottom - area.top;
     // WS_POPUP, TOPMOST and NOACTIVATE; enabled (no WS_DISABLED) and not WS_EX_TRANSPARENT.
-    const HWND window = ::CreateWindowExW(
-        WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, name.c_str(), L"", WS_POPUP, area.left,
-        area.top, width, height, nullptr, nullptr, ::GetModuleHandleW(nullptr), nullptr);
+    HWND window = ::CreateWindowExW(WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
+                                    name.c_str(), L"", WS_POPUP, area.left, area.top, width, height,
+                                    nullptr, nullptr, ::GetModuleHandleW(nullptr), nullptr);
     if (window == nullptr) {
         return false;
     }
@@ -76,6 +76,7 @@ bool window_occluder::cover(const pixel_rect &area) {
     return ::IsWindowVisible(window) != 0;
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 window_occluder::~window_occluder() {
     if (m_window != nullptr) {
         ::DestroyWindow(as_window(m_window));

@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Lista versionada de exclusoes do lint (decisao do CTO, #90). Arquivos listados
+# aqui NAO sao entregues ao lint Windows pelo estagio clang-tidy de
+# tools/preci.sh, e nao entram na analise do Windows por esse caminho.
+#
+# Formato, um registro por linha: "caminho|motivo" para um arquivo, ou
+# "pasta/|motivo" para um prefixo de pasta (so para o que nunca se compila).
+# O motivo e obrigatorio. Linha que nao casa com nenhum .cpp rastreado reprova
+# (linha morta, GODS_LAWS.md GL-40). Comentarios com "#", linhas em branco ignoradas.
+#
+# Prefixos: arquivos que nunca sao compilados como alvo de lint.
+tests/tools/fixtures/|fixtures de teste de ferramenta, lidas como texto pelos gates; nunca compiladas
+tests/examples_pass/plantas/|plantas de exemplo do modelo examples-pass; nunca compiladas como alvo de lint
+tools/msvc-container/armadilhas/|armadilhas do container MSVC, exemplos de defeito; nunca compiladas como alvo de lint
+tests/precondition_fixtures/|fixtures do gate de precondicao; nunca compiladas como alvo de lint
+#
+tests/compile_fail/|fontes que DEVEM falhar ao compilar; fora dos dois bancos, lint sobre elas nao diz nada
+tests/preci_fixtures/|fixtures do selftest do preci, lidas pelo proprio selftest; nunca compiladas como alvo de lint
+#
+# Um arquivo por linha.
+tests/embed/main.cpp|consumidor do sub-build de tests/embed, fora dos dois bancos de compilacao
+tests/embed/own_glintfx_target.cpp|alvo proprio do consumidor no sub-build de tests/embed, fora dos dois bancos de compilacao
+tests/package/main.cpp|consumidor do sub-build de tests/package, fora dos dois bancos de compilacao
+tests/raw_link/main.cpp|consumidor ligado sem CMake pelo teste raw_link, fora dos dois bancos de compilacao
+tests/tools/display_passkey_negative_probe.cpp|sonda que DEVE falhar ao compilar; fora dos dois bancos de compilacao
+tools/bench/core_error_cost.cpp|benchmark de tools/bench, fora do lint por decisao do CTO (#90); sem alvo de lint
+tools/bench/core_error_cost_functions.cpp|benchmark de tools/bench, fora do lint por decisao do CTO (#90); sem alvo de lint
+tools/bench/core_log_cost.cpp|benchmark de tools/bench, fora do lint por decisao do CTO (#90); sem alvo de lint
+tools/bench/core_log_cost_functions.cpp|benchmark de tools/bench, fora do lint por decisao do CTO (#90); sem alvo de lint
+tests/fuzz/inflate_fuzz.cpp|compila no job Fuzz, mas nao passa por lint em lugar nenhum
+tests/fuzz/png_fuzz.cpp|compila no job Fuzz, mas nao passa por lint em lugar nenhum
+tests/fuzz/png_fuzz_seed_writer.cpp|compila no job Fuzz, mas nao passa por lint em lugar nenhum
+tests/examples_pass/reference.cpp|alvo de referencia do teste-modelo de exemplos (D-W8-101), compilado so pelo sub-build de tests/examples_pass/CMakeLists.txt, fora dos dois bancos

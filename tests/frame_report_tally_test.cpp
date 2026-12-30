@@ -594,6 +594,7 @@ GLINTFX_TEST(frame_report_tally_clip_refusal_names_are_the_tokens) {
     // A value read at run time, not a constant: the analyzer does not judge a cast it cannot see.
     const volatile int unknown_code = 99;
     GLINTFX_CHECK_EQ(
+        // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange) reason: bad value under test
         std::string(gltfx_clip_refusal_name(static_cast<gltfx_clip_refusal>(unknown_code))),
         std::string("unknown"));
 }

@@ -175,8 +175,8 @@ unsigned char expected_background_byte() {
 bool near_gray_background(const unsigned char (&pixel)[4]) {
     const unsigned char want = expected_background_byte();
     // Diagnostic only (APP-RUN 2b, criterion 4c): the byte the read gave, before any judgement.
-    std::fprintf(stderr, "app_window_test pixel read: r=%u g=%u b=%u a=%u\n", pixel[0], pixel[1],
-                 pixel[2], pixel[3]);
+    (void)std::fprintf(stderr, "app_window_test pixel read: r=%u g=%u b=%u a=%u\n", pixel[0],
+                       pixel[1], pixel[2], pixel[3]);
     const auto near = [](unsigned char got, unsigned char want) {
         return got + 1U >= want && got <= want + 1U;
     };
@@ -274,7 +274,8 @@ GLINTFX_TEST(app_background_not_painted_does_not_show_the_background_colour) {
 }
 
 // Log capture for case 4: the names of the events of the run, read after the run ends.
-void capture_names(void *context, const glintfx::gltfx_log_event &event) noexcept {
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
+static void capture_names(void *context, const glintfx::gltfx_log_event &event) noexcept {
     static_cast<std::vector<std::string> *>(context)->emplace_back(std::string(event.name()));
 }
 
@@ -395,7 +396,7 @@ glintfx::gltfx_rslt<void> owned_on_start(void *context, glintfx::gltfx_app &app)
 
 void owned_on_frame(void *context, glintfx::gltfx_app &app,
                     const glintfx::gltfx_frame_tick &) noexcept {
-    auto &p = *static_cast<owned_probe *>(context);
+    const auto &p = *static_cast<owned_probe *>(context);
     if (p.frames_rendered >= 1) {
         app.quit(0);
     }

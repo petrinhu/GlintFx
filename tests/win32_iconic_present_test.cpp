@@ -61,6 +61,7 @@ namespace {
 // unconditionally, right before every has_error() check below, so a
 // future failure - whichever check trips it - always prints first.
 template <typename T>
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void print_error_detail_if_failed(std::string_view label,
                                   const glintfx::gltfx_rslt<T> &result) noexcept {
     if (!result.has_error()) {

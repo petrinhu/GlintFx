@@ -94,6 +94,7 @@ void run_probe(probe_game &g, gltfx_app &app) {
     g.last_rejected = std::string(reply.err().rejected_value());
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 gltfx_rslt<void> cb_start(void *context, gltfx_app &app) noexcept {
     auto &g = *static_cast<probe_game *>(context);
     if (g.call_at == site::start && !g.probed) {
@@ -111,6 +112,7 @@ gltfx_rslt<void> cb_start(void *context, gltfx_app &app) noexcept {
     return gltfx_rslt<void>::ok();
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void cb_event(void *context, gltfx_app &app, const gltfx_input_event &event) noexcept {
     auto &g = *static_cast<probe_game *>(context);
     ++g.events;
@@ -121,6 +123,7 @@ void cb_event(void *context, gltfx_app &app, const gltfx_input_event &event) noe
     }
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void cb_frame(void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept {
     auto &g = *static_cast<probe_game *>(context);
     ++g.frames;
@@ -133,6 +136,7 @@ void cb_frame(void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept 
     }
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void cb_render(void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept {
     auto &g = *static_cast<probe_game *>(context);
     ++g.renders;
@@ -142,6 +146,7 @@ void cb_render(void *context, gltfx_app &app, const gltfx_frame_tick &) noexcept
     }
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void cb_stop(void *context, gltfx_app &app) noexcept {
     auto &g = *static_cast<probe_game *>(context);
     ++g.stops;
@@ -207,6 +212,7 @@ struct pump_ports {
     gltfx_rslt<void> present() noexcept { return gltfx_rslt<void>::ok(); }
     bool close_requested() const noexcept { return tick_count >= ticks_before_close; }
 
+    // NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
     gltfx_rslt<void> pump_events() noexcept {
         const std::size_t index = static_cast<std::size_t>(pump_reads);
         ++pump_reads;
@@ -233,6 +239,7 @@ struct captured {
     std::vector<std::pair<std::string, std::string>> fields;
 };
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void capture(void *context, const gltfx_log_event &event) noexcept {
     auto *out = static_cast<std::vector<captured> *>(context);
     captured record;

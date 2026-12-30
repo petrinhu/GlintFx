@@ -64,7 +64,7 @@ std::array<routed_message, 4> routed_messages() {
 }
 
 bool all_bytes_are(const canary_bytes &bytes, unsigned char value) {
-    for (unsigned char byte : bytes) {
+    for (const unsigned char byte : bytes) {
         if (byte != value) {
             return false;
         }

@@ -36,6 +36,7 @@ namespace {
 
 std::vector<void *> g_destroyed;
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 void log_destroy(void *context) noexcept { g_destroyed.push_back(context); }
 
 bool noop_on_frame(void * /*context*/, const glintfx::gltfx_frame_tick & /*tick*/) noexcept {

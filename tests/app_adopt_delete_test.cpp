@@ -177,6 +177,7 @@ struct counted_game {
     // refused game is deleted by the engine. The result is kept in globals, read after the run.
     void run_second_refused() noexcept {
         const gltfx_rslt<int> nested = glintfx::gltfx_run_app(
+            // NOLINTNEXTLINE(bugprone-unhandled-exception-at-new) reason: OOM fails the test
             valid_desc(), glintfx::gltfx_adopt_app_callbacks(new second_game{}));
         g_nested_has_error = nested.has_error();
         g_nested_running = nested.has_error() &&
@@ -192,15 +193,17 @@ struct counted_game {
             if (!window_ready(app)) {
                 if (frames_seen > k_active_deadline_frames) {
                     g_never_active = true;
-                    std::fprintf(stdout, "app_adopt_delete_test: window never ready in %d frames\n",
-                                 frames_seen);
+                    (void)std::fprintf(stdout,
+                                       "app_adopt_delete_test: window never ready in %d frames\n",
+                                       frames_seen);
                     app.quit(8);
                 }
                 return;
             }
             g_close_sent = true;
             g_active_frame = frames_seen;
-            std::fprintf(stdout, "MEASURED app_adopt_delete.active_frame=%d\n", g_active_frame);
+            (void)std::fprintf(stdout, "MEASURED app_adopt_delete.active_frame=%d\n",
+                               g_active_frame);
             send_close_to_window(app);
         } else if (++frames_after_close > k_close_deadline_frames) {
             app.quit(7);
@@ -214,7 +217,7 @@ struct counted_game {
         return FindWindowW(nullptr, k_window_title_w) != nullptr;
     }
     static void send_close_to_window(gltfx_app &) noexcept {
-        const HWND window = FindWindowW(nullptr, k_window_title_w);
+        HWND window = FindWindowW(nullptr, k_window_title_w);
         if (window == nullptr || PostMessageW(window, WM_CLOSE, 0, 0) == 0) {
             g_send_failed = true;
         }

@@ -117,6 +117,15 @@ GLINTFX_TEST(hex_and_decimal_numbers_keep_their_literal) {
     }
 }
 
+GLINTFX_TEST(uppercase_hex_prefix_is_one_number) {
+    const drained d = drain("0XaB");
+    GLINTFX_CHECK(!d.error.has_value());
+    GLINTFX_CHECK(d.tokens.size() == 2); // 0XaB, end_of_input
+    if (d.tokens.size() == 2) {
+        GLINTFX_CHECK(d.tokens[0].kind == token_kind::number && d.tokens[0].text == "0XaB");
+    }
+}
+
 GLINTFX_TEST(line_comment_and_block_comment_are_skipped) {
     // Line 3 is " */ b": the b sits at column 5.
     drained d = drain("// line one\n a /* block\n */ b");
@@ -344,6 +353,15 @@ GLINTFX_TEST(space_inside_keycode_name_is_an_error_at_that_space) {
     }
 }
 
+GLINTFX_TEST(del_inside_keycode_name_is_an_error_at_that_byte) {
+    const drained d = drain("<A\x7f>");
+    GLINTFX_CHECK(d.error.has_value());
+    if (d.error) {
+        GLINTFX_CHECK(d.error->kind == lex_error_kind::invalid_keycode_name_character);
+        GLINTFX_CHECK(d.error->column == 3);
+    }
+}
+
 GLINTFX_TEST(malformed_numbers_are_errors_at_their_start) {
     drained bare_hex = drain("0x");
     GLINTFX_CHECK(bare_hex.error.has_value());
@@ -365,6 +383,17 @@ GLINTFX_TEST(error_is_sticky_and_the_stream_is_not_resumed) {
     auto second = lx.next();
     GLINTFX_CHECK(!first && first.error().kind == lex_error_kind::invalid_character);
     GLINTFX_CHECK(!second && second.error().kind == lex_error_kind::invalid_character);
+}
+
+GLINTFX_TEST(unterminated_comment_error_repeats) {
+    lexer lx("a /* b");
+    const auto word = lx.next();
+    auto first = lx.next();
+    auto second = lx.next();
+    GLINTFX_CHECK(word && word->kind == token_kind::identifier);
+    GLINTFX_CHECK(!first && first.error().kind == lex_error_kind::unterminated_comment);
+    GLINTFX_CHECK(!second && second.error().kind == lex_error_kind::unterminated_comment);
+    GLINTFX_CHECK(!second && second.error().line == 1 && second.error().column == 3);
 }
 
 GLINTFX_TEST(tokens_before_an_error_are_all_delivered) {

@@ -135,8 +135,8 @@ GLINTFX_TEST(every_scalar_value_is_valid_and_every_surrogate_is_refused) {
     GLINTFX_CHECK(scalars == 1112064);
 }
 
-// AC15: the position of the first refused byte. The expected value comes from the index where
-// the test put the vector, never from the implementation.
+// AC15: the index where the first refused sequence starts. The expected value comes from the
+// index where the test put the vector, never from the implementation.
 GLINTFX_TEST(position_of_first_error_follows_the_ascii_prefix) {
     const std::string refused[] = {
         bytes({0xC0, 0x80}),

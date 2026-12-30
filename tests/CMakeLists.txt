@@ -376,6 +376,10 @@ glintfx_add_test(asset_file_ceiling_test)
 # (classified on every system) and POSIX character devices and FIFOs. See the file's own header.
 glintfx_add_test(asset_file_refusal_test)
 
+# FILE-UTF8 (TODO.md, GODS_LAWS.md GL-04/GL-20): os_error_code() of a failed read is the system's
+# own code, on every system. See the file's own header comment.
+glintfx_add_test(asset_file_os_code_test)
+
 # FILE-UTF8 (TODO.md, GODS_LAWS.md GL-04/GL-20): a path longer than 260 characters reads the same
 # bytes as a short one. One CTest entry per case, so each case's result and each declared skip is
 # counted on its own (GL-40). The cases whose precondition a runner may lack (the UNC share and

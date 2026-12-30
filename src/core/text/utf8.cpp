@@ -60,8 +60,8 @@ bool rule_for_lead(unsigned char lead, sequence_rule &rule) noexcept {
     return false;
 }
 
-// Reads the sequence that starts at pos. Each byte is checked in order, so a refusal is always
-// reported at the first byte that breaks the rule.
+// Reads the sequence that starts at pos, checking each byte in order. A refusal carries no byte
+// position: the caller reports the position where the refused sequence starts.
 scan_step scan_sequence(std::string_view text, std::size_t pos) noexcept {
     sequence_rule rule{};
     if (!rule_for_lead(static_cast<unsigned char>(text[pos]), rule)) {

@@ -339,6 +339,28 @@ a `MAJOR` version change (see the [Home](Home) page). It reads the whole file
 into memory first, whatever its size: the limits bound the pixels, never the
 file.
 
+On Windows, the path may be longer than 260 characters.
+`gltfx_png_load_file()` opens it with no setting in your program (no
+`longPathAware` manifest) and none in the registry (no `LongPathsEnabled`
+value). A relative path is resolved against the current folder of your
+program at the moment of the call. What to know before you rely on it:
+
+- The limit is 32,767 UTF-16 units, counted together with the `\\?\` or
+  `\\?\UNC\` prefix that the framework adds. A character outside the Basic
+  Multilingual Plane counts as two units. A longer path is refused with
+  `io_failure`, and nothing is opened.
+- The reads were tested on paths of a few hundred units. At the limit, only
+  the refusal was tested.
+- Windows lets your program stand in a current folder longer than 260
+  characters only when both are set: the `longPathAware` manifest in your
+  program and the `LongPathsEnabled` value of the system, which an
+  administrator sets. Reading a relative path from such a folder was tested
+  only with both set.
+- This call refuses a path to a network share (`\\server\share\...`) with
+  `invalid_argument`.
+- On Linux nothing changes: the path goes to the system as it is, with the
+  system's own limit.
+
 ## Threads
 
 The calls that read a PNG keep no state between calls and share none. Several

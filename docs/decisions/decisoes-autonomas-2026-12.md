@@ -4177,6 +4177,18 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **O que fica:** o conserto do `SELFTEST-TMP-LEAK`, em `tests/tools/selftest_scratch.py`, que os sete autotestes usam. Ele apaga a pasta e falha se ela continuar lá.
 - **Custo aceito:** se uma ferramenta voltar a deixar pasta por outro caminho, só a limpeza do disco percebe.
 
+## 28/12/2026 | Os ramos de ondas futuras são terminados agora, e o PR #350 sai da guarda para a W11 (D-WP1-0636) | ordem do líder, relatada pelo main
+
+- **Fonte:** a ordem de serviço do main a um agente `backend-engineer`, em 28/12/2026. Este registro não leu a fala do líder no transcript: não há verbatim nem hora conferidos.
+- **Autor:** agente `backend-engineer`, ramo `w9c-keymap-lex-tokens-2812`.
+
+### D-WP1-0636 - Terminar agora os ramos de ondas futuras
+
+- **O que fica decidido:** os ramos de trabalho de ondas futuras são terminados agora. No caso do PR #350 (o leitor em itens do texto do mapa de teclado), isto substitui a decisão de 24/12/2026, ~07:25, *"Guardar (Recomendado)"* para a onda W11.
+- **O que entra por aqui:** só o leitor em itens, no item `KEYMAP-LEX-TOKENS` do `TODO.md`. O restante da leitura do mapa de teclado continua pendente.
+- **O PR #350:** continua aberto; o conteúdo dele é reaplicado num ramo novo, com os cinco defeitos conhecidos consertados.
+- **O número:** a D-WP1-0635 está no PR #421, ainda aberto.
+
 ## 28/12/2026 | Leitura da entrada padrão: terminar inteira, com o cabeçalho público (D-WP1-0638)
 
 ### D-WP1-0638 - A leitura da entrada padrão é terminada, inclusive a parte que o jogo consegue chamar

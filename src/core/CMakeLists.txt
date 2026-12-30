@@ -69,3 +69,6 @@ target_sources(glintfx_library PRIVATE rng/pcg32.cpp rng/splitmix64.cpp rng/xosh
 # PUBLIC-UTF8-CHECK (W9): the public UTF-8 check, gltfx_utf8_is_valid and gltfx_utf8_validate, pure
 # and in core/ (GODS_LAWS.md GL-19); the one atom the file loader and the window title both use.
 target_sources(glintfx_library PRIVATE text/utf8.cpp)
+
+# KEYMAP-LEX-TOKENS (GL-06): the pure XKB keymap lexer, no OS call (GL-19 core layer).
+target_sources(glintfx_library PRIVATE xkb_lexer.cpp)

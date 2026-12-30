@@ -5,11 +5,12 @@
 #include <cstddef>
 
 // png_alloc_counter.hpp - the allocation counter of the one-call PNG forms (IMG-PNG-LOAD:
-// png_decode_owned_test and png_load_file_test). The test executable replaces the global
-// operator new and delete (png_alloc_counter.cpp, linked into those two tests only): it counts
-// the requests while the record is on, keeps their sizes in order, and can fail the Nth
-// array request on purpose, so that a request that is not there cannot be mistaken for one that
-// is. The counters are fixed-size: a request made by the counter itself never recurses.
+// png_decode_owned_test and png_load_file_test; also stdin_bytes_alloc_probe). The test executable
+// replaces the global operator new and delete (png_alloc_counter.cpp, linked into those three
+// executables only): it counts the requests while the record is on, keeps their sizes in order, and
+// can fail the Nth array request on purpose, so that a request that is not there cannot be mistaken
+// for one that is. The counters are fixed-size: a request made by the counter itself never
+// recurses.
 
 namespace glintfx::test::png_alloc {
 

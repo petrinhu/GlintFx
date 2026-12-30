@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Added
+
+- **The whole standard input can be read in binary** (`include/glintfx/platform/io/stdin_bytes.hpp`, experimental): `glintfx::io::gltfx_read_stdin_bytes(max_bytes)` returns every byte up to the end of the input, unchanged on Linux and Windows. The default ceiling is 512 MiB. An input over the ceiling returns `limit_exceeded`, a terminal is refused at once with `invalid_argument`, a refusal of memory returns `out_of_memory`, and a failed read or a missing standard input returns `io_failure`. No failure returns part of the input, and the bytes already read by a failed call are lost. Bytes already buffered by `std::cin` or stdio are not returned.
+
 ### Fixed
 
 - **Windows: an ordinary file whose name looks like a legacy device name, such as `COM1.txt` or `NUL.txt`, gets the `\\?\` prefix like any other file.** Since `0.17.0.0`, `gltfx_load_file_bytes()` kept the caller's spelling for every path whose file name looked like `CON`, `NUL`, `COMn`, `LPTn` and the like, with or without an extension, so a long path to such a file never got the `\\?\` prefix. The loader no longer keeps its own list of these names: Windows decides what is a device when the loader asks it for the full path before the open. A name that Windows resolves to a device keeps the caller's spelling, as before. A name that Windows leaves in its folder is an ordinary file and gets the prefix like any other drive or UNC path. No signature changes.

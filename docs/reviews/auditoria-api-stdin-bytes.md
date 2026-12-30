@@ -33,4 +33,4 @@
 - `read_stdin_pieces` está em `detail`, mas é exportado e chamado por código compilado no lado do consumidor: a assinatura dele é contrato binário de fato.
 - `max_bytes == 0` significa "o padrão"; não há como pedir teto zero.
 - A leitura ignora o que `std::cin` ou `stdio` já guardaram; o cabeçalho diz.
-- O cabeçalho promete agora a espera em modo sem espera em todo sistema. A promessa é provada por `nonblocking_pipe_with_a_slow_writer_is_read_to_the_end`, nas duas versões de `stdin_read_to_end_test`; o cabeçalho não cita o teste.
+- O cabeçalho promete a espera em modo sem espera no Linux e, no Windows, só para cano sem espera, não para outros tipos de alça. A promessa é provada por `nonblocking_pipe_with_a_slow_writer_is_read_to_the_end`, nas duas versões de `stdin_read_to_end_test`; o cabeçalho não cita o teste.

@@ -30,6 +30,7 @@ using glintfx::platform::stdin_read_category;
 using glintfx::platform::stdin_read_error;
 using read_result = std::expected<std::vector<std::byte>, stdin_read_error>;
 
+// NOLINTNEXTLINE(bugprone-exception-escape) reason: a throw fails the test
 bool append_to_vector(void *context, const std::byte *data, std::size_t size) noexcept {
     auto *out = static_cast<std::vector<std::byte> *>(context);
     out->insert(out->end(), data, data + size);

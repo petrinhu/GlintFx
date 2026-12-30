@@ -1,10 +1,14 @@
 # Veredito: revisão N1 pesada do PR 380, recorte com cantos arredondados e giro (R2D-CLIP-SHAPE)
 
-Commit revisado: 8f6b0c4f8b6df666bb90e7379702b5e4968eb409
+Commit revisado: 03438ca764dad61d1684f1bec94565b4f45fe305
 
 Veredito: APROVADO
 
 **Aprovado para revisão, ainda não para mesclar: o CI verde no head, com o rótulo `fecha-parte` e os casos de pixel P1 a P21, continua obrigatório antes da mescla (GL-50 e D-WP1-0640).** Às 19:27 de 28/12 não havia CI verde.
+
+## Conferência extra, só do que veio depois de 28/12 (feita pelo main, 30/12)
+
+Liberada pelo líder, sem critério novo; a revisão é do main por fala dele em 29/12. Lido o diff de `8f6b0c4f` até `f0aa0716`: no código do framework muda só o programa do recorte (`clip_shape_glsl.cpp`: o arco chato conta também até meio pixel além da linha do centro do canto, e a coordenada no eixo recebe o piso de 0,0001 px antes da bisseção) e textos dos cabeçalhos de desenho; nos testes, além dos casos P21 e P22 (vistos vermelhos em contêiner antes do conserto) e das marcas para o conferidor do Windows, a faixa suave do P14 passa a ser julgada entre dois valores escritos antes (ideal e sem a segunda sombra), com a célula nova "faixa escurece menos" (não vista vermelha: sabotagem fora do escopo pela L-27). Run 52764651856: 32 trabalhos, sem falha; no Windows, compartilhado e estático, 37 linhas de pixel cada, 0 ruins, P14 suave com mais_claras=152. CachyOS, Ubuntu e Arch sem conferência por pixel do desenho 2D, dispensados pelo líder nesta data.
 
 ## Conferência do conserto (exceção à GL-12, D-WP1-0640)
 

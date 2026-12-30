@@ -60,19 +60,56 @@ float clip_ellipse_signed(vec2 u, vec2 r) {
     return inside ? -magnitude : magnitude;
 }
 
+// Distance from a point inside the shape, at or just past the centre line of a corner (0 < u.x < r.x,
+// u.y <= 0), to the arc of that corner, for r.x > r.y: the long axis runs along the line, so the arc
+// can pass nearer than any side of the box. For a unit normal n of the arc's quadrant the distance to
+// the tangent line, |r n| - n.u, is never under the true one and equals it at the nearest point. That
+// point's normal is (u.x / (e - w), -u.y / w), with e = r.x^2 - r.y^2 and w the smallest root of
+// (r.x u.x / (e - w))^2 + (r.y u.y / w)^2 = 1, found by bisection.
+float clip_arc_past_line(vec2 u, vec2 r) {
+    float e = r.x * r.x - r.y * r.y;
+    float v = max(-u.y, 0.0001); // on the line itself the normal is the limit from just past it
+    float lo = 0.0;
+    float hi = e;
+    for (int i = 0; i < k_clip_steps; ++i) {
+        float w = 0.5 * (lo + hi);
+        float rest = max(e - w, 0.000001);
+        vec2 g = vec2(r.x * u.x / rest, r.y * v / w);
+        if (dot(g, g) > 1.0 && g.x * g.x * w < g.y * g.y * rest) {
+            lo = w;
+        } else {
+            hi = w;
+        }
+    }
+    float w = 0.5 * (lo + hi);
+    vec2 n = normalize(vec2(u.x * w, v * max(e - w, 0.0)));
+    return length(r * n) - dot(n, u);
+}
+
 // The corner on the side `side` of the centre cuts the box with its ellipse, wherever the pixel is:
 // a radius above half a side reaches past the middle of the shape, so the quadrant of the pixel
-// does not name the corner.
+// does not name the corner. Its arc also counts just past the corner's centre line, within the half
+// pixel where it can still change the coverage: a flat arc runs that close to the line for a long way.
 float clip_corner(float dist, vec2 p, vec2 half_size, vec2 r, vec2 side) {
     vec2 u = side * p - (half_size - r);
-    if (r.x > 0.0 && r.y > 0.0 && u.x > 0.0 && u.y > 0.0) {
+    if (r.x <= 0.0 || r.y <= 0.0) {
+        return dist;
+    }
+    if (u.x > 0.0 && u.y > 0.0) {
         return max(dist, clip_ellipse_signed(u, r));
+    }
+    if (r.x > r.y && u.x > 0.0 && u.x < r.x && u.y > -0.5 && u.y <= 0.0) {
+        return max(dist, -clip_arc_past_line(u, r));
+    }
+    if (r.y > r.x && u.y > 0.0 && u.y < r.y && u.x > -0.5 && u.x <= 0.0) {
+        return max(dist, -clip_arc_past_line(u.yx, r.yx));
     }
     return dist;
 }
 
 // Signed distance from the pixel centre to the edge of one shape, in pixels: the box, cut by every
-// corner. Where two arcs cross at an angle, the larger of the two distances is taken.
+// corner. Where two arcs cross at an angle, the larger of the two distances is taken. More than half
+// a pixel inside, the value may name a side farther than the edge; the coverage is 1 either way.
 float clip_shape_distance(clip_entry s, vec2 pixel) {
     vec2 offset = pixel - s.a.xy;
     float cs = s.b.x;

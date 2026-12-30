@@ -789,16 +789,20 @@ void cases_p20_unequal_corners(const cells_context &c) {
 }
 
 // P21: the radius ceiling of the public text, 65536 pixels, on the card: the arc crosses the
-// window.
+// window. The flat and the thin ellipse keep a flat arc within half a pixel past the corner's
+// centre line, one along a row and the other along a column.
 void cases_p21_radius_ceiling(const cells_context &c) {
     constexpr double r = 65536.0;
     const double back = r * (1.0 - std::cos(k_pi / 4.0));
     const oracle_shape circle{160.3 - back, 120.7 - back, 2.0 * r, 2.0 * r, r, r, 0.0};
     const oracle_shape flat{20.25, 40.3, 2.0 * r, 100, r, 2.0, 0.0};
+    const oracle_shape thin{20.25, 40.3, 100, 2.0 * r, 2.0, r, 0.0};
     check_hard(c, "P21 circulo no teto, borda dura", circle);
     check_smooth(c, "P21 circulo no teto, borda suave", circle);
     check_hard(c, "P21 elipse no teto por 2, borda dura", flat);
     check_smooth(c, "P21 elipse no teto por 2, borda suave", flat);
+    check_hard(c, "P21 elipse de 2 por o teto, borda dura", thin);
+    check_smooth(c, "P21 elipse de 2 por o teto, borda suave", thin);
 }
 
 void run_shape_cases(const cells_context &c) {

@@ -443,9 +443,10 @@ inline constexpr unsigned long k_win_access_denied = 5;
 inline constexpr unsigned long k_win_sharing_violation = 32;
 inline constexpr unsigned long k_win_invalid_name = 123;
 
-// Sets errno from a Win32 error code, so open_failure() and read_stream_bytes() map it like the
-// POSIX path does. errno is set here, in the consumer's compiled code: a library's errno may belong
-// to another C runtime.
+// Sets errno from a Win32 error code, so open_failure() and read_stream_bytes() classify it like
+// the POSIX path does. errno only classifies: what reaches os_error_code() is the Win32 code
+// itself, handed up through system_code. errno is set here, in the consumer's compiled code: a
+// library's errno may belong to another C runtime.
 inline void set_errno_from_os_code(unsigned long code) noexcept {
     switch (code) {
     case k_win_file_not_found:
@@ -476,12 +477,14 @@ GLINTFX_API long long win_read(native_fd fd, char *buffer, std::size_t count,
                                unsigned long *os_code) noexcept;
 GLINTFX_API void win_close(native_fd fd) noexcept;
 
-// Opens for reading. Returns -1 and sets errno on failure.
-[[nodiscard]] inline native_fd native_open_read(const std::filesystem::path &fs_path) noexcept {
+// Opens for reading. Returns -1, sets errno and puts GetLastError() in system_code on failure.
+[[nodiscard]] inline native_fd native_open_read(const std::filesystem::path &fs_path,
+                                                std::int64_t &system_code) noexcept {
     unsigned long os_code = 0;
     bool is_directory = false;
     const native_fd fd = win_open_read(fs_path.c_str(), &os_code, &is_directory);
     if (fd == -1) {
+        system_code = static_cast<std::int64_t>(os_code);
         set_errno_from_os_code(os_code);
         if (is_directory) {
             errno = EISDIR;
@@ -504,11 +507,14 @@ GLINTFX_API void win_close(native_fd fd) noexcept;
     return false;
 }
 
-// One read call. Returns the bytes read (0 at end of file), or -1 with errno set.
-[[nodiscard]] inline long long native_read(native_fd fd, char *buffer, std::size_t count) noexcept {
+// One read call. Returns the bytes read (0 at end of file), or -1 with errno set and GetLastError()
+// in system_code.
+[[nodiscard]] inline long long native_read(native_fd fd, char *buffer, std::size_t count,
+                                           std::int64_t &system_code) noexcept {
     unsigned long os_code = 0;
     const long long got = win_read(fd, buffer, count, &os_code);
     if (got < 0) {
+        system_code = static_cast<std::int64_t>(os_code);
         set_errno_from_os_code(os_code);
     }
     return got;
@@ -524,8 +530,14 @@ using native_fd = int;
 // Opens for reading without following a FIFO or device into a hang
 // (O_NONBLOCK), without making a terminal the controlling terminal (O_NOCTTY),
 // and closes on exec.
-[[nodiscard]] inline native_fd native_open_read(const std::filesystem::path &fs_path) noexcept {
-    return ::open(fs_path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOCTTY);
+// Returns -1 with errno set, and the same errno in system_code, on failure.
+[[nodiscard]] inline native_fd native_open_read(const std::filesystem::path &fs_path,
+                                                std::int64_t &system_code) noexcept {
+    const native_fd fd = ::open(fs_path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOCTTY);
+    if (fd < 0) {
+        system_code = errno;
+    }
+    return fd;
 }
 
 // First filter, by name, before the open: true when stat() on the name succeeds
@@ -547,9 +559,14 @@ native_name_is_known_non_regular(const std::filesystem::path &fs_path) noexcept 
 }
 
 // One read call. Returns the bytes read (0 at end of file), or -1 with errno
-// set.
-[[nodiscard]] inline long long native_read(native_fd fd, char *buffer, std::size_t count) noexcept {
-    return static_cast<long long>(::read(fd, buffer, count));
+// set, and the same errno in system_code.
+[[nodiscard]] inline long long native_read(native_fd fd, char *buffer, std::size_t count,
+                                           std::int64_t &system_code) noexcept {
+    const auto got = static_cast<long long>(::read(fd, buffer, count));
+    if (got < 0) {
+        system_code = errno;
+    }
+    return got;
 }
 
 inline void native_close(native_fd fd) noexcept { ::close(fd); }
@@ -558,8 +575,8 @@ inline void native_close(native_fd fd) noexcept { ::close(fd); }
 
 // Maps a failed open to what it means. errno is read first, before anything
 // else can change it. The path names nothing: not_found. Anything else:
-// io_failure with the system code.
-[[nodiscard]] inline gltfx_err open_failure(std::string_view path_view) {
+// io_failure with system_code, the system's own code (errno, or GetLastError() on Windows).
+[[nodiscard]] inline gltfx_err open_failure(std::string_view path_view, std::int64_t system_code) {
     const int code = errno;
     if (code == ENOENT || code == ENOTDIR) {
         return gltfx_err(gltfx_err_code::not_found).with_path(path_view);
@@ -567,7 +584,9 @@ inline void native_close(native_fd fd) noexcept { ::close(fd); }
     if (code == EISDIR) {
         return gltfx_err(gltfx_err_code::invalid_argument).with_path(path_view);
     }
-    return gltfx_err(gltfx_err_code::io_failure).with_path(path_view).with_os_error_code(code);
+    return gltfx_err(gltfx_err_code::io_failure)
+        .with_path(path_view)
+        .with_os_error_code(system_code);
 }
 
 // The refusal of a file past the ceiling. rejected_value names the rule that
@@ -590,9 +609,10 @@ inline void native_close(native_fd fd) noexcept { ::close(fd); }
 read_stream_bytes(native_fd fd, std::uint64_t ceiling, std::string_view path_view) {
     std::vector<std::byte> contents;
     std::array<char, k_read_chunk_bytes> chunk{};
+    std::int64_t system_code = 0;
     for (;;) {
         errno = 0;
-        const long long got = native_read(fd, chunk.data(), chunk.size());
+        const long long got = native_read(fd, chunk.data(), chunk.size(), system_code);
         if (got == 0) {
             break;
         }
@@ -600,10 +620,9 @@ read_stream_bytes(native_fd fd, std::uint64_t ceiling, std::string_view path_vie
             if (errno == EINTR) {
                 continue;
             }
-            const int code = errno;
             return gltfx_rslt<std::vector<std::byte>>::err(gltfx_err(gltfx_err_code::io_failure)
                                                                .with_path(path_view)
-                                                               .with_os_error_code(code));
+                                                               .with_os_error_code(system_code));
         }
         const auto size = static_cast<std::uint64_t>(got);
         if (contents.size() + size > ceiling) {
@@ -660,9 +679,10 @@ load_checked(std::string_view path_view, std::uint64_t ceiling, bool allow_netwo
             gltfx_err(gltfx_err_code::invalid_argument).with_path(path_view));
     }
     errno = 0;
-    const open_descriptor file(native_open_read(fs_path));
+    std::int64_t system_code = 0;
+    const open_descriptor file(native_open_read(fs_path, system_code));
     if (file.fd < 0) {
-        return gltfx_rslt<std::vector<std::byte>>::err(open_failure(path_view));
+        return gltfx_rslt<std::vector<std::byte>>::err(open_failure(path_view, system_code));
     }
     return read_open_regular_file(file.fd, ceiling, path_view);
 }

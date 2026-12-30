@@ -370,6 +370,11 @@ static int run_loop_parity() {
     // return sits between a move out and its move back, so no
     // destructor ever runs on a live handle. The display/window
     // handles are restored before the rest of this file runs.
+    //
+    // RED PROOF (27/12/2026, run on the CI server only): three throwaway
+    // mutants of refuse_if_closed() (no window check, no display check,
+    // window checked before display) each made the matching cell above
+    // fail. Runs and received values: docs/reviews/prova-vermelha-laco.md.
     // ===============================================================
     {
         const glintfx::gltfx_gl_context_desc probe_desc{};

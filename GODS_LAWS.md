@@ -896,6 +896,14 @@ Continua valendo do `CONTRACT.md` §6.4: erro nunca é engolido em silêncio, se
 - O N4 continua sem espelho (GL-12 do projeto).
 - **Exceção nomeada à L-35 global**, no precedente da GL-45 do projeto: a L-35 global diz que, com CI na nuvem, não se faz pré-CI obrigatório antes do push. Aqui a rodada inteira antes do envio continua, porque foi a escolha do líder nesta resposta.
 
+**EXCEÇÃO TEMPORÁRIA de 28/12/2026, 18:52, ordem do líder: o teste local fica dispensado nos ramos em resolução nesse dia, e a exceção caduca ao fim dele.** A hora é a da resposta, lida no histórico da sessão que fez a pergunta. Por `AskUserQuestion`, a pergunta foi, verbatim: *"Para a fila andar, posso dispensar o teste local nos ramos que estão sendo resolvidos hoje e deixar só o servidor testar? O servidor continua obrigatório antes de qualquer coisa entrar."* O líder escolheu, verbatim, *"Dispensar hoje (Recomendado)"*, opção cuja descrição dizia *"Vale só para estes ramos, só hoje. Os agentes enviam direto; o que já está rodando termina."*; a outra opção era *"Manter o teste local"*, com a descrição *"Nada muda; a fila anda uma por vez."* **Quebra confirmada pelo líder às 19:16** (LEI DAS LEIS), por nova `AskUserQuestion` que nomeou a GL-23, disse o que se perde sem o teste local e trouxe o argumento contra: à pergunta *"Confirma a quebra, só para os ramos de hoje, até 23:59?"*, ele respondeu, verbatim, *"Confirmo (Recomendado)"*. **A exceção** (os três primeiros itens são a decisão dele; os outros são leitura do agente, para torná-la executável):
+- Nos ramos que estão sendo resolvidos em 28/12/2026, o teste local fica dispensado e só o servidor testa: os agentes enviam direto.
+- O servidor continua obrigatório antes de qualquer coisa entrar.
+- O que já estava rodando na hora da resposta termina.
+- O teste local dispensado é a conferência desta lei: o `tools/preci.sh --changed` da fatia e a rodada `--fast` antes do envio. O portão continua o CI do servidor, como no resto desta lei, e o merge segue a GL-11 e a GL-50 do projeto.
+- A dispensa não toca os ganchos de commit, que continuam rodando (L-25 global: pular gancho só a pedido expresso do líder). Nada mais nesta lei muda.
+- Vale até 23:59 de 28/12/2026, hora de Recife. A partir de 29/12/2026, a regra acima volta inteira sem nova ordem, também no ramo que não fechou no dia 28, e este parágrafo fica só como registro.
+
 ## GL-24
 
 **Data:** 21/08/2026, decisões do líder que ajustam os manuais.

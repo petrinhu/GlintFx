@@ -51,6 +51,7 @@ enum class clip_refusal : std::uint8_t {
     not_a_number = 1,
     infinite = 2,
     negative_size = 3,
+    unreducible = 4, // a shape the card cannot be given exactly (clip_shape.hpp)
 };
 
 // The result of snapping one rectangle: the box (empty when refused) and the reason (none when

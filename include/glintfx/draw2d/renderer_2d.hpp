@@ -14,6 +14,7 @@
 #include <glintfx/core/rect.hpp>
 #include <glintfx/core/segment.hpp>
 #include <glintfx/core/transform.hpp>
+#include <glintfx/draw2d/clip_shape.hpp>
 #include <glintfx/draw2d/draw_layer.hpp>
 #include <glintfx/draw2d/fill_rule.hpp>
 #include <glintfx/draw2d/frame_2d_desc.hpp>
@@ -145,11 +146,16 @@ class gltfx_renderer_2d {
     //   - `unsupported`, rejected_value() naming the missing GL
     //     function (for example "glGenVertexArrays").
     //   - `platform_failure`, rejected_value() "vertex_shader",
-    //     "fragment_shader" or "program_link": the driver refused the
-    //     library's own drawing program. The driver's own message is
+    //     "fragment_shader" or "program_link": the driver refused one of
+    //     the library's own drawing programs. The driver's own message is
     //     sent to the log sink (core/log) as the field `driver_log` of
     //     the event `draw2d_program_rejected`; it is never put in the
     //     error, because it is a sentence in the driver's language.
+    //   - `platform_failure`, rejected_value() "clip_block": a drawing
+    //     program of the clip shapes was built, but the library could not
+    //     connect its uniform block to the uniform buffer (the driver
+    //     reports no such block, or an unusable offset alignment). No
+    //     message is logged for it.
     //   - `platform_failure`, rejected_value() "vertex_array_create":
     //     the graphics card did not give the renderer its vertex array
     //     or buffers (the GL error code, when there is one, is in
@@ -166,6 +172,10 @@ class gltfx_renderer_2d {
     // points to, not the handle. Several renderers may be opened over
     // the same context; each owns its own GPU objects. `desc` is read,
     // never stored.
+    //
+    // WHAT open() DOES IN GL for the clip shapes: besides the other
+    // objects, it makes a uniform buffer and two drawing programs, and it
+    // leaves the generic GL_UNIFORM_BUFFER binding with no buffer.
     //
     // Proved by: renderer_2d_facade_refusal_test (over a link seam, no
     // window: each of the two refusals above reaches neither the
@@ -326,6 +336,9 @@ class gltfx_renderer_2d {
     // nothing else is promised:
     //   - no program, no vertex array, no buffer and no texture bound
     //     (all zero), texture unit 0 active;
+    //   - when the pieces sent used a clip shape (push_clip_shape()),
+    //     also no buffer on binding point 0 of GL_UNIFORM_BUFFER nor on
+    //     its generic binding; with no shape, those are not touched;
     //   - blending on, as (ONE, ONE_MINUS_SRC_ALPHA) for color and
     //     alpha, with the blend equation ADD for both;
     //   - the polygon mode FILL for both faces;
@@ -360,8 +373,8 @@ class gltfx_renderer_2d {
     //     rejected_value() names the step and os_error_code() holds the
     //     GL error code);
     //   - `platform_failure`: the graphics card refused the frame's data
-    //     (rejected_value() "vertex_upload", "index_upload" or "draw",
-    //     the GL error code in os_error_code()), or the context could
+    //     (rejected_value() "vertex_upload", "index_upload",
+    //     "clip_upload" or "draw", the GL error code in os_error_code()), or the context could
     //     not be made current (the context's own error, passed on);
     //   - `invalid_argument`, rejected_value() "frame": no frame was
     //     open.
@@ -391,9 +404,10 @@ class gltfx_renderer_2d {
     // frame. The clip table of a segment has no limit: when its memory cannot grow, the piece is
     // dropped and counted in pieces_dropped_out_of_memory, and it paints nothing. The stack is
     // emptied by begin_frame(), and it is kept across begin_batch() and flush(). Clears (the colour
-    // clear of begin_frame() and the stencil clear of the shadows) ignore the clip. This version
-    // clips to an AXIS-ALIGNED rectangle. Pieces clipped away still count in pieces_drawn: the
-    // library does not cull them on the CPU. Proved by: renderer_2d_impl_test (the refused clip
+    // clear of begin_frame() and the stencil clear of the shadows) ignore the clip.
+    // push_clip_rect() clips to an axis-aligned rectangle; a turned or rounded clip is
+    // push_clip_shape() below. Pieces clipped away still count in pieces_drawn: the library does
+    // not cull them on the CPU. Proved by: renderer_2d_impl_test (the refused clip
     // calls reach the report, one per call). A batch transform set before or after the push never
     // moves the clip: the box it sets is the pixels of the surface, whatever translation, zoom or
     // rotation the batch carries. Proved by: renderer_2d_impl_test (the six renderer_2d_impl_q2_*
@@ -401,6 +415,32 @@ class gltfx_renderer_2d {
     GLINTFX_API void push_clip_rect(gltfx_rect_screen rect) noexcept;
     // Proved by: renderer_2d_impl_test (a pop with no push to undo is counted once)
     GLINTFX_API void pop_clip() noexcept;
+    // A clip with rounded corners and a turn (draw2d/clip_shape.hpp). It intersects the clip in
+    // force, and pop_clip() undoes it as it undoes a rectangle: one stack, and the ceiling of 64
+    // counts both kinds. `shape` is in SCREEN PIXELS of the surface, never moved by the batch
+    // transform.
+    //   - RADII that do not fit a side are all scaled down together, as CSS scales them. A radius
+    //     of zero on either axis makes a square corner.
+    //   - A shape of zero width or height clips everything.
+    //   - Refused, counted once, as invalid_value: a NaN or an infinity anywhere; a negative width,
+    //     height or radius; a corner radius, after the CSS scaling, above 65536 pixels, the same
+    //     on every surface; or a turned shape with a position or a size above 2^21 pixels. A
+    //     refused push still pushes the empty clip, so pop_clip() stays balanced.
+    //   - A shape that leaves the surface, partly or wholly, is not refused: what is outside is
+    //     not painted.
+    //   - edge hard: a pixel is painted when its centre is inside. A hard shape with no turn and no
+    //     radius is the clip push_clip_rect() makes of the same rectangle.
+    //   - edge smooth: pixels near the edge are partly painted, in a band one pixel wide.
+    // Nested shapes multiply their coverages. Two limits of the smooth edge: a shadow drawn after
+    // an opaque piece darkens the band less, and a child filled with exactly the shape of its clip
+    // shows the ground faintly in the band. Pieces clipped away still count in pieces_drawn.
+    // A frame that used a shape leaves binding point 0 of GL_UNIFORM_BUFFER, and the generic
+    // uniform buffer binding, with no buffer at flush() and finish_frame(): bind yours again if
+    // your own programs use them.
+    // Proved by: renderer_2d_facade_clip_test (refusals, the empty clip, the ceiling, outside a
+    // frame). Proved by: draw2d_clip_parity_test (the pixels of rounded, turned, nested and smooth
+    // clips).
+    GLINTFX_API void push_clip_shape(const gltfx_clip_shape &shape) noexcept;
 
     // Filled triangles, each corner with its own colour. `vertices` and
     // `indices` are read only during this call (docs/api-conventions.md R11);

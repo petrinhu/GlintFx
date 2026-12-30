@@ -12,6 +12,9 @@
 #include <glintfx/core/log/severity.hpp>
 
 #include "core/log/emit.hpp"
+#include "draw2d/buffer_upload.hpp"
+#include "draw2d/clip_chain_binding.hpp"
+#include "draw2d/clip_chain_segment.hpp"
 #include "draw2d/embedded_program.hpp"
 #include "draw2d/gl_stencil_contract.hpp"
 #include "draw2d/shadow_group.hpp"
@@ -30,15 +33,11 @@ using render::GLuint;
 // functions, not constants.
 constexpr GLenum k_gl_array_buffer = 0x8892;
 constexpr GLenum k_gl_element_array_buffer = 0x8893;
-constexpr GLenum k_gl_stream_draw = 0x88E0;
 constexpr GLenum k_gl_float = 0x1406;
 constexpr GLenum k_gl_unsigned_int = 0x1405;
 constexpr GLenum k_gl_triangles = 0x0004;
 constexpr GLenum k_gl_texture_2d = 0x0DE1;
 constexpr GLenum k_gl_scissor_test = 0x0C11;
-constexpr GLenum k_gl_out_of_memory = 0x0505;
-constexpr GLbitfield k_gl_map_write_bit = 0x0002;
-constexpr GLbitfield k_gl_map_invalidate_buffer_bit = 0x0008;
 
 // The layout of batch_vertex (triangle_batch.hpp): position, texture coordinate, color, q.
 constexpr GLsizei k_stride = static_cast<GLsizei>(sizeof(batch_vertex));
@@ -101,89 +100,6 @@ void delete_frame_objects(const render::gl_function_table &gl, GLuint vertex_arr
     if (vertex_buffer != 0) {
         gl.glDeleteBuffers(1, &vertex_buffer);
     }
-}
-
-// One buffer of the stream and what goes into it (D-B7-1, Introduce Parameter Object): the GL
-// target and name, the capacity the stream has RECORDED for it (updated here), and the bytes to
-// send.
-struct buffer_upload {
-    GLenum target = 0;
-    GLuint buffer = 0;
-    // cppcheck-suppress uninitMemberVarNoCtor ; reason: a reference member has no default: every
-    // buffer_upload is built by aggregate initialization, which binds it
-    std::size_t &capacity;
-    const void *data = nullptr;
-    std::size_t bytes = 0;
-};
-
-// Sends the bytes to the buffer bound to its target, growing its storage (doubling, never
-// shrinking) when they no longer fit. False when a mapping came back null or corrupted.
-[[nodiscard]] bool send_to_buffer(const render::gl_function_table &gl, const buffer_upload &upload,
-                                  vertex_upload_technique technique) noexcept {
-    const GLenum target = upload.target;
-    const void *data = upload.data;
-    const std::size_t bytes = upload.bytes;
-    std::size_t &capacity = upload.capacity;
-    gl.glBindBuffer(target, upload.buffer);
-    const bool must_grow = bytes > capacity;
-    if (must_grow) {
-        capacity = std::max(bytes, capacity * 2);
-    }
-    if (technique == vertex_upload_technique::orphan_and_sub_data) {
-        // Orphaning on EVERY upload is the technique: the driver hands out fresh storage instead of
-        // waiting for the card to finish with the old one.
-        gl.glBufferData(target, static_cast<GLsizeiptr>(capacity), nullptr, k_gl_stream_draw);
-        gl.glBufferSubData(target, 0, static_cast<GLsizeiptr>(bytes), data);
-        return true;
-    }
-    if (must_grow) {
-        gl.glBufferData(target, static_cast<GLsizeiptr>(capacity), nullptr, k_gl_stream_draw);
-    }
-    void *mapped = gl.glMapBufferRange(target, 0, static_cast<GLsizeiptr>(bytes),
-                                       k_gl_map_write_bit | k_gl_map_invalidate_buffer_bit);
-    if (mapped == nullptr) {
-        return false;
-    }
-    std::memcpy(mapped, data, bytes);
-    return gl.glUnmapBuffer(target) != 0;
-}
-
-// What the operation left in the queue: the first error, and whether any of them was out-of-memory.
-struct gl_errors_of_operation {
-    GLenum first = 0;
-    bool out_of_memory = false;
-};
-
-[[nodiscard]] gl_errors_of_operation read_gl_errors(const render::gl_function_table &gl) noexcept {
-    gl_errors_of_operation result;
-    for (int read = 0; read < k_max_gl_error_reads; ++read) {
-        const GLenum error = gl.glGetError();
-        if (error == 0) {
-            break;
-        }
-        if (result.first == 0) {
-            result.first = error;
-        }
-        result.out_of_memory = result.out_of_memory || error == k_gl_out_of_memory;
-    }
-    return result;
-}
-
-// The error of a step whose GL queue held `errors`: GL_OUT_OF_MEMORY is out_of_memory, anything
-// else is platform_failure; the token names the step and the GL code rides in os_error_code.
-[[nodiscard]] gltfx_err error_of_step(const gl_errors_of_operation &errors,
-                                      std::string_view token) noexcept {
-    const GLenum code = errors.out_of_memory ? k_gl_out_of_memory : errors.first;
-    gltfx_err error(errors.out_of_memory ? gltfx_err_code::out_of_memory
-                                         : gltfx_err_code::platform_failure);
-    error.with_rejected_value(token).with_os_error_code(static_cast<std::int64_t>(code));
-    return error;
-}
-
-// A step that failed WITHOUT a GL error (a null or corrupted mapping, a glGen* that gave 0 with
-// nothing in the queue): platform_failure with the token and no GL code.
-[[nodiscard]] gltfx_err error_without_gl_code(std::string_view token) noexcept {
-    return gltfx_err(gltfx_err_code::platform_failure).with_rejected_value(token);
 }
 
 } // namespace
@@ -262,34 +178,6 @@ gltfx_rslt<void> create_frame_array(const render::gl_function_table &gl,
     stream.frame_vertex_buffer = vertex_buffer;
     return gltfx_rslt<void>::ok();
 }
-
-namespace {
-
-// Sends one buffer, reads ITS errors BEFORE the next buffer is touched (so each carries its own
-// token), and on any failure forgets the capacity: send_to_buffer() recorded the grown capacity
-// BEFORE glBufferData had answered, and after a failure the buffer may not have it (an
-// out-of-memory growth keeps the OLD store), so a later batch that "fits" the recorded capacity
-// would map past the real store and fail for ever. Forgetting it makes the next upload specify the
-// store again.
-[[nodiscard]] gltfx_rslt<void> upload_one_buffer(const render::gl_function_table &gl,
-                                                 const buffer_upload &upload,
-                                                 vertex_upload_technique technique,
-                                                 std::string_view token) noexcept {
-    const bool sent = send_to_buffer(gl, upload, technique);
-    const gl_errors_of_operation errors = read_gl_errors(gl);
-    if (errors.first != 0 || !sent) {
-        upload.capacity = 0;
-    }
-    if (errors.first != 0) {
-        return gltfx_rslt<void>::err(error_of_step(errors, token));
-    }
-    if (!sent) {
-        return gltfx_rslt<void>::err(error_without_gl_code(token));
-    }
-    return gltfx_rslt<void>::ok();
-}
-
-} // namespace
 
 gltfx_rslt<void> upload_batch(const render::gl_function_table &gl, vertex_stream &stream,
                               vertex_upload_technique technique,
@@ -439,10 +327,12 @@ void apply_clip(const render::gl_function_table &gl, scissor_cursor &cursor, std
 // Everything draw_batch() carries from one run to the next: the texture, the stencil, the scissor
 // and the buffer GL is set for. One struct, so the helpers take it as one argument (GL-17).
 struct run_state {
-    texture_cursor texture; // as if none: u_textured is 0 until a run binds its own
-    stencil_cursor stencil; // one batch is one segment: no shadow has come yet
-    scissor_cursor scissor; // off, box unknown: set_gl_state_for_drawing() left it so
+    texture_cursor texture;  // as if none: u_textured is 0 until a run binds its own
+    stencil_cursor stencil;  // one batch is one segment: no shadow has come yet
+    scissor_cursor scissor;  // off, box unknown: set_gl_state_for_drawing() left it so
+    clip_chain_cursor chain; // nothing known at uniform point 0
     draw_buffer current = draw_buffer::common;
+    bool shaped = false; // the program in use is a clip variant
 };
 
 // Draws `run` with the passes shadow_group.hpp gives it, one draw call per pass, and says how many
@@ -477,34 +367,85 @@ struct run_state {
 
 namespace {
 
-// Binds the array and the program of the buffer a run reads (N5a). The common buffer is the state
-// the stream was set up with, so it is the one a batch with no frame starts from and never leaves.
-void bind_buffer_objects(const render::gl_function_table &gl, draw_buffer buffer,
-                         const batch_uniforms &uniforms) noexcept {
-    if (buffer == draw_buffer::frame) {
-        gl.glBindVertexArray(uniforms.frame_vertex_array);
-        gl.glUseProgram(uniforms.frame_program);
-        return;
+// The program of a run: by the buffer it reads, and whether its clip is a shape.
+[[nodiscard]] run_program program_of(const batch_uniforms &uniforms, draw_buffer buffer,
+                                     bool shaped) noexcept {
+    const bool frame = buffer == draw_buffer::frame;
+    if (shaped) {
+        return frame ? uniforms.shapes.frame : uniforms.shapes.common;
     }
-    gl.glBindVertexArray(uniforms.common_vertex_array);
-    gl.glUseProgram(uniforms.common_program);
+    if (frame) {
+        return run_program{uniforms.frame_program, uniforms.frame_textured_location,
+                           uniforms.frame_stencil_discard_location};
+    }
+    return run_program{uniforms.common_program, uniforms.textured_location,
+                       uniforms.stencil_discard_location};
 }
 
-} // namespace
+// What every step of one draw_batch() call reads and writes.
+struct draw_context {
+    // The references are bound here: a reference member has no default, so the constructor is
+    // what gives cppcheck (uninitMemberVarNoCtor) the initialisation it asks for.
+    draw_context(const render::gl_function_table &table, const batch_uniforms &uniform_values)
+        : gl(table), uniforms(uniform_values) {}
+    const render::gl_function_table &gl;
+    const batch_uniforms &uniforms;
+    // One batch is one segment, and every cursor starts as the batch found GL.
+    run_state state{};
+};
 
-namespace {
-
-// A switch of buffer is a switch of program: the array and the program of the new buffer are bound,
-// and each program's uniforms are read anew.
-void enter_buffer(const render::gl_function_table &gl, draw_buffer buffer,
-                  const batch_uniforms &uniforms, run_state &state) noexcept {
-    if (buffer == state.current) {
+// A switch of buffer or of variant is a switch of program: the array of the buffer and the program
+// are bound, and each program's uniforms are read anew. The common buffer with the common program
+// is the state the stream was set up with, so a batch with no frame and no shape never leaves it.
+void enter_program(draw_context &context, draw_buffer buffer, bool shaped) noexcept {
+    run_state &state = context.state;
+    if (buffer == state.current && shaped == state.shaped) {
         return;
     }
-    bind_buffer_objects(gl, buffer, uniforms);
+    context.gl.glBindVertexArray(buffer == draw_buffer::frame
+                                     ? context.uniforms.frame_vertex_array
+                                     : context.uniforms.common_vertex_array);
+    context.gl.glUseProgram(program_of(context.uniforms, buffer, shaped).program);
     state.current = buffer;
+    state.shaped = shaped;
     state.texture.textured = -1;
     state.stencil.discard_known = false;
+}
+
+// How a run is clipped: the index its scissor is taken from, and the offset of its chain when it
+// has one to bind.
+struct run_clip {
+    std::uint32_t scissor_index = 0;
+    std::uint32_t offset = k_chain_offset_unavailable;
+};
+
+// A chain that was not sent fails closed: index 1, the empty clip.
+[[nodiscard]] run_clip clip_of_run(std::uint32_t index, const batch_uniforms &uniforms) noexcept {
+    if (uniforms.clips == nullptr || uniforms.clips->chain_of(index).empty()) {
+        return run_clip{index, k_chain_offset_unavailable};
+    }
+    const clip_chain_segment *chains = uniforms.shapes.chains;
+    const std::uint32_t offset =
+        chains != nullptr ? chains->offset_of(index) : k_chain_offset_unavailable;
+    return run_clip{offset == k_chain_offset_unavailable ? 1U : index, offset};
+}
+
+// One run: its program, chain, texture and scissor, then its passes.
+void draw_one_run(draw_context &context, const draw_run &run, batch_draw_counts &counts) noexcept {
+    const render::gl_function_table &gl = context.gl;
+    run_state &state = context.state;
+    const run_clip clip = clip_of_run(run.state.clip, context.uniforms);
+    const bool shaped = clip.offset != k_chain_offset_unavailable;
+    enter_program(context, run.buffer, shaped);
+    if (shaped) {
+        (void)bind_clip_chain(gl, state.chain, context.uniforms.shapes.buffer, clip.offset);
+    }
+    const run_program program = program_of(context.uniforms, run.buffer, shaped);
+    if (bind_run_texture(gl, program.textured_location, run.state, state.texture)) {
+        ++counts.texture_switches;
+    }
+    apply_clip(gl, state.scissor, clip.scissor_index, context.uniforms);
+    counts.calls += draw_run_passes(gl, run, program.stencil_discard_location, state);
 }
 
 } // namespace
@@ -513,26 +454,16 @@ gltfx_rslt<batch_draw_counts> draw_batch(const render::gl_function_table &gl,
                                          const triangle_batch &batch,
                                          const batch_uniforms &uniforms) noexcept {
     batch_draw_counts counts;
-    run_state state; // one batch is one segment, and every cursor starts as the batch found GL
+    draw_context context{gl, uniforms};
+    const run_state &state = context.state;
     for (const draw_run &run : batch.runs()) {
-        enter_buffer(gl, run.buffer, uniforms, state);
-        const bool frame = run.buffer == draw_buffer::frame;
-        const std::int32_t textured_location =
-            frame ? uniforms.frame_textured_location : uniforms.textured_location;
-        if (bind_run_texture(gl, textured_location, run.state, state.texture)) {
-            ++counts.texture_switches;
-        }
-        apply_clip(gl, state.scissor, run.state.clip, uniforms);
-        const std::int32_t discard_location =
-            frame ? uniforms.frame_stencil_discard_location : uniforms.stencil_discard_location;
-        counts.calls += draw_run_passes(gl, run, discard_location, state);
+        draw_one_run(context, run, counts);
     }
     if (state.scissor.enabled) {
         gl.glDisable(k_gl_scissor_test); // the batch leaves the test off, as it found it
     }
-    if (state.current != draw_buffer::common) {
-        bind_buffer_objects(gl, draw_buffer::common, uniforms); // leave GL as the common state
-    }
+    // Leave GL as the common state (the common buffer, the common program).
+    enter_program(context, draw_buffer::common, false);
     counts.shadow_segments = state.stencil.shadow_came ? 1U : 0U;
     if (counts.calls == 0) {
         return gltfx_rslt<batch_draw_counts>::ok(counts);

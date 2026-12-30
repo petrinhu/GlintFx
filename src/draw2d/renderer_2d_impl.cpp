@@ -379,15 +379,16 @@ void renderer_2d_impl::drop_pending_without_context() noexcept {
 }
 
 bool renderer_2d_impl::upload_and_draw_batch() noexcept {
-    const gltfx_rslt<draw2d::batch_draw_counts> counts =
-        output.upload_and_draw(surface_width, surface_height, clips);
-    if (counts.has_error()) {
-        remember_error(counts.err());
+    const gltfx_rslt<draw2d::segment_draw> drawn =
+        output.upload_and_draw({clips, surface_width, surface_height});
+    if (drawn.has_error()) {
+        remember_error(drawn.err());
         return false;
     }
-    tally.draw_calls_issued(counts.value().calls);
-    tally.texture_switched(counts.value().texture_switches);
-    tally.shadow_segments_closed(counts.value().shadow_segments);
+    const draw2d::batch_draw_counts &counts = drawn.value().counts;
+    tally.draw_calls_issued(counts.calls);
+    tally.texture_switched(counts.texture_switches);
+    tally.shadow_segments_closed(counts.shadow_segments);
     return true;
 }
 
@@ -409,7 +410,8 @@ void renderer_2d_impl::send_pending(bool explicit_barrier) noexcept {
         drop_pending_without_context();
         return;
     }
-    const std::size_t added = output.add_pieces_in_paint_order(pieces, tally);
+    const std::size_t added =
+        output.add_pieces_in_paint_order(pieces, tally, {clips, surface_width, surface_height});
     const bool drawn = added > 0 && upload_and_draw_batch();
     settle_piece_counts(added, drawn);
     // The closed list of what is left, after every flush and at the end of the frame, even an empty

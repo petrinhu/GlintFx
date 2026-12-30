@@ -23,12 +23,17 @@
 //   - REFUSAL: clip_shape_is_valid() is false for any NaN or infinity, and for a negative width,
 //     height or radius. Zero width or height is valid: it is an empty shape.
 //   - HUGE VALUES: the distance is taken in the centred frame of the shape, so precision needs
-//     values near the surface. clip_shape_reduce_for_surface() brings an axis-aligned shape to a
+//     values near the surface. clip_shape_reduce_for_surface() brings a shape to a
 //     bounded frame without moving any edge that is visible; a shape it cannot reduce says so.
 //
 // The distance functions take a FITTED shape (clip_shape_fitted). The caller fits once.
 
 namespace glintfx::draw2d {
+
+// The largest corner radius, in pixels, that is sent to the card: the same on every surface
+// (leader, 28/12/2026). The card's single precision stays within a few hundredths of a pixel at
+// this size; draw2d_clip_parity_test P21 reads it back.
+inline constexpr double clip_shape_radius_ceiling = 65536.0;
 
 enum class clip_shape_edge : std::uint8_t {
     smooth = 0,
@@ -87,11 +92,13 @@ struct clip_shape_extent {
 // for a smooth one. Fail closed: a coverage the atom cannot compute (NaN) is 0, never a paint.
 [[nodiscard]] float clip_shape_coverage(const clip_shape &fitted, double px, double py) noexcept;
 
-// Brings a fitted, valid shape into the frame of a surface of surface_w x surface_h pixels: its
-// edges are clamped to [-bound, surface + bound], bound = max(surface) + 2. Only edges beyond the
-// bound move, and every pixel of the surface keeps its coverage. Returns false, and leaves the
-// shape untouched, when that cannot be done exactly: a radius beyond the bound, a clamp that
-// makes CSS scaling necessary, or a turned shape that is not already inside the bound.
+// Brings a fitted, valid shape into the frame of a surface of surface_w x surface_h pixels. With
+// reach = 2 * clip_shape_radius_ceiling + 2, an axis-aligned shape has its edges clamped to
+// [-reach, surface + reach]. A turned shape is clamped in its own frame, to the surface box grown
+// by reach on each end; the proof is in clip_shape.cpp. Every pixel of the surface keeps its
+// coverage up to the rounding of the local frame. A shape wholly beyond the surface becomes a shape
+// of no area. Returns false, and leaves the shape untouched, when a radius is above the ceiling, or
+// when a turned shape has a magnitude above 2^21 px, a declared limit of precision.
 [[nodiscard]] bool clip_shape_reduce_for_surface(clip_shape &shape, double surface_w,
                                                  double surface_h) noexcept;
 

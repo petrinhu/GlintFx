@@ -4565,3 +4565,33 @@ Contexto das quatro: às 15:24 o líder deu prioridade absoluta a um documento q
 - **Pergunta (19:59), verbatim:** *"A proposta #90 (verificação de estilo no Windows) falhou no servidor com 4 erros pequenos em arquivos de teste. Já usou as duas revisões que a lei GL-12 permite. Conserto e quebro a lei para mais uma conferência?"* Descrição da opção recomendada: *"Exceção à GL-12: consertar os 4 e conferir só isso, com teste do servidor verde obrigatório (cerca de 1 hora)."*
 - **Resposta (20:00), verbatim:** *"Sim, só desses 4 erros (Recomendado)"*.
 - **O que fica decidido:** os 4 erros da execução 52394346005 são consertados e conferidos, só eles, apesar das duas rodadas de revisão já usadas. O teste do servidor verde continua obrigatório. A exceção não vale para outro achado nem para outra proposta.
+
+### D-WP1-0668 - PR 90: mais uma conferência, só dos ajustes feitos à mão nas junções
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`. A pergunta saiu às 12:54:36 e a resposta voltou às 13:06:04 de 30/12/2026, pelas horas do transcript da sessão `78ceddba`.
+- **Quem registrou:** um agente redator, por ordem do main.
+- **Pergunta, verbatim:** *"A #90 faz o conferidor de código do Windows olhar também os testes. Ela já usou as duas rodadas de revisão e uma conferência extra que você liberou. Depois disso, ao juntá-la três vezes com o principal, fizemos pequenos ajustes à mão que ninguém revisou (entre eles, um arquivo de teste a mais fora do conferidor). Libera mais uma conferência minha, só desses ajustes?"*
+- **Resposta, verbatim:** *"Sim, só dos ajustes (Recomendado)"*. Descrição da opção: *"Olho só o que foi mexido à mão nas três junções, sem critério novo. A entrada continua exigindo o teste completo verde."*
+- **Recusada:** *"Não"* (*"A #90 fica parada como proposta aberta até você decidir outro caminho."*).
+- **O que fica decidido:** com as duas rodadas da GL-12 e a exceção da D-WP1-0642 já usadas, o main confere só as resoluções feitas à mão nas junções `66979514`, `0796248c` e `c6459ba5`, sem critério novo. O teste completo verde continua obrigatório.
+- **Onde fica:** o resultado está em `docs/reviews/veredito-lint-win.md`.
+
+### D-WP1-0669 - PR 90: entra agora, e não na troca de onda
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`. A pergunta saiu às 12:54:36 e a resposta voltou às 13:06:04 de 30/12/2026, pelas horas do transcript da sessão `78ceddba`.
+- **Quem registrou:** um agente redator, por ordem do main.
+- **Pergunta, verbatim:** *"Em 12/12 o diretor técnico decidiu que a #90 só entraria na troca de onda, porque não é produto. Depois disso você mandou resolver todos os ramos, incorporando ou descartando. Ela entra agora?"*
+- **Resposta, verbatim:** *"Entra agora (Recomendado)"*. Descrição da opção: *"Já está atualizada e em teste; deixá-la parada obriga a refazer as junções de novo mais tarde."*
+- **Recusada:** *"Só na troca de onda"* (*"Vale a decisão de 12/12; ela fica aberta e será preciso atualizá-la outra vez."*).
+- **O que fica decidido:** o #90 entra agora. Esta entrada substitui a D-WP1-0509, que o mantinha em rascunho até a troca de onda; o texto dela fica como estava.
+- **Onde fica:** nesta entrada e na linha `LINT-WIN-TESTS` do `TODO.md`.
+
+### D-WP1-0670 - A linha de várias partes fecha com a mesma prova do recorte com cantos arredondados
+
+- **Quem decidiu:** o líder, por `AskUserQuestion`. A pergunta saiu às 11:58:17 e a resposta voltou às 12:19:33 de 30/12/2026, pelas horas do transcript da sessão `78ceddba`.
+- **Quem registrou:** um agente redator, por ordem do main.
+- **Pergunta, verbatim:** *"Pensando já no traço de linha de várias partes (stroke_polyline): no CachyOS, no Ubuntu e no Arch ainda não existe tela de teste para conferir o desenho pixel a pixel. Quando ele ficar pronto, posso fechá-lo como o recorte (pixels conferidos no Fedora e no Windows; nos outros três, só os testes sem janela)?"*
+- **Resposta, verbatim:** *"Sim, como o recorte (Recomendado)"*. Descrição da opção: *"Os três ganham a conferência por pixel de todo o desenho 2D de uma vez, quando a tela de teste de cada um chegar."*
+- **Recusadas:** *"Não, esperar os cinco"* (*"O traço de linha só fecha depois das telas de teste dos outros três, mudando o teste do servidor no meio da onda."*). *"Perguntar na hora"* (*"Deixo em aberto e pergunto de novo quando ele estiver quase pronto."*).
+- **O que fica decidido:** a `stroke_polyline` fecha com a conferência por pixel no Fedora e no Windows; no CachyOS, no Ubuntu e no Arch, só com os testes sem janela.
+- **Onde fica:** nesta entrada; o `TODO.md` não foi mudado para ela nesta passada.

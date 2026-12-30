@@ -8,6 +8,8 @@ Veredito: APROVADO
 
 Liberada pelo líder, sem critério novo; a revisão é do main por fala dele em 29/12. Lidas as resoluções feitas à mão nas três junções (`git show --remerge-diff` de 66979514, 0796248c e c6459ba5): sai da lista de exclusão o prefixo de uma pasta apagada no main e entra `tests/embed/own_glintfx_target.cpp`, do mesmo tipo de `tests/embed/main.cpp` (alvo de sub-build, fora dos dois bancos de compilação); um `NOLINT` de `bugprone-exception-escape` e a retirada de um `const` em `HANDLE`; duas contas de tamanho em `std::size_t`; e o conflito do teste de textura resolvido pelo lado do main (quatro programas). Nenhuma asserção enfraquecida. Run 52785097726 em c6459ba5: 32 trabalhos, sem falha; lint do Windows 776 de 776. A entrada no principal depende do mesmo verde na cabeça final.
 
+## Conferência extra de 28/12 (D-WP1-0642)
+
 Conferência extra, 28/12/2026, por exceção à GL-12 dada pelo líder (D-WP1-0642), limitada aos 4 erros da rodada `52394346005` e ao registro da decisão. A rodada 1, reprovada sobre `39561bea`, está em `docs/reviews/registro-veredito-lint-win-rodada-1.md`. A rodada 2, aprovada sobre `d5799760`, está neste arquivo no commit `99b1f3e8`.
 
 ## Os 4 erros, contra o log do `windows-lint` (753 arquivos analisados, 4 reprovados)

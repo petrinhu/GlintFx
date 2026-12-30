@@ -805,10 +805,24 @@ void cases_p21_radius_ceiling(const cells_context &c) {
     check_smooth(c, "P21 elipse de 2 por o teto, borda suave", thin);
 }
 
+// P22: a minor-axis coordinate at round-off level: a flat ellipse turned by a multiple of a
+// quarter turn (the leftover of cos and sin is that small), and a centre line a hair past a row of
+// pixel centres. The smooth edge showed half covered pixels well inside the shape.
+void cases_p22_round_off_on_the_axis(const cells_context &c) {
+    const oracle_shape half_turn{20, 100, 281, 5, 140.5, 2.5, k_pi};
+    const oracle_shape quarter_turn{20, 100, 281, 5, 140.5, 2.5, k_pi / 2.0};
+    const oracle_shape hairline{20, 1.5 + 0x1p-23 - 2.0, 280, 4, 140, 2, 0.0};
+    check_smooth(c, "P22 elipse chata a meia volta", half_turn);
+    check_smooth(c, "P22 elipse chata a um quarto de volta", quarter_turn);
+    check_smooth(c, "P22 linha do centro um fio depois da fileira", hairline);
+    check_hard(c, "P22 elipse chata a meia volta, borda dura", half_turn);
+}
+
 void run_shape_cases(const cells_context &c) {
     cases_p11_to_p13_and_p18(c);
     cases_p20_unequal_corners(c);
     cases_p21_radius_ceiling(c);
+    cases_p22_round_off_on_the_axis(c);
     case_p14_shadows_around_a_shaped_piece(c, glintfx::gltfx_clip_edge::hard,
                                            "P14 sombras, borda dura");
     case_p14_shadows_around_a_shaped_piece(c, glintfx::gltfx_clip_edge::smooth,
@@ -932,9 +946,9 @@ int main() {
     std::fprintf(stdout, "draw2d_clip_parity_test: %d verificacao(oes), %d reprovada(s)\n", g_cells,
                  g_failures);
     // Piso de varredura nao-vazia (GODS_LAWS.md GL-40): a run that checked nothing is not a pass.
-    // Each mode runs 107 checks (22 of the rectangle, 85 of the shapes); the floor is the off
-    // mode's count, so a missing mode also fails.
-    if (g_cells < 107) {
+    // Each mode runs 141 checks (22 of the rectangle, 119 of the shapes); the floor is the off
+    // mode's count, so a run that lost cases of the only mode it has also fails.
+    if (g_cells < 141) {
         return fail("menos verificacoes do que o piso (varredura quebrada)");
     }
     return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

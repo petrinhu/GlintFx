@@ -42,7 +42,11 @@ layout(std140) uniform clip_block {
 float clip_ellipse_signed(vec2 u, vec2 r) {
     vec2 r2 = r * r;
     bool inside = dot(u / r, u / r) <= 1.0;
-    float lo = inside ? -0.999999 * min(r2.x, r2.y) : 0.0;
+    // A coordinate at round-off level leaves the root below the bracket: keep it off the axis. The
+    // distance is 1-Lipschitz, so this moves it by less than 0.0002 px. The sign stays the one of
+    // the coordinate as it came.
+    u = max(u, vec2(0.0001));
+    float lo =inside ? -0.999999 * min(r2.x, r2.y) : 0.0;
     float hi = inside ? 0.0 : r.x * u.x + r.y * u.y;
     for (int i = 0; i < k_clip_steps; ++i) {
         float t = 0.5 * (lo + hi);

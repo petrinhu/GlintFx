@@ -361,8 +361,10 @@ tests/CMakeLists.txt`, que agora RETORNA as linhas de `add_test`, o oposto do qu
 dizia antes). O trabalho do CI que hospedava aquele passo direto foi removido em
 28/12/2026, porque já não conferia lei nenhuma: a lógica que vivia ali (`check_no_x11`, `check_spdx`, `check_vendor_purity`,
 `check_dup_laws`, `check_public_name_collision`) virou `ctest` Python, sem guarda de sistema.
-**Exceção real hoje, medida ao escrever este parágrafo:** `check_plan_scope_diff.py` — sem
-`add_test`, invocado à mão contra plano versionado (`TODO.md`, item `PLAN-SCOPE-COLUMNS`, ainda
+**`check_plan_scope_diff.py` tem `add_test`, medido ao escrever este parágrafo:** o `ctest`
+`plan_scope_diff_test` roda só o modo `--audit`, que varre todos os `docs/plans/plano-*.md` contra o
+esquema v1; o `plan_scope_diff_selftest` roda o `--selftest`. O modo `--compare` é manual e sem gatilho
+no repositório: cabe a quem fecha uma fatia rodá-lo contra o marcador dela (`TODO.md`, item `PLAN-SCOPE-COLUMNS`, ainda
 pendente). Este parágrafo tem portão de frescor próprio a partir de `AUDCAP9-FRESHNESS-GAP`
 (`tests/tools/check_auditorias_cap9_freshness.py`, `ctest` `audcap9_freshness_test`) — ele executa
 de verdade os `grep` prometidos acima e reprova se a lista de nomes de job ou a promessa de

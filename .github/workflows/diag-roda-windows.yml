@@ -1,0 +1,146 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
+name: Diagnostico da roda no Windows
+
+# Medicao da falha intermitente de win32_mouse_sendinput_test. NAO E PORTAO: nao entra nos checks obrigatorios e so'
+# fica vermelho se a medicao estiver incompleta (falha do teste dentro de um braco e' dado). Os bracos e o criterio
+# estao no cabecalho de tools/ci/diag_roda_apura.py. Roda so' num PR com o rotulo `diag-roda` (ao por o rotulo e a cada
+# envio) e, depois que o arquivo chegar ao main, pelo disparo manual.
+
+on:
+  pull_request:
+    types: [labeled, synchronize]
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: "Processos por braco"
+        required: false
+        default: "1000"
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  diag-roda:
+    name: Diagnostico da roda - Windows estatico
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 90  # classe `diagnostico` (tests/tools/check_ci_timeouts.py)
+    # Por outro rotulo num PR que ja tem `diag-roda` nao dispara a medicao de novo.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (contains(github.event.pull_request.labels.*.name, 'diag-roda') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'diag-roda'))
+    # No trabalho, e nao no arquivo: um evento pulado pelo `if` acima nao cancela a medicao em andamento.
+    concurrency:
+      group: diag-roda-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      ROUNDS: ${{ inputs.rounds || '1000' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      # Os passos de preparo sao os do trabalho `windows` do ci.yml.
+      - name: Preparar ambiente do compilador (MSVC x64)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $installPath = & $vswhere -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+          if (-not $installPath) {
+            Write-Error "Nenhuma instalacao do MSVC com o componente VC.Tools.x86.x64 foi encontrada por vswhere."
+            exit 1
+          }
+          $vcvarsall = Join-Path $installPath "VC\Auxiliary\Build\vcvarsall.bat"
+          if (-not (Test-Path $vcvarsall)) {
+            Write-Error "vcvarsall.bat nao encontrado em $vcvarsall"
+            exit 1
+          }
+          $envDump = cmd /c "`"$vcvarsall`" x64 && set"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "vcvarsall.bat x64 falhou com codigo $LASTEXITCODE"
+            exit 1
+          }
+          foreach ($line in $envDump) {
+            if ($line -match '^([^=]+)=(.*)$') {
+              Add-Content -Path $env:GITHUB_ENV -Value "$($matches[1])=$($matches[2])"
+            }
+          }
+
+      - name: Piso de ferramentas (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1
+
+      - name: Guarda de reexecucao (rerun_guard)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RERUN_CHECK_RUN_ID: ${{ job.check_run_id }}
+        run: python tools/ci/rerun_guard.py
+
+      - name: Preparo concluido
+        id: prep
+        shell: pwsh
+        run: Write-Host "preparo concluido"
+
+      - name: CMake pinado (Windows)
+        shell: pwsh
+        run: tools/ci/windows/prep.ps1 -VerifyCmake
+
+      - name: Configurar (estatico, com os binarios da medicao)
+        shell: pwsh
+        run: |
+          cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGLINTFX_WERROR=ON -DGLINTFX_WHEEL_DIAG=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # So' o que a medicao roda: o teste, as duas variantes dele e os testes de janela e entrada que vem antes dele.
+      - name: Compilar os executaveis da medicao
+        shell: pwsh
+        run: |
+          cmake --build build-static --target win32_mouse_sendinput_test win32_mouse_sendinput_base win32_mouse_sendinput_diag win32_input_route_window_test win32_window_mark_test window_input_window_test win32_window_input_attachment_test win32_keyboard_sendinput_test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Como no portao: o Mesa ao lado dos executaveis de teste.
+      - name: Aparato de teste - Mesa opengl32 (llvmpipe)
+        shell: pwsh
+        run: tools/ci/install-mesa-opengl32.ps1 -DestDir "build-static/tests"
+
+      # 70 minutos para os bracos: o que sobra do teto do trabalho fica para o preparo e para publicar o que foi medido.
+      - name: Medir (controle e seis bracos)
+        shell: pwsh
+        run: |
+          ctest --test-dir build-static --show-only=json-v1 > ctest.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/ci/diag_roda_run.py --ctest-json ctest.json --out diag-out --rounds $env:ROUNDS --budget-minutes 70 `
+            --prelude win32_input_route_window_test --prelude win32_window_mark_test --prelude window_input_window_test `
+            --prelude win32_window_input_attachment_test --prelude win32_keyboard_sendinput_test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Apurar (vermelho so' com medicao incompleta)
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          if (Test-Path diag-out/failures/control.log) {
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '### Controle do instrumento'
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
+            Select-String -Path diag-out/failures/control.log -Pattern 'DIAG |\[PASS\]|\[FAIL\]|failed:' | ForEach-Object Line | Add-Content -Path $env:GITHUB_STEP_SUMMARY
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
+          }
+          python tools/ci/diag_roda_apura.py diag-out/results.txt --rounds $env:ROUNDS --summary $env:GITHUB_STEP_SUMMARY
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publicar resultados, logs das falhas e capturas de tela
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diag-roda
+          path: diag-out
+          if-no-files-found: warn
+          retention-days: 14

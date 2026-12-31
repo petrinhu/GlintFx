@@ -4844,6 +4844,26 @@ if(WIN32)
     target_link_libraries(win32_mouse_sendinput_test PRIVATE user32 shell32 ole32 propsys)
     set_tests_properties(win32_mouse_sendinput_test PROPERTIES RUN_SERIAL TRUE)
 
+    # The measurement of the intermittent mouse failure (.github/workflows/diag-roda-windows.yml):
+    # two more executables from the same source, outside ctest and built only when asked.
+    # `base` is the test without the frame wait of place_pointer; `diag` is `base` with the
+    # instrumentation of win32_mouse_wheel_diag.hpp.
+    option(GLINTFX_WHEEL_DIAG "Build the executables of the Windows mouse measurement" OFF)
+    if(GLINTFX_WHEEL_DIAG)
+        get_target_property(_glintfx_wheel_sources win32_mouse_sendinput_test SOURCES)
+        foreach(_glintfx_wheel_variant base diag)
+            set(_glintfx_wheel_target win32_mouse_sendinput_${_glintfx_wheel_variant})
+            add_executable(${_glintfx_wheel_target} ${_glintfx_wheel_sources})
+            target_include_directories(${_glintfx_wheel_target} PRIVATE "${PROJECT_SOURCE_DIR}/src")
+            target_link_libraries(${_glintfx_wheel_target} PRIVATE
+                glintfx::glintfx glintfx_test_harness user32 shell32 ole32 propsys gdi32)
+            glintfx_apply_compile_options(${_glintfx_wheel_target})
+            glintfx_copy_runtime_dlls_after_build(${_glintfx_wheel_target})
+            target_compile_definitions(${_glintfx_wheel_target} PRIVATE GLINTFX_WHEEL_BASELINE=1)
+        endforeach()
+        target_compile_definitions(win32_mouse_sendinput_diag PRIVATE GLINTFX_WHEEL_DIAG=1)
+    endif()
+
     # WIN-INPUT atoms 9 and 12 (PR 3, commit 7): the pointer message reader and the mouse button count.
     glintfx_add_test(pointer_message_test)
     target_include_directories(pointer_message_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
@@ -10095,6 +10115,15 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/ci_reuso_selftest.py" --selftest
 )
 set_tests_properties(ci_reuso_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
+
+# Medicao da falha intermitente do mouse no Windows (.github/workflows/diag-roda-windows.yml): autoteste do executor
+# (tools/ci/diag_roda_run.py) e do apurador (tools/ci/diag_roda_apura.py), com lancador falso. Sem guarda de sistema.
+add_test(
+    NAME diag_roda_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/diag_roda_selftest.py" --selftest
+)
+set_tests_properties(diag_roda_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # EFIC-CI-SELETIVO (E3, Ordem B, decisao D2 do CTO): autoteste de tools/ci/conferir_lista.py. Os JSON
 # de inventario, universo e selecao saem do ctest real de um projeto descartavel em TMPDIR. Sem guarda

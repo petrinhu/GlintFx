@@ -108,6 +108,9 @@ CLASSES = {
     # snapshot leva ate' 79 min e o snapshot devolve 503; a classe compilacao nao
     # serve, porque o teto dela volta a cair na F3.
     "imagem": 150,
+    # Medicao da falha intermitente do mouse no Windows (diag-roda-windows.yml): seis bracos de mil
+    # processos, com 70 min de orcamento dentro do proprio trabalho; nao e' portao.
+    "diagnostico": 90,
 }
 
 # Classe sentinela: trabalho com `uses:` de nivel de trabalho (reusable
@@ -119,6 +122,9 @@ REUSABLE_MARK = "reutilizavel"
 # aparecer aqui e' tratado como "nao classificado" e reprova - nunca
 # como "fora de escopo, ignorar".
 EXPECTED = {
+    "diag-roda-windows.yml": {
+        "diag-roda": "diagnostico",
+    },
     "ci-imagem-ubuntu.yml": {
         "construir": "imagem",
         "referencia": "imagem",
@@ -697,7 +703,8 @@ def selftest_arvore_real(dir_path):
     sem atualizar este literal, no mesmo commit que o pos (rodada 2 do PR 383).
     33 em CI-IMAGEM-ARCH (26/12/2026): quatro jobs do workflow ci-imagem-arch.yml.
     38 em 28/12/2026: sai o job `leis`, que ja nao conferia lei nenhuma (os portoes dele rodam pelo ctest).
-    39 em SANDBOX-SYMLINK-CONSUMER: job `sandbox`, classe `curta`, no ci.yml."""
+    39 em SANDBOX-SYMLINK-CONSUMER: job `sandbox`, classe `curta`, no ci.yml.
+    40 em 31/12/2026: o job `diag-roda` do workflow diag-roda-windows.yml, classe `diagnostico`."""
     if not os.path.isdir(dir_path):
         print(f"selftest: ARVORE REAL - diretorio nao encontrado ({dir_path}), controle pulado")
         return SELFTEST_SKIPPED
@@ -705,7 +712,7 @@ def selftest_arvore_real(dir_path):
     if rc != 0:
         print(f"selftest: ARVORE REAL FALHOU: rc={rc} saida={saida!r}", file=sys.stderr)
         return False
-    if "39 job(s), 39 com teto declarado" not in saida:
+    if "40 job(s), 40 com teto declarado" not in saida:
         print(f"selftest: ARVORE REAL FALHOU (contagem inesperada): {saida!r}", file=sys.stderr)
         return False
     print(f"selftest: ARVORE REAL OK: {saida.strip()}")

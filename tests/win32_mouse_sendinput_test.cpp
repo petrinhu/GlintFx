@@ -23,6 +23,7 @@
 #include "platform/win32/key_state_reader.hpp"
 #include "platform/win32/window_adapter.hpp"
 #include "platform/win32/window_input.hpp"
+#include "win32_mouse_wheel_diag.hpp"
 #include <glintfx/platform/input/input_event.hpp>
 #include <glintfx/platform/input/physical_key.hpp>
 
@@ -41,6 +42,12 @@
 //   5. RUN_SERIAL in tests/CMakeLists.txt;
 //   6. without the focus inside the deadline, the test fails and writes the cause to stderr;
 //   7. it runs only on the CI executor.
+//
+// This file builds three executables (tests/CMakeLists.txt). The one in the ctest run is the test.
+// The other two exist only with GLINTFX_WHEEL_DIAG=ON, for the measurement of
+// .github/workflows/diag-roda-windows.yml: GLINTFX_WHEEL_BASELINE takes the frame wait out of
+// place_pointer (the code before that change), and GLINTFX_WHEEL_DIAG adds the instrumentation of
+// win32_mouse_wheel_diag.hpp. Neither macro is defined for the executable in ctest.
 //
 // SendInput returns before the message reaches the queue, so no test sleeps for a fixed time:
 // each press, release or wheel step is awaited by its own event. On every turn the test pumps the
@@ -176,6 +183,101 @@ void trace_pre_request(LONG x, LONG y) noexcept {
     g_before = pre_request_record{true, x, y, ::GetTickCount64()};
 }
 
+// What the last SendInput of a button or wheel step returned, and what the waits of the case last
+// read from the system. Only values that calls already made return are kept, so that a failure
+// report can print what was seen before it: nothing here asks the system for anything new, except
+// the tick of the send and, when SendInput accepted no event, GetLastError.
+struct send_record {
+    bool valid = false;
+    DWORD flags = 0;
+    UINT accepted = 0;
+    DWORD error = 0;
+    ULONGLONG tick = 0;
+};
+send_record g_last_send{};
+
+struct seen_state {
+    bool cursor_read = false;
+    POINT cursor{};
+    HWND under = nullptr;
+    HWND focus = nullptr;
+};
+seen_state g_state{};
+
+// Which fixture of the process is running (1 for the first). The measurement reads it from the
+// failure report to tell the cases apart.
+unsigned g_fixture_count = 0;
+
+HWND note_under(HWND under) noexcept {
+    g_state.under = under;
+    return under;
+}
+
+HWND note_focus(HWND focus) noexcept {
+    g_state.focus = focus;
+    return focus;
+}
+
+// Failure path only: the input the system kept and the state of the foreground thread.
+void report_move_history(const char *label, POINT searched) noexcept {
+    MOUSEMOVEPOINT wanted{};
+    wanted.x = searched.x & 0xFFFF;
+    wanted.y = searched.y & 0xFFFF;
+    std::array<MOUSEMOVEPOINT, 16> points{};
+    ::SetLastError(0);
+    const int count =
+        ::GetMouseMovePointsEx(sizeof(MOUSEMOVEPOINT), &wanted, points.data(),
+                               static_cast<int>(points.size()), GMMP_USE_DISPLAY_POINTS);
+    const DWORD error = ::GetLastError();
+    (void)std::fprintf(stderr, "  GetMouseMovePointsEx %s=(%ld,%ld) returned=%d GetLastError=%lu\n",
+                       label, static_cast<long>(searched.x), static_cast<long>(searched.y), count,
+                       static_cast<unsigned long>(error));
+    for (int i = 0; i < count; ++i) {
+        const MOUSEMOVEPOINT &point = points[static_cast<std::size_t>(i)];
+        (void)std::fprintf(stderr, "    history (%d,%d) time=%lu ms\n", point.x, point.y,
+                           static_cast<unsigned long>(point.time));
+    }
+}
+
+void report_foreground_thread() noexcept {
+    GUITHREADINFO info{};
+    info.cbSize = sizeof(GUITHREADINFO);
+    ::SetLastError(0);
+    const BOOL ok = ::GetGUIThreadInfo(0, &info);
+    const DWORD error = ::GetLastError();
+    (void)std::fprintf(stderr,
+                       "  GetGUIThreadInfo(foreground) returned=%d flags=0x%lX active=%p focus=%p "
+                       "capture=%p move_size=%p GetLastError=%lu\n",
+                       static_cast<int>(ok), static_cast<unsigned long>(info.flags),
+                       static_cast<void *>(info.hwndActive), static_cast<void *>(info.hwndFocus),
+                       static_cast<void *>(info.hwndCapture),
+                       static_cast<void *>(info.hwndMoveSize), static_cast<unsigned long>(error));
+}
+
+void report_before_the_failure(POINT cursor) noexcept {
+    if (g_last_send.valid) {
+        (void)std::fprintf(stderr,
+                           "  last SendInput flags=0x%lX asked=1 accepted=%u GetLastError=%lu "
+                           "tick=%llu ms\n",
+                           static_cast<unsigned long>(g_last_send.flags), g_last_send.accepted,
+                           static_cast<unsigned long>(g_last_send.error),
+                           static_cast<unsigned long long>(g_last_send.tick));
+    } else {
+        (void)std::fprintf(stderr, "  last SendInput: none in this case\n");
+    }
+    (void)std::fprintf(stderr,
+                       "  last read before the failure: cursor_read=%d cursor=(%ld,%ld) under=%p "
+                       "focus=%p\n",
+                       static_cast<int>(g_state.cursor_read), static_cast<long>(g_state.cursor.x),
+                       static_cast<long>(g_state.cursor.y), static_cast<void *>(g_state.under),
+                       static_cast<void *>(g_state.focus));
+    report_move_history("at the cursor", cursor);
+    if (g_last_set.valid) {
+        report_move_history("at the last point asked", g_last_set.asked);
+    }
+    report_foreground_thread();
+}
+
 bool is_recorded(UINT msg) noexcept {
     return msg == WM_MOUSEACTIVATE || msg == WM_LBUTTONDOWN || msg == WM_LBUTTONUP ||
            msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL;
@@ -216,7 +318,8 @@ void pump_messages() noexcept {
 // Prints the cause of a failed step on stderr: where the pointer is, which window is under it
 // (class and title), who has the focus and the mouse messages the queue carried.
 void report_pointer_cause(const char *what) noexcept {
-    (void)std::fprintf(stderr, "%s\n", what);
+    // The line before the cause is read by tools/ci/diag_roda_run.py, with the cause after it.
+    (void)std::fprintf(stderr, "DIAG fail fixture=%u\n%s\n", g_fixture_count, what);
     POINT cursor{};
     static_cast<void>(::GetCursorPos(&cursor));
     // Before and after of the pointer: "before" is the client point place_pointer read before its
@@ -323,6 +426,10 @@ void report_pointer_cause(const char *what) noexcept {
                        static_cast<unsigned long>(LOWORD(queue)));
     (void)std::fprintf(stderr, "  GetCapture (this thread)=%p\n",
                        static_cast<void *>(::GetCapture()));
+    report_before_the_failure(cursor);
+#if defined(GLINTFX_WHEEL_DIAG)
+    wheel_diag::report_failure(g_fixture_count);
+#endif
     RECT clip{};
     ::SetLastError(0);
     const BOOL clip_ok = ::GetClipCursor(&clip);
@@ -401,19 +508,31 @@ bool send_mouse(DWORD flags, DWORD data) noexcept {
     input.type = INPUT_MOUSE;
     input.mi.dwFlags = flags;
     input.mi.mouseData = data;
-    return ::SendInput(1, &input, sizeof(INPUT)) == 1;
+#if defined(GLINTFX_WHEEL_DIAG)
+    wheel_diag::take_snapshot("button_or_wheel");
+#endif
+    ::SetLastError(0);
+    const UINT accepted = ::SendInput(1, &input, sizeof(INPUT));
+    const DWORD error = accepted == 1 ? 0 : ::GetLastError();
+    g_last_send = send_record{true, flags, accepted, error, ::GetTickCount64()};
+    return accepted == 1;
 }
 
-// The only SetCursorPos of the file: it records the request the failure report prints (point asked,
-// return value, GetLastError) and restarts the queue tally. point is in screen coordinates, x and y
-// are the same point in client coordinates, for the trace.
+// The only pointer request of the file (SetCursorPos, or the diagnostic's choice): it records the
+// request the failure report prints (point asked, return value, GetLastError) and restarts the
+// queue tally. point is in screen coordinates, x and y are the same point in client coordinates,
+// for the trace.
 bool request_pointer(POINT point, LONG x, LONG y) noexcept {
     trace_pointer(true, x, y);
     g_last_set = set_cursor_record{};
     g_last_set.valid = true;
     g_last_set.asked = point;
     g_since_set = {};
+#if defined(GLINTFX_WHEEL_DIAG)
+    g_last_set.returned = wheel_diag::move_pointer(point);
+#else
     g_last_set.returned = ::SetCursorPos(point.x, point.y);
+#endif
     if (g_last_set.returned == FALSE) {
         g_last_set.last_error = ::GetLastError();
         return false;
@@ -441,6 +560,8 @@ bool set_pointer(HWND hwnd, LONG x, LONG y) {
             if (::GetCursorPos(&now) == FALSE) {
                 return false;
             }
+            g_state.cursor_read = true;
+            g_state.cursor = now;
             POINT client = now;
             static_cast<void>(::ScreenToClient(hwnd, &client));
             trace_pointer(false, client.x, client.y);
@@ -460,7 +581,7 @@ bool set_pointer(HWND hwnd, LONG x, LONG y) {
     // others). The click goes to the window under the pointer, so wait for it to be ours, by
     // event and not by time; the cause is reported on the timeout.
     return wait_until(
-        [&] { return ::WindowFromPoint(point) == hwnd; },
+        [&] { return note_under(::WindowFromPoint(point)) == hwnd; },
         "win32_mouse_sendinput_test: the window under the pointer is not the one that gets the "
         "event within 5 s (another window stays over it)");
 }
@@ -486,9 +607,12 @@ bool place_pointer(HWND hwnd, LONG x, LONG y) {
     constexpr LONG away_points[][2] = {{200, 160}, {280, 200}, {60, 200}};
     // The first SetCursorPos of a placement waits for one composed frame: the window was raised
     // just before (show and focus of the case), and the compositor takes its order only at a frame.
+    // The baseline executable leaves the wait out, to measure what it changes.
+#if !defined(GLINTFX_WHEEL_BASELINE)
     if (!wait_for_next_frame("placement")) {
         return false;
     }
+#endif
     POINT cursor{};
     if (::GetCursorPos(&cursor) == FALSE || ::ScreenToClient(hwnd, &cursor) == FALSE) {
         return false;
@@ -516,7 +640,7 @@ bool wait_for_delivery(HWND hwnd, LONG x, LONG y) {
     return wait_until(
         [&] {
             return g_last_move.hwnd == hwnd && g_last_move.x == x && g_last_move.y == y &&
-                   ::GetFocus() == hwnd;
+                   note_focus(::GetFocus()) == hwnd;
         },
         "win32_mouse_sendinput_test: the system did not deliver input to the window within 5 s "
         "(no WM_MOUSEMOVE at the requested point, or the focus is on another window)");
@@ -536,6 +660,12 @@ struct fixture {
         g_type_count = {};
         g_other_count = 0;
         g_since_set = {};
+        g_last_send = send_record{};
+        g_state = seen_state{};
+        ++g_fixture_count;
+#if defined(GLINTFX_WHEEL_DIAG)
+        wheel_diag::begin_case(g_fixture_count);
+#endif
         win32_window_desc desc{};
         desc.logical_width = 320;
         desc.logical_height = 240;
@@ -555,6 +685,9 @@ struct fixture {
 
     // Rule 4: whatever this file pressed is released here, pass or fail.
     ~fixture() {
+#if defined(GLINTFX_WHEEL_DIAG)
+        wheel_diag::end_case(g_fixture_count);
+#endif
         static_cast<void>(send_mouse(MOUSEEVENTF_LEFTUP, 0));
         pump_messages();
         other.close();
@@ -582,7 +715,7 @@ struct fixture {
         static_cast<void>(::ShowWindow(target.native_handle(), SW_SHOW));
         static_cast<void>(::SetForegroundWindow(target.native_handle()));
         return wait_until(
-            [&] { return ::GetFocus() == target.native_handle(); },
+            [&] { return note_focus(::GetFocus()) == target.native_handle(); },
             "win32_mouse_sendinput_test: the focus did not arrive within 5 s "
             "(SetForegroundWindow was refused or WM_SETFOCUS never came); the test is refused");
     }

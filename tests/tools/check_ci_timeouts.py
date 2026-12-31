@@ -108,8 +108,8 @@ CLASSES = {
     # snapshot leva ate' 79 min e o snapshot devolve 503; a classe compilacao nao
     # serve, porque o teto dela volta a cair na F3.
     "imagem": 150,
-    # Medicao da falha intermitente do mouse no Windows (diag-roda-windows.yml): seis bracos de mil
-    # processos, com 70 min de orcamento dentro do proprio trabalho; nao e' portao.
+    # Medicao da falha intermitente do mouse no Windows (diag-roda-windows.yml): seis bracos, dois
+    # de dois mil processos e quatro de mil, com 70 min de orcamento dentro do proprio trabalho; nao e' portao.
     "diagnostico": 90,
 }
 

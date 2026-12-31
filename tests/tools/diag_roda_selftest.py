@@ -39,8 +39,8 @@ def check(message, condition):
 
 def complete_results(rounds=ROUNDS):
     lines = ["DIAG control pass=1"]
-    for iteration in range(1, rounds + 1):
-        for arm in apura.ARMS:
+    for arm in apura.ARMS:
+        for iteration in range(1, rounds * (2 if arm in ("A", "F") else 1) + 1):
             for case in apura.expected_cases(arm):
                 lines.append(f"DIAG result arm={arm} iter={iteration} case={case} pass=1 step=-")
             if arm in apura.DIAG_ARMS:
@@ -85,6 +85,21 @@ def zero_lines_fail():
 def short_arm_fails():
     lines = [line for line in complete_results() if not line.startswith("DIAG result arm=F iter=4")]
     check(problems_of(lines), any("arm F" in problem for problem in problems_of(lines)))
+
+
+def the_two_compared_arms_need_twice_the_processes():
+    check("A and F count double", [apura.processes_of(a, 10) for a in apura.ARMS] == [20, 10, 10, 10, 10, 20])
+    for arm in ("A", "F"):
+        # The count of the other arms is not enough for these two.
+        lines = [
+            line
+            for line in complete_results()
+            if not any(f"arm={arm} iter={i} " in line for i in range(ROUNDS + 1, 2 * ROUNDS + 1))
+        ]
+        found = problems_of(lines)
+        check(found, any(f"arm {arm}: {ROUNDS} of {2 * ROUNDS}" in problem for problem in found))
+    beyond = "DIAG result arm=B iter=5 case=a_click_without_focus_is_listed pass=1 step=-"
+    check("an arm with too many processes passed", problems_of(complete_results() + [beyond]))
 
 
 def absent_arm_fails():
@@ -139,11 +154,12 @@ def report_counts_failures_by_arm_case_and_step():
         for line in lines
     ]
     results = apura.read_results(lines, ROUNDS)
-    check(results.failed_processes("A"), results.failed_processes("A") == ROUNDS)
+    check(results.failed_processes("A"), results.failed_processes("A") == 2 * ROUNDS)
     check(results.failed_processes("F"), results.failed_processes("F") == 0)
     text = apura.report(results, ROUNDS)
-    check(text, f"{wheel}/away_move={ROUNDS}" in text)
-    check("the rule of three (3/N) is missing for an arm with no failure", "0.7500" in text)
+    check(text, f"{wheel}/away_move={2 * ROUNDS}" in text)
+    check("3/N of an arm of N processes is missing", "0.7500" in text)
+    check("3/N of an arm of 2N processes is missing", "0.3750" in text)
 
 
 # --- the runner ---------------------------------------------------------------
@@ -239,18 +255,27 @@ def runner_and_judge_agree():
         check(problems_of(lines, 2), problems_of(lines, 2) == [])
         names = [name for name, _args, _env in launcher.calls]
         check("the control did not run first", names[0] == f"{run.MOUSE_TEST}_diag.exe")
-        check("arm F runs the binary with the change", names.count(f"{run.MOUSE_TEST}.exe") == 2)
-        check("arms A and E run the baseline", names.count(f"{run.MOUSE_TEST}_base.exe") == 4)
+        check("arm F runs the binary with the change", names.count(f"{run.MOUSE_TEST}.exe") == 4)
+        check("arms A and E run the baseline", names.count(f"{run.MOUSE_TEST}_base.exe") == 6)
         check("the prelude runs once per round, in arm E", names.count("first.exe") == 2)
         sendinput = [e for _n, _a, e in launcher.calls if e.get("GLINTFX_WHEEL_MOVE")]
         check("only arm D moves by SendInput", len(sendinput) == 2)
 
 
 def arms_rotate():
-    first = [arm for arm, _ in zip(run.arm_order(1), range(6))]
-    second = [arm for arm, _ in zip(run.arm_order(2), range(6))]
-    check(first, first == list(apura.ARMS))
-    check(second, second == list(apura.ARMS)[1:] + ["A"])
+    first, second = run.arm_order(1), run.arm_order(2)
+    check(first, {arm: first.count(arm) for arm in apura.ARMS} == {a: apura.processes_of(a, 1) for a in apura.ARMS})
+    check(second, second == first[1:] + first[:1])
+    check("A and F run back to back", "AA" not in "".join(first + first) and "FF" not in "".join(first + first))
+
+
+def a_round_holds_every_arm_in_proportion():
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as scratch:
+        _code, lines = drive(Path(scratch), FakeLauncher(), rounds=1)
+        order = [line.split()[2:4] for line in lines if line.startswith("DIAG result") and "a_click" in line]
+        check(order, [arm for arm, _i in order].count("arm=A") == 2)
+        check(order, ["arm=A", "iter=2"] in order and ["arm=F", "iter=2"] in order)
+        check(order, ["arm=B", "iter=2"] not in order)
 
 
 def failed_control_stops_the_run():
@@ -292,6 +317,7 @@ CONTROLS = (
     complete_input_passes,
     zero_lines_fail,
     short_arm_fails,
+    the_two_compared_arms_need_twice_the_processes,
     absent_arm_fails,
     missing_or_failed_control_fails,
     malformed_duplicate_and_unknown_lines_fail,
@@ -304,6 +330,7 @@ CONTROLS = (
     preludes_follow_the_ctest_order,
     runner_and_judge_agree,
     arms_rotate,
+    a_round_holds_every_arm_in_proportion,
     failed_control_stops_the_run,
     spent_budget_stops_between_rounds,
     case_names_match_the_source,

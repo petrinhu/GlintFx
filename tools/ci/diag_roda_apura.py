@@ -7,10 +7,11 @@
 #
 # The exit code says whether the MEASUREMENT is complete, never whether the test passed: a test
 # failure inside an arm is data. It fails on zero lines, a control that did not pass, an arm without
-# exactly N processes, a process that did not run, a malformed, unknown or duplicated line, and a
+# exactly its number of processes, a process that did not run, a malformed, unknown or duplicated line, and a
 # diagnostic arm with no heartbeat at all.
 #
-# The arms (N processes each, one at a time):
+# The arms (one process at a time). N is --rounds: arms A and F, the two that judge the change, run
+# 2N processes each, and the other four N each.
 #   A  the test without the frame wait of place_pointer (the code before the change)
 #   B  A with the instrumentation
 #   C  B, only the case wheel_away_from_the_user_is_positive
@@ -20,8 +21,9 @@
 #
 # Criterion of the change, written before any run: it is proved only if the run is complete and F
 # has significantly fewer failed processes than A (one-sided Fisher exact test, p <= ALPHA; with F
-# at zero that takes at least five failures in A). Otherwise it is not proved, and with fewer than
-# five failures in A the flake was not reproduced: no conclusion about the change.
+# at zero that takes at least five failures in A, out of its 2N processes). Otherwise it is not
+# proved, and with fewer than five failures in A the flake was not reproduced: no conclusion about
+# the change.
 #
 # Usage: diag_roda_apura.py <results file> --rounds N [--summary <markdown file>]
 
@@ -34,6 +36,9 @@ import sys
 SCRIPT_NAME = "diag_roda_apura.py"
 ARMS = ("A", "B", "C", "D", "E", "F")
 DIAG_ARMS = ("B", "C", "D")
+# The two arms that judge the change run twice the processes: at the failure rate measured in the
+# gate, N alone would leave the reference short of failures too often.
+DOUBLED_ARMS = ("A", "F")
 ALPHA = 0.05
 CASES = (
     "a_click_without_focus_is_listed",
@@ -66,6 +71,10 @@ _BEAT_RE = re.compile(r"^DIAG heartbeat arm=(\w) iter=(\d+) alive=(\d+) total=(\
 _PRELUDE_RE = re.compile(r"^DIAG prelude arm=E iter=(\d+) test=(\w+) pass=([01])$")
 _CONTROL_RE = re.compile(r"^DIAG control pass=([01])$")
 _NOTE_RE = re.compile(r"^DIAG note arm=\w iter=\d+ ")
+
+
+def processes_of(arm, rounds):
+    return 2 * rounds if arm in DOUBLED_ARMS else rounds
 
 
 def expected_cases(arm):
@@ -126,11 +135,12 @@ def _read_line(results, line):
 
 
 def _check_arm(results, arm, rounds):
-    wanted = set(range(1, rounds + 1))
+    processes = processes_of(arm, rounds)
+    wanted = set(range(1, processes + 1))
     seen = results.iterations(arm)
     if seen != wanted:
         results.problems.append(
-            f"arm {arm}: {len(seen & wanted)} of {rounds} processes, "
+            f"arm {arm}: {len(seen & wanted)} of {processes} processes, "
             f"{len(seen - wanted)} out of range"
         )
     short = [
@@ -215,7 +225,8 @@ def _comparison_row(results, question, test, ref, case):
 
 def report(results, rounds):
     lines = [
-        f"### Diagnostico: falha da roda e do ponteiro no Windows ({rounds} processos por braco)",
+        f"### Diagnostico: falha da roda e do ponteiro no Windows ({2 * rounds} processos nos "
+        f"bracos A e F, {rounds} nos demais)",
         "",
         "| arm | what | processes | failed | 95% upper bound if zero | dead heartbeats | "
         "failures by case/step |",

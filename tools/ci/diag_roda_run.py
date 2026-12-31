@@ -3,9 +3,10 @@
 # Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
 # diag_roda_run.py - runs the Windows mouse measurement (.github/workflows/diag-roda-windows.yml):
-# the control case once, then the six arms (diag_roda_apura.py says what each is), one process at a
-# time, in rounds of one process per arm so that a change of the runner over time, or a run cut
-# short, weighs on all of them alike. The order inside a round rotates. No process is ever repeated:
+# the control case once, then the six arms (diag_roda_apura.py says what each is and how many
+# processes it takes), one process at a time, in rounds that hold every arm in the proportion of its
+# total (two of A, two of F, one of each other), so that a change of the runner over time, or a run
+# cut short, weighs on all of them alike. The order inside a round rotates. No process is ever repeated:
 # each one is a sample. The results file is read by diag_roda_apura.py, which judges it.
 #
 # Usage: diag_roda_run.py --ctest-json <file> --out <folder> --rounds N --budget-minutes M
@@ -21,13 +22,15 @@ import sys
 import time
 from pathlib import Path
 
-from diag_roda_apura import ARMS, DIAG_ARMS, expected_cases
+from diag_roda_apura import DIAG_ARMS, expected_cases
 
 SCRIPT_NAME = "diag_roda_run.py"
 MOUSE_TEST = "win32_mouse_sendinput_test"
 CONTROL_CASE = "diag_control_the_hook_sees_the_injected_move"
 PROCESS_TIMEOUT_SECONDS = 120
 CAPTURES_PER_ARM = 10
+# One round: A and F twice (processes_of in diag_roda_apura.py), never back to back.
+ROUND = ("A", "B", "C", "F", "A", "D", "E", "F")
 
 # The cause a failure report of the test prints after its "DIAG fail fixture=N" line, to a step name.
 CAUSES = (
@@ -157,9 +160,10 @@ def _environment(program, extra):
     return env
 
 
-def arm_order(iteration):
-    shift = (iteration - 1) % len(ARMS)
-    return list(ARMS[shift:] + ARMS[:shift])
+def arm_order(number):
+    """The arm of each process of round `number`."""
+    shift = (number - 1) % len(ROUND)
+    return list(ROUND[shift:] + ROUND[:shift])
 
 
 class Measurement:
@@ -254,16 +258,18 @@ def measure(plan, out, rounds, budget_seconds, launcher=launch):
         if not measurement.control():
             print(f"{SCRIPT_NAME}: FAILED: the control case did not pass (instrument blind)")
             return 1
-        for iteration in range(1, rounds + 1):
+        done = collections.Counter()  # processes of each arm so far: the iter of the next one
+        for number in range(1, rounds + 1):
             if time.monotonic() - started >= budget_seconds:
-                print(f"{SCRIPT_NAME}: budget spent after {iteration - 1} of {rounds} rounds")
+                print(f"{SCRIPT_NAME}: budget spent after {number - 1} of {rounds} rounds")
                 break
-            for arm in arm_order(iteration):
-                measurement.process(arm, iteration)
+            for arm in arm_order(number):
+                done[arm] += 1
+                measurement.process(arm, done[arm])
             measurement.results.flush()
-            if iteration % 50 == 0 or iteration == 1:
+            if number % 50 == 0 or number == 1:
                 elapsed = time.monotonic() - started
-                print(f"{SCRIPT_NAME}: round {iteration}/{rounds}, {elapsed:.0f} s", flush=True)
+                print(f"{SCRIPT_NAME}: round {number}/{rounds}, {elapsed:.0f} s", flush=True)
     finally:
         measurement.results.close()
     return 0

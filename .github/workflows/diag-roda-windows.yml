@@ -23,6 +23,8 @@ permissions:
 
 env:
   PYTHONUNBUFFERED: "1"
+  # A saida do teste e lida como UTF-8 e impressa de novo: sem isto o console do runner recusa um caractere de fora.
+  PYTHONUTF8: "1"
 
 jobs:
   diag-roda:

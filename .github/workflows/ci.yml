@@ -536,14 +536,17 @@ jobs:
           set -eux
           cmake --build ${{ matrix.builddir }}
 
-      # Preset documentado (README e CONTRIBUTING: `cmake --preset release-werror`). So' configura, sem compilar:
-      # em todas as pernas compartilhadas (a condicao nao cita sistema, GL-04), em pasta propria (build-release-werror).
-      # Preset ausente ou configure quebrado reprovam o passo. Nao substitui o Configurar nem o Compilar.
-      - name: Preset release-werror (${{ matrix.modo }})
+      # PROVA UNICA DOS PRESETS (a reduzir depois para so' configurar): os quatro modos de CMakePresets.json configuram
+      # e compilam em toda perna compartilhada (a condicao nao cita sistema, GL-04), cada um na sua pasta build-<preset>.
+      # Qualquer configure ou compilacao quebrada reprova o passo. Nao substitui o Configurar nem o Compilar.
+      - name: Presets - configurar e compilar os quatro (${{ matrix.modo }})
         if: ${{ !cancelled() && matrix.modo == 'compartilhado' && steps.configurar.outcome == 'success' }}
         run: |
           set -eux
-          cmake --preset release-werror
+          for p in release-shared release-static debug release-werror; do
+            cmake --preset "$p"
+            cmake --build "build-$p"
+          done
 
       - name: Testes (${{ matrix.modo }})
         if: ${{ !cancelled() && steps.configurar.outcome == 'success' && (steps.build.outcome == 'success' || (steps.build.outcome == 'skipped' && steps.selecao.outcome == 'success')) }}
@@ -962,6 +965,31 @@ jobs:
           cmake --build ${{ matrix.builddir }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # PROVA UNICA DOS PRESETS (a reduzir depois para so' configurar): no Windows, os presets se dividem entre os dois
+      # trabalhos de modo completo. Compartilhado: release-shared e release-werror. Estatico: release-static e debug.
+      # Cada um configura e compila na sua pasta build-<preset>; qualquer falha reprova o passo.
+      - name: Presets - configurar e compilar (compartilhado)
+        if: ${{ !cancelled() && matrix.modo == 'compartilhado' && steps.configurar.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          foreach ($p in @('release-shared', 'release-werror')) {
+            cmake --preset $p
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build "build-$p"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Presets - configurar e compilar (estatico)
+        if: ${{ !cancelled() && matrix.modo == 'estatico' && steps.configurar.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          foreach ($p in @('release-static', 'debug')) {
+            cmake --preset $p
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            cmake --build "build-$p"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
       # X-GL-0: this runner only offers "GDI Generic" 1.1, with no wglCreateContextAttribsARB. The script puts Mesa
       # llvmpipe next to the test binaries and fails if the directory is missing. After the build, before ctest.
       - name: Aparato de teste - Mesa opengl32 (llvmpipe) para a sonda X-GL-0 (${{ matrix.modo }})
@@ -1307,13 +1335,16 @@ jobs:
           cmake --build build-shared
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      # Preset documentado (README e CONTRIBUTING). So' configura, sem compilar. Depois do MSVC x64 deste job, em pasta
-      # propria. Preset ausente ou configure quebrado reprovam o passo.
-      - name: Preset release-werror (Windows)
+      # PROVA UNICA DOS PRESETS (a reduzir depois para so' configurar): aqui os quatro modos configuram, sem compilar,
+      # depois do MSVC x64 deste job, cada um na sua pasta build-<preset>. A compilacao dos presets roda nos trabalhos
+      # de modo completo (Windows - compartilhado e Windows - estatico). Configure quebrado reprova o passo.
+      - name: Presets - configurar os quatro (Windows)
         shell: pwsh
         run: |
-          cmake --preset release-werror
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($p in @('release-shared', 'release-static', 'debug', 'release-werror')) {
+            cmake --preset $p
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       - name: Inventario de paridade (so registro)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}

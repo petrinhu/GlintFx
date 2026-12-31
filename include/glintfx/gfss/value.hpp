@@ -61,8 +61,8 @@
 // KEYWORD CARRIES RAW TEXT, NO SPECIAL-CASING OF THE THREE UNIVERSAL
 // KEYWORDS (scope §2 decision 5: "incluindo as tres universais de
 // herdar, voltar ao valor de fabrica e desfazer" - the declaration
-// parser's own backlog item: "a semantica vive em [a resolucao de heranca]; a
-// representacao, em [este arquivo]"): `inherit`/`initial`/`unset` decode
+// parser's own backlog item: "a semantica vive em [the inheritance resolver]; a
+// representacao, em [this file]"): `inherit`/`initial`/`unset` decode
 // through this SAME kind::keyword branch as any property-specific
 // keyword (`block`, `border-box`) - this file only records THAT an
 // ident was read, never WHAT it means. keyword_text is the token's own

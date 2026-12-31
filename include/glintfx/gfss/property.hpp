@@ -47,7 +47,7 @@
 //   4. WHETHER IT INHERITS, and ITS INITIAL VALUE - the only two
 //      pieces of per-property metadata docs/gfss-property-registry-v1.md's
 //      own SS4 makes PUBLIC ("so inherited e o initial sao
-//      consultaveis publicamente ... porque [a resolucao de heranca] e o
+//      consultaveis publicamente ... porque [the inheritance resolver] e o
 //      consumidor precisam deles"). Every other column of the SS6
 //      table (accepted type, the reading fatia's own name, applied/
 //      reserved status) lives in the INTERNAL table property.cpp

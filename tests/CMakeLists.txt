@@ -376,6 +376,10 @@ glintfx_add_test(asset_file_ceiling_test)
 # (classified on every system) and POSIX character devices and FIFOs. See the file's own header.
 glintfx_add_test(asset_file_refusal_test)
 
+# FILE-UTF8 (TODO.md, GODS_LAWS.md GL-04/GL-20): os_error_code() of a failed read is the system's
+# own code, on every system. See the file's own header comment.
+glintfx_add_test(asset_file_os_code_test)
+
 # FILE-UTF8 (TODO.md, GODS_LAWS.md GL-04/GL-20): a path longer than 260 characters reads the same
 # bytes as a short one. One CTest entry per case, so each case's result and each declared skip is
 # counted on its own (GL-40). The cases whose precondition a runner may lack (the UNC share and
@@ -10077,6 +10081,16 @@ add_test(
         --ci-yml "${CMAKE_SOURCE_DIR}/.github/workflows/ci.yml"
 )
 set_tests_properties(ci_camadas_ci_yml_test PROPERTIES LABELS consume)
+
+# Busca de segredo do CI (CI-SEGREDOS-EM-MERGE-SELFTEST, GL-23 portao 4): controles de tools/ci/gitleaks_varredura.py
+# com scanner de mentira e git real num repositorio descartavel. Os controles com o gitleaks de verdade
+# (--selftest-real) rodam no trabalho `gitleaks` do ci.yml, onde o binario fixado existe. Sem guarda de sistema.
+add_test(
+    NAME gitleaks_varredura_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/gitleaks_varredura_selftest.py" --selftest
+)
+set_tests_properties(gitleaks_varredura_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # Reuso da rodada verde no main (GODS_LAWS.md GL-18 e GL-11, emendas de 27/12/2026): autoteste de tools/ci/ci_reuso.py,
 # com API falsa e git real num repositorio descartavel. Sem guarda de sistema: exige git no PATH.

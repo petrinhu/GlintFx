@@ -2,8 +2,9 @@
 // Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
-// win32_mouse_wheel_diag.hpp - instrumentation of win32_mouse_sendinput_diag, the executable the
-// measurement of the intermittent mouse failure runs (.github/workflows/diag-roda-windows.yml).
+// win32_mouse_wheel_diag.hpp - instrumentation of win32_mouse_sendinput_test_diag, the
+// executable the measurement of the intermittent mouse failure runs
+// (.github/workflows/diag-roda-windows.yml).
 // Included by win32_mouse_sendinput_test.cpp only, and empty unless GLINTFX_WHEEL_DIAG is defined:
 // the executable in ctest carries none of it, not even the read of an environment variable.
 //

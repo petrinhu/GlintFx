@@ -110,8 +110,16 @@ jobs:
       - name: Compilar os executaveis da medicao
         shell: pwsh
         run: |
-          cmake --build build-static --target win32_mouse_sendinput_test win32_mouse_sendinput_base win32_mouse_sendinput_diag win32_input_route_window_test win32_window_mark_test window_input_window_test win32_window_input_attachment_test win32_keyboard_sendinput_test
+          cmake --build build-static --target win32_mouse_sendinput_test win32_mouse_sendinput_test_base win32_mouse_sendinput_test_diag win32_input_route_window_test win32_window_mark_test window_input_window_test win32_window_input_attachment_test win32_keyboard_sendinput_test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Controle barato: o runner (tools/ci/diag_roda_run.py, _variant) procura estes dois nomes. Se o CMake
+          # gerar outro, falha aqui, no passo de construcao, e nao no Medir.
+          foreach ($exe in @('win32_mouse_sendinput_test_base', 'win32_mouse_sendinput_test_diag')) {
+            if (-not (Test-Path "build-static/tests/$exe.exe")) {
+              Write-Error "Executavel da medicao ausente: build-static/tests/$exe.exe (o runner procura este nome)."
+              exit 1
+            }
+          }
 
       # Como no portao: o Mesa ao lado dos executaveis de teste.
       - name: Aparato de teste - Mesa opengl32 (llvmpipe)

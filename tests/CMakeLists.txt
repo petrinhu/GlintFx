@@ -4852,7 +4852,8 @@ if(WIN32)
     if(GLINTFX_WHEEL_DIAG)
         get_target_property(_glintfx_wheel_sources win32_mouse_sendinput_test SOURCES)
         foreach(_glintfx_wheel_variant base diag)
-            set(_glintfx_wheel_target win32_mouse_sendinput_${_glintfx_wheel_variant})
+            # Same name rule as tools/ci/diag_roda_run.py (_variant): <test name>_<variant>.exe.
+            set(_glintfx_wheel_target win32_mouse_sendinput_test_${_glintfx_wheel_variant})
             add_executable(${_glintfx_wheel_target} ${_glintfx_wheel_sources})
             target_include_directories(${_glintfx_wheel_target} PRIVATE "${PROJECT_SOURCE_DIR}/src")
             target_link_libraries(${_glintfx_wheel_target} PRIVATE
@@ -4861,7 +4862,7 @@ if(WIN32)
             glintfx_copy_runtime_dlls_after_build(${_glintfx_wheel_target})
             target_compile_definitions(${_glintfx_wheel_target} PRIVATE GLINTFX_WHEEL_BASELINE=1)
         endforeach()
-        target_compile_definitions(win32_mouse_sendinput_diag PRIVATE GLINTFX_WHEEL_DIAG=1)
+        target_compile_definitions(win32_mouse_sendinput_test_diag PRIVATE GLINTFX_WHEEL_DIAG=1)
     endif()
 
     # WIN-INPUT atoms 9 and 12 (PR 3, commit 7): the pointer message reader and the mouse button count.

@@ -1,6 +1,6 @@
 # Estado do repositório: a história das regras do `CLAUDE.md`
 
-**Para que serve.** Guarda a origem das duas regras que a seção "Estado atual do repositório" do [`CLAUDE.md`](../../CLAUDE.md) impõe, e os fatos datados que saíram de lá quando o arquivo foi reduzido a ponteiro. As regras continuam no `CLAUDE.md`; aqui fica o porquê.
+**Para que serve.** Guarda a origem das duas regras que a seção "Estado atual do repositório" do [`CLAUDE.md`](../../CLAUDE.md) impõe, e os fatos datados que saíram de lá quando o arquivo foi reduzido a ponteiro. As regras continuam no `CLAUDE.md`; aqui fica o porquê. Guarda também o que saiu das seções "Comandos" e "Pendências" nos mesmos cortes.
 
 **Quem lê.** Agentes e mantenedores deste projeto, antes de editar aquela seção ou de confiar num job novo do CI.
 
@@ -43,3 +43,11 @@ O `.github/workflows/ci.yml` e o `tests/container/Containerfile` citam este caso
 Comandos provados verdes em 21/08/2026 (FUND-3), na forma exata usada pelo job `linux` do CI (`.github/workflows/ci.yml`) para o modo shared (default). Para o modo estático, acrescente `-DBUILD_SHARED_LIBS=OFF` ao configurar.
 Sempre com `export TMPDIR=<projeto>/.trabalho/tmp` antes de configurar/linkar nesta máquina (`/tmp` é tmpfs; emenda de 22/10/2026 na GL-09: fora da partição `/`). **Número de casos por modo não é fixo aqui:** meça com `ctest --test-dir build -N` (shared) e `ctest --test-dir build-static -N` (estático); os dois modos diferem só por `visibility_test`, que exige `BUILD_SHARED_LIBS=ON` em Unix (é `nm -D` numa `.a`, não faz sentido no modo estático). Esta linha já gravou "3/2" e depois "9/8" como se fossem constantes, e as duas versões apodreceram em dias: não repita o erro.
 - **Espaço em disco se mede com `btrfs filesystem usage /`** (sem `sudo`), lendo `Device unallocated` e o `min` de `Free (estimated)`. O `df` mente em btrfs.
+
+## O que saiu da seção "Pendências" do `CLAUDE.md`
+
+A versão da seção anterior ao corte de 28/11/2026 dizia também como ler a tabela. O `CLAUDE.md` de hoje só aponta para o [`TODO.md`](../../TODO.md). As regras continuam no próprio `TODO.md`, que é a fonte; aqui fica o resumo, para quem chega pelo `CLAUDE.md`. Em divergência, vale o `TODO.md`.
+
+- **A contagem de itens não é fixa.** Meça com o comando do bullet "Total de itens" da seção "Proveniência (GL-27)" do `TODO.md`. O comando que a seção antiga trazia, `grep -cE '^\| [0-9]' TODO.md`, não serve mais: ele só conta as linhas cuja nota `WSJF` começa por dígito logo depois da barra, e deixa de fora as linhas com `(pontuar)` e as com espaço extra antes do número. Medido em 31/12/2026: o comando antigo deu 693, e a tabela tem 1328 itens.
+- **A coluna `Onda` marca os passos paralelizáveis**, isto é, os de igual valor que podem andar juntos. A dependência vence a nota `WSJF` quando as duas entram em conflito. Fonte: o parágrafo de abertura do `TODO.md`.
+- **Item com porta de mão única traz na descrição o que congela e a exigência de revisão de API dedicada.** A marca é `[PMU]`, e a revisão dedicada vem antes do commit da fatia, além da revisão de código normal. Fonte: a seção "Marcas usadas na coluna Descrição Técnica" do `TODO.md`; as regras da revisão estão em [`api-conventions.md`](../api-conventions.md).

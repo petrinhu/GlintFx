@@ -27,6 +27,7 @@ O `xdg-shell.xml` está em `/usr/share/wayland-protocols/stable/xdg-shell/`, e o
 ## Lei de dependência zero
 
 - **Já registrado no `ESCOPO.md`:** a lei; a fronteira (`libwayland-client` conta como API do sistema, `libxkbcommon` não); o que se escreve em casa (decode de imagem, rasterização de fonte, loader de GL, mixagem de áudio e decode de gamepad); o pedido ao líder antes de trazer qualquer coisa de fora; a exceção do registro do OpenGL; e o esclarecimento de que `python3` é ferramenta de construção. Ver [`ESCOPO.md` §1, "Dependência zero"](../manuals/ESCOPO.md#dependência-zero-decisão-do-líder-de-duplicar), bloco duplicado da GL-07.
+- **A lei é do líder, e só ele a suspende.** Nenhum agente abre exceção a ela, nem "só por enquanto": a exceção do registro do OpenGL foi aberta pelo próprio líder, em 26/08/2026. A regra geral, de que só o líder revoga ou flexibiliza lei, é o item 5 do [`CLAUDE.md`](../../CLAUDE.md).
 - **As APIs do sistema operacional que a lei permite** incluem Wayland, Win32, GL, evdev e XInput, PipeWire, ALSA e WASAPI, entre outras; no Linux, Wayland sem X11. No Linux, o áudio da biblioteca fala só com o PipeWire, e é o PipeWire que fala com o ALSA: a biblioteca não tem caminho ALSA direto e, numa máquina sem PipeWire rodando, não toca som. É a decisão 2 do [`ESCOPO.md` §7](../manuals/ESCOPO.md#cursor-áudio-gamepad-compose--as-quatro-decisões-de-23082026), trocada pelo líder em 06/12/2026.
 
 

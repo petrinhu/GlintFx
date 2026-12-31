@@ -11,11 +11,11 @@
 
 #include <glintfx/gfss/token.hpp>
 
-// gfss/token_list.hpp - GFSS-TOKEN-LIST (GODS_LAWS.md GL-17/GL-19/GL-22): the
+// gfss/token_list.hpp - the
 // owned, read-only list of tokens that gltfx_gfss_tokenize() returns, in place
 // of a std::vector. The type owns ONE block of exactly as many tokens as the
 // text needs, so its memory is the number the ceilings bound (ESCOPO Decisao 13,
-// GFSS-TOKENIZE-TETO), and it can be moved without allocating.
+// the tokenizer ceilings), and it can be moved without allocating.
 //
 // WHY A HAND-WRITTEN MOVE: the defaulted move would zero the pointer but keep
 // token_count, leaving a moved-from list that reports N tokens over a null block.
@@ -36,7 +36,7 @@
 // NO GLINTFX_API here, on purpose: the type is header-only (ESCOPO Decisao 13,
 // R5(b)). Nothing exported receives or returns it, so a new .so never breaks an
 // old binary because of this type. Porta de mao unica: once tokenizer.hpp leaves
-// EXPERIMENTAL (W10), the layout of this class becomes a contract.
+// EXPERIMENTAL, the layout of this class becomes a contract.
 
 namespace glintfx::style {
 

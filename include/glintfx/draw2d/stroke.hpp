@@ -6,7 +6,7 @@
 
 // draw2d/stroke.hpp.
 //
-// THE THICKNESS UNIT is explicit (D-W8-05). World is the default: a line
+// THE THICKNESS UNIT is explicit. World is the default: a line
 // drawn with thickness 2.0 in world units scales with the batch transform,
 // the way raylib, Cairo and the browser canvas do. Pixel keeps the thickness
 // on the screen whatever the zoom, the way Dear ImGui does; the library
@@ -18,7 +18,7 @@
 // Append-only: a value is never renumbered and never reused.
 //
 // A VALUE OUTSIDE THESE ENUMERATIONS (a consumer's static_cast) refuses the
-// whole call, counted as `unknown_option` in the frame report (D-W8-285).
+// whole call, counted as `unknown_option` in the frame report.
 // It never falls back to a default silently.
 //
 // THE RECTANGLE ALIGNMENT lives in gltfx_rect_outline_style, read by
@@ -51,14 +51,14 @@ struct gltfx_stroke {
     gltfx_stroke_unit unit = gltfx_stroke_unit::world;
 };
 
-// The style of a line (D-W8-354): the thickness and the end cap. Grouped so
-// that stroke_line() keeps within four parameters (GL-17).
+// The style of a line: the thickness and the end cap. Grouped so
+// that stroke_line() keeps within four parameters.
 struct gltfx_line_style {
     gltfx_stroke stroke{};
     gltfx_line_cap cap = gltfx_line_cap::flat;
 };
 
-// The style of a rectangle outline (D-W8-354): the thickness and the
+// The style of a rectangle outline: the thickness and the
 // alignment on the edge. The alignment belongs to the rectangle, and not to
 // gltfx_stroke, because lines and ellipses ignore it.
 struct gltfx_rect_outline_style {

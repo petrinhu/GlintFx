@@ -7,11 +7,10 @@
 #include <string_view>
 #include <type_traits>
 
-// core/log/value.hpp - CL-2 of CORE-LOG (wave W5, GODS_LAWS.md
-// GL-19/GL-22/GL-26): gltfx_log_value, D-LOG-3's "identifier plus typed
+// core/log/value.hpp - gltfx_log_value, the logging design's "identifier plus typed
 // fields, never a sentence" carried one field at a time.
 //
-// NO standard-library sum type here (plano/core-log.md Q3): that
+// NO standard-library sum type here (plano/core-log.md): that
 // type's layout is the standard library's own to define, not this
 // project's frozen ABI - the same reasoning err.hpp's header comment
 // gives for why gltfx_err is not built on std::expected. This is a
@@ -34,7 +33,7 @@
 // so an unrecognized kind degrades to empty/zero (R4) rather than
 // reading whichever member happened to be written last.
 //
-// TRIVIALLY COPYABLE, ZERO ALLOCATION (Q4/CL-5): no member function
+// TRIVIALLY COPYABLE, ZERO ALLOCATION: no member function
 // here ever allocates. Constructing, copying and reading a
 // gltfx_log_value is exactly as cheap as copying its bytes - proved
 // by `log_no_alloc_test`, not merely
@@ -44,7 +43,7 @@ namespace glintfx {
 
 enum class gltfx_log_value_kind : std::uint32_t { // NOLINT(performance-enum-size) reason: 32
                                                   // bits matches gltfx_log_severity's own frozen
-                                                  // ABI decision (D-LOG-2), not an oversight
+                                                  // ABI decision, not an oversight
     unknown = 0,
     text = 1,
     signed_integer = 2,
@@ -57,8 +56,7 @@ struct gltfx_log_value {
     // NAMED (not a nested anonymous struct) - clang's -Wnested-anon-
     // types flags a struct declared directly inside an anonymous
     // union as a non-standard extension, and this project's build
-    // turns every warning into an error (-Werror/WX, GODS_LAWS.md
-    // GL-23). Same footprint either way.
+    // turns every warning into an error (-Werror/WX). Same footprint either way.
     struct text_view {
         const char *data;
         std::size_t size;
@@ -66,13 +64,13 @@ struct gltfx_log_value {
 
     gltfx_log_value_kind kind = gltfx_log_value_kind::unknown;
 
-    // Anonymous union (GODS_LAWS.md GL-07: no standard-library sum
+    // Anonymous union (no standard-library sum
     // type here - see header comment above). `as_text` is a view,
     // never an owner: the pointer is only ever valid for as long as
     // the caller's own buffer is (same rule gltfx_log_event's own
     // header documents for the whole event).
     //
-    // CORE-LOG-CI DEFEITO 2 (measured, run 34329543846, job "Sanitizer
+    // CI DEFECT 2 (measured, run 34329543846, job "Sanitizer
     // (Fedora - ASan/UBSan)", 09/09/2026): the default member
     // initializer used to live on `as_unsigned_integer` (`= 0`, 8
     // bytes) instead of here. An EARLIER version of this comment
@@ -175,7 +173,7 @@ struct gltfx_log_value {
     }
 };
 
-// Frozen layout (GODS_LAWS.md GL-19/GL-26): sizeof measured on this
+// Frozen layout: sizeof measured on this
 // project's platforms as 3 pointer-widths (kind, padded to one
 // pointer-width, plus the two-pointer-wide union) - the same
 // "sizeof(void*) units, not a literal byte count" convention err.hpp's

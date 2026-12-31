@@ -8,11 +8,11 @@
 
 #include <glintfx/export.hpp>
 
-// gfss/token.hpp - GFSS-TOKEN (GODS_LAWS.md GL-19/GL-20/GL-28):
+// gfss/token.hpp:
 // the closed vocabulary of token classes the gfss tokenizer can
 // produce, and the two value types every one of them carries.
 //
-// SOURCE OF THE VOCABULARY (GODS_LAWS.md GL-27, fact vs. inference):
+// SOURCE OF THE VOCABULARY (fact vs. inference):
 // scope §4 fixes that gfss is modeled on the public web standards'
 // vocabulary, never on a single consumer's need. The 25 token classes
 // below, their names and the two "recovery" classes (bad_string,
@@ -21,7 +21,7 @@
 // section 4 "Tokenization" - the per-production subsections are cited
 // individually in tokenizer.hpp and in the .cpp files that implement
 // each one). This is a FACT read from the public specification, not an
-// agent's memory of it (GODS_LAWS.md GL-29: reading a public standard to
+// agent's memory of it (reading a public standard to
 // learn its shape is legitimate; nothing here is copied CODE from any
 // implementation, only the VOCABULARY a public spec defines for
 // anyone to implement).
@@ -42,9 +42,9 @@
 // project leader, 26/08/2026, scope §4 "Legibilidade humana":
 // "erro de escrita se diagnostica com linha, coluna e o que se
 // esperava"): this type is BORN in this slice and is NOT yet frozen
-// ABI - GFSS-API's own dedicated API review (wave W10) is
-// where it congeals into a permanent contract (that row's own text:
-// "o tipo nasce em GFSS-TOKEN, e e aqui que ele vira contrato"). No
+// ABI - the dedicated API review of gfss, still to come, is
+// where it congeals into a permanent contract (the backlog says
+// so in as many words). No
 // static_assert freezes its footprint here on purpose - doing so now
 // would be promising a shape before the review that owns that promise
 // has looked at it.
@@ -58,7 +58,7 @@
 // own message-building code matches on.
 //
 // EMPTY MEANS "NO DIAGNOSTIC WAS ATTACHED" (the SAME 0/empty
-// convention CE-3's diagnostic fields already use in
+// convention the diagnostic fields already use in
 // glintfx::gltfx_err - docs/api-conventions.md R4): there is no
 // separate has_diagnostic() in this v1. A token produced with no parse
 // error leaves gltfx_gfss_diagnostic::expected empty; a consumer checks
@@ -66,17 +66,17 @@
 // being empty to mean "never attached".
 //
 // LEXEME IS THE RAW SOURCE SPAN, NOT A DECODED VALUE (scope decision
-// made HERE, GODS_LAWS.md GL-27, marked as INFERENCE, not a spec fact):
+// made HERE, marked as INFERENCE, not a spec fact):
 // gltfx_gfss_token::lexeme is a std::string_view into the CALLER's own
 // source buffer, unprocessed - escape sequences inside a string or
 // ident are NOT resolved to the code point they represent, and a
 // number's digits are not converted to a numeric value. This fatia is
 // the FIRST of 23 in the gfss track (the backlog's "A trilha GFSS") and
-// every later one - GFSS-VALUE-style decoding, GFSS-COLOR-PARSE's own
+// every later one - value decoding, the color parser's own
 // hex/rgb/hsl conversion - consumes these raw lexemes and does its own
 // decoding; bundling that here would make this единица answer two
 // unrelated questions ("what kind of token is this" AND "what value
-// does it hold once escapes are resolved"), which GODS_LAWS.md GL-17's
+// does it hold once escapes are resolved"), which the design rule's
 // "a frase sem e" test rejects.
 
 // EXPERIMENTAL. This header is installed and usable, but it is outside
@@ -94,9 +94,9 @@ namespace glintfx::style {
 // the 25 classes this fatia freezes plus real headroom before a future
 // slice could ever need a 26th. UNLIKE glintfx::gltfx_err_code (whose
 // own header comment justifies 32 bits by a REAL coupling - the width
-// is baked into gltfx_err's frozen two-pointer footprint, CE-2), this
+// is baked into gltfx_err's frozen two-pointer footprint), this
 // type has no such coupling: it is not yet ABI-frozen (see this
-// header's own comment above on GFSS-API congealing it later), so
+// header's own comment above on the API review congealing it later), so
 // there is no reason to pay four bytes when clang-tidy's
 // performance-enum-size correctly says one suffices.
 //
@@ -104,7 +104,7 @@ namespace glintfx::style {
 // the 25 classes above: X(name) is expanded once per class, in spec
 // order. The enum right below AND gltfx_gfss_token_kind_count right
 // after it are BOTH generated from this one list, so they can never
-// drift apart (GODS_LAWS.md GL-40 achado 1 of 26/08/2026, "a
+// drift apart (the finding of 26/08/2026, "a
 // enumeracao fechada nao e fechada": before this macro existed, the
 // enum, token_kind.cpp's own name table and each test file's own
 // directed sample table were three INDEPENDENTLY hand-copied lists -
@@ -152,7 +152,7 @@ enum class gltfx_gfss_token_kind : std::uint8_t {
 // vocabulary (token_kind.cpp's own name-lookup table, and both
 // gfss_token_test.cpp/gfss_tokenizer_test.cpp) static_asserts its own
 // row count against this constant, so a class added to the list above
-// and nowhere else fails to COMPILE - GODS_LAWS.md GL-40's "the count is
+// and nowhere else fails to COMPILE - the quality-gate rule's "the count is
 // compared before the verdict", now a compiler error instead of a
 // comment nobody re-reads.
 inline constexpr std::size_t gltfx_gfss_token_kind_count = [] {
@@ -168,7 +168,7 @@ inline constexpr std::size_t gltfx_gfss_token_kind_count = [] {
 // Returns the IDENTIFIER of `kind` (e.g. "bad_url"), never a sentence -
 // the same gltfx_err_code_name() convention (docs/api-conventions.md
 // R7), and what the closed-enumeration proof
-// (GODS_LAWS.md GL-40) prints alongside its swept count so a failure
+// prints alongside its swept count so a failure
 // names which of the 25 classes was not produced. noexcept, never
 // undefined behavior: a `kind` value outside this table (a stale
 // binary reading a newer library's numbering, or a raw cast) returns
@@ -183,8 +183,8 @@ gltfx_gfss_token_kind_name(gltfx_gfss_token_kind kind) noexcept;
 // copyable, safe to pass and return by value across the library
 // boundary (tokenizer.hpp's gltfx_gfss_next_token() does exactly
 // that).
-// `detail` (GFSS-DECL-PARSE, decision D-DP-3, project leader's item already
-// ratified 05/09/2026 E3/A5): an OPTIONAL fourth field, empty by default (the
+// `detail` (added with the declaration parser, a project leader's item already
+// ratified 05/09/2026): an OPTIONAL fourth field, empty by default (the
 // SAME
 // R4 convention as `expected` - empty means "not attached", never a
 // sentinel value). Holds a SPACE-SEPARATED list of vocabulary
@@ -194,11 +194,11 @@ gltfx_gfss_token_kind_name(gltfx_gfss_token_kind kind) noexcept;
 // alone is not enough - the recognized longhands of a refused
 // shorthand, the renamed property to write instead, or the accepted
 // keywords for a property whose value is not one of them. This type is
-// NOT ABI-frozen (see this header's own top comment) - GFSS-API (wave W10) is what congeals it,
+// NOT ABI-frozen (see this header's own top comment) - the gfss API review is what congeals it,
 // together with the rest of this
 // struct.
 // EVERY FIELD CARRIES ITS OWN DEFAULT MEMBER INITIALIZER, ON PURPOSE
-// (found by Clang, not GCC, GFSS-DECL-PARSE, 09/09/2026): `line`/
+// (found by Clang, not GCC, in the declaration parser, 09/09/2026): `line`/
 // `column` already did; `expected`/`detail` did not, and a
 // std::string_view left with no default member initializer is exactly
 // what Clang's `-Wmissing-designated-field-initializers` (part of this

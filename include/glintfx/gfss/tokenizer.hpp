@@ -16,15 +16,14 @@
 #include <glintfx/gfss/token.hpp>
 #include <glintfx/gfss/token_list.hpp>
 
-// gfss/tokenizer.hpp - GFSS-TOKEN (GODS_LAWS.md GL-19/GL-20/
-// GL-22/GL-28): scans a gfss style sheet's raw text into the closed
+// gfss/tokenizer.hpp - scans a gfss style sheet's raw text into the closed
 // vocabulary token.hpp declares - the CSS Syntax Module Level 3
 // tokenization grammar (see token.hpp's own header comment for the
 // source and the per-production algorithms this module implements,
 // cited section by section in tokenizer.cpp).
 //
 // WHY gltfx_gfss_next_token() NEVER RETURNS gltfx_rslt<T> (design decision
-// made HERE, GODS_LAWS.md GL-27, marked INFERENCE - R1 of
+// made HERE, marked INFERENCE - R1 of
 // docs/api-conventions.md still governs every OTHER fallible signature):
 // the CSS grammar this module implements is, BY THE SPEC'S OWN DESIGN
 // (token.hpp's header comment, section 2.2), INCAPABLE of the failure
@@ -35,7 +34,7 @@
 // happens inside it (every field of gltfx_gfss_token is a std::string_view
 // or a scalar - see token.hpp's own comment).
 //
-// WHY gltfx_gfss_tokenize() DOES, AND WHAT IT RETURNS (GFSS-TOKENIZE-TETO,
+// WHY gltfx_gfss_tokenize() DOES, AND WHAT IT RETURNS (the
 // leader's approval of the ceilings, 23/12/2026): it stores every
 // token in ONE block of exactly the number the text needs, owned by a
 // gltfx_gfss_token_list (token_list.hpp). That block is what the ceilings
@@ -53,7 +52,7 @@
 // ceiling is checked by a COUNTING pass that stores nothing, so a refused
 // text costs no token storage. The token ceiling counts the trailing
 // <EOF-token>. Exceeding the ceilings is a limit, not a malformed input, so
-// it is limit_exceeded and not parse_failure (GL-22: the refusal goes out as
+// it is limit_exceeded and not parse_failure (the refusal goes out as
 // a value, never as an exception).
 //
 // THE COST OF TWO PASSES (measured, not argued): the text is scanned twice,
@@ -76,7 +75,7 @@
 // the block's allocation and release happen on the CALLER's compiled side,
 // both ends, never crossing the boundary. Its allocation is nothrow, and a
 // refusal or a failed allocation goes out as a gltfx_rslt value, so no
-// exception leaves the function (GODS_LAWS.md GL-22).
+// exception leaves the function.
 //
 // LIMIT THAT STAYS (declared, not hidden): a refusal carries context
 // (with_rejected_value), and that context may allocate. On the Windows Debug
@@ -85,7 +84,7 @@
 // decisions 13 and 15). The move to a gltfx_gfss_token_list does not change it.
 //
 // INTERNAL DEFECT SIGNAL, READ THIS BEFORE BLAMING YOUR OWN gfss FILE
-// (GODS_LAWS.md GL-40, fix for the CRITICO that reproved commit
+// (fix for the CRITICO that reproved commit
 // 95c0f20 - the internal token-progress recovery atom has the full rationale): if
 // gltfx_gfss_next_token() ever returns an <EOF-token>
 // carrying diagnostic.expected == "internal_tokenizer_defect" BEFORE
@@ -101,8 +100,8 @@
 // retry, do not treat it as a syntax error in your own gfss source,
 // report it upstream to glintfx. gltfx_gfss_diagnostic is not yet
 // ABI-frozen (token.hpp's own header comment) - this specific
-// identifier freezes together with the rest of the type at GFSS-API's
-// dedicated review (wave W10).
+// identifier freezes together with the rest of the type at the gfss API's
+// dedicated review.
 
 // EXPERIMENTAL. This header is installed and usable, but it is outside
 // the compatibility contracts described in README.md ("Versioning and
@@ -144,7 +143,7 @@ struct gltfx_gfss_cursor {
                                                      gltfx_gfss_token &out_token) noexcept;
 
 // Default ceiling on the text's size, in bytes: 16 MiB (leader's approval,
-// 23/12/2026, GFSS-TOKENIZE-TETO). A text of exactly this size passes.
+// 23/12/2026). A text of exactly this size passes.
 inline constexpr std::size_t gltfx_gfss_default_max_bytes =
     static_cast<std::size_t>(16) * 1024 * 1024;
 

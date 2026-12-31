@@ -167,9 +167,9 @@ struct gltfx_texture_atlas_desc {
 };
 
 // What draw_atlas_image() and draw_atlas_quad() (renderer_2d.hpp) paint with, grouped, as
-// gltfx_texture_paint is
-// (D-W8-354): the receipt of the image, the mirroring, and the tint. The tint you do not choose is
-// opaque white, which leaves the image as it is (D-W8-464), so {slot} draws the image as added.
+// gltfx_texture_paint is: the receipt of the image, the mirroring, and the tint. The tint you
+// do not choose is
+// opaque white, which leaves the image as it is, so {slot} draws the image as added.
 // Trivial value, 48 bytes; its layout is tested (texture_atlas_facade_test).
 struct gltfx_atlas_paint {
     gltfx_atlas_slot slot{};

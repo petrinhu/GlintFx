@@ -7,7 +7,7 @@
 #include <glintfx/core/angle.hpp>
 #include <glintfx/core/rect.hpp>
 
-// draw2d/clip_shape.hpp - R2D-CLIP-SHAPE, slice F4: the value types of push_clip_shape(). They
+// draw2d/clip_shape.hpp - the value types of push_clip_shape(). They
 // are plain aggregates, and their layout IS the public contract: the field order and the offsets
 // are frozen by clip_shape_layout_test.cpp (static_asserts). A new field is not a compatible ABI
 // addition (docs/api-conventions.md), so nothing here is appended or reordered without a review.

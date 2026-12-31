@@ -9,8 +9,7 @@
 #include <glintfx/core/log/severity.hpp>
 #include <glintfx/export.hpp>
 
-// core/log/event.hpp - CL-3 of CORE-LOG (wave W5, GODS_LAWS.md
-// GL-19/GL-22/GL-26): gltfx_log_event, D-LOG-4's semi-opaque envelope,
+// core/log/event.hpp - gltfx_log_event, a semi-opaque envelope,
 // in the mold of gltfx_err (err.hpp).
 //
 // OPAQUE ON PURPOSE, SAME REASON AS err_context (err.hpp's own header
@@ -19,14 +18,14 @@
 // (an internal header), included only by this library's own
 // translation units. A consumer can never construct one - it only
 // ever receives `const gltfx_log_event &` as the sink's own
-// parameter (core/log/sink.hpp, CL-4). This is what makes a field
+// parameter (core/log/sink.hpp). This is what makes a field
 // ADDED to gltfx_log_event_data later purely additive (bumps B): a
 // STRUCT VISIBLE to the consumer with a field added would instead
 // shift every later field's offset in whatever the consumer already
 // compiled (spdlog issue #2454, cited in plano/core-log.md 1.2, is
 // exactly this mistake, made for real).
 //
-// STACK-ALLOCATED, NEVER OWNED (Q4: zero allocation on the hot path):
+// STACK-ALLOCATED, NEVER OWNED (zero allocation on the hot path):
 // this library builds one gltfx_log_event_data on ITS OWN stack frame
 // per emission and hands the sink a `const gltfx_log_event &`
 // wrapping a pointer to it - gltfx_log_event itself never allocates,
@@ -38,7 +37,7 @@
 // std::string_view/std::span it reads through, become dangling the
 // moment the sink call returns.
 //
-// ONE POINTER WIDE, FROZEN (GODS_LAWS.md GL-26): the only member is a
+// ONE POINTER WIDE, FROZEN: the only member is a
 // pointer to an incomplete type, so this class's OWN footprint can
 // never grow or shrink by accident - see the static_assert below.
 

@@ -102,7 +102,7 @@ namespace glintfx::image {
 
 // The form in which gltfx_png_decode() writes each pixel.
 //
-// APPEND-ONLY (GODS_LAWS.md GL-26): a value is never renumbered nor reused,
+// APPEND-ONLY: a value is never renumbered nor reused,
 // and later versions add values after the last one. Do not write a `switch`
 // over this enum without a default: a value this build does not know is
 // refused by name, never read as undefined behaviour

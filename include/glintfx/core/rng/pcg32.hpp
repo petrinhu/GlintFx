@@ -8,7 +8,7 @@
 #include <glintfx/core/rng/impl/mode.hpp>
 
 // core/rng/pcg32.hpp - PCG-XSH-RR 64/32, the default generator for games, written from the
-// description in the PCG paper (https://www.pcg-random.org/paper.html; GL-29: nothing copied).
+// description in the PCG paper (https://www.pcg-random.org/paper.html; nothing copied).
 // Part of core/rng.hpp, which holds the contract of the whole module. The bodies are in
 // core/rng/impl/pcg32_body.hpp: compiled once into the library, or inline here (rng/impl/mode.hpp).
 

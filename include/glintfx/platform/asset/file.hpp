@@ -24,7 +24,7 @@
 #include <glintfx/core/text/utf8.hpp>
 #include <glintfx/export.hpp>
 
-// Path encoding (FILE-UTF8): the path text is UTF-8 on every system. On Windows
+// Path encoding: the path text is UTF-8 on every system. On Windows
 // it is checked as UTF-8 and refused (invalid_argument) when it is not, then
 // converted to UTF-16 for the wide-character open, so an accented name opens;
 // on Linux the bytes are used as they are. Proved by: asset_load_test, F1
@@ -33,7 +33,7 @@
 // non_utf8_bytes_open_the_file_with_those_bytes (POSIX only), F4
 // invalid_utf8_path_is_invalid_argument (Windows only).
 //
-// Long paths on Windows (FILE-UTF8, leader's decision of 25/12/2026, published after the proof on
+// Long paths on Windows (leader's decision of 25/12/2026, published after the proof on
 // the CI server): gltfx_load_file_bytes(), and every call that reads through it, opens a path
 // longer than MAX_PATH (260) with no setting in the program (no longPathAware manifest) and none
 // in the registry (no LongPathsEnabled value). file_win.cpp resolves the path with
@@ -59,8 +59,7 @@
 // asset_long_path_cwd_test (built with the manifest), case
 // long_cwd_relative_path_reads_exact_bytes.
 //
-// platform/asset/file.hpp - ASSET-LOAD (wave W3, GODS_LAWS.md
-// GL-19/GL-20/GL-22/GL-40, scope §2 decisions 4 and 8): the "path to
+// platform/asset/file.hpp (scope §2 decisions 4 and 8): the "path to
 // bytes" atom. gltfx_load_file_bytes() does exactly the three things
 // scope record's own decision 4 names, and NOTHING else: reads the file,
 // resolves/classifies the path, and reports failure through
@@ -70,13 +69,13 @@
 // consumidor").
 //
 // UNDER include/glintfx/platform/, BY THE LIDER'S OWN RULING (28/08/2026,
-// adversarial review of ASSET-LOAD): GL-19 names "arquivo" alongside
+// adversarial review of this file): the layering rule names "arquivo" alongside
 // Wayland/GL/audio/gamepad as living in the one layer that touches the
 // OS, full stop. The question went to the lider, who chose to obey the
-// letter of GL-19: THIS FILE MOVES, unconditionally. This is not reopened
+// letter of the layering rule: THIS FILE MOVES, unconditionally. This is not reopened
 // here, nor argued against - a future editor who wants a different answer
 // asks the lider again, does not read this comment as license to move
-// it back (GODS_LAWS.md GL-27).
+// it back.
 //
 // INLINE, DELIBERATELY (docs/api-conventions.md R5(b)): gltfx_load_file_bytes
 // is inline and returns std::vector<std::byte> BY VALUE, so every allocation
@@ -87,15 +86,15 @@
 // exported from the library (file_win.cpp), but they take and return no
 // container and allocate nothing, so the rule still holds.
 //
-// THE NATIVE LAYER IS CHOSEN AT NAMESPACE SCOPE (ASSET-FILE-TETO, revisao 0
-// M1, GL-19 trap 3): the two blocks below pick the system's file calls once,
+// THE NATIVE LAYER IS CHOSEN AT NAMESPACE SCOPE: the two blocks below pick the
+// system's file calls once,
 // at file level. No #if sits inside a function body. Windows uses the Win32
 // file API (CreateFileW, GetFileType, ReadFile), and that code lives in
 // the library's own OS layer (leader's decision
 // of 23/12/2026). This header declares the Windows functions and does not
 // include windows.h, so no consumer receives it through this header.
 //
-// OPEN FIRST, CHECK THE OPEN FILE (ASSET-FILE-TETO, revisao 0 T-10 and S-03):
+// OPEN FIRST, CHECK THE OPEN FILE:
 // the file is opened, its type is read from the open descriptor, and only a
 // regular file is read. The name is checked before the open only as a filter
 // (POSIX stat(): a directory, FIFO or device is refused without an open;
@@ -103,16 +102,16 @@
 // open decides, so a name swapped between the filter and the open cannot change
 // what is read.
 //
-// THE CEILING (ASSET-FILE-TETO, revisao 0 S-03): gltfx_load_file_bytes() takes
+// THE CEILING: gltfx_load_file_bytes() takes
 // a max_bytes ceiling. It is checked on every chunk read, before the chunk is
 // kept, so a file larger than the ceiling is refused with limit_exceeded and
 // rejected_value "file_size", whatever size the system reports. 0 selects
-// k_default_max_file_bytes (the same value the FILE-SAVE plan uses for "0:
+// k_default_max_file_bytes (the same value the file-saving plan uses for "0:
 // the library default"). The default is 512 MiB, DECIDED BY THE LEADER on
 // 23/12/2026.
 //
 // ERROR CODES, REUSED ON PURPOSE, NOT INVENTED: err_code.hpp reserves
-// 1000..1999 for "resource/asset domain (item ASSET-LOAD)", but this v1
+// 1000..1999 for "resource/asset domain", but this v1
 // slice maps every failure onto the generic codes that already carry the
 // right meaning: not_found (the path names nothing), invalid_argument (the
 // path names something that is not a regular file), limit_exceeded (the file
@@ -123,9 +122,9 @@
 // std::filesystem call uses the (path, error_code&) overload, and
 // gltfx_load_file_bytes() wraps its body in one top-level try/catch that
 // translates an escaping exception into gltfx_err_code::out_of_memory (scope
-// §2, CORE-ERROR decision 1: "a lib NUNCA aborta o processo do consumidor").
+// §2: "a lib NUNCA aborta o processo do consumidor").
 // OPEN, NOT DECIDED HERE: that try/catch is the last reason this header does
-// not compile under -fno-exceptions (revisao 0 A10). The decision belongs to
+// not compile under -fno-exceptions. The decision belongs to
 // the leader and is recorded in the PR body.
 
 // EXPERIMENTAL. This header is installed and usable, but it is outside
@@ -136,7 +135,7 @@
 
 namespace glintfx::asset {
 
-// The ceiling used when a caller passes 0 (ASSET-FILE-TETO). DECIDED BY THE
+// The ceiling used when a caller passes 0. DECIDED BY THE
 // LEADER on 23/12/2026: 512 MiB. It stays above the 256 MiB PNG decode ceiling,
 // so a file the decoder accepts is not refused here: a PNG of 8192 by 8192 RGBA
 // pixels is 256 MiB of pixels before its filter bytes and deflate overhead.
@@ -146,8 +145,8 @@ inline constexpr std::uint64_t k_default_max_file_bytes = std::uint64_t{512} << 
 
 namespace detail {
 
-// Systems where the path text must be valid UTF-8 before it is converted
-// (FILE-UTF8). Decided here, at namespace scope, so no #if sits inside a
+// Systems where the path text must be valid UTF-8 before it is converted.
+// Decided here, at namespace scope, so no #if sits inside a
 // function body.
 #if defined(_WIN32)
 inline constexpr bool k_path_must_be_utf8 = true;
@@ -411,7 +410,7 @@ struct unc_parts {
 // Refuses a path whose text is not UTF-8 on the systems that convert it, before
 // any conversion, so the standard library never receives bytes it would reject
 // by throwing. On the same systems a path that names the device namespace or a
-// named-pipe channel is refused too (FILE-UTF8, ASSET-FILE-TETO review
+// named-pipe channel is refused too (review of
 // 23/12/2026). A NUL byte inside the path is refused on every system: the C open
 // stops at the first NUL and would read the text before it in silence. The
 // caller's try covers the conversion. A colon in the name is refused on every system (see below),
@@ -422,7 +421,7 @@ struct unc_parts {
         return gltfx_rslt<void>::err(
             gltfx_err(gltfx_err_code::invalid_argument).with_rejected_value("path"));
     }
-    // A colon in the name is refused on every system (GL-04): on Windows only the drive-letter
+    // A colon in the name is refused on every system: on Windows only the drive-letter
     // colon is admitted (an alternate data stream otherwise); elsewhere no colon is admitted.
     const bool colon_refused = k_path_must_be_utf8 ? path_has_stray_colon(path_view)
                                                    : path_view.find(':') != std::string_view::npos;
@@ -456,7 +455,7 @@ struct unc_parts {
 
 #if defined(_WIN32)
 
-// The Win32 calls live in the library's own OS layer (GL-19), so
+// The Win32 calls live in the library's own OS layer, so
 // windows.h never reaches a consumer through this header. The functions below are declared here and
 // exported by the library; a consumer that compiles this header links the library, as it does for
 // every other exported symbol. The handle is kept as an integer; -1 is INVALID_HANDLE_VALUE.
@@ -727,7 +726,7 @@ gltfx_load_file_bytes(std::string_view path, std::uint64_t max_bytes = 0,
     try {
         return detail::load_checked(path, ceiling, allow_network_paths);
     } catch (...) {
-        // scope §2, CORE-ERROR decision 1: "a lib NUNCA aborta o processo do
+        // scope §2: "a lib NUNCA aborta o processo do
         // consumidor". The only exception genuinely reachable here is an allocation
         // failure, so that is the one translation this catch-all performs.
         // with_path is noexcept and escapes the text inside its own try: attaching the path here

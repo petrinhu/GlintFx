@@ -9,8 +9,8 @@
 #include <glintfx/export.hpp>
 #include <glintfx/gfss/value.hpp>
 
-// property.hpp - GFSS-PROP-REGISTRY (wave W4, GODS_LAWS.md
-// GL-17/GL-19/GL-20/GL-21/GL-26/GL-27/GL-40, docs/gfss-property-registry-v1.md
+// property.hpp - the gfss property registry
+// (docs/gfss-property-registry-v1.md
 // - 340 lines, twenty-two decisions, CTO, ratified in the project
 // leader's own autonomous-mode order of 05/09/2026): the closed,
 // PUBLIC identity of every gfss style property the v1 registry ships
@@ -43,30 +43,30 @@
 //      Outline_Color" - the "gltfx-Iniciais_Maiusculas" shape is the
 //      SHEET's own convention for this library's OWN, non-standard
 //      additions, docs/gfss-property-registry-v1.md SS8; the C++
-//      identifier is always plain snake_case, GODS_LAWS.md GL-21).
+//      identifier is always plain snake_case).
 //   4. WHETHER IT INHERITS, and ITS INITIAL VALUE - the only two
 //      pieces of per-property metadata docs/gfss-property-registry-v1.md's
 //      own SS4 makes PUBLIC ("so inherited e o initial sao
-//      consultaveis publicamente ... porque GFSS-INHERIT e o
+//      consultaveis publicamente ... porque [a resolucao de heranca] e o
 //      consumidor precisam deles"). Every other column of the SS6
 //      table (accepted type, the reading fatia's own name, applied/
 //      reserved status) lives in the INTERNAL table property.cpp
 //      owns, never here.
 //
 // WHY gltfx_gfss_value IS THE INITIAL'S OWN RETURN TYPE, NOT A NEW
-// TAGGED UNION (design continuity, not a fresh decision - GODS_LAWS.md
-// GL-27): value.hpp's own gltfx_gfss_value already carries "one decoded
+// TAGGED UNION (design continuity, not a fresh decision): value.hpp's
+// own gltfx_gfss_value already carries "one decoded
 // value component, whichever of its seven natures", including
 // `keyword` with a RAW TEXT payload ("keyword carries raw text, no
 // special-casing" - that file's own header comment). A property whose
 // declared type is a NAMED COLOR (`border-top-color`, `color`, ...)
-// never needed an eighth "color" nature added here: GFSS-COLOR-PARSE
+// never needed an eighth "color" nature added here: the color parser
 // (the internal color parser and its named-color table) already
 // resolves a bare identifier lexeme like "black" or "transparent" the
 // SAME way it resolves any other named color - so this registry's own
 // initial for a color-typed property is simply gltfx_gfss_value{kind
 // = keyword, keyword_text = "black"} (or "transparent" for `background
-// -color`), exactly the shape GFSS-COLOR-PARSE's own keyword path
+// -color`), exactly the shape the color parser's own keyword path
 // already expects to receive, never a value this file has to invent a
 // new nature for. Verified against the real table before relying on
 // it (docs/gfss-property-registry-v1.md SS9's own "medido em casa"):
@@ -228,10 +228,10 @@ namespace glintfx::style {
 // APPEND-ONLY FOREVER and PUBLISHED as a contract (this header's own
 // top comment, item 2) - std::uint8_t caps at 256 members total, ever,
 // across the ENTIRE life of a library whose own consumer base is
-// public and unknown (LEI ZERO, GODS_LAWS.md) - a ceiling 104 members
+// public and unknown - a ceiling 104 members
 // already sits 40% of the way toward. The four extra bytes per row
 // this costs property_table.hpp's own 104-row table is not on any
-// performance-critical path (GODS_LAWS.md "profilear antes de
+// performance-critical path ("profilear antes de
 // otimizar" - nobody has profiled this table and found reason to
 // chase it).
 enum class gltfx_gfss_property : std::uint16_t { // NOLINT(performance-enum-size) reason: see the
@@ -242,7 +242,7 @@ enum class gltfx_gfss_property : std::uint16_t { // NOLINT(performance-enum-size
 };
 
 // Mechanically counted from GLINTFX_GFSS_PROPERTY_LIST above - never a
-// hand-copied literal (GODS_LAWS.md GL-40 achado 1, same discipline as
+// hand-copied literal (the closed-enumeration finding, same discipline as
 // value.hpp's own gltfx_gfss_value_kind_count). property.cpp's own
 // k_property_table carries a static_assert comparing its OWN row count
 // against this constant, so a property added to the X-macro list
@@ -267,7 +267,7 @@ gltfx_gfss_property_name(gltfx_gfss_property property) noexcept;
 
 // Whether `property` participates in CSS-style inheritance (docs/
 // gfss-property-registry-v1.md SS6's own "herda" column) - the flag
-// GFSS-INHERIT resolves against, together with the initial
+// inheritance resolves against, together with the initial
 // value below, for the three universal keywords `inherit`/`initial`/
 // `unset`. A `property` outside the table returns `false` (docs/api-
 // conventions.md R4's "never undefined behavior" convention, applied
@@ -277,7 +277,7 @@ gltfx_gfss_property_is_inherited(gltfx_gfss_property property) noexcept;
 
 // Returns the INITIAL value `property` resolves to when never declared
 // (docs/gfss-property-registry-v1.md SS6's own "inicial" column) - the
-// value GFSS-INHERIT falls back to for a non-inherited property, or
+// value inheritance falls back to for a non-inherited property, or
 // for the root element of an inherited one. See this header's own top
 // comment for why this is always a gltfx_gfss_value (never a new
 // "color" nature) and for the one declared exception (`transform-

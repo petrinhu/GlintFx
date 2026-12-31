@@ -9,8 +9,8 @@
 #include <glintfx/platform/loop/loop.hpp>
 #include <glintfx/platform/loop/loop_context_mark.hpp>
 
-// platform/loop/loop_bind.hpp - LOOP-CALLBACK-BIND (S1c, GODS_LAWS.md GL-17/GL-19/GL-20/
-// GL-22/GL-28/L-32): layer 3 of the four-layer contract loop.hpp's own gltfx_loop_callbacks builds
+// platform/loop/loop_bind.hpp - layer 3 of the four-layer contract loop.hpp's own
+// gltfx_loop_callbacks builds
 // (docs/api-conventions.md R10) - the ONLY layer that is header-only, template-based, and buys the
 // consumer NOTHING at the ABI boundary (it never touches loop_impl, never adds a symbol to the
 // .so/.dll): it exists purely so a consumer who wants to bind an object and its methods to
@@ -35,13 +35,13 @@ namespace detail {
 // gltfx_loop_bindable - THE compile-time gate both public functions
 // below share (used exactly three times: here, once per `requires`
 // clause below - the "rule of three" for extracting a
-// helper, GODS_LAWS.md GL-17 DRY, L-32 against inventing an abstraction
+// helper, the design rule's DRY, and the rule against inventing an abstraction
 // nobody needs twice yet). Object::*OnFrame must be callable on
 // `Object &` with a `const gltfx_frame_tick &`, returning something
 // convertible to `bool`, WITHOUT throwing; Object::*OnRender the same,
 // except its return value is discarded (void).
 // std::is_nothrow_invocable_r_v/std::is_nothrow_invocable_v are what
-// finding F17 found, proved by
+// review found, proved by
 // `loop_bind_test`'s own static_assert matrix: they accept a
 // const method, a non-const method, and reject one missing `noexcept`,
 // with NO special-casing needed for either.
@@ -68,7 +68,7 @@ concept gltfx_loop_event_bindable =
 // never a lookup through a pointer-to-member kept in a struct. That is
 // what "tipado e sem custo em execucao" means.
 //
-// WHY `detail`, FOUND, NOT GUESSED (L-32: never invent a namespace
+// WHY `detail`, FOUND, NOT GUESSED (never invent a namespace
 // "for later"): `grep -rn 'namespace .*detail' include/` found exactly
 // one precedent already in this tree - `glintfx::asset::detail`
 // (include/glintfx/platform/asset/file.hpp) - hiding a helper a
@@ -83,7 +83,7 @@ concept gltfx_loop_event_bindable =
 // instantiation happens to have is an implementation fact those two functions hand
 // back through gltfx_loop_callbacks::on_frame/on_render/on_event/
 // destroy_context, never an API surface of its own.
-// CAMADA 4 (LOOP-CONTEXT-MARK, S1d) hooks in RIGHT HERE, in the THREE thunks below that call a
+// CAMADA 4 (the liveness mark) hooks in RIGHT HERE, in the THREE thunks below that call a
 // method, and nowhere else: `if constexpr (std::is_base_of_v<gltfx_loop_context_mark, Object>)` is
 // a COMPILE-TIME branch (an Object that never inherits from the mark costs nothing - the branch
 // does not even exist in the compiled code for that instantiation), and the `assert()` inside it is
@@ -95,11 +95,11 @@ concept gltfx_loop_event_bindable =
 // destructor already ran - proved live by `loop_mark_precondition_test`'s own subprocess-based
 // (`loop_mark_precondition_test`, the SAME "the metade
 // review kills" discipline `rslt_precondition_test` already proves for core/err.hpp's own
-// precondition guard, F22).
+// precondition guard).
 //
 // THE THUNK NAME LIVES INSIDE THE assert()'S OWN STRING LITERAL, NOT
 // IN A NAME THE PLATFORM PRINTS AROUND IT (CONSERTO, 13/09/2026, run
-// 34777846858, job "Windows - compartilhado", GODS_LAWS.md GL-04/L-36):
+// 34777846858, job "Windows - compartilhado"):
 // the first version of this guard put ONLY "gltfx_loop: ..." in the
 // literal and relied on the surrounding assert() diagnostic to name
 // the failing FUNCTION - true on the four POSIX targets, where glibc's
@@ -112,7 +112,7 @@ concept gltfx_loop_event_bindable =
 // gltfx_loop_context_mark_is_live(*object) && \"gltfx_loop: the bound
 // object no longer carries...\"", no function name anywhere in it) -
 // the check_loop_mark_precondition.py's own discriminating check
-// (LOOP-CONTEXT-MARK-BOTH-THUNKS, that file's own header) failed on
+// (that file's own header) failed on
 // EVERY Windows job for a fact of the platform's assert() shape, never
 // a fact of which thunk actually fired. Each thunk's own literal now
 // OPENS with its own plain name (gltfx_loop_frame_thunk / gltfx_loop_render_thunk /
@@ -168,7 +168,7 @@ void gltfx_loop_event_thunk(void *context, const gltfx_input_event &event) noexc
 // below buys over layer 2 alone: without it, the only typed way to
 // use layer 2's own destroy_context would be for the consumer to
 // write this exact one-liner themselves - which is precisely what
-// layer 3 exists to remove (D-LF-8). `noexcept` here carries the SAME
+// layer 3 exists to remove. `noexcept` here carries the SAME
 // promise gltfx_loop_context_destroy_fn's own type already requires
 // (loop.hpp): if Object's destructor throws, the C++ language ends the
 // process at this boundary (std::terminate) before this library's own
@@ -262,9 +262,9 @@ template <auto OnFrame, auto OnRender, class Object>
     };
 }
 
-// The overload the compiler actually PICKS for a temporary (finding F15) - NOT what refuses it. The
+// The overload the compiler actually PICKS for a temporary - NOT what refuses it. The
 // non-const lvalue reference above already refuses an rvalue argument
-// on its own: proved by `loop_bind_test` (S1c red-before-green, this
+// on its own: proved by `loop_bind_test` (red-before-green, this
 // sub-slice's own implementation step) by compiling
 // gltfx_bind_loop_callbacks() with ONLY the `Object &` overload above
 // and no deleted overload at all - its own `binds_temporary`/
@@ -309,12 +309,12 @@ gltfx_loop_callbacks gltfx_bind_loop_callbacks(Object &&) = delete;
 // callbacks::destroy_context's own header comment). `heap_object` MUST
 // already be on the heap (`new Object(...)`) - this function never
 // allocates one; it only fills in the typed thunk that will eventually
-// `delete` it (D-LF-8: the only alternative, without this function, is
+// `delete` it (the only alternative, without this function, is
 // the consumer hand-writing that exact one-liner themselves for every
 // type they adopt). Takes a raw pointer, never `std::unique_ptr` or
 // anything else from the standard library, on purpose - the same
 // boundary-extended-to-the-header-by-coherence rule the plan's own
-// sec. 3.3 states for this exact signature (GODS_LAWS.md GL-07/GL-22).
+// sec. 3.3 states for this exact signature.
 template <auto OnFrame, auto OnRender, class Object>
     requires detail::gltfx_loop_bindable<OnFrame, OnRender, Object>
 [[nodiscard]] constexpr gltfx_loop_callbacks

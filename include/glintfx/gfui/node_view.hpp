@@ -9,8 +9,7 @@
 
 #include <glintfx/export.hpp>
 
-// gfui/node_view.hpp - GFSS-NODE-VIEW (GODS_LAWS.md GL-17/
-// GL-19/GL-20/GL-22/GL-26/GL-28/GL-40, scope §2 decision 6, ratified by
+// gfui/node_view.hpp (scope §2 decision 6, ratified by
 // the project leader verbatim "aceito tudo" after asking to see the
 // list first): the contract by which the motor asks a consumer's
 // alien tree exactly eight facts about one node - no more, no less,
@@ -22,13 +21,12 @@
 // (the aggregate gains a new required member) the moment they upgrade
 // the .so.
 //
-// WHY gfui, NOT gfss (D-NV-1 of the plan above): scope §4 fixes
+// WHY gfui, NOT gfss (from the plan above): scope §4 fixes
 // the trio - gfss is the leaf FORMAT (data), gfml the markup (data),
 // gfui the motor (code, exported symbol). A node's view is not a
 // piece of the format; it is the contract by which the motor SEES a
 // consumer's tree - motor, not data - so it lives in its own gfui/
-// module, never bolted onto gfss/ "because it fits" (GODS_LAWS.md
-// GL-17).
+// module, never bolted onto gfss/ "because it fits".
 //
 // WHY A TABLE OF FUNCTION POINTERS, NOT A TEMPLATE OR A VIRTUAL BASE
 // (plano SS2.3/SS3.5 item 2): scope §4 decision 1 (21/08/2026)
@@ -37,12 +35,12 @@
 // tree type is unknown at the moment this .so is compiled, and is
 // picked at RUNTIME by code this library has never seen, so the
 // indirection has to be a runtime one. A virtual base is out too
-// (GODS_LAWS.md GL-19 item 3: no vtable on a public type crosses the
+// (the layering rule: no vtable on a public type crosses the
 // ABI boundary here). The industry-standard non-owning, non-
 // allocating, no-RTTI, no-exception type-erasure shape for exactly
 // this problem is `void*` plus a table of function pointers (learned
 // from Servo's own `selectors::Element` trait and from P0792/"Type
-// erasure: void*" - GODS_LAWS.md GL-29: technique learned, nothing
+// erasure: void*" - technique learned, nothing
 // copied, the outputs below differ from every source read) - THAT is
 // gltfx_node_facts below.
 
@@ -76,7 +74,7 @@ enum class gltfx_node_state : std::uint8_t {
 // THE FIVE BIT VALUES CONGEAL HERE, NOT JUST IN A COMMENT (plano
 // tabela SS4, "a mais perigosa": an old binary reading `hover` where a
 // new one writes `focus` compiles clean and fails silently - the
-// exact same danger class as the color decision 42 the plan's own
+// exact same danger class as the color decision the plan's own
 // table cites). A reorder of GLINTFX_NODE_STATE_LIST above that kept
 // every name but changed a shift number would still compile; these
 // five static_asserts are what turns that into a build failure
@@ -103,7 +101,7 @@ static_assert(
     "platform this library ships for");
 
 // Mechanically counted from GLINTFX_NODE_STATE_LIST above - never a
-// hand-copied literal (same GODS_LAWS.md GL-40 discipline gfss/
+// hand-copied literal (same discipline gfss/
 // value.hpp's own gltfx_gfss_value_kind_count already established): a
 // sixth bit added to the list without a matching row in node_state.
 // cpp's own table fails the build there, not silently.
@@ -122,7 +120,7 @@ inline constexpr std::size_t gltfx_node_state_count = [] {
 // Defined in node_state.cpp, alongside a hand-authored, static_assert-
 // guarded table - the SAME "add a bit without registering it, watch
 // it fail to compile" proof gfss/value_kind.cpp's own tables already
-// give this project (GODS_LAWS.md GL-40). noexcept, never undefined
+// give this project. noexcept, never undefined
 // behavior: `none`, a combination of more than one bit, or any value
 // outside the five named ones returns "unknown" - the SAME fallback
 // gltfx_gfss_token_kind_name()/gltfx_err_code_name() already use.
@@ -145,7 +143,7 @@ inline constexpr std::size_t gltfx_node_state_count = [] {
 // Response to fact 4 ("consultar um atributo pelo nome"). `present ==
 // false` means "the node has no such attribute"; `present == true`
 // with an empty `value` means "it has one, and the value is empty"
-// (`[disabled]` and `[disabled=""]` both match GFSS-MATCH-SIMPLE's own
+// (`[disabled]` and `[disabled=""]` both match the selector matcher's own
 // future attribute selector, the same distinction R4 already draws
 // for `id` below being empty versus absent).
 struct gltfx_node_attribute {
@@ -184,7 +182,7 @@ using gltfx_node_class_visitor_fn = bool (*)(void *visitor_context,
     X(first_child)
 
 // Mechanically counted from GLINTFX_NODE_FACTS_LIST above - never a
-// hand-copied literal (GODS_LAWS.md GL-40, same discipline as gltfx_
+// hand-copied literal (same discipline as gltfx_
 // node_state_count above).
 inline constexpr std::size_t gltfx_node_facts_entry_count = [] {
     std::size_t count = 0;
@@ -208,7 +206,7 @@ inline constexpr std::uint8_t k_node_facts_entry_fact_number[10] = {
 };
 
 // Distinct fact count, computed FROM k_node_facts_entry_fact_number
-// above, never a hand-typed literal 8 (GODS_LAWS.md GL-40): an entry
+// above, never a hand-typed literal 8: an entry
 // added with the wrong fact number, or a ninth fact opened by mistake,
 // changes this number instead of silently disagreeing with scope record's
 // own eight-fact text.
@@ -229,7 +227,7 @@ inline constexpr std::size_t gltfx_node_facts_fact_count = [] {
 // The table: the ten entries above, ONE PER TYPE OF CONSUMER TREE, all
 // noexcept (plano SS3.2: since C++17 noexcept is part of a function's
 // TYPE, so a consumer callback that can throw fails to compile here -
-// GODS_LAWS.md GL-22 enforced by the compiler, not by discipline, on
+// the no-exception rule enforced by the compiler, not by discipline, on
 // both sides of the fence). `const void *tree, const void *node` never
 // dereferenced by this library - only handed back to the SAME
 // callback that produced them (plano SS3.2: "o motor so le").
@@ -258,7 +256,7 @@ struct gltfx_node_facts {
 };
 
 // Ten offsetof static_asserts, one per field, in declaration order -
-// the mechanical guard against a silent reorder (GODS_LAWS.md GL-26,
+// the mechanical guard against a silent reorder (the
 // same danger class the bit-value static_asserts above already guard
 // for gltfx_node_state). Multiplied by sizeof(gltfx_node_facts::tag_
 // name) rather than sizeof(void*): the standard does not guarantee
@@ -296,8 +294,8 @@ static_assert(std::is_standard_layout_v<gltfx_node_facts>,
 // navigation returns on hitting the root or the end of the sibling
 // row). `tree` carries whatever context the consumer's own callbacks
 // need (an arena, a document handle) - it may itself be nullptr for a
-// consumer whose node pointers are already self-sufficient (plano
-// D-NV-4: the alternative, a two-pointer view, would force an arena-
+// consumer whose node pointers are already self-sufficient (the plan's
+// reasoning: the alternative, a two-pointer view, would force an arena-
 // backed consumer to store a back-pointer to the arena in every one of
 // its own nodes - a requirement outside the eight facts).
 struct gltfx_node_view {
@@ -326,7 +324,7 @@ static_assert(std::is_standard_layout_v<gltfx_node_attribute>,
 // a token, never a sentence (docs/api-conventions.md R7). Inline:
 // nothing crosses the .so/.dll boundary for this. The ten checks below
 // are generated from GLINTFX_NODE_FACTS_LIST above, one `if` per
-// entry, in declaration order (GODS_LAWS.md GL-17: the whole function
+// entry, in declaration order (the design rule: the whole function
 // body is exactly ten one-line ifs, none of them exceeding the 40-line
 // budget by a wide margin).
 #define GLINTFX_NODE_FACTS_FIRST_MISSING_CHECK(name)                                               \

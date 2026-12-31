@@ -4,8 +4,7 @@
 
 #include <glintfx/core/vec2.hpp>
 
-// core/rect.hpp - CORE-MATH2D (wave W4, GODS_LAWS.md
-// GL-19/GL-20/GL-26): the core layer's rectangle value types, one per
+// core/rect.hpp - the core layer's rectangle value types, one per
 // precision family (see core/vec2.hpp for why there are two).
 //
 // ============================================================
@@ -22,7 +21,7 @@
 //
 // ============================================================
 // WHAT THIS HEADER DOES ABOUT A NEGATIVE SIZE, AND WHY
-// implementer decision, GODS_LAWS.md GL-27 - NOT the leader's, and
+// implementer decision - NOT the leader's, and
 // reported to the orchestrator as such
 // ============================================================
 //
@@ -34,7 +33,7 @@
 // THE THREE OPTIONS AND WHY THIS ONE:
 //
 //   (a) REJECT AT CONSTRUCTION. Impossible without giving up the one
-//       thing this header exists to freeze: GODS_LAWS.md GL-19 makes the
+//       thing this header exists to freeze: the layering rule makes the
 //       VISIBLE, STABLE LAYOUT the contract of a core value type, which
 //       means an aggregate with public members and no constructor to
 //       hook. Rejecting would require a factory function returning
@@ -55,14 +54,14 @@
 // from a negative size today. What is frozen is the LAYOUT (which
 // option (c) leaves untouched) plus the MEANING future slices must
 // honor. A checked factory can still be ADDED later without moving a
-// single byte or breaking a single consumer, which raises B, not A
-// (GODS_LAWS.md GL-26). Had this instead frozen "negative means
+// single byte or breaking a single consumer, which raises B, not A.
+// Had this instead frozen "negative means
 // inverted", THAT would have been the one-way door, because consumers
 // would build data on it.
 //
 // THE OBLIGATION THIS PUTS ON THE NEXT SLICE, written here because it
-// is the first place anyone implementing MAP-COLLIDE-GRID, R2D-BATCH
-// or LAYOUT-BOX-MODEL will look: the FIRST public operation that
+// is the first place anyone implementing grid collision, draw batching
+// or the box layout model will look: the FIRST public operation that
 // consumes a rectangle must treat any negative size component as an
 // empty area - it contains nothing, it intersects nothing, it clips
 // everything away - and must prove that with its own test.
@@ -76,9 +75,9 @@
 // reason "empty" is the honest reading and "inverted" is not.
 //
 // WHY THERE IS NO far_corner() FUNCTION HERE: it would be a public
-// function frozen forever (GODS_LAWS.md GL-26) doing one addition the
+// function frozen forever doing one addition the
 // consumer can write inline, on a type whose fields are public
-// precisely so it can. GODS_LAWS.md GL-17's warning about a surface
+// precisely so it can. The design rule's warning about a surface
 // that grows by "it is only one more method" cuts against adding it.
 
 namespace glintfx {

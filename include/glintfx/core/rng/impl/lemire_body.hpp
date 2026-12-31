@@ -6,13 +6,13 @@
 
 #include <glintfx/core/rng/impl/mode.hpp>
 
-// Same body gate as every core/rng body (RNG-COMPILED-FN).
+// Same body gate as every core/rng body.
 #if !defined(GLINTFX_RNG_COMPILED) || defined(GLINTFX_RNG_LIBRARY_UNIT)
 #include <glintfx/core/rng/impl/mul_hi64.hpp>
 
 // core/rng/impl/lemire_body.hpp - the two loops of the draw below a bound, over any source of
 // words. Written from D. Lemire, "Fast Random Integer Generation in an Interval"
-// (https://arxiv.org/abs/1805.10941); nothing is copied (GL-29). A zero bound falls through: the
+// (https://arxiv.org/abs/1805.10941); nothing is copied. A zero bound falls through: the
 // low half of the product is never below zero, so no remainder is taken and the result is 0.
 
 #if defined(GLINTFX_RNG_COMPILED)

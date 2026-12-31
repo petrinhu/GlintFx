@@ -7,7 +7,7 @@
 #include <glintfx/core/rng/impl/mode.hpp>
 
 // core/rng/splitmix64.hpp - SplitMix64, the seeder, and the seed derivation, written from the
-// public description of Blackman and Vigna (https://prng.di.unimi.it/; GL-29: nothing copied).
+// public description of Blackman and Vigna (https://prng.di.unimi.it/; nothing copied).
 // Part of core/rng.hpp. The bodies are in core/rng/impl/splitmix64_body.hpp.
 
 namespace glintfx {

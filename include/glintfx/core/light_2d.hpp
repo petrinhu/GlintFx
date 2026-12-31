@@ -9,7 +9,7 @@
 // that cast a shadow on the ground plane.
 //
 // TWO TYPES, NOT ONE WITH A KIND FIELD: a field that one kind ignores
-// would describe the other kind wrongly (GODS_LAWS.md GL-28), and two
+// would describe the other kind wrongly, and two
 // distinct aggregates keep the two projection functions apart at the call
 // site.
 //

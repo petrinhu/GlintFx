@@ -7,8 +7,8 @@
 #include <glintfx/draw2d/texture_2d.hpp>
 #include <glintfx/draw2d/texture_region.hpp>
 
-// draw2d/image_resolver.hpp(docs/gfss-property-registry-v1.md
-// decision D3; decisions D-W8-15, D-W8-24 and D-W8-253 of the W8 plan).
+// draw2d/image_resolver.hpp (docs/gfss-property-registry-v1.md
+// decision D3).
 //
 // For a picture a stylesheet names, the library opens no file and decodes
 // no image. A stylesheet writes url("...") and the library keeps that text.
@@ -18,7 +18,7 @@
 // to create_texture() through gltfx_png_texture_view().
 // If nobody answers, the picture does not paint. In this version no draw
 // call asks the resolver: the first call that asks is the one of the first
-// paint bridge (GFSS-OBJECT-FIT or R2D-NINEPATCH), and the refusal reason,
+// paint bridge (object-fit or the nine-patch), and the refusal reason,
 // the frame report counter and the log event image_without_owner are born
 // there (event below). Each paint layer is its own call, so a picture
 // without an owner refuses only the picture, never the box behind it.
@@ -28,16 +28,16 @@
 // that renderer), and the answer is used inside that paint call only: the
 // library copies what it needs (the GL name and the region) before the call
 // returns, and it never keeps the texture pointer. The texture belongs to
-// the consumer, and so does its lifetime (GODS_LAWS.md GL-19).
+// the consumer, and so does its lifetime.
 //
 // The reference is the text the stylesheet wrote between the quotes, kept
-// VERBATIM (D3): the reader in gfss decodes nothing, and the CSS escapes
+// VERBATIM (the same registry decision): the reader in gfss decodes nothing, and the CSS escapes
 // inside the text reach the consumer as they were written. A decoding helper,
-// pure and called on demand, comes later (INBOX `GFSS-URL-UNESCAPE`).
+// pure and called on demand, comes later.
 // This header never sees the quotes. It never resolves an address either: a
 // relative address is relative to the stylesheet that wrote it (CSS Values 4,
 // section 4.5.1), and the consumer joins the two. The library has no URL
-// parser (GODS_LAWS.md GL-07).
+// parser.
 //
 // Event (R9), born with the first paint bridge: name "image_without_owner",
 // category "draw2d.image", severity warn. Fields: reference (text, at most 256

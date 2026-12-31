@@ -12,12 +12,12 @@
 #include <glintfx/core/err_code.hpp>
 #include <glintfx/export.hpp>
 
-// core/err.hpp - gltfx_err (CE-2/CE-3) and gltfx_rslt<T> (CE-4) of
-// CORE-ERROR (GODS_LAWS.md GL-19/GL-22/GL-26): the frozen-
+// core/err.hpp - gltfx_err and gltfx_rslt<T>:
+// the frozen-
 // footprint error envelope every fallible public call in glintfx
 // returns, and the return-value envelope that carries it.
 //
-// gltfx_rslt<T> (CE-4, decision of the leader, the CORE-ERROR item,
+// gltfx_rslt<T> (decision of the leader,
 // 25/08/2026): ONE convention for the WHOLE library - every fallible
 // function returns gltfx_rslt<T>, INCLUDING when there is no success
 // value (gltfx_rslt<void>, the template specialization below) -
@@ -34,7 +34,7 @@
 // naming the diagnostic.
 //
 // gltfx_rslt<T> is a TEMPLATE, so - unlike gltfx_err above - it cannot
-// be PIMPL'd behind an opaque pointer (GODS_LAWS.md GL-19's opacity
+// be PIMPL'd behind an opaque pointer (the project's opacity rule
 // clause is scoped to "handle e subsistema com estado"; a generic
 // value type instantiated per call site, where T may be a consumer's
 // own type, has no single definition to hide behind a library-side
@@ -46,7 +46,7 @@
 // ... e noexcept, porque a fronteira captura e traduz"): every
 // FALLIBLE FUNCTION SIGNATURE in glintfx is
 // `[[nodiscard]] gltfx_rslt<T> foo(...) noexcept` - internally it may
-// use exceptions freely (GODS_LAWS.md GL-22: exceptions
+// use exceptions freely (the project's error rule: exceptions
 // are permitted INSIDE the library, forbidden only crossing the public
 // boundary), and its own top-level try/catch translates any of them
 // into `gltfx_rslt<T>::err(...)` before returning. gltfx_rslt<T>'s OWN
@@ -61,7 +61,7 @@
 // idiom invented here): calling value() when has_value() is false, or
 // err() when has_error() is false, is UNDEFINED BEHAVIOR by
 // documented precondition. This is a DIFFERENT category from
-// gltfx_err's own "never UB" accessors (CE-3): those answer a DATA
+// gltfx_err's own "never UB" diagnostic accessors: those answer a DATA
 // question ("was this optional diagnostic field ever attached?",
 // always well-defined to answer with empty/zero); has_value()/
 // has_error() here answer a DIFFERENT, universally-checked-first
@@ -109,7 +109,7 @@
 // each build mode does about it, before their own program crashes and
 // they have to reverse-engineer why.
 //
-// DIAGNOSTIC CONTEXT (CE-3): six accessors - path(), line(), column(),
+// DIAGNOSTIC CONTEXT: six accessors - path(), line(), column(),
 // byte_offset(), rejected_value(), os_error_code() - read whatever
 // diagnostic detail was attached through the matching with_*()
 // method. Absent always reads back EMPTY (string_view) or ZERO
@@ -121,7 +121,7 @@
 // into a signed 32-bit int); glintfx does not interpret it, only
 // carries it.
 //
-// ATTACH IS BEST-EFFORT AND noexcept (decision of the leader, item CORE-ERROR, 25/08/2026): if the
+// ATTACH IS BEST-EFFORT AND noexcept (decision of the leader, 25/08/2026): if the
 // context cannot be allocated, or
 // a field cannot be copied in, the with_*() call silently does
 // nothing and returns *this UNCHANGED - the ERROR BEING DECORATED
@@ -130,8 +130,8 @@
 // report it through. This is a DIFFERENT mechanism from "library-wide
 // out-of-memory becomes gltfx_err_code::out_of_memory and is
 // RETURNED" (the leader's other OOM decision, which applies to
-// call sites that already return a gltfx_rslt<T> - CE-4, not written
-// yet): attaching a diagnostic to an error that is FAILING TO
+// call sites that already return a gltfx_rslt<T>, defined below
+// in this file): attaching a diagnostic to an error that is FAILING TO
 // ALLOCATE PIECEMEAL, WHILE BEING CONSTRUCTED as a mutable in-place
 // value, has no expected-typed return channel to carry that second
 // failure through, and inventing one here would be exactly the
@@ -139,17 +139,17 @@
 // `err_context_test` proves the degrade path by FORCING an
 // allocation to fail, not by inspecting the source for a try/catch.
 //
-// SEMI-OPAQUE ENVELOPE, FIXED FOOTPRINT (CTO design, CORE-ERROR plan):
+// SEMI-OPAQUE ENVELOPE, FIXED FOOTPRINT (CTO design, error-handling plan):
 // exactly two members - the code, INLINE (common-path read, zero
 // indirection), and an opaque pointer to a context that MAY be null.
 // gltfx_err is instantiated directly in the CONSUMER's own binary
 // (there is no template here, but the same reasoning applies to any
 // concrete value type crossing the boundary), so its SIZE is ABI the
 // moment a consumer compiles against it and can never shrink or grow
-// again (GODS_LAWS.md GL-26). The CONTENT behind the opaque pointer
+// again. The CONTENT behind the opaque pointer
 // does not carry that constraint - it lives entirely inside
 // err.cpp, on the library's side of the boundary, and growing it
-// later (CE-3 and beyond) is additive, bumping B, never A.
+// later (the diagnostic context and beyond) is additive, bumping B, never A.
 //
 // LIFECYCLE, AND THIS IS A SAFETY RULE, NOT STYLE: the copy
 // constructor and the destructor are declared here and DEFINED in
@@ -162,7 +162,7 @@
 // CRT) corrupts the heap; keeping new/delete on the SAME side is what
 // this design exists to guarantee.
 //
-// COPY IS SHARED, COPY-ON-WRITE (scope decision 17, item ERR-COPY-FIX -
+// COPY IS SHARED, COPY-ON-WRITE (a later scope decision that
 // supersedes an earlier "copy is deep" design): copying
 // only shares the context pointer and bumps an intrusive atomic
 // refcount, NEVER allocates, and is `noexcept` (proven by the
@@ -175,8 +175,8 @@
 // fully inline (moving a pointer VALUE never needs err_context's
 // complete layout).
 //
-// COLLISION CHECKLIST (GODS_LAWS.md GL-19/CORE-ERROR; extended by the
-// CE-1 correction to also cover standard-library names, not just
+// COLLISION CHECKLIST (extended by the
+// error-code correction to also cover standard-library names, not just
 // system macros - see err_code.hpp's own header comment for why):
 // `gltfx_err` and `err_context` were checked against both lists.
 // Neither collides with a Windows/glibc/POSIX macro (min/max/ERROR/
@@ -188,7 +188,7 @@
 
 namespace glintfx {
 
-// Opaque (GODS_LAWS.md GL-19): the full layout is a private
+// Opaque: the full layout is a private
 // implementation detail, defined ONLY in err.cpp. A consumer never
 // sees this type - gltfx_err below carries at most a pointer to one.
 struct err_context;
@@ -197,13 +197,13 @@ class gltfx_err {
   public:
     // Trivial: sets the code, leaves the context null. Inline, and
     // NEVER allocates - proved by `err_no_alloc_test`
-    // (`err_no_alloc_test`, CE-2), not merely promised: that
+    // (`err_no_alloc_test`), not merely promised: that
     // executable replaces the global allocator and COUNTS calls
     // across construct, copy, move and destroy of a context-less
     // gltfx_err.
     explicit gltfx_err(gltfx_err_code code) noexcept : m_code(code) {}
 
-    // Shared, copy-on-write (scope decision 17, item ERR-COPY-FIX):
+    // Shared, copy-on-write (the copy scope decision above):
     // NEVER allocates - shares the context pointer and
     // increments an intrusive atomic refcount inside err_context
     // (defined in err.cpp, opaque here). A write through with_*()
@@ -214,7 +214,7 @@ class gltfx_err {
     // happens. Declared here, DEFINED in err.cpp, exported - see the
     // "LIFECYCLE" paragraph above for why this one crosses the
     // boundary instead of staying inline. `noexcept`: proven, not
-    // promised, by the static_assert right after this class (CE-2)
+    // promised, by the static_assert right after this class
     // and by `err_no_alloc_test`'s
     // context_bearing_error_copy_allocates_zero_times, which COUNTS
     // zero allocator calls copying a gltfx_err that carries context.
@@ -232,7 +232,7 @@ class gltfx_err {
     // see the copy constructor's own comment above), so this whole
     // function is noexcept BY CONSTRUCTION, the same "family irma"
     // fix the leader named alongside the copy constructor itself
-    // (scope decision 17: "operator=(const gltfx_err&) tem o mesmo
+    // (the copy scope decision: "operator=(const gltfx_err&) tem o mesmo
     // defeito ... o mesmo desenho o conserta"). `tmp`'s destructor -
     // the exported ~gltfx_err() below - releases *this's OLD share (or
     // frees it outright, if *this held the last one) the moment `tmp`
@@ -264,7 +264,7 @@ class gltfx_err {
     // Inline: reads a plain field, no boundary crossing needed.
     [[nodiscard]] gltfx_err_code code() const noexcept { return m_code; }
 
-    // CE-3 accessors. All read err_context's real layout, so all are
+    // Diagnostic-context accessors. All read err_context's real layout, so all are
     // declared here and DEFINED in err.cpp, exported. Absent always
     // reads back empty/zero - see the "DIAGNOSTIC CONTEXT" paragraph
     // above.
@@ -278,7 +278,7 @@ class gltfx_err {
     [[nodiscard]] GLINTFX_API std::string_view rejected_value() const noexcept;
     [[nodiscard]] GLINTFX_API std::int64_t os_error_code() const noexcept;
 
-    // CE-3 attach, best-effort and noexcept - see the "ATTACH IS
+    // Diagnostic-context attach, best-effort and noexcept - see the "ATTACH IS
     // BEST-EFFORT" paragraph above. Strings are COPIED IN at the
     // moment of attaching (the caller's buffer may not outlive this
     // call). Returns *this by reference so calls chain:
@@ -302,12 +302,12 @@ class gltfx_err {
     err_context *m_context = nullptr;
 };
 
-// Frozen footprint (GODS_LAWS.md GL-19/GL-26, CORE-ERROR CE-2): two
+// Frozen footprint: two
 // pointers wide on every platform this project targets - the unit is
 // sizeof(void*), not a literal byte count, so this holds on both
 // 32-bit and 64-bit. m_code (4 bytes) plus alignment padding plus
 // m_context (one pointer) always rounds up to exactly that, because
-// nothing else lives in this class; nothing added later (CE-3 and
+// nothing else lives in this class; nothing added later (the diagnostic context and
 // beyond) is allowed to move this number, only what m_context points
 // AT may grow - the static_assert right below is what actually
 // enforces the exact byte count on every build, on every platform,
@@ -323,7 +323,7 @@ static_assert(std::is_nothrow_move_constructible_v<gltfx_err>,
 static_assert(std::is_nothrow_move_assignable_v<gltfx_err>,
               "gltfx_err move assignment must stay noexcept, CORE-ERROR CE-2");
 
-// scope decision 17 (item ERR-COPY-FIX): copy is now shared,
+// The copy scope decision above: copy is now shared,
 // copy-on-write, and PROVEN noexcept and allocation-free by the two
 // static_assert(s) right below, not just promised in prose - a
 // compiler-checked gate on every one of this project's five targets,
@@ -340,7 +340,7 @@ static_assert(std::is_nothrow_copy_assignable_v<gltfx_err>,
               "gltfx_err copy assignment must be noexcept, for the same reason as the "
               "copy constructor: the shared context is copied on write");
 
-// CE-4: the single return-value envelope. See the header comment above
+// The single return-value envelope. See the header comment above
 // for the full design rationale (one convention, [[nodiscard]] on the
 // class template itself, noexcept lives at the FUNCTION boundary).
 template <typename T> class [[nodiscard]] gltfx_rslt {
@@ -390,7 +390,7 @@ template <typename T> class [[nodiscard]] gltfx_rslt {
     std::variant<T, gltfx_err> m_storage;
 };
 
-// The T = void specialization CE-4's "no second form" decision
+// The T = void specialization the "no second form" decision
 // requires: a fallible function with nothing to return on success
 // still returns gltfx_rslt<T>, here with T = void - C++ cannot store a
 // `void` value, so the storage mirrors the primary template's own

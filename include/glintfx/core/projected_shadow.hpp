@@ -15,7 +15,7 @@
 // DETERMINISM. Repeated calls with the same inputs in the same process give
 // bit-identical results. Proved by: projected_shadow_test.
 // Between different computers or systems, the same bits are not promised.
-// The rule of the project (decisions D-W8-27 and D-W8-323) is that each
+// The rule of the project is that each
 // component agrees within 4 ULP of the scale of the account: at most
 // 4 * ulp(M) from the expected value, M being the largest absolute value
 // among the inputs and the outputs of that projection (coordinates, heights

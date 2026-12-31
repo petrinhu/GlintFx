@@ -7,10 +7,10 @@
 // draw2d/texture_2d_desc.hpp. What the
 // texture is sampled with, decided when the texture is created.
 //
-// APPEND-ONLY (GODS_LAWS.md GL-26, the same growth rule as
+// APPEND-ONLY (the same growth rule as
 // gltfx_gfx_option): a value is never renumbered and never reused, and
 // this enum GROWS in later fatias (the pixel-art mode is a new value, added by
-// R2D-TEXTURE-FILTER-PIXELART). Do not write a `switch` over it that has no
+// a later version). Do not write a `switch` over it that has no
 // default: a value this build does not know is refused by name, never
 // read as undefined behaviour (docs/api-conventions.md R4).
 //

@@ -11,7 +11,7 @@
 #include <glintfx/core/rng/splitmix64.hpp>
 
 // core/rng/xoshiro256ss.hpp - xoshiro256**, the high-volume generator, written from the public
-// description of Blackman and Vigna (https://prng.di.unimi.it/; GL-29: nothing copied). Part of
+// description of Blackman and Vigna (https://prng.di.unimi.it/; nothing copied). Part of
 // core/rng.hpp. The bodies are in core/rng/impl/xoshiro256ss_body.hpp.
 
 namespace glintfx {

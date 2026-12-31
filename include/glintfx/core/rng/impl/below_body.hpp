@@ -6,7 +6,7 @@
 
 #include <glintfx/core/rng/impl/mode.hpp>
 
-// Same body gate as every core/rng body (RNG-COMPILED-FN).
+// Same body gate as every core/rng body.
 #if !defined(GLINTFX_RNG_COMPILED) || defined(GLINTFX_RNG_LIBRARY_UNIT)
 #include <glintfx/core/rng/impl/lemire_body.hpp>
 #include <glintfx/core/rng/impl/word_draws_body.hpp>
@@ -23,7 +23,7 @@
 #define GLINTFX_RNG_NS_BEGIN inline namespace rng_header_only {
 #define GLINTFX_RNG_NS_END }
 #endif
-// NOLINTBEGIN(misc-definitions-in-headers) reason: one body, two modes (RNG-COMPILED-FN).
+// NOLINTBEGIN(misc-definitions-in-headers) reason: one body, two modes.
 namespace glintfx::detail {
 GLINTFX_RNG_NS_BEGIN
 

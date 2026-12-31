@@ -247,9 +247,9 @@ struct gltfx_png_physical_dimensions {
     gltfx_png_physical_unit unit = gltfx_png_physical_unit::unknown;
 };
 
-// LAYOUT IS THE CONTRACT (GODS_LAWS.md GL-19): later versions add fields
+// LAYOUT IS THE CONTRACT: later versions add fields
 // only at the end of this struct, and adding one changes its size, an ABI
-// change. Before 1.0 (SOVERSION 0, GODS_LAWS.md GL-26) that is allowed and
+// change. Before 1.0 (SOVERSION 0) that is allowed and
 // is announced by the version.
 struct gltfx_png_info {
     // Size of the image in pixels: 1 to 2147483647 each.

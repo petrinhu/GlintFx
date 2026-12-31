@@ -14,7 +14,7 @@ enum class gltfx_fill_rule : std::uint8_t {
     // A point is inside when the outlines wind around it a total number of times that is not zero,
     // counting direction: one turn one way counts +1, one turn the other way counts -1. A hole
     // therefore runs in the opposite direction to the outline around it. This is the zero value of
-    // the enum: gltfx_fill_rule{} names it (D-WP1-0224: the rule has no default argument).
+    // the enum: gltfx_fill_rule{} names it (the rule has no default argument).
     nonzero = 0,
     // A point is inside when a ray from it crosses the outlines an odd number of times, whatever
     // their direction. A shape drawn twice over itself is empty, and the direction of an outline

@@ -4,8 +4,7 @@
 
 #include <glintfx/export.hpp>
 
-// core/interpolate.hpp - CORE-MATH2D (wave W4, GODS_LAWS.md
-// GL-19/GL-20/GL-26): the core layer's linear interpolation between two
+// core/interpolate.hpp - the core layer's linear interpolation between two
 // numbers.
 //
 // ============================================================
@@ -16,7 +15,7 @@
 // NOT exact at the far end: with t exactly 1 it can return something
 // that is not b - and not merely off by a rounding step.
 //
-// MEASURED LIVE in a container on 05/09/2026 (GODS_LAWS.md GL-09),
+// MEASURED LIVE in a container on 05/09/2026,
 // double precision, this exact expression (proved by
 // `interpolation_returns_the_exact_endpoint_at_one_where_the_naive_form_does_not`
 // in `math2d_test`, which computes the naive form next to the
@@ -41,8 +40,8 @@
 // no complaint from anything - the silent-wrong-answer shape this
 // project refuses.
 //
-// THE FORM USED HERE and its source, checked and not remembered
-// (GODS_LAWS.md GL-43): std::lerp from <cmath>, standardized by
+// THE FORM USED HERE and its source, checked and not remembered:
+// std::lerp from <cmath>, standardized by
 // P0811 "Well-behaved interpolation for numbers and pointers"
 // (https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2019/p0811r3.html),
 // which guarantees exactness at both ends - lerp(a, b, 0) == a and
@@ -50,14 +49,14 @@
 // the two properties the naive expression loses. Reference summary:
 // https://en.cppreference.com/cpp/numeric/lerp
 //
-// It is standard library, so GODS_LAWS.md GL-07 (zero dependency beyond
+// It is standard library, so the zero-dependency rule (nothing beyond
 // the C++23 standard library and the operating system's own API) is
 // satisfied by construction - nothing is vendored and nothing is
 // pulled in.
 //
 // WHY THIS IS WRAPPED AT ALL INSTEAD OF TELLING CONSUMERS TO CALL
-// std::lerp THEMSELVES (implementer inference, GODS_LAWS.md GL-27):
-// the CORE-MATH2D item names interpolation as one of the six
+// std::lerp THEMSELVES (implementer inference):
+// the 2D math plan names interpolation as one of the six
 // pieces this header freezes, so it belongs on the public surface; and
 // the wrapper is where the measurement above is written down, which is
 // the part a consumer will not rediscover on their own.
@@ -65,15 +64,15 @@
 // EXTRAPOLATION IS ALLOWED, not clamped: t below 0 or above 1 keeps
 // going past the endpoints, which std::lerp also defines. Clamping
 // would silently discard what an easing curve that overshoots (a
-// "ultrapassa-e-volta" curve, see item ANIM-EASING) deliberately
+// "ultrapassa-e-volta" curve, see core/easing.hpp) deliberately
 // asks for. Exercised at t = -0.5 and t = 1.5 by
 // `interpolation_extrapolates_past_both_ends_instead_of_clamping` in
 // `math2d_test`.
 //
 // WHAT IS NOT HERE, AND WHY: there is no interpolation of a vector,
 // of a rectangle, of an angle or of a transform. Only the number.
-// The CORE-MATH2D line names "interpolacao" once, and every one of those would be
-// public surface frozen forever (GODS_LAWS.md GL-26) for something a
+// The 2D math plan names "interpolacao" once, and every one of those would be
+// public surface frozen forever for something a
 // consumer composes from two or three calls to the function below.
 // Interpolating an ANGLE in particular is NOT a plain component-wise
 // job - the right answer for a rotation usually takes the short way
@@ -97,8 +96,8 @@ namespace glintfx {
 // in `math2d_test`).
 //
 // TOTAL, per the pure-math rule this project already carries
-// (core/time.hpp's own header comment, canonical record in
-// decision D8): deterministic, never undefined
+// (core/time.hpp's own header comment, where the rule is
+// written down): deterministic, never undefined
 // behavior, never fallible, no error channel.
 //
 // NON-FINITE INPUT IS THIS LIBRARY'S OWN DECISION, NOT THE STANDARD
@@ -119,7 +118,7 @@ namespace glintfx {
 //     std::lerp(0.0, 1.0, +infinity)     ->  not-a-number
 //     std::lerp(+infinity, -infinity, 0.5) -> not-a-number
 //
-// The first three are exactly the defect shape decision D8
+// The first three are exactly the defect shape core/time.hpp's rule
 // was written about: a clean, plausible, finite answer
 // returned for an input that carried no information at all, with
 // nothing to distinguish it from a real success. A consumer feeding a
@@ -134,18 +133,18 @@ namespace glintfx {
 // between two standard libraries was measured HERE - stated plainly
 // rather than implied - but a behavior that is under active argument
 // upstream is a behavior that can change under this library on any
-// platform, in a compiler update, silently. GODS_LAWS.md GL-04 requires
+// platform, in a compiler update, silently. The project's rule requires
 // this library to behave IDENTICALLY on all five targets; the way to
 // guarantee that is to decide it here, not to inherit it.
 //
-// WHY NOT-A-NUMBER RATHER THAN D8'S "GOES TO ZERO" CLAUSE (implementer
-// inference, GODS_LAWS.md GL-27 - flagged to the orchestrator): D8's
+// WHY NOT-A-NUMBER RATHER THAN THE TIME RULE'S "GOES TO ZERO" CLAUSE (implementer
+// inference, flagged to the orchestrator): that rule's
 // clause exists because a system call was returning the SAME sentinel
 // for every invalid input, indistinguishable from success. Zero here
 // would be that same defect wearing a different number - a perfectly
 // plausible coordinate. A not-a-number is the opposite: it is visible
 // in the result and poisons everything downstream until somebody
-// looks. D8's other clause, "saturate toward the same side", is not
+// looks. The rule's other clause, "saturate toward the same side", is not
 // applicable either: `+infinity` interpolated toward `-infinity` has
 // no side at all, and an infinite `t` between two EQUAL endpoints has
 // no direction to move along - answering those per combination would

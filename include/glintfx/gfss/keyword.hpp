@@ -8,8 +8,8 @@
 
 #include <glintfx/export.hpp>
 
-// keyword.hpp - GFSS-PROP-REGISTRY (GODS_LAWS.md GL-17/GL-19/
-// GL-20/GL-21/GL-26/GL-27/GL-40, docs/gfss-property-registry-v1.md SS4/E2):
+// keyword.hpp - part of the gfss property registry
+// (docs/gfss-property-registry-v1.md SS4/E2):
 // the closed enumeration of every SIMPLE value word a gfss property's
 // own accepted grammar names as a bare alternative (`display: block |
 // flex | none`, `position: static | relative | absolute`, and so on) -
@@ -53,8 +53,8 @@
 // only to keep the C++ identifier itself legal, never to change what
 // the author of a gfss sheet writes.
 //
-// SAME X-MACRO / MECHANICAL-COUNT DISCIPLINE AS value.hpp (GODS_LAWS.
-// md GL-40 achado 1): the enum and its count both derive from ONE list
+// SAME X-MACRO / MECHANICAL-COUNT DISCIPLINE AS value.hpp (the
+// closed-enumeration finding): the enum and its count both derive from ONE list
 // below, so a word added to it without a matching name-table row in
 // keyword_kind.cpp fails to COMPILE (that file's own static_assert),
 // never silently returns "unknown" at runtime for a real member.
@@ -142,8 +142,8 @@ namespace glintfx::style {
 // Left wider because the CTO's own ratified spec names it explicitly,
 // the same way property.hpp's own gltfx_gfss_property is - an
 // implementer narrowing it to satisfy a lint warning would be
-// reopening a decision that is not this fatia's to reopen (GODS_
-// LAWS.md's own "lei das leis").
+// reopening a decision that is not this fatia's to reopen (no agent
+// revises a project-leader-ratified decision without asking).
 enum class gltfx_gfss_keyword : std::uint16_t { // NOLINT(performance-enum-size) reason: see the
                                                 // paragraph above
 #define GLINTFX_GFSS_KEYWORD_ENUMERATOR(name) name,

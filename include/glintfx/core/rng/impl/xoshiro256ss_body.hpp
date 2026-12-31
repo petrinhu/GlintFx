@@ -11,7 +11,7 @@
 // Compiled mode defines these functions only in the library's own unit, which sets
 // GLINTFX_RNG_LIBRARY_UNIT (set by the library's rng sources). Any other unit that includes
 // this body (the header hygiene test) gets nothing, so it cannot shadow the library's
-// definitions (ODR, RNG-COMPILED-FN).
+// definitions (ODR).
 #if !defined(GLINTFX_RNG_COMPILED) || defined(GLINTFX_RNG_LIBRARY_UNIT)
 #include <glintfx/core/rng/splitmix64.hpp>
 
@@ -27,7 +27,7 @@
 #define GLINTFX_RNG_NS_BEGIN inline namespace rng_header_only {
 #define GLINTFX_RNG_NS_END }
 #endif
-// NOLINTBEGIN(misc-definitions-in-headers) reason: one body, two modes (RNG-COMPILED-FN).
+// NOLINTBEGIN(misc-definitions-in-headers) reason: one body, two modes.
 // Header-only here; compiled once in the library's xoshiro256ss unit.
 namespace glintfx {
 GLINTFX_RNG_NS_BEGIN

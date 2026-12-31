@@ -10,7 +10,7 @@
 // core/log/value.hpp - gltfx_log_value, the logging design's "identifier plus typed
 // fields, never a sentence" carried one field at a time.
 //
-// NO standard-library sum type here (plano/core-log.md): that
+// NO standard-library sum type here: that
 // type's layout is the standard library's own to define, not this
 // project's frozen ABI - the same reasoning err.hpp's header comment
 // gives for why gltfx_err is not built on std::expected. This is a

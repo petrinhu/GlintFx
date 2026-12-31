@@ -42,7 +42,7 @@
 // project leader, 26/08/2026, scope §4 "Legibilidade humana":
 // "erro de escrita se diagnostica com linha, coluna e o que se
 // esperava"): this type is BORN in this slice and is NOT yet frozen
-// ABI - the dedicated API review of gfss, still to come, is
+// ABI - the dedicated API review of gfss is
 // where it congeals into a permanent contract (the backlog says
 // so in as many words). No
 // static_assert freezes its footprint here on purpose - doing so now
@@ -53,7 +53,7 @@
 // conventions.md R7, the SAME convention gltfx_err_fields() already
 // uses project-wide): a stable, English, snake_case identifier such as
 // "closing_quote" or "closing_parenthesis" - never a human sentence.
-// glintfx never picks the consumer's language (LEI ZERO: the consumer
+// glintfx never picks the consumer's language (the consumer
 // base is public and unknown) - the identifier is what a consumer's
 // own message-building code matches on.
 //

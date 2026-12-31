@@ -11,8 +11,8 @@
 
 // platform/gl/gfx_option.hpp - the
 // MECHANISM the leader's own three orders of 06/09/2026 resolve into - "quero o maior numero
-// possivel de opcoes graficas" against "biblioteca para distribuicao, promessa minima" (this
-// project's own LEI ZERO). The two never had to fight: what freezes here, forever, is the SHAPE of
+// possivel de opcoes graficas" against "biblioteca para distribuicao, promessa minima".
+// The two never had to fight: what freezes here, forever, is the SHAPE of
 // asking for an option and of asking whether one exists; the OPTIONS
 // THEMSELVES are rows of an APPEND-ONLY table (gfx_option_registry.hpp,
 // this fatia) that grows without ever touching this header again.
@@ -102,7 +102,7 @@ namespace glintfx {
 // size would suggest std::uint8_t) - the SAME reasoning gfss/property.
 // hpp's own gltfx_gfss_property already documents: this is the ONE id
 // in this registry that is APPEND-ONLY FOREVER and PUBLISHED as a
-// contract, for a consumer base that is public and unknown (LEI ZERO),
+// contract, for a consumer base that is public and unknown,
 // and std::uint8_t caps at 256 members total, ever.
 enum class gltfx_gfx_option : std::uint16_t { // NOLINT(performance-enum-size) reason: see the
                                               // paragraph above

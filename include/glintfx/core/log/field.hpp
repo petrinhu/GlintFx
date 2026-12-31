@@ -10,7 +10,8 @@
 // core/log/field.hpp - gltfx_log_field, a name paired with one
 // gltfx_log_value (value.hpp). `name` is a view, same lifetime rule
 // as gltfx_log_value::text() - valid only during the sink call
-// (core/log/event.hpp documents the whole event's lifetime).
+// (core/log/event.hpp documents the whole event's lifetime, the same rule: valid only during
+// the sink call, so a consumer copies out whatever must outlive it).
 
 namespace glintfx {
 

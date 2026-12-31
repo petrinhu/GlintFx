@@ -6,8 +6,7 @@
 #include <glintfx/core/log/severity.hpp>
 #include <glintfx/export.hpp>
 
-// core/log/sink.hpp - the public recebedor of structured log events
-// (see plano/core-log.md).
+// core/log/sink.hpp - the public recebedor of structured log events.
 //
 // PLAIN FUNCTION POINTER + OPAQUE CONTEXT, NOT
 // std::function: this recebedor can be REGISTERED, TRADED and
@@ -45,7 +44,7 @@ struct gltfx_log_sink {
 };
 
 // Registers `sink`, returning whatever was registered before (GLFW's
-// own error-callback convention, plano/core-log.md 1.1) - never fails
+// own error-callback convention) - never fails
 // (no allocation), so this is not a
 // gltfx_rslt<T>: R1 covers FALLIBLE calls, and this one cannot fail.
 //
@@ -53,7 +52,7 @@ struct gltfx_log_sink {
 // call returns, no NEW emission reaches the sink that was just
 // replaced - but a call already in flight on ANOTHER thread may still
 // be running against it. This library never holds a lock while
-// calling `sink.function` (SDL issue #2463, plano/core-log.md 1.2: a
+// calling `sink.function` (SDL issue #2463: a
 // mutex held around the consumer's own callback serializes every
 // emitting thread behind the slowest sink and forces a recursive
 // lock the moment a sink itself logs) - a consumer using glintfx from

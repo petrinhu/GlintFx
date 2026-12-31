@@ -138,7 +138,7 @@ inline constexpr std::size_t gltfx_node_state_count = [] {
     return (flags_bits & bit_bits) == bit_bits;
 }
 
-// --- fatia B: the table of ten answers, and the three-pointer view ---
+// --- the table of ten answers, and the three-pointer view ---
 //
 // Response to fact 4 ("consultar um atributo pelo nome"). `present ==
 // false` means "the node has no such attribute"; `present == true`

@@ -27,10 +27,10 @@
 // Path encoding: the path text is UTF-8 on every system. On Windows
 // it is checked as UTF-8 and refused (invalid_argument) when it is not, then
 // converted to UTF-16 for the wide-character open, so an accented name opens;
-// on Linux the bytes are used as they are. Proved by: asset_load_test, F1
-// utf8_accented_path_reads_exact_bytes, F2
-// utf8_accented_missing_path_is_not_found_with_same_path, F3
-// non_utf8_bytes_open_the_file_with_those_bytes (POSIX only), F4
+// on Linux the bytes are used as they are. Proved by: asset_load_test,
+// utf8_accented_path_reads_exact_bytes,
+// utf8_accented_missing_path_is_not_found_with_same_path,
+// non_utf8_bytes_open_the_file_with_those_bytes (POSIX only),
 // invalid_utf8_path_is_invalid_argument (Windows only).
 //
 // Long paths on Windows (leader's decision of 25/12/2026, published after the proof on

@@ -104,7 +104,7 @@
 // Proved by `rslt_precondition_test` (the gate was renamed away from a
 // POSIX-sh script - see that script's own header): both halves live.
 // docs/api-conventions.md documents
-// this for the external, unknown consumer base (LEI ZERO): they need
+// this for the external, unknown consumer base: they need
 // to read, in prose, that this is a precondition violation and what
 // each build mode does about it, before their own program crashes and
 // they have to reverse-engineer why.
@@ -330,7 +330,7 @@ static_assert(std::is_nothrow_move_assignable_v<gltfx_err>,
 // at every build, strictly stronger than any text-based scanner
 // (`noexcept_alloc_test`'s own header names this exact
 // tradeoff).
-// This is a ONE-WAY DOOR (plano da onda W-ERRCOPY secao 5.1): once a
+// This is a ONE-WAY DOOR: once a
 // consumer compiles against this guarantee, it cannot be walked back
 // without breaking them.
 static_assert(std::is_nothrow_copy_constructible_v<gltfx_err>,

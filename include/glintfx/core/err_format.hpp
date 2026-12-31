@@ -22,7 +22,7 @@
 // scene.rcss na linha 12" or "Parse failed at scene.rcss:12" or a
 // machine log line, in whatever language and format THEY choose.
 // glintfx choosing the sentence would mean choosing the CONSUMER's
-// language, which an aberto-e-desconhecido consumer base (LEI ZERO)
+// language, which an aberto-e-desconhecido consumer base
 // makes impossible to get right even once, let alone for every locale.
 //
 // VOCABULARY, NOT PROSE: every `name` below is a stable identifier

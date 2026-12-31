@@ -255,8 +255,8 @@ struct gltfx_gfss_length {
 };
 
 // GLINTFX_GFSS_ANGLE_UNIT_LIST(X) - the closed set of angle units
-// (scope §2, decision 2 of the six on angle and time: "as quatro do padrao" -
-// CSS Values and Units Level 4's own <angle> production, W3C). Same
+// (scope §2, decision 2 of the six on angle, time and cadence: "as quatro do
+// padrao" - CSS Values and Units Level 4's own <angle> production, W3C). Same
 // X-macro/mechanical-count/static_assert discipline as the length unit
 // list above - this header's own top comment (the review finding) is why this
 // is its OWN enum, never appended to gltfx_gfss_length_unit.
@@ -304,7 +304,7 @@ struct gltfx_gfss_angle {
 // GLINTFX_GFSS_TIME_UNIT_LIST(X) - the closed set of time units.
 // FIVE are the standard SI-symbol spellings the project leader
 // ratified after being shown the cost of a spelling of his own
-// devising (scope §2, decision 1 of the six on angle and time: his own first
+// devising (scope §2, decision 1 of the six on angle, time and cadence: his own first
 // verbatim was "sec, mili-sec, nano-sec" - he changed to `s`/`ms`/`ns`
 // after being shown that a spelling CSS itself does not use would
 // REJECT every standard-authored stylesheet, the same reasoning that
@@ -350,7 +350,7 @@ gltfx_gfss_time_unit_name(gltfx_gfss_time_unit unit) noexcept;
 // A number WITH a time unit - the payload of gltfx_gfss_value::
 // duration below (named `duration`, not `time`, to avoid colliding in
 // a reader's head with <ctime>/POSIX `time` - scope §2's own
-// angle-and-time impact notes name this exact collision). Preserved as
+// angle, time and cadence impact notes name this exact collision). Preserved as
 // WRITTEN, same boundary as every other unit in this file: "1.5min" is
 // NOT normalized to 90.0 s here.
 struct gltfx_gfss_time {
@@ -407,7 +407,7 @@ struct gltfx_gfss_value {
     // above - see gltfx_gfss_time's own comment for the field's name.
     //
     // `frames` IS A DURATION ALIAS, NOT "ONE REAL FRAME OF THIS
-    // MONITOR" (scope §2, decision 3 of the six on angle and time, project
+    // MONITOR" (scope §2, decision 3 of the six on angle, time and cadence, project
     // leader's own verbatim, 28/08/2026): "entra, mas calculado com o
     // monitor. padrao seria 60[Hz] e pedir 3 realmente duraria 50ms,
     // mas se o monitor tiver 144, faria a conversao com duplicacao de

@@ -142,8 +142,8 @@ namespace glintfx::style {
 // Left wider because the CTO's own ratified spec names it explicitly,
 // the same way property.hpp's own gltfx_gfss_property is - an
 // implementer narrowing it to satisfy a lint warning would be
-// reopening a decision that is not this fatia's to reopen (no agent
-// revises a project-leader-ratified decision without asking).
+// reopening a decision that is not this fatia's to reopen (a decision
+// ratified by the project leader).
 enum class gltfx_gfss_keyword : std::uint16_t { // NOLINT(performance-enum-size) reason: see the
                                                 // paragraph above
 #define GLINTFX_GFSS_KEYWORD_ENUMERATOR(name) name,

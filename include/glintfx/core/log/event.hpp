@@ -22,7 +22,7 @@
 // ADDED to gltfx_log_event_data later purely additive (bumps B): a
 // STRUCT VISIBLE to the consumer with a field added would instead
 // shift every later field's offset in whatever the consumer already
-// compiled (spdlog issue #2454, cited in plano/core-log.md 1.2, is
+// compiled (spdlog issue #2454 is
 // exactly this mistake, made for real).
 //
 // STACK-ALLOCATED, NEVER OWNED (zero allocation on the hot path):
@@ -31,7 +31,7 @@
 // wrapping a pointer to it - gltfx_log_event itself never allocates,
 // never owns, never outlives the call. VALID ONLY DURING THE SINK
 // CALL (same rule SQLite's errlog.html and GLFW's intro_guide.html
-// give their own callbacks, plano/core-log.md 1.1): a consumer who
+// give their own callbacks): a consumer who
 // wants to keep a field's text or the field list itself must COPY it
 // out before returning - the pointer this class carries, and every
 // std::string_view/std::span it reads through, become dangling the

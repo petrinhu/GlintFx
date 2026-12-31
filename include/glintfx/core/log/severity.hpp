@@ -9,7 +9,7 @@
 
 // core/log/severity.hpp - the numeric identity of how grave a log event is.
 //
-// The decision this file executes (plano/core-log.md):
+// The decision this file executes:
 // `uint32_t`, named values with a GAP OF 100 between them, HIGHER
 // number = MORE severe, zero = unknown, APPEND-ONLY - never an enum
 // with a `COUNT` sentinel. Sources behind this shape, not invented

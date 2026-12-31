@@ -536,6 +536,15 @@ jobs:
           set -eux
           cmake --build ${{ matrix.builddir }}
 
+      # Preset documentado (README e CONTRIBUTING: `cmake --preset release-werror`). So' configura, sem compilar:
+      # em todas as pernas compartilhadas (a condicao nao cita sistema, GL-04), em pasta propria (build-release-werror).
+      # Preset ausente ou configure quebrado reprovam o passo. Nao substitui o Configurar nem o Compilar.
+      - name: Preset release-werror (${{ matrix.modo }})
+        if: ${{ !cancelled() && matrix.modo == 'compartilhado' && steps.configurar.outcome == 'success' }}
+        run: |
+          set -eux
+          cmake --preset release-werror
+
       - name: Testes (${{ matrix.modo }})
         if: ${{ !cancelled() && steps.configurar.outcome == 'success' && (steps.build.outcome == 'success' || (steps.build.outcome == 'skipped' && steps.selecao.outcome == 'success')) }}
         env:
@@ -1296,6 +1305,14 @@ jobs:
           cmake -S . -B build-shared -G Ninja -DCMAKE_BUILD_TYPE=Release -DGLINTFX_WERROR=ON
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build build-shared
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Preset documentado (README e CONTRIBUTING). So' configura, sem compilar. Depois do MSVC x64 deste job, em pasta
+      # propria. Preset ausente ou configure quebrado reprovam o passo.
+      - name: Preset release-werror (Windows)
+        shell: pwsh
+        run: |
+          cmake --preset release-werror
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Inventario de paridade (so registro)

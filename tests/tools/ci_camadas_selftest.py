@@ -85,6 +85,7 @@ def _casos_conferir():
         ("reuso da camada 1 com o parity pulado", _needs(CAMADA2_JOBS - {"parity"}, **S_REUSO1), PUSH, "parity e' pedido"),
         ("disparo completo nao reaproveita", _needs(cc.SEMPRE, **S_REUSO), COMPLETO, "tem de rodar as duas camadas"),
         ("etiqueta sem o version-tag", _needs(()), ("push", "tag", "", "", []), "version-tag e' pedido"),
+        ("etiqueta sem o gitleaks", _needs({"version-tag"}), ("push", "tag", "", "", []), "gitleaks e' pedido"),
         ("disparo so' do gerador do Fedora, verde", _needs(cc.SEMPRE | {"fedora-lock"}, **S_SEM_LEITOR), SO_LOCK, None),
         ("disparo so' do gerador do Fedora, pulado", _needs(cc.SEMPRE, **S_SEM_LEITOR), SO_LOCK, "fedora-lock e' pedido"),
         ("disparo parcial sem o trabalho pedido", _needs(cc.SEMPRE, **S_SEM_LEITOR), PARCIAL, "wayland-container e' pedido"),
@@ -123,6 +124,8 @@ TRECHOS_DAS_DIVISOES = {
     "windows": ["FORA: ${{ format('^({0}|{1}|{2})$', needs.mudancas.outputs.rotulos_fora || 'nenhum', "
                 "(matrix.modo == 'estatico' || needs.mudancas.outputs.so_texto != 'true') && 'montagem_propria' || 'nenhum', "
                 "matrix.modo == 'estatico' && 'ferramenta_ci' || 'nenhum') }}"],
+    "gitleaks": ["run: python3 tests/tools/gitleaks_varredura_selftest.py --selftest-real",
+                 "run: python3 tools/ci/gitleaks_varredura.py"],
     "windows-montagem": ["ctest --test-dir build-montagem -L '^montagem_propria$' --no-tests=error --output-on-failure "
                          "--output-junit ctest-results-junit.xml"],
 }
@@ -164,6 +167,9 @@ def problemas_do_ci_yml(texto):
     for job, trechos in TRECHOS_DAS_DIVISOES.items():
         linhas = [l.strip() for l in trabalhos.get(job, [])]
         problemas += [f"divisao: {job} sem a linha `{trecho}`" for trecho in trechos if trecho not in linhas]
+    # CI-SEGREDOS-NA-MARCA: a busca de segredo roda em todo evento; um `if:` no trabalho a desligaria em algum.
+    if any(l.startswith("    if:") for l in trabalhos.get("gitleaks", [])):
+        problemas.append("gitleaks com `if:` no trabalho: a busca de segredo tem de rodar em todo evento")
     corpo = "\n".join(trabalhos.get("final", []))
     achado = re.search(r"^    needs:\s*\[([^\]]*)\]", corpo, re.MULTILINE)
     depende = {n.strip() for n in achado.group(1).split(",")} if achado else set()
@@ -182,7 +188,8 @@ def _ci_yml_minimo():
             partes.append("needs.mudancas.outputs.camada2 != 'true'")
         if job in cc.SO_NO_PARCIAL:
             partes.append("inputs.modo != 'completo'")
-        linhas += [f"  {job}:", "    if: " + (" || ".join(partes) or "true"), "    steps:"]
+        condicao = [] if job == "gitleaks" else ["    if: " + (" || ".join(partes) or "true")]
+        linhas += [f"  {job}:", *condicao, "    steps:"]
         linhas += [f"      {trecho}" for trecho in TRECHOS_DAS_DIVISOES.get(job, [])]
     return "\n".join(linhas + ["  final:", f"    needs: [{', '.join(sorted(cc.CONHECIDOS))}]", "    steps:"])
 
@@ -212,6 +219,10 @@ def _casos_ci_yml():
          "divisao: linux sem a linha `FORA"),
         ("ninguem roda ferramenta_ci no Windows", bom.replace("matrix.modo == 'estatico' && 'ferramenta_ci'", "'ferramenta_ci'"),
          "divisao: windows sem a linha `FORA"),
+        ("gitleaks de volta a pular a etiqueta", bom.replace("  gitleaks:\n", "  gitleaks:\n    if: github.ref_type != 'tag'\n"),
+         "gitleaks com `if:`"),
+        ("busca de segredo sem o autoteste real", bom.replace("gitleaks_varredura_selftest.py --selftest-real", "x.py"),
+         "divisao: gitleaks sem a linha `run: python3 tests"),
         ("final sem um trabalho", bom.replace("cachyos-repo-gerar, clang", "clang"), "diferenca ['cachyos-repo-gerar']"),
     ]
 

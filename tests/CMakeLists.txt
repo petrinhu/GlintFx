@@ -10665,13 +10665,13 @@ add_test(
 set_tests_properties(plan_scope_diff_selftest PROPERTIES
     LABELS "selftest;ferramenta_ci"
     # --selftest e' parameterless por convencao (mesma forma dos outros
-    # _selftest deste arquivo) e varios controles seus chamam real_main()
-    # SEM --root explicito, contando com os defaults fixos de F3
-    # (tests/parity_absences.txt, TODO.md) resolvidos contra o CWD do
-    # processo. O WORKING_DIRECTORY do CTest e' o diretorio de BUILD,
-    # nunca a arvore fonte (achado ao registrar isto de verdade, F4) -
-    # sem fixar aqui, os defaults nunca resolvem sob ctest, so' quando
-    # chamado a mao da raiz do repositorio.
+    # _selftest deste arquivo). Desde 450d9288, os defaults de --absences
+    # e --todo partem da raiz do repositorio (REPO_ROOT, pela localizacao
+    # do script), nunca do CWD: este WORKING_DIRECTORY ja nao e' o que os
+    # faz resolver. Continua valendo para os dois controles que chamam
+    # real_main() SEM --root (MARCADOR-TESTE e MARCADOR-COMUM), cujo
+    # --root default "." e' o CWD. O CWD do CTest, sem esta propriedade,
+    # e' o diretorio de BUILD (achado ao registrar isto de verdade, F4).
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 

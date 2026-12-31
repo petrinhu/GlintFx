@@ -536,16 +536,15 @@ jobs:
           set -eux
           cmake --build ${{ matrix.builddir }}
 
-      # PROVA UNICA DOS PRESETS (a reduzir depois para so' configurar): os quatro modos de CMakePresets.json configuram
-      # e compilam em toda perna compartilhada (a condicao nao cita sistema, GL-04), cada um na sua pasta build-<preset>.
-      # Qualquer configure ou compilacao quebrada reprova o passo. Nao substitui o Configurar nem o Compilar.
-      - name: Presets - configurar e compilar os quatro (${{ matrix.modo }})
+      # PRESETS (SO CONFIGURAR): os quatro modos de CMakePresets.json configuram em toda perna compartilhada (a condicao
+      # nao cita sistema, GL-04), cada um na sua pasta build-<preset>. A compilacao dos quatro foi provada no servidor
+      # (rodada 52978480105, commit 8baf398f). Configure quebrado reprova o passo (set -e). Nao substitui o Configurar.
+      - name: Presets - configurar os quatro (${{ matrix.modo }})
         if: ${{ !cancelled() && matrix.modo == 'compartilhado' && steps.configurar.outcome == 'success' }}
         run: |
           set -eux
           for p in release-shared release-static debug release-werror; do
             cmake --preset "$p"
-            cmake --build "build-$p"
           done
 
       - name: Testes (${{ matrix.modo }})
@@ -965,28 +964,15 @@ jobs:
           cmake --build ${{ matrix.builddir }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      # PROVA UNICA DOS PRESETS (a reduzir depois para so' configurar): no Windows, os presets se dividem entre os dois
-      # trabalhos de modo completo. Compartilhado: release-shared e release-werror. Estatico: release-static e debug.
-      # Cada um configura e compila na sua pasta build-<preset>; qualquer falha reprova o passo.
-      - name: Presets - configurar e compilar (compartilhado)
+      # PRESETS (SO CONFIGURAR): neste trabalho compartilhado os quatro presets configuram, cada um na sua pasta
+      # build-<preset>; o modo estatico nao tem passo de preset. A compilacao dos quatro foi provada no servidor
+      # (rodada 52978480105, commit 8baf398f). Configure quebrado reprova o passo (confere $LASTEXITCODE apos cada um).
+      - name: Presets - configurar os quatro (compartilhado)
         if: ${{ !cancelled() && matrix.modo == 'compartilhado' && steps.configurar.outcome == 'success' }}
         shell: pwsh
         run: |
-          foreach ($p in @('release-shared', 'release-werror')) {
+          foreach ($p in @('release-shared', 'release-static', 'debug', 'release-werror')) {
             cmake --preset $p
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            cmake --build "build-$p"
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
-
-      - name: Presets - configurar e compilar (estatico)
-        if: ${{ !cancelled() && matrix.modo == 'estatico' && steps.configurar.outcome == 'success' }}
-        shell: pwsh
-        run: |
-          foreach ($p in @('release-static', 'debug')) {
-            cmake --preset $p
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            cmake --build "build-$p"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
@@ -1335,9 +1321,9 @@ jobs:
           cmake --build build-shared
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      # PROVA UNICA DOS PRESETS (a reduzir depois para so' configurar): aqui os quatro modos configuram, sem compilar,
-      # depois do MSVC x64 deste job, cada um na sua pasta build-<preset>. A compilacao dos presets roda nos trabalhos
-      # de modo completo (Windows - compartilhado e Windows - estatico). Configure quebrado reprova o passo.
+      # PRESETS (SO CONFIGURAR): aqui os quatro modos configuram, sem compilar, depois do MSVC x64 deste job, cada um na
+      # sua pasta build-<preset>. A compilacao dos quatro foi provada no servidor (rodada 52978480105, commit 8baf398f).
+      # Configure quebrado reprova o passo.
       - name: Presets - configurar os quatro (Windows)
         shell: pwsh
         run: |

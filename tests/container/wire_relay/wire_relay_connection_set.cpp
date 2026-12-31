@@ -100,23 +100,47 @@ void close_all(const std::vector<int> &fds) {
     }
 }
 
-// Forwards the message byte-exact to `target` (encode_raw is the
-// proven-lossless inverse of decode) with the descriptors it carries,
-// then closes the relay's own copies: sendmsg() already gave `target`
-// its own, and the snapshot atom holds a duplicate of whatever it
-// needs - nothing here may outlive the message.
-void forward_message(const wire_transport &target, const decoded_message &message,
-                     const std::vector<int> &message_fds) {
-    const std::vector<std::uint8_t> raw = encode_raw(message);
-    target.write_once(raw.data(), raw.size(), message_fds);
-    close_all(message_fds);
+// What one read completed and is still to be written to the other side, as one block.
+struct pending_write {
+    std::vector<std::uint8_t> bytes;
+    std::vector<int> fds;
+};
+
+// Writes the pending block in one sendmsg(), then closes the relay's own copies of its
+// descriptors: sendmsg() already gave `target` its own, and the snapshot atom holds a
+// duplicate of whatever it needs - nothing here may outlive the write.
+void flush_pending(const wire_transport &target, pending_write &pending) {
+    if (pending.bytes.empty()) {
+        return;
+    }
+    target.write_once(pending.bytes.data(), pending.bytes.size(), pending.fds);
+    close_all(pending.fds);
+    pending.bytes.clear();
+    pending.fds.clear();
+}
+
+// Queues the message byte-exact (encode_raw is the proven-lossless inverse of decode) with the
+// descriptors it carries. ONE write per read batch, never one per message: what a side sent in
+// one write reaches the other side in one write. A write per message split a key press from its
+// release, and the client could read the press alone (a_short_tap_is_counted_and_not_down).
+void queue_message(const wire_transport &target, pending_write &pending,
+                   const decoded_message &message, const std::vector<int> &message_fds) {
+    if (pending.fds.size() + message_fds.size() > wire_transport::max_fds_per_read) {
+        flush_pending(target, pending);
+    }
+    for (const std::uint8_t byte : encode_raw(message)) {
+        pending.bytes.push_back(byte);
+    }
+    for (const int fd : message_fds) {
+        pending.fds.push_back(fd);
+    }
 }
 
 // Client -> upstream: rule-checked (R1/R2). Returns false when the
 // session must end (a protocol violation just injected the error and
 // closed both sides).
-bool forward_client_message(active_connection &conn, const decoded_message &message,
-                            const fd_share &share) {
+bool forward_client_message(active_connection &conn, pending_write &pending,
+                            const decoded_message &message, const fd_share &share) {
     relay_session &session = conn.session;
     // Descriptors first, then the snapshot copies what a commit
     // presents - BEFORE anything is forwarded: once the compositor can
@@ -129,10 +153,13 @@ bool forward_client_message(active_connection &conn, const decoded_message &mess
                                   share.certain ? message_fds : no_fds);
     const std::optional<rule_violation> violation =
         observe_and_evaluate(session.pipe, message, true);
+    const wire_transport upstream(conn.upstream_fd);
     if (!violation) {
-        forward_message(wire_transport(conn.upstream_fd), message, message_fds);
+        queue_message(upstream, pending, message, message_fds);
         return true;
     }
+    // Everything accepted before the violation still reaches the compositor.
+    flush_pending(upstream, pending);
     reject_client_message(conn, *violation, message_fds);
     return false;
 }
@@ -294,13 +321,15 @@ void pump_client_direction(active_connection &conn) {
         take_ready_messages(conn.session.client_state.decoder);
     const fd_plan plan = plan_batch(conn.session.pipe, batch, conn.session.client_state.fds,
                                     wire_direction::from_client);
+    pending_write pending;
     for (std::size_t i = 0; i < batch.size(); ++i) {
         ++conn.session.stats.messages_from_client;
-        if (!forward_client_message(conn, batch[i], plan.shares[i])) {
+        if (!forward_client_message(conn, pending, batch[i], plan.shares[i])) {
             conn.client_open = false;
             return;
         }
     }
+    flush_pending(upstream, pending);
 }
 
 void pump_upstream_direction(active_connection &conn) {
@@ -325,14 +354,16 @@ void pump_upstream_direction(active_connection &conn) {
         take_ready_messages(conn.session.upstream_state.decoder);
     const fd_plan plan = plan_batch(conn.session.pipe, batch, conn.session.upstream_state.fds,
                                     wire_direction::from_compositor);
+    pending_write pending;
     for (std::size_t i = 0; i < batch.size(); ++i) {
         ++conn.session.stats.messages_from_upstream;
         const std::vector<int> message_fds =
             conn.session.upstream_state.fds.take(plan.shares[i].count);
         (void)observe_and_evaluate(conn.session.pipe, batch[i],
                                    false); // never violates this direction
-        forward_message(client, batch[i], message_fds);
+        queue_message(client, pending, batch[i], message_fds);
     }
+    flush_pending(client, pending);
 }
 
 bool connection_finished(const active_connection &conn) {

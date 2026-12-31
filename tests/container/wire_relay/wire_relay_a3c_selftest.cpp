@@ -73,7 +73,66 @@ int connect_unix(const std::string &path) {
     return fd;
 }
 
+// SOCK_SEQPACKET on purpose: it keeps the boundary of every sendmsg(), so one recv() on the far
+// side returns exactly ONE of the relay's writes. A SOCK_STREAM pair would glue two writes
+// together and hide what this case measures.
+struct record_pair {
+    int relay = -1;
+    int peer = -1;
+};
+
+record_pair make_record_pair() {
+    int fds[2] = {-1, -1};
+    GLINTFX_CHECK(::socketpair(AF_UNIX, SOCK_SEQPACKET, 0, fds) == 0);
+    return record_pair{fds[0], fds[1]};
+}
+
+void send_record(int fd, const std::vector<std::uint8_t> &bytes) {
+    GLINTFX_CHECK(::send(fd, bytes.data(), bytes.size(), MSG_NOSIGNAL) ==
+                  static_cast<ssize_t>(bytes.size()));
+}
+
+std::vector<std::uint8_t> receive_record(int fd) {
+    std::vector<std::uint8_t> bytes(4096);
+    const ssize_t received = ::recv(fd, bytes.data(), bytes.size(), MSG_DONTWAIT);
+    bytes.resize(received > 0 ? static_cast<std::size_t>(received) : 0);
+    return bytes;
+}
+
+// Two messages of objects no rule looks at, in one block: what a key press and its release are.
+std::vector<std::uint8_t> two_messages_in_one_block() {
+    std::vector<std::uint8_t> block = encode_message(40, 3, {});
+    for (const std::uint8_t byte : encode_message(40, 4, {})) {
+        block.push_back(byte);
+    }
+    return block;
+}
+
 } // namespace
+
+// What one side sent in one write reaches the other side in ONE write, in both directions. A
+// write per message let the client read a key press before its release had been written.
+GLINTFX_TEST(wire_relay_a3c_messages_read_together_are_written_together) {
+    const record_pair client = make_record_pair();
+    const record_pair upstream = make_record_pair();
+    active_connection conn;
+    conn.client_fd = client.relay;
+    conn.upstream_fd = upstream.relay;
+    const std::vector<std::uint8_t> block = two_messages_in_one_block();
+
+    send_record(upstream.peer, block);
+    pump_upstream_direction(conn);
+    GLINTFX_CHECK(receive_record(client.peer) == block);
+
+    send_record(client.peer, block);
+    pump_client_direction(conn);
+    GLINTFX_CHECK(receive_record(upstream.peer) == block);
+
+    ::close(client.relay);
+    ::close(client.peer);
+    ::close(upstream.relay);
+    ::close(upstream.peer);
+}
 
 GLINTFX_TEST(wire_relay_a3c_second_client_accepted_before_first_closes) {
     const scratch_dir dir;

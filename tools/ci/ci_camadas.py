@@ -34,7 +34,7 @@ QUALQUER_CAMADA = {"parity", "debug"}
 SO_NA_CAMADA1 = {"windows-compila"}  # o job `windows` da camada 2 ja' compila tudo
 SO_TEXTO = {"linux", "parity"}
 SO_DOCUMENTO = {"texto"}
-SO_ETIQUETA = {"version-tag"}
+SO_ETIQUETA = {"version-tag", "gitleaks"}  # o que a etiqueta roda (CI-SEGREDOS-NA-MARCA)
 DISPARO_PARCIAL = {
     "fedora-lock": "fedora-lock",
     "cachyos-repo-gerar": "cachyos-repo-gerar",

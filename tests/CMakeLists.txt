@@ -5093,6 +5093,9 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/loop/frame_cap_schedule.cpp"
     )
     target_link_libraries(win32_wait_events_test PRIVATE user32)
+    # RUN_SERIAL (F1): wall-clock bands (40..500 ms, 30 ticks in 900..1500 ms); a parallel neighbour on a
+    # 4 vCPU runner, ASan or Debug, would be measured as part of the cap.
+    set_tests_properties(win32_wait_events_test PROPERTIES RUN_SERIAL TRUE)
 endif()
 
 # INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1 and 8, commit 7): input_parity_test is ONE binary, the shared
@@ -5195,7 +5198,9 @@ if(WIN32)
     glintfx_apply_compile_options(loop_parity_test)
     glintfx_copy_runtime_dlls_after_build(loop_parity_test)
     add_test(NAME loop_parity_test COMMAND loop_parity_test)
-    set_tests_properties(loop_parity_test PROPERTIES LABELS consume)
+    # RUN_SERIAL: two wall-clock bands (30 capped ticks in 900..1500 ms); same reason as
+    # win32_wait_events_test.
+    set_tests_properties(loop_parity_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
 endif()
 
 # R2D-BATCH B4: draw2d_parity_test.cpp (tests/parity/) is the fourth member of the window_parity_test/

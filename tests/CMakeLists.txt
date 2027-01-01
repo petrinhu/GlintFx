@@ -5093,6 +5093,9 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/loop/frame_cap_schedule.cpp"
     )
     target_link_libraries(win32_wait_events_test PRIVATE user32)
+    # RUN_SERIAL (F1): wall-clock bands (40..500 ms, 30 ticks in 900..1500 ms); a parallel neighbour on a
+    # 4 vCPU runner, ASan or Debug, would be measured as part of the cap.
+    set_tests_properties(win32_wait_events_test PROPERTIES RUN_SERIAL TRUE)
 endif()
 
 # INPUT-EVENTS (c7, ordem-input-events.md sec. 6.1 and 8, commit 7): input_parity_test is ONE binary, the shared
@@ -5195,7 +5198,9 @@ if(WIN32)
     glintfx_apply_compile_options(loop_parity_test)
     glintfx_copy_runtime_dlls_after_build(loop_parity_test)
     add_test(NAME loop_parity_test COMMAND loop_parity_test)
-    set_tests_properties(loop_parity_test PROPERTIES LABELS consume)
+    # RUN_SERIAL: two wall-clock bands (30 capped ticks in 900..1500 ms); same reason as
+    # win32_wait_events_test.
+    set_tests_properties(loop_parity_test PROPERTIES LABELS consume RUN_SERIAL TRUE)
 endif()
 
 # R2D-BATCH B4: draw2d_parity_test.cpp (tests/parity/) is the fourth member of the window_parity_test/
@@ -6419,7 +6424,7 @@ set_tests_properties(draw2d_include_direction_test PROPERTIES LABELS consume RES
 add_test(
     NAME draw2d_include_direction_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 17 controles OK"
+        "-DEXPECT_LINE=selftest: 19 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_draw2d_include_direction.py" --selftest
@@ -7418,7 +7423,7 @@ set_tests_properties(examples_consume_installed_test PROPERTIES LABELS "consume;
 add_test(
     NAME check_examples_consume_selftest
     COMMAND "${CMAKE_COMMAND}" "-DEXPECT_EXIT=0"
-        "-DEXPECT_LINE=selftest: 22 controles OK"
+        "-DEXPECT_LINE=selftest: 24 controles OK"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/expect_exit_and_line.cmake" --
         "${GLINTFX_PYTHON3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_examples_consume.py" --selftest
@@ -10665,13 +10670,13 @@ add_test(
 set_tests_properties(plan_scope_diff_selftest PROPERTIES
     LABELS "selftest;ferramenta_ci"
     # --selftest e' parameterless por convencao (mesma forma dos outros
-    # _selftest deste arquivo) e varios controles seus chamam real_main()
-    # SEM --root explicito, contando com os defaults fixos de F3
-    # (tests/parity_absences.txt, TODO.md) resolvidos contra o CWD do
-    # processo. O WORKING_DIRECTORY do CTest e' o diretorio de BUILD,
-    # nunca a arvore fonte (achado ao registrar isto de verdade, F4) -
-    # sem fixar aqui, os defaults nunca resolvem sob ctest, so' quando
-    # chamado a mao da raiz do repositorio.
+    # _selftest deste arquivo). Desde 450d9288, os defaults de --absences
+    # e --todo partem da raiz do repositorio (REPO_ROOT, pela localizacao
+    # do script), nunca do CWD: este WORKING_DIRECTORY ja nao e' o que os
+    # faz resolver. Continua valendo para os dois controles que chamam
+    # real_main() SEM --root (MARCADOR-TESTE e MARCADOR-COMUM), cujo
+    # --root default "." e' o CWD. O CWD do CTest, sem esta propriedade,
+    # e' o diretorio de BUILD (achado ao registrar isto de verdade, F4).
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 

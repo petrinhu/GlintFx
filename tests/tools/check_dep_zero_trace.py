@@ -1459,6 +1459,11 @@ class Report:
 
 
 def judge(source_root, build_dir, trace_path, require_pkgconfig_sentinel):
+    # PORTAO-LINK-CAMINHO-RELATIVO: the roots become absolute here, the one evaluation entry real_main() and
+    # configure_and_judge() both reach. is_under_root() rejects every non-absolute path on purpose, so a relative
+    # root (the ctest call passes ".") made every codemodel source look outside the tree (R6a, R9).
+    source_root = os.path.abspath(source_root)
+    build_dir = os.path.abspath(build_dir)
     report = Report()
 
     trace_lines = read_trace_lines(trace_path)
@@ -3042,6 +3047,52 @@ def selftest_r3_find_package_and_witness(scratch):
     )
 
 
+# PORTAO-LINK-CAMINHO-RELATIVO: a relative source root (the ctest call passes "." from the repo root) made
+# is_under_root() reject every codemodel source path, because those are joined to the root, so the gate reproved
+# with R6a and R9 for a fact of the caller's cwd. judge() is the one evaluation entry both real_main() and
+# configure_and_judge() reach, and it now makes the two roots absolute first. This control runs the relative
+# form from another cwd and demands the same verdict as the absolute one: a target with a real source (add_library)
+# is the shape that exercises R9, which an add_custom_target-only fixture does not.
+def selftest_relative_roots_judge_like_absolute(scratch):
+    root = os.path.join(scratch, "relative_roots_positive")
+    write_fixture(
+        root,
+        """cmake_minimum_required(VERSION 3.25)
+project(relative_roots CXX)
+add_library(relative_roots_lib STATIC src/a.cpp)
+""",
+    )
+    os.makedirs(os.path.join(root, "src"), exist_ok=True)
+    with open(os.path.join(root, "src", "a.cpp"), "w", encoding="utf-8") as handle:
+        handle.write("int relative_roots_value() { return 0; }\n")
+    build_dir = os.path.join(root, "build")
+    initial = configure_fixture_with_ninja(root, build_dir)
+    absolute_report = configure_and_judge(root, build_dir)
+    cwd_before = os.getcwd()
+    os.chdir(scratch)
+    try:
+        relative_report = configure_and_judge(
+            os.path.relpath(root, scratch), os.path.relpath(build_dir, scratch)
+        )
+    finally:
+        os.chdir(cwd_before)
+    ok = (
+        not absolute_report.violations
+        and absolute_report.floor_ok
+        and not relative_report.violations
+        and relative_report.floor_ok
+    )
+    return selftest_report(
+        "relative roots: source root and build dir given relative judge like the absolute ones (R6a/R9 do not"
+        " reprove for the caller's cwd)",
+        ok,
+        detail=f"absolute_violations={[v.format() for v in absolute_report.violations]}"
+        f" relative_violations={[v.format() for v in relative_report.violations]}"
+        f" floor_ok={relative_report.floor_ok} floor_lines={relative_report.floor_lines}"
+        f"{initial_configure_diagnostic(initial)}",
+    )
+
+
 def selftest_main():
     scratch = make_scratch_workdir()
     controls = [
@@ -3070,6 +3121,7 @@ def selftest_main():
         selftest_declarations_printed_on_every_run,
         selftest_floor_missing_sentinel_reproves,
         selftest_r3_find_package_and_witness,
+        selftest_relative_roots_judge_like_absolute,
     ]
     try:
         results = [control(scratch) for control in controls]

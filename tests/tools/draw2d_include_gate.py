@@ -11,6 +11,8 @@
 # Standard library only (GL-07). Identifiers and comments in English (GL-21); messages to the user in
 # pt-br, without accents.
 
+import argparse
+import os
 import sys
 from collections import namedtuple
 
@@ -34,9 +36,21 @@ def read_log(args, run):
     return entries, table, problems + parse_problems
 
 
+def absolute_args(args):
+    """PORTAO-LINK-CAMINHO-RELATIVO: the paths become absolute here, before any of them is compared. normalize_path()
+    joins a relative path to a fixed base, so a relative --probe never matched its compile_commands entry. ninja and
+    the generator are commands and names, not paths, and stay as given."""
+    values = dict(vars(args))
+    for name in ("source", "build", "probe"):
+        if values.get(name):
+            values[name] = os.path.abspath(values[name])
+    return argparse.Namespace(**values)
+
+
 def check_tree(args, run):
     """Join the judges: the disk is classified, the compiler's log is read once, and every object, the probe and every
     header are judged. Returns the Report."""
+    args = absolute_args(args)
     sources, headers, problems = scan_disk(args.source)
     problems = check_generator(args.generator) + problems
     entries, table, log_problems = read_log(args, run)

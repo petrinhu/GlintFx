@@ -117,15 +117,20 @@ def render(report):
     return out.getvalue(), err.getvalue()
 
 
-def run_case(case, root):
-    """Materialize the fixture under root, judge it on the canned text, and return (rc, stdout, stderr)."""
+def run_case(case, root, relative=False):
+    """Materialize the fixture under root, judge it on the canned text, and return (rc, stdout, stderr).
+    With relative=True the gate's paths are handed over relative to the caller's cwd, as a ctest call does."""
     build = build_of(root)
     if case.tree:
         for rel in FIXTURE_FILES + case.files:
             write_text(os.path.join(root, rel), FIXTURE_TEXT)
     write_text(os.path.join(build, "compile_commands.json"), json.dumps(case.entries))
-    args = argparse.Namespace(source=root, build=build, ninja="ninja", generator=case.generator,
-                              probe=probe_path(build))
+
+    def shown(path):
+        return os.path.relpath(path) if relative else path
+
+    args = argparse.Namespace(source=shown(root), build=shown(build), ninja="ninja", generator=case.generator,
+                              probe=shown(probe_path(build)))
     report = check_tree(args, canned_run(case.text))
     return (verdict(report),) + render(report)
 
@@ -134,3 +139,15 @@ def in_fixture(make_case):
     """Run make_case(root) in a fresh temporary tree, so no file of one control leaks into the next."""
     with tempfile.TemporaryDirectory() as root:
         return run_case(make_case(root), root)
+
+
+def in_fixture_relative(make_case):
+    """As in_fixture, but the gate's paths are RELATIVE to a cwd that is the parent folder, not the tree itself."""
+    with tempfile.TemporaryDirectory() as parent:
+        root = os.path.join(parent, "tree")
+        before = os.getcwd()
+        os.chdir(parent)
+        try:
+            return run_case(make_case(root), root, relative=True)
+        finally:
+            os.chdir(before)

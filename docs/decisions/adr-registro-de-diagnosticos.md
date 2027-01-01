@@ -4,7 +4,7 @@
 
 **Tipo:** decisão de arquitetura (fatia `DIAG-D1`, exigida pela linha D1 da §8 do plano de diagnósticos antes de qualquer código). Cobre o registro de diagnósticos (§4.1 do plano) e a forma como o identificador viaja dentro de `gltfx_err` (§4.2, opção b).
 
-**Estado:** proposto. As escolhas técnicas abaixo são do CTO (plano, §10) e do `software-architect` (este documento), **a ratificar pelo líder** (GL-49, passo 5). Os quatro pontos da seção "Pontos que só o líder decide" continuam abertos, e nenhum código de D1 ou D2 deve fixar o que eles decidem antes da resposta.
+**Estado:** aceito nos quatro pontos do líder. Em 01/01/2027, por `AskUserQuestion`, o líder escolheu a opção recomendada em cada um (hora da resposta não registrada; verbatim repassado pelo coordenador da sessão, veja a seção "Pontos decididos pelo líder"). O detalhe técnico que os pontos não cobrem (os invariantes I1 a I9, o formato do cabeçalho dos `.md`, a divisão dos cabeçalhos) continua sendo escolha do CTO e do `software-architect`, a ratificar na entrada de decisões da D0 (GL-49, passo 5).
 
 **Data:** 01/01/2027, 14:41 (-03, lida do `date`).
 
@@ -50,17 +50,17 @@ O plano é a fonte desta fatia, mas quatro afirmações dele não conferem com o
 
 Há uma quinta correção, de alcance: o plano diz que a forma (b) "mexe só no interior opaco de `err.cpp`". **O layout e o ABI ficam intactos, mas o cabeçalho público muda.** As 195 construções estão espalhadas em 58 arquivos de `src/`, fora de `err.cpp`, e precisam de um jeito de criar um erro que nasce apontando para o sítio estático. Como `m_context` é privado (`err.hpp:302`), isso exige um construtor privado e uma declaração `friend` em `err.hpp` (invariante I7 abaixo). Não muda tamanho, não exporta símbolo novo e não é API documentada, mas é texto novo no cabeçalho público.
 
-## Decisão (proposta, a ratificar)
+## Decisão (os quatro pontos decididos pelo líder em 01/01/2027; o detalhe técnico a ratificar)
 
 ### Parte 1: o registro de diagnósticos
 
-1. **Identificador público:** `GF` seguido de quatro dígitos (`GF3012`), com um nome-token em `snake_case` ao lado (`gfss_color_bad_hex`). O valor numérico do enumerador é o próprio número (`GF3012` vale 3012), e `0` é `unknown`. **A forma depende do ponto 1 do líder.**
+1. **Identificador público:** `GF` seguido de quatro dígitos (`GF3012`), com um nome-token em `snake_case` ao lado (`gfss_color_bad_hex`). O valor numérico do enumerador é o próprio número (`GF3012` vale 3012), e `0` é `unknown`. **Decidido pelo líder, ponto 1 (1a).**
 2. **Faixas por domínio, no espaço próprio do registro** (correção 3): 0xxx núcleo e genérico, com 09xx reservado para defeito interno do framework (ESCOPO 27/08, decisão 2); 1xxx asset e imagem; 2xxx mapa; 3xxx estilo (gfss); 4xxx interface e `gfml`; 5xxx janela, GL e plataforma; 6xxx entrada e teclado; 7xxx aplicação; 8xxx áudio. Faixa nova só se acrescenta ao fim. O registro guarda, para cada identificador, o `gltfx_err_code` que o acompanha, e esse par é fixo.
 3. **Um identificador por causa, não por ponto do código.** Pontos com a mesma causa e o mesmo conserto dividem o identificador.
 4. **Fonte única:** um arquivo por identificador, `docs/diagnostics/GFnnnn.md`. O cabeçalho do arquivo fica entre duas linhas `---`, uma chave por linha, no formato `chave: valor`, lido por código da casa com a biblioteca padrão do Python. **Não é YAML:** um leitor de YAML seria pacote de terceiro, e a GL-07 (esclarecimento de 28/08/2026) só libera a biblioteca padrão. Chaves: `id`, `name`, `code` (o nome do `gltfx_err_code`), `severity`, `message` (frase curta, inglês, minúscula, sem ponto final), `help` (o conserto), `since` (versão `A.B.C.D`), `status` (`active` ou `retired`) e `excerpt` (`allowed` ou `never`, a marca da §4.4 do plano; o padrão é `allowed`). O corpo é markdown com a explicação longa.
-5. **Gerado da fonte, nunca escrito à mão:** a tabela C++ da biblioteca, o enumerador público (se o ponto 3 do líder o confirmar), as páginas da wiki e o índice `docs/diagnostics/README.md`. **Como o gerador entra no build depende do ponto 2 do líder.** A recomendação é gerar por script Python e versionar a saída, com um teste que gera de novo e reprova qualquer diferença.
+5. **Gerado da fonte, nunca escrito à mão:** a tabela C++ da biblioteca, o enumerador público (ponto 3 do líder, E1), as páginas da wiki e o índice `docs/diagnostics/README.md`. **Decidido pelo líder, ponto 2 (G2):** script Python da casa, saída versionada, e um teste que gera de novo e reprova qualquer diferença. O build da biblioteca não passa a exigir Python.
 6. **API pública** (GL-17, um assunto por cabeçalho; tudo `noexcept`, devolvendo vista para dado estático da biblioteca, sem alocar e sem cruzar CRT, o que cumpre a R5 por construção):
-   - `include/glintfx/core/diag/id.hpp`: `enum class gltfx_diag_id : std::uint32_t`, com `unknown = 0` e, se o ponto 3 confirmar, um enumerador por identificador ativo ou aposentado. Gerado.
+   - `include/glintfx/core/diag/id.hpp`: `enum class gltfx_diag_id : std::uint32_t`, com `unknown = 0` e um enumerador por identificador ativo ou aposentado (ponto 3 do líder, E1). Gerado e versionado.
    - `include/glintfx/core/diag/lookup.hpp`: `gltfx_diag_name(id)`, `gltfx_diag_number(id)` (`"GF3012"`), `gltfx_diag_message(id)`, `gltfx_diag_help(id)` e `gltfx_diag_url(id)`. Um assunto só, "consultar o registro por identificador"; cada função é um átomo. Escrito à mão.
    - Peças internas, sem cabeçalho público: `src/core/diag/table.cpp` (gerado, só dado) e `src/core/diag/lookup.cpp` (a busca, no molde de `err_code.cpp`).
    - Identificador desconhecido, vindo de um framework mais novo ou de um inteiro qualquer: `"unknown"` no nome e vistas vazias no resto (R4).
@@ -94,7 +94,7 @@ A forma (b) só é segura com estes invariantes. Cada um vira critério escrito 
 ### Onde o identificador mora (Parte 2)
 
 1. **(a) `with_diagnostic(id)` gravado no `err_context`.** Prós: a forma mais simples, e o mesmo molde dos outros `with_*()`. Contras: sob falta de memória o anexo se degrada (`err.hpp:124-141`), e o identificador some justo quando mais importa. Cada ponto continua alocando.
-2. **(b) Sítio estático imortal. RECOMENDADA, a ratificar (ponto 4 do líder).** Prós: zero alocação para nascer, copiar e destruir; o identificador e o literal sobrevivem à falta de memória; nas 108 das 139 chamadas com valor recusado literal (correção 2), o valor recusado deixa de alocar, e o ponto inteiro só aloca zero quando não encadeia outro `with_*()`, que ainda clona; layout e tamanho de `gltfx_err` intactos; tudo o que muda fica atrás da fronteira opaca, menos o acessor e a entrada privada. Contras: um ramo a mais na cópia e no destrutor exportados; a divisão de `err_context` em cabeça e parte de heap; uma declaração estática por ponto de recusa nas fatias de D3; texto novo no cabeçalho público (I7).
+2. **(b) Sítio estático imortal. ESCOLHIDA pelo líder (ponto 4, 4a).** Prós: zero alocação para nascer, copiar e destruir; o identificador e o literal sobrevivem à falta de memória; nas 108 das 139 chamadas com valor recusado literal (correção 2), o valor recusado deixa de alocar, e o ponto inteiro só aloca zero quando não encadeia outro `with_*()`, que ainda clona; layout e tamanho de `gltfx_err` intactos; tudo o que muda fica atrás da fronteira opaca, menos o acessor e a entrada privada. Contras: um ramo a mais na cópia e no destrutor exportados; a divisão de `err_context` em cabeça e parte de heap; uma declaração estática por ponto de recusa nas fatias de D3; texto novo no cabeçalho público (I7).
 3. **(c) Identificador no preenchimento de 4 bytes de `gltfx_err` em 64 bits.** Prós: zero alocação sempre, inclusive em erro sem contexto; acessor `inline`; o consumidor poderia marcar os próprios erros. Contras:
    - consome para sempre os únicos bytes livres do envelope de tamanho travado;
    - rompe o contrato escrito "exactly two members" (`err.hpp:142-152`);
@@ -107,20 +107,29 @@ A forma (b) só é segura com estes invariantes. Cada um vira critério escrito 
 
 ### Como o gerador entra no build (Parte 1, item 5)
 
-1. **(G2) Script Python da casa, saída versionada no repositório, com teste de deriva no `ctest`. RECOMENDADA.** O build da biblioteca não ganha requisito nenhum; o teste roda onde o Python já é exigido (`tests/CMakeLists.txt`); a saída gerada aparece no diff e na revisão. Contra: arquivo gerado no repositório, mas escrito por uma mão só, a do gerador, e o teste reprova qualquer edição à mão.
+1. **(G2) Script Python da casa, saída versionada no repositório, com teste de deriva no `ctest`. ESCOLHIDA pelo líder (ponto 2, 2a).** O build da biblioteca não ganha requisito nenhum; o teste roda onde o Python já é exigido (`tests/CMakeLists.txt`); a saída gerada aparece no diff e na revisão. Contra: arquivo gerado no repositório, mas escrito por uma mão só, a do gerador, e o teste reprova qualquer edição à mão.
 2. **(G1) Script Python executado no build da biblioteca.** Nunca há deriva. Contra: o Python vira requisito de quem constrói o framework do código-fonte, e isso é precedente (correção 1): muda o `PACKAGING.md` e a fronteira de 28/08/2026 da GL-07, que tratou o Python como ferramenta instalada no preparo de cada ambiente nosso.
 3. **(G3) Ferramenta C++ construída no build, como a do `gl.xml`.** Nenhuma linguagem nova no build. Contra: herda os quatro caminhos de compilação cruzada de `GlintfxGlCodegenHostTool.cmake` para gerar uma tabela de texto.
 4. **(G4) Script do próprio CMake, na configuração.** Recusada: a medida de 28/08/2026 (GL-07) mostrou que ler dado estruturado com a semântica de lista do CMake perdeu 94% dos eventos em silêncio.
 
 ### Como o programa do consumidor compara o identificador (Parte 1, item 6)
 
-1. **(E1) Um enumerador por identificador no `id.hpp`, gerado e versionado (par natural da G2). RECOMENDADA.** Erro de grafia vira erro de compilação, e o portão de colisão de nomes públicos (R6) varre os enumeradores junto com o resto de `include/`. Contra: o cabeçalho cresce a cada lote de D3. Cresce como dado gerado, não como função, então não é monolito pela régua da GL-17; ainda assim, cada lote o toca.
+1. **(E1) Um enumerador por identificador no `id.hpp`, gerado e versionado (par natural da G2). ESCOLHIDA pelo líder (ponto 3, 3a).** Erro de grafia vira erro de compilação, e o portão de colisão de nomes públicos (R6) varre os enumeradores junto com o resto de `include/`. Contra: o cabeçalho cresce a cada lote de D3. Cresce como dado gerado, não como função, então não é monolito pela régua da GL-17; ainda assim, cada lote o toca.
 2. **(E2) Sem enumeradores: o consumidor compara pelo nome-token ou pelo número, em texto.** O cabeçalho não muda nunca. Contra: grafia errada passa calada.
 3. **(E3) Enumeradores gerados na pasta de build e instalados.** Nunca há deriva. Contra: o cabeçalho público sai da árvore `include/`, e os portões que leem `include/` teriam de aprender a pasta de build.
 
-## Pontos que só o líder decide
+## Pontos decididos pelo líder
 
-Listados para a pergunta do main, com a recomendada primeiro. Nenhum é decidido aqui.
+Os quatro pontos foram levados ao líder por `AskUserQuestion` em 01/01/2027, com a recomendada primeiro. **As respostas, verbatim, como o coordenador da sessão as repassou** (a hora não foi registrada):
+
+| Ponto | Resposta verbatim | Opção | O que fica valendo |
+|---|---|---|---|
+| 1. Forma do identificador | *"Código e nome (Recomendado)"* | (1a) | `GF` mais quatro dígitos, faixas por domínio, nome-token ao lado; número e nome nunca se reusam |
+| 2. Como o gerador entra no build | *"Não precisa (Recomendado)"* | (2a), a G2 | script Python da casa, saída gerada salva no repositório, teste que reprova a saída desatualizada; quem compila o framework não precisa de programa novo |
+| 3. Como o jogo compara | *"Constante no framework (Recomendado)"* | (3a), a E1 | um enumerador por identificador em `include/glintfx/core/diag/id.hpp`, gerado e versionado |
+| 4. Como o identificador viaja no erro | *"Nunca se perde (Recomendado)"* | (4a), a opção (b) | sítio estático imortal, com os invariantes I1 a I9 e o I2b |
+
+As opções como foram apresentadas ficam abaixo, para quem quiser saber o que foi recusado.
 
 1. **A forma do identificador e a regra de nunca reusar** (porta de mão única desde a primeira publicação):
    - (1a) `GF` mais quatro dígitos, faixas por domínio, nome-token ao lado (Recomendada). É o que fazem o rustc (`E0308`) e o Bevy (`B0001`): o número é o que a pessoa busca, e o nome é o que o programa compara. Contra: mil identificadores por domínio, e nenhum número ou nome pode voltar atrás depois de publicado.
@@ -144,7 +153,7 @@ Listados para a pergunta do main, com a recomendada primeiro. Nenhum é decidido
 |---|---|---|---|
 | Número `GFnnnn` e nome-token | acrescentar: `B` | acrescentar: `B`; remover ou reusar: nunca | sim, a forma e a regra de nunca reusar |
 | Par identificador e `gltfx_err_code` | `B` ao nascer | fixo | sim |
-| Enumerador em `id.hpp` (se E1) | acrescentar: `B` | acrescentar: `B` | o valor de cada um, sim |
+| Enumerador em `id.hpp` (E1) | acrescentar: `B` | acrescentar: `B` | o valor de cada um, sim |
 | `gltfx_diag_*` | `B` | `B` | não |
 | `gltfx_err::diagnostic()` | `B`, exportado, tamanho intacto | `B` | sim, depois de publicado |
 | Construtor privado e `friend` em `err.hpp` | nenhum símbolo exportado, layout intacto | idem | não |
@@ -167,7 +176,7 @@ Nada aqui sobe o `A` nem muda o `SOVERSION`.
 - `err_context` se divide em cabeça e parte de heap, e a cópia e o destrutor exportados ganham um ramo.
 - Cada ponto de recusa ganha uma declaração estática nas fatias de D3.
 - `err.hpp` ganha texto novo, embora sem mudança de layout nem de símbolo exportado.
-- Se a G2 for escolhida, há arquivo gerado no repositório, e o teste de deriva passa a ser obrigatório.
+- Há arquivo gerado no repositório (G2), e o teste de deriva passa a ser obrigatório.
 
 **Riscos e pontos de atenção** (numerados como "Risco N" para não colidir com as regras R1 a R12 da `api-conventions.md`):
 - **Risco 1.** O `constinit` do sítio falhar num compilador. Mitigação: a cabeça só tem tipo literal de destrutor trivial (I1). A primeira prova vermelha da D2 é compilar o sítio nos três compiladores.
@@ -184,7 +193,7 @@ Nada aqui sobe o `A` nem muda o `SOVERSION`.
 - teste de só-acrescentar contra uma lista congelada versionada;
 - teste que reprova arquivo apagado, número repetido ou nome repetido, imprimindo quantos conferiu (GL-40);
 - leitor do cabeçalho `chave: valor` com a biblioteca padrão do Python, e a chave desconhecida reprova;
-- com a G2, o teste de deriva reprova uma edição à mão na saída gerada, e é visto vermelho antes (GL-20).
+- o teste de deriva (G2) reprova uma edição à mão na saída gerada, e é visto vermelho antes (GL-20).
 
 **D2:**
 - I1 a I9, com o I2b, cada um com teste;
@@ -197,8 +206,8 @@ Nada aqui sobe o `A` nem muda o `SOVERSION`.
 
 **Híbrida.**
 - O interior (cabeça, parte de heap, sítio estático, `kind`) é porta de duas vias: mora atrás da fronteira opaca (GL-19), e trocar para a (a) depois não muda nada que o consumidor veja.
-- São de uma via só: a forma `GFnnnn` com a regra de nunca reusar, o par identificador e código, os enumeradores (se E1) e o acessor `gltfx_err::diagnostic()`, assim que publicados.
-- A (c), se escolhida, seria de uma via: gasta o preenchimento do envelope travado.
+- São de uma via só: a forma `GFnnnn` com a regra de nunca reusar, o par identificador e código, os enumeradores (E1) e o acessor `gltfx_err::diagnostic()`, assim que publicados.
+- A (c), recusada pelo líder no ponto 4, seria de uma via: gastaria o preenchimento do envelope travado.
 
 ## O que este registro não cobre
 
@@ -206,7 +215,7 @@ O formato de texto e JSON (§4.3 do plano), o trecho marcado (§4.4), o receptor
 
 ## Quando reabrir
 
-- O líder responder a algum dos quatro pontos de forma diferente da recomendada.
+- O líder mudar alguma das quatro respostas de 01/01/2027.
 - Um alvo de 32 bits entrar na GL-04: a opção (c) deixa de existir, e a (b) continua valendo.
 - O `constinit` do sítio falhar num compilador suportado, e a cabeça não puder ficar trivial.
 - O consumidor pedir para marcar os próprios erros com identificador (I8).

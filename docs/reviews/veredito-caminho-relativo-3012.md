@@ -21,7 +21,7 @@ O main leu o diff inteiro contra origin/main. A única ressalva, num comentário
 2. Caminhos padrão de `tests/tools/check_plan_scope_diff.py`: `--absences` e `--todo` passam a ter default `None` e resolvem por `REPO_ROOT`, derivado da localização do script, e não do cwd. Um argumento explícito continua relativo ao cwd. Três funções de controle novas cobrem o default, o default ausente e o argumento relativo explícito. Esta é uma mudança de comportamento: rodar de fora da árvore deixa de reprovar por "nao existe".
 3. Apoio aos testes: `tests/tools/draw2d_include_fixtures.py` ganha `in_fixture_relative`, e `tests/tools/draw2d_include_selftest.py` ganha `selftest_relative_paths`, de 17 para 19 controles.
 4. `tests/CMakeLists.txt`: a linha esperada de `draw2d_include_direction_selftest` passa de 17 para 19 controles e a de `check_examples_consume_selftest` de 22 para 24. O comentário da propriedade `WORKING_DIRECTORY` de `plan_scope_diff_selftest` é reescrito para a nova regra dos defaults.
-5. `docs/reviews/veredito-provas-3012.md` entra como registro das provas de estado movido e de caminho relativo, só texto.
+5. `docs/reviews/revisao-provas-3012.md` entra como registro das provas de estado movido e de caminho relativo, só texto.
 
 ## O que este veredito não prova
 

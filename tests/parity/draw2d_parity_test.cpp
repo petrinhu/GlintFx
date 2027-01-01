@@ -4,8 +4,10 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -1319,8 +1321,11 @@ bool cell_close_other_window(glintfx::gltfx_display &display) {
 // systems. No single option does that on both: the software EGL of the Linux fixtures has no
 // 16-sample config but does have sRGB, and the software WGL of the Windows ones offers 16 samples
 // but no sRGB surface (tests/measured_exceptions.txt, srgb_on_cells_absent). Asked together, each
-// system refuses the one it lacks, and the detail says which.
+// system refuses the one it lacks, and only that name is accepted there.
 void check_second_context_refused(drawing_window &b) {
+    // The native path separator tells the two systems apart with no preprocessor branch.
+    const std::string_view lacked =
+        std::filesystem::path::preferred_separator == '/' ? "msaa_samples" : "srgb_framebuffer";
     const glintfx::gltfx_gfx_option_entry options[] = {
         {.id = glintfx::gltfx_gfx_option::msaa_samples, .value = 16},
         {.id = glintfx::gltfx_gfx_option::srgb_framebuffer, .value = 1}};
@@ -1329,8 +1334,7 @@ void check_second_context_refused(drawing_window &b) {
         glintfx::gltfx_gl_context_desc{.options = options, .option_count = 2});
     const bool refused = opened.has_error() &&
                          opened.err().code() == glintfx::gltfx_err_code::unsupported &&
-                         (opened.err().rejected_value() == "msaa_samples" ||
-                          opened.err().rejected_value() == "srgb_framebuffer");
+                         opened.err().rejected_value() == lacked;
     const std::string detail = opened.has_error() ? describe(opened.err()) : "abriu";
     tally(k_lifetime_group, "LT-b contexto de B com msaa 16 e sRGB recusado como unsupported",
           refused, detail.c_str());

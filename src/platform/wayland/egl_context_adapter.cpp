@@ -679,7 +679,8 @@ gltfx_rslt<void> wayland_egl_context_adapter::create_egl_display(wl_display *dis
     EGLint egl_major = 0;
     EGLint egl_minor = 0;
     if (eglInitialize(egl_display, &egl_major, &egl_minor) != EGL_TRUE) {
-        release_egl_display(egl_display);
+        // Only the count goes back: a display that did not initialize has nothing to terminate.
+        static_cast<void>(process_egl_display_uses().release(egl_display));
         return gltfx_rslt<void>::err(
             gltfx_err(gltfx_err_code::platform_failure).with_rejected_value("egl_display"));
     }

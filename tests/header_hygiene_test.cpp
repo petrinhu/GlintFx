@@ -135,6 +135,8 @@
 #include <glintfx/core/angle.hpp>
 #include <glintfx/core/atlas_allocator.hpp>
 #include <glintfx/core/color.hpp>
+#include <glintfx/core/diag/id.hpp>
+#include <glintfx/core/diag/lookup.hpp>
 #include <glintfx/core/easing.hpp>
 #include <glintfx/core/ellipse.hpp>
 #include <glintfx/core/err.hpp>
@@ -252,6 +254,18 @@ GLINTFX_TEST(version_header_survives_hostile_system_headers) {
 
     const std::string runtime = std::string(glintfx::version_string());
     GLINTFX_CHECK_EQ(runtime, std::string(GLINTFX_VERSION_STRING));
+}
+
+// DIAG-D1: every public name of the diagnostic registry as a use expression, under the same hostile
+// include order (docs/api-conventions.md, R6).
+GLINTFX_TEST(diag_use_sites_survive_hostile_system_headers) {
+    constexpr glintfx::gltfx_diag_id id = glintfx::gltfx_diag_id::asset_file_missing;
+    GLINTFX_CHECK(glintfx::gltfx_diag_id::unknown != glintfx::gltfx_diag_id::gfss_color_bad_hex);
+    GLINTFX_CHECK(!glintfx::gltfx_diag_name(id).empty());
+    GLINTFX_CHECK(!glintfx::gltfx_diag_number(id).empty());
+    GLINTFX_CHECK(!glintfx::gltfx_diag_message(id).empty());
+    GLINTFX_CHECK(!glintfx::gltfx_diag_help(id).empty());
+    GLINTFX_CHECK(!glintfx::gltfx_diag_url(id).empty());
 }
 
 // gltfx_rgba/gltfx_rgba8 are plain aggregates - no call-shaped field

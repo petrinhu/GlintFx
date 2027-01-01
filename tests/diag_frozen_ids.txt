@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
+#
+# The published diagnostic identifiers: number, name, error code. APPEND ONLY. A line here is
+# never edited or removed: tests/tools/check_diag_registry.py fails when the registry loses,
+# renames or repurposes one, and when an identifier of the registry is missing here.
+GF1003 asset_file_missing not_found
+GF3012 gfss_color_bad_hex parse_failure

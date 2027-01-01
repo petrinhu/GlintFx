@@ -24,6 +24,15 @@ glintfx_add_test(err_code_test)
 glintfx_add_test(err_no_alloc_test)
 glintfx_add_test(err_context_test)
 
+# DIAG-D1 (docs/decisions/adr-registro-de-diagnosticos.md): the diagnostic registry. The lookup
+# test compiles the generated table into itself to enumerate the entries (the symbol is internal).
+# The no-allocation test counts the requests of the global operator new, so it links the counter.
+glintfx_add_test(diag_lookup_test)
+target_include_directories(diag_lookup_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_sources(diag_lookup_test PRIVATE "${PROJECT_SOURCE_DIR}/src/core/diag/table.cpp")
+glintfx_add_test(diag_no_alloc_test)
+target_sources(diag_no_alloc_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/harness/png_alloc_counter.cpp")
+
 # ERR-COPY-RED, T1 (TODO.md, ESCOPO.md Decisao 17, GODS_LAWS.md
 # GL-20/L-35): vermelho de COMPILACAO - o static_assert do proprio
 # arquivo reprova o build, nao uma asserção em runtime. Ver o header
@@ -5593,6 +5602,23 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_facade_export_boundary.py" --selftest
 )
 set_tests_properties(facade_export_boundary_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
+
+# DIAG-D1: the diagnostic registry gate, on the real tree (well formed files, generated outputs
+# up to date, identifiers only appended) and its selftest over damaged temporary copies.
+add_test(
+    NAME diag_registry_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_diag_registry.py"
+        "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(diag_registry_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME diag_registry_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_diag_registry.py" --selftest
+)
+set_tests_properties(diag_registry_selftest PROPERTIES LABELS "selftest;ferramenta_ci")
 
 # PUBLIC-UTF8-CHECK (W9, AC4): the single-home gate for the UTF-8 atoms, on the real tree, and its
 # own selftest over five temporary trees (ADENDO 1).

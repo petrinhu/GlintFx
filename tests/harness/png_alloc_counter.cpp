@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 // png_alloc_counter.cpp - the replacement of the global operator new and delete behind
-// png_alloc_counter.hpp. Linked into png_decode_owned_test, png_load_file_test and
-// stdin_bytes_alloc_probe only: each is its own executable (cmake/GlintfxTest.cmake), so the
-// replacement never reaches another test. Every form the standard library can call is replaced, the
-// throwing and the nothrow ones, the scalar and the array ones, so that the counts are the whole
-// process's and not one form's. The counters are std::atomic for the reason err_no_alloc_test.cpp
-// gives (a plain counter can be reordered around the request by the optimiser, and a false zero
-// would look like a true one).
+// png_alloc_counter.hpp. Linked into png_decode_owned_test, png_load_file_test,
+// stdin_bytes_alloc_probe and diag_no_alloc_test only: each is its own executable
+// (cmake/GlintfxTest.cmake), so the replacement never reaches another test. Every form the
+// standard library can call is replaced, the throwing and the nothrow ones, the scalar and the
+// array ones, so that the counts are the whole process's and not one form's. The counters are
+// std::atomic for the reason err_no_alloc_test.cpp gives (a plain counter can be reordered around
+// the request by the optimiser, and a false zero would look like a true one).
 
 #include <atomic>
 #include <cstddef>

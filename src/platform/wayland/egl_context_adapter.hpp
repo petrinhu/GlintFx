@@ -86,7 +86,11 @@ class wayland_window_adapter;
 // container/egl_probe_smoke.cpp's own header comment, the fatia-1
 // sonda this fatia's own briefing named as "o mapa do caminho que
 // funciona, medido"): unbind+destroy the EGL context, destroy the EGL
-// surface, eglTerminate() the EGL display, THEN wl_egl_window_destroy()
+// surface, give the EGL display back, THEN wl_egl_window_destroy()
+// (GL-CTX-SHARED-EGLDISPLAY: the context is unbound only when it is the
+// current one, and eglTerminate() runs only for the last user of the
+// display, egl_display_use_count.hpp, because every context over one
+// wl_display gets the same EGLDisplay)
 // - egl_probe_smoke.cpp's own header comment documents the real SIGSEGV
 // a reviewer found from getting this order wrong (eglTerminate() after
 // the underlying wl_display connection was already gone). This class

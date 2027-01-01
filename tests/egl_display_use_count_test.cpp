@@ -59,6 +59,14 @@ GLINTFX_TEST(egl_display_use_count_unknown_display_is_never_the_last_use) {
     GLINTFX_CHECK(uses.release(&held) == egl_display_release::unknown);
 }
 
+// A null key is what a free slot looks like inside: it must never be counted as a display.
+GLINTFX_TEST(egl_display_use_count_null_display_is_never_recorded) {
+    egl_display_use_count uses;
+
+    GLINTFX_CHECK(uses.acquire(nullptr) == egl_display_acquisition::refused);
+    GLINTFX_CHECK(uses.release(nullptr) == egl_display_release::unknown);
+}
+
 GLINTFX_TEST(egl_display_use_count_full_table_refuses_only_a_new_display) {
     egl_display_use_count uses;
     const std::array<int, k_egl_display_table_capacity + 1> displays{};
@@ -71,7 +79,7 @@ GLINTFX_TEST(egl_display_use_count_full_table_refuses_only_a_new_display) {
     GLINTFX_CHECK_EQ(recorded, k_egl_display_table_capacity);
 
     const int *extra = &displays[k_egl_display_table_capacity];
-    GLINTFX_CHECK(uses.acquire(extra) == egl_display_acquisition::table_full);
+    GLINTFX_CHECK(uses.acquire(extra) == egl_display_acquisition::refused);
     GLINTFX_CHECK(uses.release(extra) == egl_display_release::unknown);
     GLINTFX_CHECK(uses.acquire(displays.data()) == egl_display_acquisition::shared_use);
 

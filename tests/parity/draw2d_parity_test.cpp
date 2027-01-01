@@ -68,7 +68,7 @@
 //     the second never gets the first one's resolver, emptying each hands back the one installed
 //     in it (function AND context), and emptying again hands back none.
 //   - WHAT ONE WINDOW LETS GO OF NEVER REACHES ANOTHER (GL-CTX-SHARED-EGLDISPLAY, cells LT): after
-//     window A is closed, after a second context is refused (msaa_samples at the top of its range),
+//     window A is closed, after a second context is refused (msaa_samples 16 with sRGB),
 //     and after A's context is closed while B's is the current one, the surviving window still
 //     clears, reads the cleared pixel back and presents. The last case draws with no make_current()
 //     in between, so a close that releases somebody else's context is seen.
@@ -1315,20 +1315,26 @@ bool cell_close_other_window(glintfx::gltfx_display &display) {
     return true;
 }
 
-// The refusal has to come from the driver's own format choice, AFTER the adapter reached the
-// display: no system offers 16 samples on its software rasterizer.
+// The refusal has to come from the format stage, after the adapter reached the display, on both
+// systems. No single option does that on both: the software EGL of the Linux fixtures has no
+// 16-sample config but does have sRGB, and the software WGL of the Windows ones offers 16 samples
+// but no sRGB surface (tests/measured_exceptions.txt, srgb_on_cells_absent). Asked together, each
+// system refuses the one it lacks, and the detail says which.
 void check_second_context_refused(drawing_window &b) {
     const glintfx::gltfx_gfx_option_entry options[] = {
-        {.id = glintfx::gltfx_gfx_option::msaa_samples, .value = 16}};
+        {.id = glintfx::gltfx_gfx_option::msaa_samples, .value = 16},
+        {.id = glintfx::gltfx_gfx_option::srgb_framebuffer, .value = 1}};
     const auto opened = glintfx::gltfx_gl_context::open(
         opened_slot(b.window),
-        glintfx::gltfx_gl_context_desc{.options = options, .option_count = 1});
+        glintfx::gltfx_gl_context_desc{.options = options, .option_count = 2});
     const bool refused = opened.has_error() &&
                          opened.err().code() == glintfx::gltfx_err_code::unsupported &&
-                         opened.err().rejected_value() == "msaa_samples";
+                         (opened.err().rejected_value() == "msaa_samples" ||
+                          opened.err().rejected_value() == "srgb_framebuffer");
     const std::string detail = opened.has_error() ? describe(opened.err()) : "abriu";
-    tally(k_lifetime_group, "LT-b contexto de B com msaa_samples=16 recusado como unsupported",
+    tally(k_lifetime_group, "LT-b contexto de B com msaa 16 e sRGB recusado como unsupported",
           refused, detail.c_str());
+    (void)std::fprintf(stdout, "draw2d_parity_test: LT-b recusa de B: %s\n", detail.c_str());
 }
 
 // LT-b: B's opening is refused; A, alive all along, presents the next frame.

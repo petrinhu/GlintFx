@@ -44,6 +44,7 @@
 #include "platform/wayland/drm_gpu_kind.hpp"
 #include "platform/wayland/egl_config_attribs.hpp"
 #include "platform/wayland/egl_device_enumeration.hpp"
+#include "platform/wayland/egl_display_use_count.hpp"
 #include "platform/wayland/egl_incoming_poll_step.hpp"
 #include "platform/wayland/egl_present_wire.hpp"
 #include "platform/wayland/egl_srgb_surface.hpp"
@@ -131,6 +132,14 @@ read_format_requests(std::span<const gltfx_gfx_option_entry> options) noexcept {
         config_out = config;
     }
     return ok;
+}
+
+// One use of the display less; only the last user may terminate it, because eglTerminate() ends it
+// for every context opened over the same wl_display (GL-CTX-SHARED-EGLDISPLAY).
+void release_egl_display(void *egl_display) noexcept {
+    if (process_egl_display_uses().release(egl_display) == egl_display_release::last_use) {
+        eglTerminate(egl_display);
+    }
 }
 
 // The refusal the neutral decision (gfx_format_decision.hpp) chose, as the error open() returns.
@@ -660,9 +669,17 @@ gltfx_rslt<void> wayland_egl_context_adapter::create_egl_display(wl_display *dis
             gltfx_err(gltfx_err_code::platform_failure).with_rejected_value("egl_display"));
     }
 
+    // Counted BEFORE eglInitialize(), so a full table never leaves an initialized display behind.
+    // eglInitialize() is called every time: on an initialized display it changes nothing.
+    if (process_egl_display_uses().acquire(egl_display) == egl_display_acquisition::refused) {
+        return gltfx_rslt<void>::err(
+            gltfx_err(gltfx_err_code::platform_failure).with_rejected_value("egl_display"));
+    }
+
     EGLint egl_major = 0;
     EGLint egl_minor = 0;
     if (eglInitialize(egl_display, &egl_major, &egl_minor) != EGL_TRUE) {
+        release_egl_display(egl_display);
         return gltfx_rslt<void>::err(
             gltfx_err(gltfx_err_code::platform_failure).with_rejected_value("egl_display"));
     }
@@ -671,7 +688,7 @@ gltfx_rslt<void> wayland_egl_context_adapter::create_egl_display(wl_display *dis
     // fatia's own busca, docs/plano-w6b-placa-e-laco.md sec. 0) - has
     // to happen before create_context() below, never after.
     if (eglBindAPI(EGL_OPENGL_API) != EGL_TRUE) {
-        eglTerminate(egl_display);
+        release_egl_display(egl_display);
         return gltfx_rslt<void>::err(
             gltfx_err(gltfx_err_code::platform_failure).with_rejected_value("egl_bind_api"));
     }
@@ -1041,7 +1058,9 @@ wayland_egl_context_adapter::open(wayland_window_adapter &window,
 
 void wayland_egl_context_adapter::close() noexcept {
     if (m_egl_context != nullptr) {
-        eglMakeCurrent(m_egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        if (eglGetCurrentContext() == m_egl_context) { // never another window's context
+            eglMakeCurrent(m_egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        }
         eglDestroyContext(m_egl_display, m_egl_context);
         m_egl_context = nullptr;
     }
@@ -1050,7 +1069,7 @@ void wayland_egl_context_adapter::close() noexcept {
         m_egl_surface = nullptr;
     }
     if (m_egl_display != nullptr) {
-        eglTerminate(m_egl_display);
+        release_egl_display(m_egl_display);
         m_egl_display = nullptr;
     }
     if (m_pending_frame_callback != nullptr) {

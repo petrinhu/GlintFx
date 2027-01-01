@@ -2176,9 +2176,6 @@ target_sources(egl_device_dedup_test PRIVATE
 # it runs on every system.
 glintfx_add_test(egl_display_use_count_test)
 target_include_directories(egl_display_use_count_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_sources(egl_display_use_count_test PRIVATE
-    "${PROJECT_SOURCE_DIR}/src/platform/wayland/egl_display_use_count.cpp"
-)
 
 # GL-GPU-KIND, vias 1/2 (docs/plano-w6b-fatias-5b-revisao.md sec.
 # 1.5/3/4.2, D-W6b-38): OS-AGNOSTIC on purpose - they reason about an

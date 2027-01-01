@@ -26,4 +26,4 @@ Nenhuma rodada desse critério existe ainda para este código. Até ela existir 
 Main-thread review of `git diff origin/main...HEAD` on `w9c-ctest-paralelo-3012`. Two files change: `.github/workflows/ci.yml` (the five Windows jobs run `ctest --parallel` with a validated degree and a serial fallback) and `tests/CMakeLists.txt` (two wall-clock tests, `win32_wait_events_test` and `loop_parity_test`, run alone). The code is approved. The merge is conditional: it waits for three full green runs of this code, a test-step median sum at least 30% below the 4073 s baseline, no job more than 10% slower, identical test lists, and zero false failures, as written in commit `0b398428`. No run of that criterion exists yet for this code.
 
 Veredito: APROVADO
-Commit revisado: d2fa8bf60ca328f81b63e172150cee81939c22b2
+Commit revisado: 97706199ed353c5d974980dbd82c3f5dc9a738fe

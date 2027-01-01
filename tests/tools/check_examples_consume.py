@@ -122,10 +122,16 @@ def check_consume(args, run=run_process):
 
 
 def parse_args(argv):
+    """PORTAO-LINK-CAMINHO-RELATIVO: --build, --examples and --work become absolute here, from the caller's cwd, so
+    the install, configure and build steps all see the same folders whatever cwd the gate was called from."""
     parser = argparse.ArgumentParser(prog=SCRIPT_NAME)
     for name in ("--cmake", "--generator", "--compiler", "--build", "--examples", "--work", "--config"):
         parser.add_argument(name, required=True)
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    args.build = os.path.abspath(args.build)
+    args.examples = os.path.abspath(args.examples)
+    args.work = os.path.abspath(args.work)
+    return args
 
 
 # -- selftest ---------------------------------------------------------
@@ -308,6 +314,26 @@ def selftest_whole_run():
               and "check_examples_consume: exemplos encontrados=0 construidos=0" in out.splitlines())
 
 
+def selftest_relative_paths():
+    """PORTAO-LINK-CAMINHO-RELATIVO: relative --build, --examples and --work become absolute in parse_args(), so a call
+    from any cwd installs, configures and builds the same tree. --cmake, --compiler and --generator are commands and
+    names, not paths, and stay as given."""
+    with tempfile.TemporaryDirectory() as tmp:
+        before = os.getcwd()
+        os.chdir(tmp)
+        try:
+            args = parse_args(["--cmake", "CMAKE", "--generator", "GEN", "--compiler", "CXX", "--build", "b",
+                               "--examples", "examples", "--work", "work", "--config", "Release"])
+            here = os.getcwd()
+        finally:
+            os.chdir(before)
+    check("caminho relativo: --build, --examples e --work viram absolutos a partir do cwd",
+          args.build == os.path.join(here, "b") and args.examples == os.path.join(here, "examples")
+          and args.work == os.path.join(here, "work"))
+    check("caminho relativo: --cmake, --compiler e --generator ficam como foram dados",
+          args.cmake == "CMAKE" and args.compiler == "CXX" and args.generator == "GEN")
+
+
 def selftest_process_level():
     proc = subprocess.run([sys.executable, str(Path(__file__).resolve())], capture_output=True, text=True,
                           check=False)
@@ -322,6 +348,7 @@ def selftest_main():
     selftest_size_gate()
     selftest_verdict()
     selftest_whole_run()
+    selftest_relative_paths()
     selftest_process_level()
     print(f"selftest: {len(CHECKS)} controles OK")
 

@@ -182,10 +182,35 @@ check_install_opt_in() {
     assert_install_opt_in_installs_glintfx "$opt_in_build" "$opt_in_prefix"
 }
 
+# PORTAO-LINK-CAMINHO-RELATIVO: a folder as an absolute path, resolved from the caller's cwd, once, at entry.
+absolute_dir() {
+    (cd -- "$1" && pwd)
+}
+
+# PORTAO-LINK-CAMINHO-RELATIVO: the same folder given relative (from the caller's cwd) and absolute must become the
+# same absolute path. A relative GLINTFX_SOURCE_DIR was resolved by the consumer's own CMake from its own folder, and
+# the embed then included itself ("Maximum recursion depth of 1000 exceeded"). Runs on every call, before the configure,
+# so it costs no build and reproves on its own.
+selftest_relative_dirs() {
+    glintfx_src="$(pwd)"
+    st_base="$(make_scratch_workdir)"
+    mkdir -p "$st_base/fonte"
+    st_rel="$(cd "$st_base" && absolute_dir fonte)"
+    st_abs="$(absolute_dir "$st_base/fonte")"
+    rm -rf "$st_base"
+    case "$st_rel" in
+        /*) ;;
+        *) fail "autoteste de caminho relativo: '$st_rel' nao e absoluto" ;;
+    esac
+    [ "$st_rel" = "$st_abs" ] || fail "autoteste de caminho relativo: relativo '$st_rel' difere do absoluto '$st_abs'"
+    echo "check_embed.sh: autoteste de caminho relativo OK (fonte relativa e absoluta viram $st_abs)"
+}
+
 main() {
     require_args "$@"
-    glintfx_src="$1"
-    embed_src="$2"
+    selftest_relative_dirs
+    glintfx_src="$(absolute_dir "$1")"
+    embed_src="$(absolute_dir "$2")"
     cxx="$3"
 
     scratch="$(make_scratch_workdir)"

@@ -80,6 +80,14 @@ if hasattr(sys.stderr, "reconfigure"):
 
 SCRIPT_NAME = "check_plan_scope_diff.py"
 
+# Raiz do repositorio, derivada da localizacao deste script
+# (tests/tools/check_plan_scope_diff.py -> dois niveis acima). Os defaults
+# de --absences e --todo partem daqui e NUNCA do CWD: rodar de fora da
+# arvore nao pode trocar o arquivo real do projeto por "nao existe".
+# abspath (nao resolve) de proposito: nao segue vinculo simbolico para
+# outra copia do repositorio.
+REPO_ROOT = Path(os.path.abspath(__file__)).parents[2]
+
 # Extensões que fazem um token entre crases "ter cara de caminho de
 # arquivo" - deliberadamente CURTA e só de extensões reais deste
 # projeto (GODS_LAWS.md stack), para não confundir `desc.logical_size`
@@ -445,12 +453,15 @@ def real_main(args):
     parser.add_argument("--root", default=".")
     parser.add_argument(
         "--absences",
-        default="tests/parity_absences.txt",
+        default=None,
         help="ausencias declaradas, mesma forma/regra de morte de tests/parity_exceptions.txt "
-        "(F3, D-A7: caminho fixo do projeto por padrao, NUNCA opcional - arquivo ausente reprova)",
+        "(F3, D-A7: default = tests/parity_absences.txt da raiz do repositorio; NUNCA opcional - "
+        "arquivo ausente reprova)",
     )
     parser.add_argument(
-        "--todo", default="TODO.md", help="TODO.md do projeto (F3: caminho fixo por padrao, nunca opcional)"
+        "--todo",
+        default=None,
+        help="TODO.md do projeto (F3: default = TODO.md da raiz do repositorio; nunca opcional)",
     )
     parsed = parser.parse_args(args)
     print(COMPARE_SCOPE_LINE)
@@ -466,16 +477,17 @@ def real_main(args):
     # e' onde os CAMINHOS PROMETIDOS pela fatia sao checados (pode ser
     # uma arvore isolada, sintetica, num teste), enquanto --absences/
     # --todo sao sempre os arquivos REAIS do projeto que registram
-    # decisao tomada - resolvidos contra o CWD do processo (F4, achado
-    # ao registrar em ctest: o WORKING_DIRECTORY do CTest precisa ser a
-    # raiz do repositorio para os defaults baterem; ver tests/CMakeLists.
-    # txt, propriedade WORKING_DIRECTORY de plan_scope_diff_selftest).
-    absences_path = Path(parsed.absences)
+    # decisao tomada. Sem argumento, resolvem a partir de REPO_ROOT (a
+    # raiz do repositorio que contem este script), nunca do CWD: antes,
+    # rodar de fora da arvore reprovava por "nao existe" (F4). Argumento
+    # explicito mantem o sentido que tinha: caminho relativo e' lido a
+    # partir do CWD, como qualquer outro argumento de arquivo.
+    absences_path = Path(parsed.absences) if parsed.absences is not None else REPO_ROOT / "tests" / "parity_absences.txt"
     if not absences_path.is_file():
-        fail(f"'{parsed.absences}' nao existe - ausencia de caminho prometido nunca e opcional (F3)")
-    todo_path = Path(parsed.todo)
+        fail(f"'{absences_path}' nao existe - ausencia de caminho prometido nunca e opcional (F3)")
+    todo_path = Path(parsed.todo) if parsed.todo is not None else REPO_ROOT / "TODO.md"
     if not todo_path.is_file():
-        fail(f"'{parsed.todo}' nao existe - exigido junto de --absences (F3)")
+        fail(f"'{todo_path}' nao existe - exigido junto de --absences (F3)")
     absences = parse_absences(absences_path.read_text(encoding="utf-8"))
     todo_text = todo_path.read_text(encoding="utf-8")
     todo_status = parse_todo_status(todo_text)
@@ -1339,7 +1351,7 @@ def selftest_test_name_nonexistent_in_inventory_reproves():
         "|---|---|---|---|---|\n"
         f"| 1 | **MARCADOR-F2-INEXISTENTE** | `TODO.md` | `{fake_test_name}` | — |\n"
     )
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".md", delete=False, dir=".", encoding="utf-8") as handle:
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".md", delete=False, dir=REPO_ROOT, encoding="utf-8") as handle:
         handle.write(content)
         plan_path = handle.name
     buffer = io.StringIO()
@@ -1347,7 +1359,7 @@ def selftest_test_name_nonexistent_in_inventory_reproves():
     try:
         with contextlib.redirect_stderr(buffer):
             try:
-                real_main([plan_path, "--marker", "MARCADOR-F2-INEXISTENTE", "--root", "."])
+                real_main([plan_path, "--marker", "MARCADOR-F2-INEXISTENTE", "--root", str(REPO_ROOT)])
             except SystemExit as exc:
                 exit_code = exc.code
     finally:
@@ -1379,11 +1391,11 @@ def selftest_test_name_real_citation_against_real_tree_passes():
         try:
             real_main(
                 [
-                    "docs/plans/plano-w6a-janela.md",
+                    str(REPO_ROOT / "docs" / "plans" / "plano-w6a-janela.md"),
                     "--marker",
                     "W-D' headers públicos",
                     "--root",
-                    ".",
+                    str(REPO_ROOT),
                 ]
             )
         except SystemExit as exc:
@@ -2283,6 +2295,114 @@ def selftest_scope_limit_is_declared():
     return True
 
 
+def selftest_default_paths_resolve_from_repo_not_cwd(tmp_path):
+    """Os defaults de --absences e --todo sao os arquivos REAIS do projeto,
+    resolvidos a partir da raiz do repositorio (pela localizacao deste
+    script), nunca pelo CWD: rodar de um diretorio fora da arvore nao pode
+    reprovar por 'nao existe'. A fatia sintetica cita so' um arquivo que
+    existe no --root, entao so' os defaults decidem o resultado."""
+    marker = "MARCADOR-DEFAULT-CWD"
+    (tmp_path / "src").mkdir(exist_ok=True)
+    (tmp_path / "src" / "existe.hpp").write_text("", encoding="utf-8")
+    plan_path = _write_plan(tmp_path, marker, "src/existe.hpp")
+    fora = tmp_path / "fora_da_arvore_default"
+    fora.mkdir()
+    previous_cwd = os.getcwd()
+    exit_code = None
+    os.chdir(fora)
+    try:
+        real_main([str(plan_path), "--marker", marker, "--root", str(tmp_path)])
+    except SystemExit as exc:
+        exit_code = exc.code
+    finally:
+        os.chdir(previous_cwd)
+    if exit_code is None:
+        print("selftest: defaults de --absences/--todo resolvem pela raiz do repo, de fora da arvore - ok")
+        return True
+    print(f"selftest: defaults dependem do CWD - codigo {exit_code} de fora da arvore", file=sys.stderr)
+    return False
+
+
+def selftest_default_absences_missing_from_repo_root_reproves(tmp_path):
+    """Controle negativo do default (GL-40): se o arquivo real do projeto
+    nao existe na raiz do repositorio, o portao reprova NOMEANDO o caminho
+    resolvido, nunca roda cego. REPO_ROOT e' apontado para um diretorio
+    vazio so' durante este controle."""
+    import contextlib
+    import io
+
+    global REPO_ROOT
+    marker = "MARCADOR-DEFAULT-AUSENTE"
+    (tmp_path / "src").mkdir(exist_ok=True)
+    (tmp_path / "src" / "existe.hpp").write_text("", encoding="utf-8")
+    plan_path = _write_plan(tmp_path, marker, "src/existe.hpp")
+    raiz_vazia = tmp_path / "raiz_vazia_ausente"
+    raiz_vazia.mkdir()
+    esperado = raiz_vazia / "tests" / "parity_absences.txt"
+    previous_root = REPO_ROOT
+    REPO_ROOT = raiz_vazia
+    buffer = io.StringIO()
+    exit_code = None
+    try:
+        with contextlib.redirect_stderr(buffer):
+            try:
+                real_main([str(plan_path), "--marker", marker, "--root", str(tmp_path)])
+            except SystemExit as exc:
+                exit_code = exc.code
+    finally:
+        REPO_ROOT = previous_root
+    stderr_text = buffer.getvalue()
+    if exit_code == 1 and str(esperado) in stderr_text and "nao existe" in stderr_text:
+        print("selftest: default de --absences ausente na raiz reprova, nomeando o caminho resolvido - ok")
+        return True
+    print(f"selftest: esperava reprovar citando {str(esperado)!r} - codigo {exit_code}, stderr {stderr_text!r}",
+          file=sys.stderr)
+    return False
+
+
+def selftest_explicit_relative_paths_keep_cwd_meaning(tmp_path):
+    """Argumento explicito mantem o sentido de antes: caminho relativo de
+    --absences/--todo e' lido a partir do CWD. Controle positivo (arquivos
+    existem no CWD, portao aceita) e controle negativo (relativo ausente no
+    CWD reprova nomeando o argumento dado)."""
+    import contextlib
+    import io
+
+    marker = "MARCADOR-RELATIVO-CWD"
+    (tmp_path / "src").mkdir(exist_ok=True)
+    (tmp_path / "src" / "existe.hpp").write_text("", encoding="utf-8")
+    plan_path = _write_plan(tmp_path, marker, "src/existe.hpp")
+    fora = tmp_path / "fora_da_arvore_relativo"
+    fora.mkdir()
+    (fora / "absences.txt").write_text("", encoding="utf-8")
+    (fora / "TODO.md").write_text("", encoding="utf-8")
+    previous_cwd = os.getcwd()
+    os.chdir(fora)
+    try:
+        positivo_exit = None
+        try:
+            real_main([str(plan_path), "--marker", marker, "--root", str(tmp_path),
+                       "--absences", "absences.txt", "--todo", "TODO.md"])
+        except SystemExit as exc:
+            positivo_exit = exc.code
+        buffer = io.StringIO()
+        negativo_exit = None
+        with contextlib.redirect_stderr(buffer):
+            try:
+                real_main([str(plan_path), "--marker", marker, "--root", str(tmp_path),
+                           "--absences", "nao_existe_relativo.txt", "--todo", "TODO.md"])
+            except SystemExit as exc:
+                negativo_exit = exc.code
+    finally:
+        os.chdir(previous_cwd)
+    if positivo_exit is None and negativo_exit == 1 and "nao_existe_relativo.txt" in buffer.getvalue():
+        print("selftest: argumento relativo explicito continua lido do CWD (aceita o existente, reprova o ausente) - ok")
+        return True
+    print(f"selftest: relativo explicito - positivo {positivo_exit}, negativo {negativo_exit}, "
+          f"stderr {buffer.getvalue()!r}", file=sys.stderr)
+    return False
+
+
 def selftest_main():
     global _SELFTEST_RAN
     _selftest_entry_guard_control()
@@ -2313,6 +2433,9 @@ def selftest_main():
             selftest_test_name_declared_absence_skips_floor(tmp_path),
             selftest_absence_for_existing_path_dies(tmp_path),
             selftest_compare_output_opens_by_declaring_scope(tmp_path),
+            selftest_default_paths_resolve_from_repo_not_cwd(tmp_path),
+            selftest_default_absences_missing_from_repo_root_reproves(tmp_path),
+            selftest_explicit_relative_paths_keep_cwd_meaning(tmp_path),
         ]
         symlink_controls = [
             selftest_symlink_dir_control(tmp_path),

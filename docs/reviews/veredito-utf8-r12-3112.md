@@ -1,6 +1,6 @@
 # Veredito: revisão de API dedicada de PUBLIC-UTF8-CHECK, rodada 2
 
-Commit revisado: 0db1eec1f7086328eff757aef752d06e6eaabe39
+Commit revisado: b6b1d0455e70c9e1579ace8c6aa7f65f9ac77f88
 
 Veredito: APROVADO
 

@@ -12,6 +12,7 @@ These documents are for the people who build against GlintFx. Their paths are st
 - [`node-view-and-matching.md`](node-view-and-matching.md): node view and selector matching.
 - [`gfss-property-registry-v1.md`](gfss-property-registry-v1.md): the gfss property registry, version 1.
 - [`tabela-teclas.md`](tabela-teclas.md): key table.
+- [`diagnostics/`](diagnostics/README.md): the diagnostic identifiers, one page per identifier.
 - [`adr-udmabuf-no-conteiner-de-teste.md`](adr-udmabuf-no-conteiner-de-teste.md): decision record on the `/dev/udmabuf` device in the test container.
 - [`wiki/`](wiki/): the wiki pages (getting started, concepts, and one page per API area).
 

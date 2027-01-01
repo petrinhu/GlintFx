@@ -274,6 +274,10 @@ Complete enumeration, not a targeted search (`GODS_LAWS.md` GL-27/GL-40, "enumer
 
 `<glintfx/core/err_code.hpp>`, `<glintfx/core/err.hpp>`, `<glintfx/core/err_format.hpp>`: no standard C++ header name uses the `.hpp` extension, and all three live under the `glintfx/core/` directory namespace, so no collision is possible with a third-party header or a standard library one.
 
+### Diagnostic registry (`core/diag/`)
+
+`glintfx::gltfx_diag_id` and its enumerators, and the free functions `gltfx_diag_name`, `gltfx_diag_number`, `gltfx_diag_message`, `gltfx_diag_help` and `gltfx_diag_url`. The enumerators are added by the registry, one per identifier, so this table does not list them: `tests/tools/check_public_name_collision.py` reads them from the header on every build. **Proved by:** `tests/header_hygiene_test.cpp::diag_use_sites_survive_hostile_system_headers` (the five functions as real calls under the hostile include order) and `public_name_collision_test`.
+
 ### Stated limit of this audit
 
 Verified **empirically** (compiled live, `tests/header_hygiene_test.cpp::core_error_use_sites_survive_hostile_system_headers`) against this machine's **real Linux** (`sys/sysmacros.h`/`sys/types.h`, glibc). The Windows leg of the same test (real `windows.h`) runs automatically on CI (`#ifdef _WIN32` already selects the right hostile path, the same mechanism the sibling test already uses for `version.hpp`): **it was not run in this session**, because there is no Windows toolchain on this machine. For the Windows half, the table above is an audit by **enumeration against a documented list** of known Windows SDK macros, not real compilation; the same limitation `tests/tools/check_exports.sh` already states for its own qualifier infix (`V`/`O`/`R` not covered). If this audit ever rejects a legitimate name on Windows CI, the macro list here is the first place to check.

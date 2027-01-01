@@ -10,6 +10,7 @@
 # ou tools/ precisa de uma linha aqui (conferencia embutida do seletor, sai com 2 se faltar).
 # '-' so' onde toda primitiva cai em linha de comentario, ou onde o script so' le o proprio repositorio temporario.
 tests/CMakeLists.txt include/*
+tools/diag_registry.py docs/diagnostics/*
 tests/container/check_isolation.sh tests/container/*
 tests/container/prepare_arch_ports_fixture.sh *
 tests/container/run_capture_known_color.sh tests/fixtures/capture_known_color_probes_*.txt

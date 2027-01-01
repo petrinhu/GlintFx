@@ -74,6 +74,23 @@ GLINTFX_TEST(embedded_nul_is_valid) {
     GLINTFX_CHECK(glintfx::gltfx_utf8_validate(nul).valid_up_to == 1);
 }
 
+// The NUL is valid and does not end the text: the bytes after it are checked like any others.
+GLINTFX_TEST(bytes_after_embedded_nul_are_still_checked) {
+    // (a) valid bytes after the NUL: "A" NUL U+00E9, and NUL U+20AC.
+    const std::string valid_after_nul[] = {
+        bytes({0x41, 0x00, 0xC3, 0xA9}),
+        bytes({0x00, 0xE2, 0x82, 0xAC}),
+    };
+    for (const auto &text : valid_after_nul) {
+        GLINTFX_CHECK(glintfx::gltfx_utf8_is_valid(text));
+        GLINTFX_CHECK(glintfx::gltfx_utf8_validate(text).valid_up_to == text.size());
+    }
+    // (b) an invalid byte after the NUL: "A" NUL 80, refused at index 2.
+    const std::string refused_after_nul = bytes({0x41, 0x00, 0x80});
+    GLINTFX_CHECK(!glintfx::gltfx_utf8_is_valid(refused_after_nul));
+    GLINTFX_CHECK(glintfx::gltfx_utf8_validate(refused_after_nul).valid_up_to == 2);
+}
+
 // AC2, refused: each vector is one malformed form named by the order.
 GLINTFX_TEST(refused_vectors_are_not_valid) {
     const std::string refused[] = {

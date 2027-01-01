@@ -106,6 +106,7 @@ target_sources(glintfx_library PRIVATE
     incoming_poll_outcome.cpp
     incoming_poll_reaction.cpp
     egl_context_adapter.cpp
+    egl_display_use_count.cpp
     selected_gl_context_adapter_check.cpp
     drm_gpu_kind.cpp
     egl_device_dedup.cpp

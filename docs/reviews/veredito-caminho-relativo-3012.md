@@ -1,6 +1,6 @@
 # Veredito: revisão do ramo w9c-caminho-relativo-3012, portões de script com caminho relativo
 
-Commit revisado: 66480c4edf627fa1c97f10af7b4f531ed1e814ec
+Commit revisado: 6c137b15cfe2e100ab45a73b31304131137c9449
 
 Veredito: APROVADO
 

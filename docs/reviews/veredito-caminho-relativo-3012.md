@@ -1,6 +1,8 @@
 # Veredito: revisão do ramo w9c-caminho-relativo-3012, portões de script com caminho relativo
 
-Commit revisado: 6c137b15cfe2e100ab45a73b31304131137c9449
+Commit revisado: 6671004cbd311665a9b417f818fac730caae2539
+
+O APROVADO vale para a cabeça 6671004cbd311665a9b417f818fac730caae2539, que é o merge com o main (d11007d9): o thread principal conferiu que o único arquivo com conteúdo alterado é tests/CMakeLists.txt, e só pelas linhas RUN_SERIAL vindas do main.
 
 Veredito: APROVADO
 

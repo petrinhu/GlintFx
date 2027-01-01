@@ -23,7 +23,7 @@ O item 1 e o item 2 estão cumpridos. O item 3 não: o CI deste PR ainda não ro
 A causa segue não medida. As hipóteses H1 e H2 da linha continuam hipóteses. O conserto está provado pela medição antes e depois, não pela causa. Por isso a linha fica em `🔍 Pendente verificação`, e Concluído só depois do CI deste PR verde e das execuções seguintes saírem limpas.
 
 Veredito: APROVADO
-Commit revisado: f813c7983bf9126790764576d11369eea15339b0
+Commit revisado: 16db9eee5f347e0d9b7d651451e367487d22b8a5
 
 ## English summary
 

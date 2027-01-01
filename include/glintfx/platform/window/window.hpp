@@ -89,10 +89,11 @@ struct gltfx_window_size {
 };
 
 static_assert(std::is_standard_layout_v<gltfx_window_size>,
-              "GODS_LAWS.md GL-19 item 3: gltfx_window_size's layout is the contract itself");
+              "gltfx_window_size must keep a standard layout: its field order and offsets are "
+              "part of the binary interface");
 static_assert(std::is_trivially_copyable_v<gltfx_window_size>,
-              "GODS_LAWS.md GL-19 item 3: gltfx_window_size is a value type, safe to copy across "
-              "the ABI boundary");
+              "gltfx_window_size must stay trivially copyable, so it can be passed by value "
+              "across the shared library boundary");
 
 // The four boolean facts the design keeps as flags on a gltfx_
 // window's own state query - the public mirror of glintfx::platform::

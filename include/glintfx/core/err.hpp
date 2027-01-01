@@ -313,15 +313,18 @@ class gltfx_err {
 // enforces the exact byte count on every build, on every platform,
 // never just this prose.
 static_assert(sizeof(gltfx_err) == 2 * sizeof(void *),
-              "gltfx_err footprint is frozen ABI, GODS_LAWS.md GL-19/GL-26 (CORE-ERROR CE-2)");
+              "gltfx_err's size is part of the binary interface: changing it breaks programs "
+              "built against an earlier release");
 
 // A type trait, not a promise: move must stay noexcept so a consumer's
 // own std::vector<gltfx_err> (or any other container) can move-grow
 // without falling back to copies under exception-safety rules.
 static_assert(std::is_nothrow_move_constructible_v<gltfx_err>,
-              "gltfx_err move construction must stay noexcept, CORE-ERROR CE-2");
+              "gltfx_err move construction must not throw, so a container of errors can grow by "
+              "moving its elements instead of copying them");
 static_assert(std::is_nothrow_move_assignable_v<gltfx_err>,
-              "gltfx_err move assignment must stay noexcept, CORE-ERROR CE-2");
+              "gltfx_err move assignment must not throw, so reassigning an error inside a "
+              "container cannot fail halfway");
 
 // The copy scope decision above: copy is now shared,
 // copy-on-write, and PROVEN noexcept and allocation-free by the two

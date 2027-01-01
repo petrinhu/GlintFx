@@ -119,11 +119,14 @@ struct gltfx_rgba {
 // that file's own comment for why sizeof() alone cannot catch a field
 // reorder or a narrowed field.
 static_assert(sizeof(gltfx_rgba) == 4 * sizeof(float),
-              "gltfx_rgba footprint is frozen ABI, GODS_LAWS.md GL-19/GL-26 (CORE-COLOR)");
+              "gltfx_rgba's size is part of the binary interface: changing it breaks programs "
+              "built against an earlier release");
 static_assert(alignof(gltfx_rgba) == alignof(float),
-              "gltfx_rgba alignment is frozen ABI, GODS_LAWS.md GL-19/GL-26 (CORE-COLOR)");
+              "gltfx_rgba's alignment is part of the binary interface: changing it breaks "
+              "programs built against an earlier release");
 static_assert(std::is_trivially_copyable_v<gltfx_rgba>,
-              "gltfx_rgba must stay trivially copyable, CORE-COLOR (no owned resource)");
+              "gltfx_rgba must stay trivially copyable (it owns no resource), so it can be passed "
+              "by value across the shared library boundary");
 
 // The display's 8-bit-per-channel format (design choice, see this
 // file's header comment) - NOT linear, NOT the canonical type: this
@@ -140,11 +143,14 @@ struct gltfx_rgba8 {
 };
 
 static_assert(sizeof(gltfx_rgba8) == 4 * sizeof(std::uint8_t),
-              "gltfx_rgba8 footprint is frozen ABI, GODS_LAWS.md GL-19/GL-26 (CORE-COLOR)");
+              "gltfx_rgba8's size is part of the binary interface: changing it breaks programs "
+              "built against an earlier release");
 static_assert(alignof(gltfx_rgba8) == alignof(std::uint8_t),
-              "gltfx_rgba8 alignment is frozen ABI, GODS_LAWS.md GL-19/GL-26 (CORE-COLOR)");
+              "gltfx_rgba8's alignment is part of the binary interface: changing it breaks "
+              "programs built against an earlier release");
 static_assert(std::is_trivially_copyable_v<gltfx_rgba8>,
-              "gltfx_rgba8 must stay trivially copyable, CORE-COLOR (no owned resource)");
+              "gltfx_rgba8 must stay trivially copyable (it owns no resource), so it can be "
+              "passed by value across the shared library boundary");
 
 // Decision 6, first half: round-trip with the display's 8-bit format.
 // gltfx_rgba_from_srgb8() applies the sRGB opto-electronic transfer

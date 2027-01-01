@@ -23,9 +23,11 @@ struct gltfx_splitmix64 {
 };
 
 static_assert(sizeof(gltfx_splitmix64) == sizeof(std::uint64_t),
-              "gltfx_splitmix64 footprint is frozen ABI, GL-19/GL-26 (RNG-XOSHIRO)");
+              "gltfx_splitmix64's size is part of the binary interface: changing it breaks "
+              "programs built against an earlier release");
 static_assert(alignof(gltfx_splitmix64) == alignof(std::uint64_t),
-              "gltfx_splitmix64 alignment is frozen ABI, GL-19/GL-26 (RNG-XOSHIRO)");
+              "gltfx_splitmix64's alignment is part of the binary interface: changing it breaks "
+              "programs built against an earlier release");
 
 namespace detail {
 

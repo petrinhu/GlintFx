@@ -119,7 +119,8 @@ struct gltfx_frame_tick {
 };
 
 static_assert(std::is_standard_layout_v<gltfx_frame_tick>,
-              "GODS_LAWS.md GL-19 item 3: gltfx_frame_tick's layout is the contract itself");
+              "gltfx_frame_tick must keep a standard layout: its field order and offsets are part "
+              "of the binary interface");
 static_assert(std::is_trivially_copyable_v<gltfx_frame_tick>,
               "gltfx_frame_tick is a value type, safe to copy across the ABI boundary");
 

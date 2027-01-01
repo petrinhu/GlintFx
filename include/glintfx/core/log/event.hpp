@@ -65,6 +65,7 @@ class gltfx_log_event {
 };
 
 static_assert(sizeof(gltfx_log_event) == sizeof(void *),
-              "gltfx_log_event footprint is frozen ABI, CORE-LOG CL-3");
+              "gltfx_log_event's size is part of the binary interface: changing it breaks "
+              "programs built against an earlier release");
 
 } // namespace glintfx

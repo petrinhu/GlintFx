@@ -22,9 +22,11 @@ struct gltfx_xoshiro256ss {
 };
 
 static_assert(sizeof(gltfx_xoshiro256ss) == 4 * sizeof(std::uint64_t),
-              "gltfx_xoshiro256ss footprint is frozen ABI, GL-19/GL-26 (RNG-XOSHIRO)");
+              "gltfx_xoshiro256ss's size is part of the binary interface: changing it breaks "
+              "programs built against an earlier release");
 static_assert(alignof(gltfx_xoshiro256ss) == alignof(std::uint64_t),
-              "gltfx_xoshiro256ss alignment is frozen ABI, GL-19/GL-26 (RNG-XOSHIRO)");
+              "gltfx_xoshiro256ss's alignment is part of the binary interface: changing it breaks "
+              "programs built against an earlier release");
 
 namespace detail {
 

@@ -25,8 +25,10 @@ struct gltfx_log_field {
 };
 
 static_assert(std::is_standard_layout_v<gltfx_log_field>,
-              "gltfx_log_field layout is the contract, CORE-LOG CL-2");
+              "gltfx_log_field must keep a standard layout: its field order and offsets are part "
+              "of the binary interface");
 static_assert(std::is_trivially_copyable_v<gltfx_log_field>,
-              "gltfx_log_field must stay a plain, non-allocating value type, CORE-LOG CL-2");
+              "gltfx_log_field must stay trivially copyable: it is a plain value that never "
+              "allocates, so it can be passed by value across the shared library boundary");
 
 } // namespace glintfx

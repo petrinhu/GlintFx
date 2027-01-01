@@ -81,24 +81,28 @@ enum class gltfx_node_state : std::uint8_t {
 // instead of a silent ABI break.
 static_assert(
     static_cast<std::uint8_t>(gltfx_node_state::hover) == 1U,
-    "GODS_LAWS.md GL-26: gltfx_node_state::hover's bit value is frozen ABI, never renumbered");
+    "gltfx_node_state::hover's bit value is part of the binary interface: changing it would give "
+    "flags saved by an earlier build a different meaning");
 static_assert(
     static_cast<std::uint8_t>(gltfx_node_state::active) == 2U,
-    "GODS_LAWS.md GL-26: gltfx_node_state::active's bit value is frozen ABI, never renumbered");
+    "gltfx_node_state::active's bit value is part of the binary interface: changing it would give "
+    "flags saved by an earlier build a different meaning");
 static_assert(
     static_cast<std::uint8_t>(gltfx_node_state::focus) == 4U,
-    "GODS_LAWS.md GL-26: gltfx_node_state::focus's bit value is frozen ABI, never renumbered");
+    "gltfx_node_state::focus's bit value is part of the binary interface: changing it would give "
+    "flags saved by an earlier build a different meaning");
 static_assert(
     static_cast<std::uint8_t>(gltfx_node_state::focus_visible) == 8U,
-    "GODS_LAWS.md GL-26: gltfx_node_state::focus_visible's bit value is frozen ABI, never "
-    "renumbered");
+    "gltfx_node_state::focus_visible's bit value is part of the binary interface: changing it "
+    "would give flags saved by an earlier build a different meaning");
 static_assert(
     static_cast<std::uint8_t>(gltfx_node_state::checked) == 16U,
-    "GODS_LAWS.md GL-26: gltfx_node_state::checked's bit value is frozen ABI, never renumbered");
+    "gltfx_node_state::checked's bit value is part of the binary interface: changing it would "
+    "give flags saved by an earlier build a different meaning");
 static_assert(
     sizeof(gltfx_node_state) == 1U,
-    "GODS_LAWS.md GL-26: gltfx_node_state has to stay a single byte on the wire, on every "
-    "platform this library ships for");
+    "gltfx_node_state must stay one byte on every platform this library ships for, since its "
+    "value is sent as a single byte");
 
 // Mechanically counted from GLINTFX_NODE_STATE_LIST above - never a
 // hand-copied literal (same discipline gfss/
@@ -280,14 +284,15 @@ static_assert(offsetof(gltfx_node_facts, first_child) == 9 * sizeof(gltfx_node_f
 
 static_assert(
     sizeof(gltfx_node_facts) == gltfx_node_facts_entry_count * sizeof(gltfx_node_facts::tag_name),
-    "GODS_LAWS.md GL-19 item 3: gltfx_node_facts is exactly ten function pointers, no padding, "
-    "no hidden field");
+    "gltfx_node_facts must be exactly its ten function pointers, with no padding and no extra "
+    "field, or the offsets consumers rely on would shift");
 static_assert(
     std::is_trivially_copyable_v<gltfx_node_facts>,
-    "GODS_LAWS.md GL-19 item 3: gltfx_node_facts is a value type, safe to copy across the ABI "
-    "boundary");
+    "gltfx_node_facts must stay trivially copyable, so it can be passed by value across the "
+    "shared library boundary");
 static_assert(std::is_standard_layout_v<gltfx_node_facts>,
-              "GODS_LAWS.md GL-19 item 3: gltfx_node_facts's layout is the contract itself");
+              "gltfx_node_facts must keep a standard layout: its field order and offsets are part "
+              "of the binary interface");
 
 // The view of ONE node: what the motor receives and passes onward.
 // Three pointers, by value - `node == nullptr` means "no node" (what
@@ -305,19 +310,21 @@ struct gltfx_node_view {
 };
 
 static_assert(sizeof(gltfx_node_view) == 3 * sizeof(void *),
-              "GODS_LAWS.md GL-19 item 3: gltfx_node_view is exactly three pointers, no padding");
+              "gltfx_node_view must be exactly three pointers, with no padding and no extra field");
 static_assert(
     std::is_trivially_copyable_v<gltfx_node_view>,
-    "GODS_LAWS.md GL-19 item 3: gltfx_node_view is a value type, safe to copy across the ABI "
-    "boundary");
+    "gltfx_node_view must stay trivially copyable, so it can be passed by value across the shared "
+    "library boundary");
 static_assert(std::is_standard_layout_v<gltfx_node_view>,
-              "GODS_LAWS.md GL-19 item 3: gltfx_node_view's layout is the contract itself");
+              "gltfx_node_view must keep a standard layout: its field order and offsets are part "
+              "of the binary interface");
 static_assert(
     std::is_trivially_copyable_v<gltfx_node_attribute>,
-    "GODS_LAWS.md GL-19 item 3: gltfx_node_attribute is a value type, safe to copy across the "
-    "ABI boundary");
+    "gltfx_node_attribute must stay trivially copyable, so it can be passed by value across the "
+    "shared library boundary");
 static_assert(std::is_standard_layout_v<gltfx_node_attribute>,
-              "GODS_LAWS.md GL-19 item 3: gltfx_node_attribute's layout is the contract itself");
+              "gltfx_node_attribute must keep a standard layout: its field order and offsets are "
+              "part of the binary interface");
 
 // Diagnostic of an incomplete table: returns the NAME of the first
 // null entry ("previous_sibling"), or empty if the table is complete -

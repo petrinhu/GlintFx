@@ -86,7 +86,8 @@ struct gltfx_fixed_step {
 };
 
 static_assert(std::is_standard_layout_v<gltfx_fixed_step>,
-              "GODS_LAWS.md GL-19 item 3: gltfx_fixed_step's layout is the contract itself");
+              "gltfx_fixed_step must keep a standard layout: its field order and offsets are part "
+              "of the binary interface");
 static_assert(std::is_trivially_copyable_v<gltfx_fixed_step>,
               "gltfx_fixed_step is a value type, safe to copy across the ABI boundary");
 

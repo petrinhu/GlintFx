@@ -480,8 +480,15 @@ bool wait_for_move_to(HWND hwnd, LONG x, LONG y) {
         "5 s (no WM_MOUSEMOVE at that point)");
 }
 
+bool wait_for_next_frame(const char *before);
+
 bool place_pointer(HWND hwnd, LONG x, LONG y) {
     constexpr LONG away_points[][2] = {{200, 160}, {280, 200}, {60, 200}};
+    // The first SetCursorPos of a placement waits for one composed frame: the window was raised
+    // just before (show and focus of the case), and the compositor takes its order only at a frame.
+    if (!wait_for_next_frame("placement")) {
+        return false;
+    }
     POINT cursor{};
     if (::GetCursorPos(&cursor) == FALSE || ::ScreenToClient(hwnd, &cursor) == FALSE) {
         return false;
@@ -641,8 +648,9 @@ struct fixture {
 // runner (code-yeongyu/oh-my-openagent PR 9098; not reproduced here yet): after a window is raised,
 // the compositor takes its new order for the wheel only at that frame, so a wheel sent sooner can
 // reach no window. Their numbers: 0 of 6 wheels after 5 ms, 3 of 6 after 16 ms, 6 of 6 after one
-// DwmFlush. It is a wait on the compositor, never a sleep. It runs before wait_for_delivery,
-// because a new window enters the delivery only after one frame. dwmapi.dll is not linked: the
+// DwmFlush. It is a wait on the compositor, never a sleep. It runs before the first SetCursorPos
+// of every placement (place_pointer), and again in the wheel case before wait_for_delivery, because
+// a new window enters the delivery only after one frame. dwmapi.dll is not linked: the
 // function is resolved at run time, the way win32_window_capture.cpp does it, so no new import
 // reaches the link.
 using dwm_flush_function = HRESULT(WINAPI *)();

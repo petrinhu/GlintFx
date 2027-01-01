@@ -12,40 +12,26 @@ namespace glintfx {
 
 namespace {
 
-const core::diag_entry *find_entry(gltfx_diag_id id) noexcept {
+// A copy, not a pointer: an entry is a handful of views of static data.
+core::diag_entry entry_of(gltfx_diag_id id) noexcept {
     for (const core::diag_entry &entry : core::diag_table()) {
         if (entry.id == id) {
-            return &entry;
+            return entry;
         }
     }
-    return nullptr;
+    return core::diag_entry{.name = "unknown"};
 }
 
 } // namespace
 
-std::string_view gltfx_diag_name(gltfx_diag_id id) noexcept {
-    const core::diag_entry *entry = find_entry(id);
-    return entry != nullptr ? entry->name : std::string_view{"unknown"};
-}
+std::string_view gltfx_diag_name(gltfx_diag_id id) noexcept { return entry_of(id).name; }
 
-std::string_view gltfx_diag_number(gltfx_diag_id id) noexcept {
-    const core::diag_entry *entry = find_entry(id);
-    return entry != nullptr ? entry->number : std::string_view{};
-}
+std::string_view gltfx_diag_number(gltfx_diag_id id) noexcept { return entry_of(id).number; }
 
-std::string_view gltfx_diag_message(gltfx_diag_id id) noexcept {
-    const core::diag_entry *entry = find_entry(id);
-    return entry != nullptr ? entry->message : std::string_view{};
-}
+std::string_view gltfx_diag_message(gltfx_diag_id id) noexcept { return entry_of(id).message; }
 
-std::string_view gltfx_diag_help(gltfx_diag_id id) noexcept {
-    const core::diag_entry *entry = find_entry(id);
-    return entry != nullptr ? entry->help : std::string_view{};
-}
+std::string_view gltfx_diag_help(gltfx_diag_id id) noexcept { return entry_of(id).help; }
 
-std::string_view gltfx_diag_url(gltfx_diag_id id) noexcept {
-    const core::diag_entry *entry = find_entry(id);
-    return entry != nullptr ? entry->url : std::string_view{};
-}
+std::string_view gltfx_diag_url(gltfx_diag_id id) noexcept { return entry_of(id).url; }
 
 } // namespace glintfx

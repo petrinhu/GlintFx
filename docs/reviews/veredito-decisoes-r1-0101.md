@@ -18,5 +18,3 @@ Revisão do commit `d356de69`, sobre `origin/main` `9594aac7`, que é o primeiro
 ## English summary
 
 Main-thread review of commit `d356de69`, the first commit of branch `w9c-decisoes-0101`. Its tree matches `c0d908e4` exactly, its parent is `origin/main` `9594aac7`, and its message carries no pending-item identifier. Decision records, law texts and the pending-items table were read by the main. No product slice is involved.
-
-Veredito: APROVADO

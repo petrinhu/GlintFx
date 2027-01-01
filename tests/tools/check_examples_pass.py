@@ -51,6 +51,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 import examples_pass_codemodel
 
@@ -369,16 +370,44 @@ def run_all(args):
 
 
 def parse_args(argv):
+    """PORTAO-LINK-CAMINHO-RELATIVO: --source and --work become absolute here, from the caller's cwd. The configure of
+    each planta hands --source to the consumer's CMake as GLINTFX_SOURCE_DIR, which that CMake resolves from its own
+    folder, so a relative path made the consumer include itself ("Maximum recursion depth")."""
     parser = argparse.ArgumentParser(description=SCRIPT_NAME)
     parser.add_argument("--cmake", required=True)
     parser.add_argument("--generator", required=True)
     parser.add_argument("--source", required=True)
     parser.add_argument("--work", required=True)
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    args.source = os.path.abspath(args.source)
+    args.work = os.path.abspath(args.work)
+    return args
+
+
+def relative_paths_selfcheck():
+    """Autoteste (PORTAO-LINK-CAMINHO-RELATIVO): runs the real parse_args() with --source and --work relative, from a
+    cwd that is not the folder of either, and demands the absolute paths of that cwd. Returns 1 when they do not match."""
+    scratch = tempfile.mkdtemp(prefix="glintfx-pass-rel-", dir=os.environ.get("TMPDIR"))
+    before = os.getcwd()
+    try:
+        os.chdir(scratch)
+        args = parse_args(["--cmake", "CMAKE", "--generator", "GEN", "--source", "fonte", "--work", "trabalho"])
+        here = os.getcwd()
+    finally:
+        os.chdir(before)
+        shutil.rmtree(scratch, ignore_errors=True)
+    ok = (args.source == os.path.join(here, "fonte") and args.work == os.path.join(here, "trabalho")
+          and args.cmake == "CMAKE" and args.generator == "GEN")
+    print("autoteste caminho relativo: --source e --work viram absolutos a partir do cwd %s" % (
+        "OK" if ok else "FALHOU"))
+    return 0 if ok else 1
 
 
 def main(argv):
     args = parse_args(argv)
+    if relative_paths_selfcheck():
+        print(SCRIPT_NAME + ": FALHOU - autoteste de caminho relativo (parse_args)")
+        return 1
     if absolute_selfcheck():
         print(SCRIPT_NAME + ": FALHOU - autoteste de absolute_matches")
         return 1

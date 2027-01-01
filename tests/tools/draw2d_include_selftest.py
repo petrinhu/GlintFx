@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #
-# draw2d_include_selftest.py - the controls of the draw2d direction gate's selftest (CONTRACT.md 5.3). Seventeen
-# controls in four groups; each one fixes its verdict before the run, and each refusal control checks the exit code
+# draw2d_include_selftest.py - the controls of the draw2d direction gate's selftest (CONTRACT.md 5.3). Nineteen
+# controls in five groups; each one fixes its verdict before the run, and each refusal control checks the exit code
 # AND the phrase, never the exit code alone. The fixtures live in draw2d_include_fixtures.py.
 #
 # Standard library only (GL-07). Identifiers and comments in English (GL-21).
@@ -16,6 +16,7 @@ from draw2d_include_fixtures import (
     canned_text,
     deps_block,
     in_fixture,
+    in_fixture_relative,
     probe_entry,
     probe_reaches,
     pub_deps,
@@ -104,11 +105,24 @@ def selftest_format_generator_probe():
           and rc_d == 1 and f"VIOLACAO (CONTRACT.md 5.3): {PROBE_LABEL} pelo objeto" in err_d)
 
 
+def selftest_relative_paths():
+    """PORTAO-LINK-CAMINHO-RELATIVO: relative --source, --build and --probe judge like the absolute ones, both on the
+    clean tree and on a planted violation. Before the fix, a relative probe was joined to the wrong base and every
+    run reproved for a fact of the caller's cwd, not of the tree."""
+    rc, out, _ = in_fixture_relative(base_case)
+    check("caminho relativo: arvore limpa passa com violacoes=0 como no absoluto",
+          rc == 0 and "analisados=3 violacoes=0" in out)
+    rc, _, err = in_fixture_relative(source_reaches(lambda root: [f"{root}/include/glintfx/gfss/token.hpp"]))
+    check("caminho relativo: cabecalho de gfss no fecho de um objeto reprova como no absoluto",
+          rc == 1 and "VIOLACAO (CONTRACT.md 5.3): src/draw2d/a.cpp pelo objeto" in err and "gfss/token.hpp" in err)
+
+
 def run_selftest():
-    """Run the four groups of controls; the count line is the one the ctest registration checks."""
+    """Run the groups of controls; the count line is the one the ctest registration checks."""
     selftest_directions()
     selftest_objects()
     selftest_headers_scan()
     selftest_format_generator_probe()
+    selftest_relative_paths()
     print(f"selftest: {len(CHECKS)} controles OK")
     return 0

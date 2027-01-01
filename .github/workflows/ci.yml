@@ -536,6 +536,17 @@ jobs:
           set -eux
           cmake --build ${{ matrix.builddir }}
 
+      # PRESETS (SO CONFIGURAR): os quatro modos de CMakePresets.json configuram em toda perna compartilhada (a condicao
+      # nao cita sistema, GL-04), cada um na sua pasta build-<preset>. A compilacao dos quatro foi provada no servidor
+      # (rodada 52978480105, commit 8baf398f). Configure quebrado reprova o passo (set -e). Nao substitui o Configurar.
+      - name: Presets - configurar os quatro (${{ matrix.modo }})
+        if: ${{ !cancelled() && matrix.modo == 'compartilhado' && steps.configurar.outcome == 'success' }}
+        run: |
+          set -eux
+          for p in release-shared release-static debug release-werror; do
+            cmake --preset "$p"
+          done
+
       - name: Testes (${{ matrix.modo }})
         if: ${{ !cancelled() && steps.configurar.outcome == 'success' && (steps.build.outcome == 'success' || (steps.build.outcome == 'skipped' && steps.selecao.outcome == 'success')) }}
         env:
@@ -953,6 +964,18 @@ jobs:
           cmake --build ${{ matrix.builddir }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # PRESETS (SO CONFIGURAR): neste trabalho compartilhado os quatro presets configuram, cada um na sua pasta
+      # build-<preset>; o modo estatico nao tem passo de preset. A compilacao dos quatro foi provada no servidor
+      # (rodada 52978480105, commit 8baf398f). Configure quebrado reprova o passo (confere $LASTEXITCODE apos cada um).
+      - name: Presets - configurar os quatro (compartilhado)
+        if: ${{ !cancelled() && matrix.modo == 'compartilhado' && steps.configurar.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          foreach ($p in @('release-shared', 'release-static', 'debug', 'release-werror')) {
+            cmake --preset $p
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
       # X-GL-0: this runner only offers "GDI Generic" 1.1, with no wglCreateContextAttribsARB. The script puts Mesa
       # llvmpipe next to the test binaries and fails if the directory is missing. After the build, before ctest.
       - name: Aparato de teste - Mesa opengl32 (llvmpipe) para a sonda X-GL-0 (${{ matrix.modo }})
@@ -1297,6 +1320,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build build-shared
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # PRESETS (SO CONFIGURAR): aqui os quatro modos configuram, sem compilar, depois do MSVC x64 deste job, cada um na
+      # sua pasta build-<preset>. A compilacao dos quatro foi provada no servidor (rodada 52978480105, commit 8baf398f).
+      # Configure quebrado reprova o passo.
+      - name: Presets - configurar os quatro (Windows)
+        shell: pwsh
+        run: |
+          foreach ($p in @('release-shared', 'release-static', 'debug', 'release-werror')) {
+            cmake --preset $p
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       - name: Inventario de paridade (so registro)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -3974,8 +4008,16 @@ jobs:
       - name: Testes (ASan, rotulo unit)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
+        env:
+          CTEST_PARALELO: ${{ inputs.ctest_paralelo }}
         run: |
-          ctest --test-dir build-shared -L '^unit$' -E '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' --output-on-failure
+          # F1 (plano CI rapido): ctest paralelo, mesmo grau e mesma validacao do passo Testes do job windows.
+          $paralelismo = if ($env:CTEST_PARALELO) { $env:CTEST_PARALELO } else { $env:NUMBER_OF_PROCESSORS }
+          Write-Host "paralelismo: $paralelismo (input ctest_paralelo='$env:CTEST_PARALELO', NUMBER_OF_PROCESSORS=$env:NUMBER_OF_PROCESSORS)"
+          if (-not $paralelismo) { Write-Error "grau vazio (NUMBER_OF_PROCESSORS e ctest_paralelo vazios) - nao se chama ctest --parallel sem numero"; exit 1 }
+          if ($paralelismo -notmatch '^[1-9][0-9]*$') { Write-Error "ctest_paralelo invalido: '$paralelismo'"; exit 1 }
+          Add-Content -Path $env:GITHUB_ENV -Value "GLINTFX_PARALELISMO=$paralelismo"
+          ctest --test-dir build-shared -L '^unit$' -E '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' --output-on-failure --parallel $paralelismo
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # QA-SCREEN-CAPTURE C2b-5 (D-W8-60): o mesmo artefato dos jobs `windows` e `windows-debug`, para o
@@ -4193,8 +4235,16 @@ jobs:
       - name: Testes (ASan, poligonos)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
+        env:
+          CTEST_PARALELO: ${{ inputs.ctest_paralelo }}
         run: |
-          ctest --test-dir build-shared -L '^unit$' -R '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' --output-on-failure
+          # F1 (plano CI rapido): ctest paralelo, mesmo grau e mesma validacao do passo Testes do job windows.
+          $paralelismo = if ($env:CTEST_PARALELO) { $env:CTEST_PARALELO } else { $env:NUMBER_OF_PROCESSORS }
+          Write-Host "paralelismo: $paralelismo (input ctest_paralelo='$env:CTEST_PARALELO', NUMBER_OF_PROCESSORS=$env:NUMBER_OF_PROCESSORS)"
+          if (-not $paralelismo) { Write-Error "grau vazio (NUMBER_OF_PROCESSORS e ctest_paralelo vazios) - nao se chama ctest --parallel sem numero"; exit 1 }
+          if ($paralelismo -notmatch '^[1-9][0-9]*$') { Write-Error "ctest_paralelo invalido: '$paralelismo'"; exit 1 }
+          Add-Content -Path $env:GITHUB_ENV -Value "GLINTFX_PARALELISMO=$paralelismo"
+          ctest --test-dir build-shared -L '^unit$' -R '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' --output-on-failure --parallel $paralelismo
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   debug:
@@ -4512,8 +4562,16 @@ jobs:
       - name: Testes (Debug, sem a varredura hostil)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
+        env:
+          CTEST_PARALELO: ${{ inputs.ctest_paralelo }}
         run: |
-          ctest --test-dir build-debug -E '(^png_hostile_sweep_test_shard_)|^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' -LE $env:FORA --no-tests=error --output-on-failure
+          # F1 (plano CI rapido): ctest paralelo, mesmo grau e mesma validacao do passo Testes do job windows.
+          $paralelismo = if ($env:CTEST_PARALELO) { $env:CTEST_PARALELO } else { $env:NUMBER_OF_PROCESSORS }
+          Write-Host "paralelismo: $paralelismo (input ctest_paralelo='$env:CTEST_PARALELO', NUMBER_OF_PROCESSORS=$env:NUMBER_OF_PROCESSORS)"
+          if (-not $paralelismo) { Write-Error "grau vazio (NUMBER_OF_PROCESSORS e ctest_paralelo vazios) - nao se chama ctest --parallel sem numero"; exit 1 }
+          if ($paralelismo -notmatch '^[1-9][0-9]*$') { Write-Error "ctest_paralelo invalido: '$paralelismo'"; exit 1 }
+          Add-Content -Path $env:GITHUB_ENV -Value "GLINTFX_PARALELISMO=$paralelismo"
+          ctest --test-dir build-debug -E '(^png_hostile_sweep_test_shard_)|^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' -LE $env:FORA --no-tests=error --output-on-failure --parallel $paralelismo
           $ctest_ec = $LASTEXITCODE
           Copy-Item (Join-Path "build-debug" "Testing/Temporary/LastTest.log") (Join-Path "build-debug" "Testing/Temporary/LastTest.log.pnc-fases-snapshot")
           if ($ctest_ec -ne 0) { exit $ctest_ec }
@@ -4813,8 +4871,16 @@ jobs:
       - name: Testes (Debug, poligonos)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
+        env:
+          CTEST_PARALELO: ${{ inputs.ctest_paralelo }}
         run: |
-          ctest --test-dir build-debug -R '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' --no-tests=error --output-on-failure
+          # F1 (plano CI rapido): ctest paralelo, mesmo grau e mesma validacao do passo Testes do job windows.
+          $paralelismo = if ($env:CTEST_PARALELO) { $env:CTEST_PARALELO } else { $env:NUMBER_OF_PROCESSORS }
+          Write-Host "paralelismo: $paralelismo (input ctest_paralelo='$env:CTEST_PARALELO', NUMBER_OF_PROCESSORS=$env:NUMBER_OF_PROCESSORS)"
+          if (-not $paralelismo) { Write-Error "grau vazio (NUMBER_OF_PROCESSORS e ctest_paralelo vazios) - nao se chama ctest --parallel sem numero"; exit 1 }
+          if ($paralelismo -notmatch '^[1-9][0-9]*$') { Write-Error "ctest_paralelo invalido: '$paralelismo'"; exit 1 }
+          Add-Content -Path $env:GITHUB_ENV -Value "GLINTFX_PARALELISMO=$paralelismo"
+          ctest --test-dir build-debug -R '^(polygon_|monotone_triangles_test$|renderer_2d_impl_polygon_refusal_test$)' --no-tests=error --output-on-failure --parallel $paralelismo
           $ctest_ec = $LASTEXITCODE
           Copy-Item (Join-Path "build-debug" "Testing/Temporary/LastTest.log") (Join-Path "build-debug" "Testing/Temporary/LastTest.log.pnc-fases-snapshot")
           if ($ctest_ec -ne 0) { exit $ctest_ec }
@@ -4943,10 +5009,17 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
         env:
+          CTEST_PARALELO: ${{ inputs.ctest_paralelo }}
           FILTRO_GRUPO: ${{ matrix.filtro }}
         run: |
+          # F1 (plano CI rapido): ctest paralelo, mesmo grau e mesma validacao do passo Testes do job windows.
+          $paralelismo = if ($env:CTEST_PARALELO) { $env:CTEST_PARALELO } else { $env:NUMBER_OF_PROCESSORS }
+          Write-Host "paralelismo: $paralelismo (input ctest_paralelo='$env:CTEST_PARALELO', NUMBER_OF_PROCESSORS=$env:NUMBER_OF_PROCESSORS)"
+          if (-not $paralelismo) { Write-Error "grau vazio (NUMBER_OF_PROCESSORS e ctest_paralelo vazios) - nao se chama ctest --parallel sem numero"; exit 1 }
+          if ($paralelismo -notmatch '^[1-9][0-9]*$') { Write-Error "ctest_paralelo invalido: '$paralelismo'"; exit 1 }
+          Add-Content -Path $env:GITHUB_ENV -Value "GLINTFX_PARALELISMO=$paralelismo"
           $regex = $env:FILTRO_GRUPO + '|^png_hostile_sweep_shard_union_test$'
-          ctest --test-dir build-debug -R $regex --no-tests=error --output-on-failure
+          ctest --test-dir build-debug -R $regex --no-tests=error --output-on-failure --parallel $paralelismo
           exit $LASTEXITCODE
 
   # Clang em Linux (GL-22): exceção atravessando a .so exige RTTI compatível entre compiladores. Só Fedora: achado de

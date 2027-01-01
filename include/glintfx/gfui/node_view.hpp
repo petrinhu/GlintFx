@@ -311,7 +311,7 @@ struct gltfx_node_view {
 
 static_assert(sizeof(gltfx_node_view) == 3 * sizeof(void *),
               "gltfx_node_view must stay exactly three pointers in size, so a change to its "
-              "layout fails the build");
+              "size fails the build");
 static_assert(
     std::is_trivially_copyable_v<gltfx_node_view>,
     "gltfx_node_view must stay trivially copyable, so it can be passed by value across the shared "

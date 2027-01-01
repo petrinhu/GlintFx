@@ -81,28 +81,28 @@ enum class gltfx_node_state : std::uint8_t {
 // instead of a silent ABI break.
 static_assert(
     static_cast<std::uint8_t>(gltfx_node_state::hover) == 1U,
-    "gltfx_node_state::hover's bit value is part of the binary interface: changing it would give "
-    "flags saved by an earlier build a different meaning");
+    "gltfx_node_state::hover's bit value is part of the binary interface: changing it would make "
+    "a build that reads this bit disagree with one that writes it");
 static_assert(
     static_cast<std::uint8_t>(gltfx_node_state::active) == 2U,
-    "gltfx_node_state::active's bit value is part of the binary interface: changing it would give "
-    "flags saved by an earlier build a different meaning");
+    "gltfx_node_state::active's bit value is part of the binary interface: changing it would make "
+    "a build that reads this bit disagree with one that writes it");
 static_assert(
     static_cast<std::uint8_t>(gltfx_node_state::focus) == 4U,
-    "gltfx_node_state::focus's bit value is part of the binary interface: changing it would give "
-    "flags saved by an earlier build a different meaning");
+    "gltfx_node_state::focus's bit value is part of the binary interface: changing it would make "
+    "a build that reads this bit disagree with one that writes it");
 static_assert(
     static_cast<std::uint8_t>(gltfx_node_state::focus_visible) == 8U,
     "gltfx_node_state::focus_visible's bit value is part of the binary interface: changing it "
-    "would give flags saved by an earlier build a different meaning");
+    "would make a build that reads this bit disagree with one that writes it");
 static_assert(
     static_cast<std::uint8_t>(gltfx_node_state::checked) == 16U,
     "gltfx_node_state::checked's bit value is part of the binary interface: changing it would "
-    "give flags saved by an earlier build a different meaning");
+    "make a build that reads this bit disagree with one that writes it");
 static_assert(
     sizeof(gltfx_node_state) == 1U,
-    "gltfx_node_state must stay one byte on every platform this library ships for, since its "
-    "value is sent as a single byte");
+    "gltfx_node_state must stay one byte on every platform this library ships for, so its bit "
+    "values keep the same width everywhere");
 
 // Mechanically counted from GLINTFX_NODE_STATE_LIST above - never a
 // hand-copied literal (same discipline gfss/
@@ -310,7 +310,8 @@ struct gltfx_node_view {
 };
 
 static_assert(sizeof(gltfx_node_view) == 3 * sizeof(void *),
-              "gltfx_node_view must be exactly three pointers, with no padding and no extra field");
+              "gltfx_node_view must stay exactly three pointers in size, so a change to its "
+              "layout fails the build");
 static_assert(
     std::is_trivially_copyable_v<gltfx_node_view>,
     "gltfx_node_view must stay trivially copyable, so it can be passed by value across the shared "

@@ -183,8 +183,8 @@ static_assert(std::is_standard_layout_v<gltfx_log_value>,
               "gltfx_log_value must keep a standard layout: its field order and offsets are part "
               "of the binary interface");
 static_assert(std::is_trivially_copyable_v<gltfx_log_value>,
-              "gltfx_log_value must stay trivially copyable: it is a plain value that never "
-              "allocates, so it can be passed by value across the shared library boundary");
+              "gltfx_log_value must stay trivially copyable: it owns no resource, so it can be "
+              "passed by value across the shared library boundary");
 static_assert(sizeof(gltfx_log_value) == 3 * sizeof(void *),
               "gltfx_log_value's size is part of the binary interface: changing it breaks "
               "programs built against an earlier release");

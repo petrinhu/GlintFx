@@ -1,8 +1,10 @@
 # Veredito: revisão de API dedicada de PUBLIC-UTF8-CHECK, rodada 2
 
-Commit revisado: 965ae9d9e4043d547562b21c14fe0c6ef4468079
+Commit revisado: 7e9139a3370d3d85acc0fe25d79be0bffe22443f
 
 O APROVADO abaixo vale para o merge 965ae9d9 com o main (0985c2b1), porque esse merge não alterou nenhum arquivo do ramo revisado.
+
+O main leu o diff d86a7f71..7e9139a3 (fechamento de PUBLIC-UTF8-CHECK no TODO.md e o registro da revisão, sem código) e mantém o APROVADO.
 
 Veredito: APROVADO
 

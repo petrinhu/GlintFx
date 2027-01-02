@@ -3,7 +3,8 @@
 
 // dxcore_system_load_test.cpp - DXCORE-LOAD-SYSTEM32: enumerate_dxcore_adapters() takes
 // dxcore.dll from the Windows system directory. This executable lives in a folder of its own, next
-// to a local library of the same name (dxcore_local_standin.cpp), which must stay unloaded.
+// to a local library of the same name (dxcore_local_standin.cpp), which must stay unloaded. It
+// does not link the shared library, whose own system dependencies load modules before the case.
 //
 // The instrument is calibrated inside the same run: the local library is there before the call, and
 // loading it by its full path afterwards does create the marker file.
@@ -100,7 +101,10 @@ GLINTFX_TEST(dxcore_library_comes_from_the_system_directory) {
     GLINTFX_CHECK(!known.names_the_library);
 
     // A module already in the process is handed back without any search.
-    GLINTFX_CHECK(::GetModuleHandleW(k_library_name) == nullptr);
+    const HMODULE present = ::GetModuleHandleW(k_library_name);
+    std::printf("dxcore_system_load_test: present_before_the_call=%ls\n",
+                present != nullptr ? module_path(present).c_str() : L"(none)");
+    GLINTFX_CHECK(present == nullptr);
     GLINTFX_CHECK(file_exists(local_library));
     ::DeleteFileW(marker.c_str());
     GLINTFX_CHECK(!file_exists(marker));

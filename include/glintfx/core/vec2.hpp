@@ -14,8 +14,8 @@
 // glintfx::gltfx_rgba and glintfx::gltfx_duration already use).
 //
 // ============================================================
-// THE DECISION OF THE PROJECT LEADER THIS FILE FREEZES
-// 05/09/2026, via AskUserQuestion (axis 1 of four)
+// THE DESIGN DECISION THIS FILE FREEZES
+// 05/09/2026
 // ============================================================
 //
 //   DOUBLE PRECISION IN THE WORLD, SINGLE PRECISION ON THE SCREEN.
@@ -31,20 +31,20 @@
 // graphics target is OpenGL 3.3 core, which DOES NOT ACCEPT
 // double precision - neither as a vertex
 // attribute nor as a matrix uniform. Double-precision attributes and
-// uniforms only exist from OpenGL 4.0/4.1 onward, and 4.x was refused
-// by the project leader for cutting off older consumer hardware. So
+// uniforms only exist from OpenGL 4.0/4.1 onward, and 4.x is not a
+// target because it would cut off older consumer hardware. So
 // narrowing to single precision AT THE GRAPHICS BOUNDARY is imposed by
 // the target, not chosen here.
 //
-// THE COST THE LEADER WAS TOLD ABOUT AND ACCEPTED: there are TWO
+// THE COST, KNOWN AND ACCEPTED: there are TWO
 // FAMILIES OF TYPE on the public surface. The boundary between them
 // has to be OBVIOUS - whoever reads a signature must know which side
 // they are on WITHOUT THINKING - because an ambiguous boundary turns
 // the decision itself into a defect.
 //
 // HOW THIS FILE MAKES THE BOUNDARY OBVIOUS - four mechanisms, not one
-// (implementer inference on the MECHANISM; the
-// REQUIREMENT that the boundary be obvious is the leader's):
+// (the MECHANISM is chosen here; the REQUIREMENT that the boundary be
+// obvious is part of the decision above):
 //
 //   1. THE NAME CARRIES A WHOLE WORD, never a single letter.
 //      `gltfx_vec2_world` and `gltfx_vec2_screen` - not the classic
@@ -52,7 +52,7 @@
 //      the eye skips. `world` and `screen` cannot be misread for one
 //      another in a diff, in a compiler diagnostic, or at 3 a.m.
 //   2. THE NAME SAYS THE ROLE, and the role IS the precision.
-//      The leader's decision binds the two: the world side IS the
+//      The decision above binds the two: the world side IS the
 //      double side, the screen side IS the single side. Naming the
 //      role therefore names the precision without the reader having to
 //      remember a second mapping.
@@ -125,7 +125,7 @@ struct gltfx_vec2_screen {
 // NOT A PROJECTION. This function changes PRECISION and nothing else -
 // it does not apply a camera, a viewport, or any world-to-screen
 // mapping. Naming it `world_to_screen` describes which FAMILY OF TYPE
-// it crosses (the leader's axis-1 decision binds the two families to
+// it crosses (the decision at the top of this file binds the two families to
 // those two roles), never a coordinate transform. The transform that
 // actually maps world onto screen is core/mat3.hpp's
 // gltfx_mat3_from_transform().

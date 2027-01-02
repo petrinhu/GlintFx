@@ -12,9 +12,8 @@
 // stable layout IS the contract, the same exception glintfx::version
 // and glintfx::gltfx_rgba already use).
 //
-// THE ONE DECISION OF THE PROJECT LEADER THIS FREEZES, 27/08/2026, via
-// AskUserQuestion, choosing between the two options he was shown: an
-// exact count, with a shortcut to seconds.
+// THE ONE DESIGN DECISION THIS FREEZES, 27/08/2026, chosen between two
+// options: an exact count, with a shortcut to seconds.
 //
 //   The library reports elapsed time as an EXACT INTEGER COUNT of a
 //   tiny unit, which NEVER ACCUMULATES ERROR, plus a ready-made
@@ -23,7 +22,7 @@
 //   use and DRIFTS over hours of runtime, exactly the regime a game
 //   runs in.
 //
-//   The product reasoning, his own words: precision for whoever needs
+//   The product reasoning: precision for whoever needs
 //   it, convenience for whoever does not, without forcing anyone to
 //   choose between the two.
 //
@@ -60,7 +59,7 @@
 // the day it was written, false the moment the loop's own plan decided the reading
 // itself belongs in THIS header, not one layer up.
 //
-// NAMES AND SHAPE BELOW - implementer inference, NOT a leader decision
+// NAMES AND SHAPE BELOW - design choices made HERE, NOT part of the decision above
 // (the same discipline color.hpp's own header
 // comment already applies to gltfx_rgba8 and to its field names):
 //
@@ -109,8 +108,7 @@
 // already documents for k_all_codes). A fifth added later means
 // updating both again.
 //
-// THE RULE THAT STAYS, bigger than this header (CTO decision in autonomous
-// mode, adversarial review, 28/08/2026 - this
+// THE RULE THAT STAYS, bigger than this header (28/08/2026 - this
 // paragraph is the precedent for every FUTURE pure math/conversion function this
 // project writes, not just the two below):
 //
@@ -147,7 +145,7 @@
 namespace glintfx {
 
 // An exact elapsed span of time, as an integer count of nanoseconds -
-// the CANONICAL form the leader's decision above names. Trivial aggregate, same
+// the CANONICAL form the decision above names. Trivial aggregate, same
 // shape as glintfx::version/glintfx::gltfx_rgba - no user-declared
 // special member to default (Rule of Zero).
 struct gltfx_duration {
@@ -201,7 +199,7 @@ struct gltfx_time_point {
 [[nodiscard]] GLINTFX_API gltfx_duration gltfx_duration_between(gltfx_time_point earlier,
                                                                 gltfx_time_point later) noexcept;
 
-// The convenience conversion the leader's decision above calls the
+// The convenience conversion the decision above calls the
 // shortcut to seconds. Reads the
 // canonical count fresh from `d.nanoseconds` and divides by one
 // billion - nothing here is cached or accumulated, so repeated calls

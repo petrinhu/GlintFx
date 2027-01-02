@@ -17,7 +17,7 @@
 // footprint error envelope every fallible public call in glintfx
 // returns, and the return-value envelope that carries it.
 //
-// gltfx_rslt<T> (decision of the leader,
+// gltfx_rslt<T> (design decision,
 // 25/08/2026): ONE convention for the WHOLE library - every fallible
 // function returns gltfx_rslt<T>, INCLUDING when there is no success
 // value (gltfx_rslt<void>, the template specialization below) -
@@ -42,8 +42,8 @@
 // std::optional/std::expected - there is nothing of it in err.cpp.
 //
 // noexcept AT THE FUNCTION BOUNDARY, not necessarily inside every
-// gltfx_rslt<T> member (decision of the leader: the standard signature
-// is noexcept, because the boundary catches and translates): every
+// gltfx_rslt<T> member (the standard signature is noexcept, because
+// the boundary catches and translates): every
 // FALLIBLE FUNCTION SIGNATURE in glintfx is
 // `[[nodiscard]] gltfx_rslt<T> foo(...) noexcept` - internally it may
 // use exceptions freely (the project's error rule: exceptions
@@ -80,7 +80,7 @@
 // buys is avoiding exception machinery inside a noexcept function (a
 // simplicity, not a safety property).
 //
-// DEBUG-ONLY PRECONDITION GUARD (decision of the leader, 25/08/2026,
+// DEBUG-ONLY PRECONDITION GUARD (25/08/2026,
 // correcting the claim above): value()/err() on BOTH gltfx_rslt<T>
 // and the gltfx_rslt<void> specialization now assert() the
 // precondition before touching storage. In a build where NDEBUG is
@@ -120,7 +120,7 @@
 // into a signed 32-bit int); glintfx does not interpret it, only
 // carries it.
 //
-// ATTACH IS BEST-EFFORT AND noexcept (decision of the leader, 25/08/2026): if the
+// ATTACH IS BEST-EFFORT AND noexcept (25/08/2026): if the
 // context cannot be allocated, or
 // a field cannot be copied in, the with_*() call silently does
 // nothing and returns *this UNCHANGED - the ERROR BEING DECORATED
@@ -128,7 +128,7 @@
 // had) instead of turning into a SECOND failure with no channel to
 // report it through. This is a DIFFERENT mechanism from "library-wide
 // out-of-memory becomes gltfx_err_code::out_of_memory and is
-// RETURNED" (the leader's other OOM decision, which applies to
+// RETURNED" (the other out-of-memory rule, which applies to
 // call sites that already return a gltfx_rslt<T>, defined below
 // in this file): attaching a diagnostic to an error that is FAILING TO
 // ALLOCATE PIECEMEAL, WHILE BEING CONSTRUCTED as a mutable in-place
@@ -138,7 +138,7 @@
 // `err_context_test` proves the degrade path by FORCING an
 // allocation to fail, not by inspecting the source for a try/catch.
 //
-// SEMI-OPAQUE ENVELOPE, FIXED FOOTPRINT (CTO design, error-handling plan):
+// SEMI-OPAQUE ENVELOPE, FIXED FOOTPRINT:
 // exactly two members - the code, INLINE (common-path read, zero
 // indirection), and an opaque pointer to a context that MAY be null.
 // gltfx_err is instantiated directly in the CONSUMER's own binary
@@ -230,8 +230,8 @@ class gltfx_err {
     // context and increments the refcount (noexcept, never allocates -
     // see the copy constructor's own comment above), so this whole
     // function is noexcept BY CONSTRUCTION, the same sibling-family
-    // fix the leader named alongside the copy constructor itself
-    // (the copy scope decision: operator=(const gltfx_err&) has the same
+    // fix as the copy constructor itself
+    // (operator=(const gltfx_err&) had the same
     // defect, and the same design fixes it). `tmp`'s destructor -
     // the exported ~gltfx_err() below - releases *this's OLD share (or
     // frees it outright, if *this held the last one) the moment `tmp`
@@ -400,8 +400,7 @@ template <typename T> class [[nodiscard]] gltfx_rslt {
 // slot, and the PUBLIC SHAPE mirrors the primary template exactly
 // minus value() (there is nothing to read on success).
 //
-// STORAGE CHANGED 25/08/2026 (measured by the CTO, confirmed command
-// by command, decided by the leader) - was std::optional<gltfx_err>.
+// STORAGE CHANGED 25/08/2026 - was std::optional<gltfx_err>.
 // The framing that blocked this earlier ("touches the frozen
 // envelope") was WRONG, and worth naming so the next reviewer does not
 // re-derive the same wrong caution: no static_assert anywhere binds

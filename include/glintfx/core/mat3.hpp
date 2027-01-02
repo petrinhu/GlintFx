@@ -12,14 +12,13 @@
 //
 // ============================================================
 // READ THIS BEFORE YOU "FIX" ANYTHING IN THIS FILE
-// The decision of the project leader, 05/09/2026, AskUserQuestion,
-// axis 4 of four
+// The design decision this file freezes, 05/09/2026
 // ============================================================
 //
 //   THE MATRIX IS STORED IN THE ORDER THE GRAPHICS CARD EXPECTS, with
 //   NO CONVERSION PER FRAME.
 //
-//   CONSEQUENCE HE WAS TOLD ABOUT AND ACCEPTED: READ AS CODE, THIS
+//   CONSEQUENCE, KNOWN AND ACCEPTED: READ AS CODE, THIS
 //   MATRIX LOOKS TRANSPOSED COMPARED TO THE NOTATION IN THE TEXTBOOKS.
 //   IT IS NOT WRONG. A textbook writes a matrix row by row; this
 //   array holds it COLUMN BY COLUMN. THE NEXT READER WHO "CORRECTS"
@@ -47,7 +46,8 @@
 // WHY SINGLE PRECISION AND NOTHING ELSE: OpenGL 3.3 core, the
 // project's graphics target, has no
 // double-precision matrix uniform at all - that only arrives with
-// OpenGL 4.0/4.1, which the leader refused. This type is the SCREEN
+// OpenGL 4.0/4.1, which the project does not target because it would
+// cut off older consumer hardware. This type is the SCREEN
 // side of the two precision families core/vec2.hpp describes, and the
 // narrowing from world precision happens in exactly one place: the
 // function below.
@@ -93,7 +93,7 @@ struct gltfx_mat3 {
 //
 // THIS IS THE ONE PLACE the two precision families meet on the matrix
 // path, and it is meant to be called ONCE PER FRAME, not once per
-// object (the leader's axis-1 decision). Everything inside is computed
+// object (the decision core/vec2.hpp records). Everything inside is computed
 // in DOUBLE precision - the trigonometry, the scaling, the placement
 // of the translation - and only the nine finished numbers are narrowed
 // to float on the way out. Narrowing earlier would round the world's

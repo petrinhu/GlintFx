@@ -13,12 +13,14 @@
 # What is refused:
 #   - the shapes of FAMILIES: law codes, the law file, decision codes, and the backlog prefixes
 #     that name a trail or a slice;
+#   - the label of a test cell, in the two forms a header cites one: after the name of a test
+#     ("x_test, G6") and after the word cell or cells ("cells C14"). The same letter and digits
+#     anywhere else (a byte C0, a warning C4146, a promise P3) are not a label;
 #   - any hyphenated item ID of the ID column of the tables of TODO.md.
 #
 # Declared limits: a decision cited with no hyphen (D8) is not seen, because the same shape names
 # sections of the documents the headers cite; an ID with no hyphen is an ordinary word and is not
-# read; test cell labels (C14, G6) are not identifiers of a family. Citations of docs/ files are
-# the subject of check_header_doc_refs.py, not of this gate.
+# read. Citations of docs/ files are the subject of check_header_doc_refs.py, not of this gate.
 #
 # Modes:
 #   --check <root>   scans the tracked tree under <root>; exits 1 on any identifier.
@@ -46,9 +48,13 @@ FAMILIES = (
     ("arquivo de leis", re.compile(r"GODS_LAWS")),
     ("codigo de decisao", re.compile(NOT_IN_A_WORD + r"D-(?:(?:W[A-Za-z0-9]*|LOG|LF)-|A)[0-9]+")),
     ("prefixo do backlog", re.compile(NOT_IN_A_WORD + r"(?:R2D-[A-Z]|C[EL]-[0-9]|W[0-9]+[a-z]?-[A-Z])[A-Za-z0-9-]*")),
+    ("rotulo de celula de teste",
+     re.compile(r"(?:_test(?:,\s*|\s+)|\b[Cc]ells?\s+)[A-Z][0-9]+[a-z]?(?![A-Za-z0-9_+])")),
 )
 HYPHENATED = re.compile(r"(?<![A-Za-z0-9_-])[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+")
 ITEM_ID = re.compile(r"[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+\Z")
+# A comment line that ends here may carry a test cell label on the next one.
+BEFORE_A_LABEL = re.compile(r"(?:_test,?|\b[Cc]ells?)$")
 # A line that ends in a hyphen carries an identifier split in two; this is the start of the next
 # line that is dropped before the two halves are glued.
 CONTINUATION = re.compile(r"^\s*(?://+|/\*+|\*)?\s*")
@@ -97,14 +103,17 @@ def item_ids(root):
 
 
 def logical_lines(lines):
-    """(line number, text): every line, plus the glue of a line ending in '-' with the next one."""
+    """(line number, text): every line, plus the glue of the two ends of a line break that cuts an
+    identifier in two (after a '-') or parts a test cell label from what announces it."""
     for number, line in enumerate(lines, 1):
         yield number, line
-        if line.rstrip().endswith("-") and number < len(lines):
-            head = line.rstrip()
+        head = line.rstrip()
+        split_word = head.endswith("-")
+        if number < len(lines) and (split_word or BEFORE_A_LABEL.search(head)):
             tail = CONTINUATION.sub("", lines[number], count=1)
-            # Only the word cut in two is kept, so nothing else of either line is counted twice.
-            yield number, head.split()[-1] + (tail.split() or [""])[0]
+            # Only the two words at the break are kept, so nothing else is counted twice.
+            joint = "" if split_word else " "
+            yield number, head.split()[-1] + joint + (tail.split() or [""])[0]
 
 
 def found_in(text, ids):
@@ -151,6 +160,7 @@ CLEAN_HEADER = (
     "// UTF-8 up to U+10FFFF, CRC-32, D-pad, GL_TRIANGLES, rules R4 and P3, x = n-1, Z = P-1.\n"
     "// A trivially-\n"
     "// copyable type, GL-style.\n"
+    "// bytes C0, C1 and F4 90, warning C4146, paper P0811, a cell of the atlas, x_test (P3).\n"
     "#pragma once\n"
 )
 FIXTURE_BASE = {
@@ -169,7 +179,7 @@ def red(line, name):
 # name -> (files replaced or added, files removed, expected exit code, text the output must carry)
 CASES = {
     "limpo com parecidos legitimos": ({}, (), 0, "OK, nenhum identificador interno"),
-    "lei do projeto": red("// see GL-19.", f"{HEADER}:7: codigo de lei: GL-19"),
+    "lei do projeto": red("// see GL-19.", f"{HEADER}:8: codigo de lei: GL-19"),
     "lei global": red("/* L-32 */", "codigo de lei: L-32"),
     "arquivo de leis": red("// GODS_LAWS.md", "arquivo de leis: GODS_LAWS"),
     "decisao da onda": red("// (D-W8-354)", "codigo de decisao: D-W8-354"),
@@ -180,7 +190,11 @@ CASES = {
     "item do TODO": red("// from CORE-THING on", "ID de item do backlog: CORE-THING"),
     "item do TODO com sufixo": red("// CORE-THING-based", "ID de item do backlog: CORE-THING"),
     "dentro de static_assert": red('static_assert(true, "GL-26: x");', "codigo de lei: GL-26"),
-    "partido pela quebra de linha": red("// see D-W8-\n// 354.", f"{HEADER}:7: codigo de decisao: D-W8-354"),
+    "partido pela quebra de linha": red("// see D-W8-\n// 354.", f"{HEADER}:8: codigo de decisao: D-W8-354"),
+    "rotulo depois do nome do teste": red("// (a_facade_test, G6).", "teste: _test, G6"),
+    "rotulo de celulas": red("// (cells C14 and C17)", "teste: cells C14"),
+    "rotulo partido depois do teste": red("// (a_facade_test,\n// G6).", f"{HEADER}:8: rotulo de celula de teste"),
+    "rotulo partido depois de cells": red("// (cells\n// C14)", f"{HEADER}:8: rotulo de celula de teste"),
     "no molde gerado": ({TEMPLATE: "// GL-19\n"}, (), 1, f"{TEMPLATE}:1: codigo de lei: GL-19"),
     "piso sem cabecalho": ({}, (HEADER,), 1, "zero cabecalhos"),
     "piso sem molde": ({}, (TEMPLATE,), 1, "nao esta rastreado"),

@@ -59,7 +59,7 @@
 //      world position IS a pixel position.
 //   2. A PROBLEM IS REPORTED ONCE, when the frame ends. The drawing
 //      calls return nothing. finish_frame() returns the report.
-//   3. (For textures.) Images receive ready pixels.
+//   3. (For textures, not this header.) Images receive ready pixels.
 //
 // ============================================================
 // PIXELS, frozen

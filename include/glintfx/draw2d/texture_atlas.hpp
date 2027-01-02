@@ -180,7 +180,7 @@ struct gltfx_atlas_paint {
 // What draw_atlas_nine_patch() (renderer_2d.hpp) paints with: the receipt of the image, the
 // mirroring, the nine-patch frame (the same gltfx_nine_patch that draw_nine_patch() takes) and the
 // tint. The region is not here: it is read from the receipt at the call. Trivial value, 120 bytes;
-// its layout is tested (texture_atlas_facade_test, G6).
+// its layout is tested (texture_atlas_facade_test).
 struct gltfx_atlas_nine_patch_paint {
     gltfx_atlas_slot slot{};
     gltfx_texture_mirror mirror = gltfx_texture_mirror::none;

@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Fixed
+
+- **Closing a window, or having one refused, no longer stops the drawing in the other windows of the same program.** With more than one window open, destroying the `gltfx_gl_context` of one window, or a `gltfx_gl_context::open()` that was refused, left the other windows with nothing drawn, on Linux and on Windows. The other windows now keep drawing. No signature changes.
+
 ## [0.19.0.0] - 2027-01-01
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It adds the rounded and turned clips (`push_clip_shape()`) and the reading of the whole standard input, and it changes the GL state that `gltfx_renderer_2d` leaves behind (see "Changed"). `find_package(glintfx 0.19)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.18)` against it (`SameMinorVersion`), so a consumer asks for `0.19`.

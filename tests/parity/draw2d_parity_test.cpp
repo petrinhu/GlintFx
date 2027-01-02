@@ -4,8 +4,10 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -67,6 +69,11 @@
 //     renderers of the two-window cell, alive at once: the first install in each hands back none,
 //     the second never gets the first one's resolver, emptying each hands back the one installed
 //     in it (function AND context), and emptying again hands back none.
+//   - WHAT ONE WINDOW LETS GO OF NEVER REACHES ANOTHER (GL-CTX-SHARED-EGLDISPLAY, cells LT): after
+//     window A is closed, after a second context is refused (msaa_samples 16 with sRGB),
+//     and after A's context is closed while B's is the current one, the surviving window still
+//     clears, reads the cleared pixel back and presents. The last case draws with no make_current()
+//     in between, so a close that releases somebody else's context is seen.
 // The surface encoding is read in BOTH modes: two contexts opened in sequence, because
 // srgb_framebuffer is open_only. A driver that does not support the option is a DECLARED and
 // COUNTED absence (printed, and a MEASURED key, listed per platform in
@@ -85,6 +92,7 @@ using gl_int = int;
 using gl_sizei = int;
 using gl_bool = unsigned char;
 
+constexpr gl_enum k_gl_color_buffer_bit = 0x4000;
 constexpr gl_enum k_gl_blend = 0x0BE2;
 constexpr gl_enum k_gl_cull_face = 0x0B44;
 constexpr gl_enum k_gl_depth_test = 0x0B71;
@@ -170,6 +178,8 @@ struct gl_api {
     void (*delete_shader)(gl_uint) = nullptr;
     void (*delete_program)(gl_uint) = nullptr;
     void (*finish)() = nullptr;
+    void (*clear_color)(float, float, float, float) = nullptr;
+    void (*clear)(gl_uint) = nullptr;
     gl_enum (*get_error)() = nullptr;
     void (*get_framebuffer_attachment_parameteriv)(gl_enum, gl_enum, gl_enum, gl_int *) = nullptr;
     void (*read_pixels)(gl_int, gl_int, gl_sizei, gl_sizei, gl_enum, gl_enum, void *) = nullptr;
@@ -224,7 +234,8 @@ bool load_gl(glintfx::gltfx_gl_context &context, gl_api &gl) {
            resolve(context, "glDeleteShader", gl.delete_shader) &&
            resolve(context, "glDeleteProgram", gl.delete_program) &&
            resolve(context, "glFinish", gl.finish) &&
-           resolve(context, "glGetError", gl.get_error) &&
+           resolve(context, "glClearColor", gl.clear_color) &&
+           resolve(context, "glClear", gl.clear) && resolve(context, "glGetError", gl.get_error) &&
            resolve(context, "glGetFramebufferAttachmentParameteriv",
                    gl.get_framebuffer_attachment_parameteriv) &&
            resolve(context, "glReadPixels", gl.read_pixels);
@@ -250,13 +261,17 @@ struct cells_context {
 int g_cells = 0;
 int g_failures = 0;
 
-void report(const cells_context &c, const char *cell, bool ok, const char *detail = "") {
+void tally(const char *group, const char *cell, bool ok, const char *detail) {
     ++g_cells;
     if (!ok) {
         ++g_failures;
-        (void)std::fprintf(stderr, "draw2d_parity_test: FAIL [srgb=%s] %s %s\n", c.mode, cell,
-                           detail);
+        (void)std::fprintf(stderr, "draw2d_parity_test: FAIL [%s] %s %s\n", group, cell, detail);
     }
+}
+
+void report(const cells_context &c, const char *cell, bool ok, const char *detail = "") {
+    const std::string group = std::string("srgb=") + c.mode;
+    tally(group.c_str(), cell, ok, detail);
 }
 
 pixel read_at(const cells_context &c, int x, int y) {
@@ -1018,8 +1033,7 @@ struct drawing_window {
     int height = 0;
 };
 
-bool open_window_and_context(glintfx::gltfx_display &display, drawing_window &w,
-                             const char *title) {
+bool open_window(glintfx::gltfx_display &display, drawing_window &w, const char *title) {
     const glintfx::gltfx_window_desc window_desc{
         .title = title,
         .application_id = "org.glintfx.draw2d_parity_test",
@@ -1032,6 +1046,21 @@ bool open_window_and_context(glintfx::gltfx_display &display, drawing_window &w,
         return false;
     }
     w.window.emplace(std::move(window_opened.value()));
+    return true;
+}
+
+bool open_window_and_context(glintfx::gltfx_display &display, drawing_window &w,
+                             const char *title) {
+    if (!open_window(display, w, title)) {
+        return false;
+    }
+    if (!w.window) {
+        (void)std::fprintf(
+            stderr,
+            "draw2d_parity_test: FAIL [duas_janelas] janela %s sem handle depois de aberta\n",
+            title);
+        return false;
+    }
     auto context_opened =
         glintfx::gltfx_gl_context::open(*w.window, glintfx::gltfx_gl_context_desc{});
     if (context_opened.has_error()) {
@@ -1225,6 +1254,144 @@ bool cell_two_windows(glintfx::gltfx_display &display) {
     return true;
 }
 
+// ---------------------------------------------------------------------------------------------------------
+// Cells LT (GL-CTX-SHARED-EGLDISPLAY): what window A, or a refused opening of window B, lets go of
+// never reaches the window that stays.
+// ---------------------------------------------------------------------------------------------------------
+constexpr const char *k_lifetime_group = "duas_janelas_vida";
+
+std::string describe(const glintfx::gltfx_err &error) {
+    return code_name(error) + "/" + std::string(error.rejected_value());
+}
+
+bool current_or_report(drawing_window &w, const char *cell) {
+    const auto current = opened_slot(w.context).make_current();
+    const std::string detail = current.has_error() ? describe(current.err()) : std::string{};
+    tally(k_lifetime_group, cell, current.has_value(), detail.c_str());
+    return current.has_value();
+}
+
+// Plain GL on purpose: the renderer makes its own context current first, which would hide who was
+// current. With no current context the clear does nothing and the pixel stays as it was here.
+void check_clear_reads_back(const drawing_window &w, const std::string &cell) {
+    unsigned char rgba[4] = {0, 0, 0, 0};
+    w.gl.clear_color(0.0F, 1.0F, 0.0F, 1.0F);
+    w.gl.clear(k_gl_color_buffer_bit);
+    w.gl.finish();
+    w.gl.read_pixels(10, 10, 1, 1, k_gl_rgba, k_gl_unsigned_byte, rgba);
+    const std::string detail = "lido (" + std::to_string(rgba[0]) + "," + std::to_string(rgba[1]) +
+                               "," + std::to_string(rgba[2]) + ")";
+    const bool green = rgba[0] == 0 && rgba[1] == 255 && rgba[2] == 0;
+    tally(k_lifetime_group, (cell + ": pixel limpo lido").c_str(), green, detail.c_str());
+}
+
+void check_presents(drawing_window &w, const std::string &cell) {
+    const auto swapped = opened_slot(w.context).swap_buffers();
+    const bool presented =
+        swapped.has_value() && swapped.value() == glintfx::gltfx_present_outcome::presented;
+    std::string detail;
+    if (swapped.has_error()) {
+        detail = describe(swapped.err());
+    } else if (!presented) {
+        detail = "skipped_hidden";
+    }
+    tally(k_lifetime_group, (cell + ": swap_buffers() presented").c_str(), presented,
+          detail.c_str());
+}
+
+bool open_two_drawing_windows(glintfx::gltfx_display &display, drawing_window &a,
+                              drawing_window &b) {
+    return open_window_and_context(display, a, "janela A") &&
+           open_renderer_and_measure(a, "janela A") &&
+           open_window_and_context(display, b, "janela B") &&
+           open_renderer_and_measure(b, "janela B");
+}
+
+// LT-a: window A goes away whole; B keeps drawing.
+bool cell_close_other_window(glintfx::gltfx_display &display) {
+    drawing_window a;
+    drawing_window b;
+    if (!open_two_drawing_windows(display, a, b)) {
+        return false;
+    }
+    a.renderer.reset();
+    a.context.reset();
+    a.window.reset();
+    if (current_or_report(b, "LT-a make_current de B depois de fechar A")) {
+        check_clear_reads_back(b, "LT-a B depois de fechar A");
+        check_presents(b, "LT-a B depois de fechar A");
+    }
+    return true;
+}
+
+// The refusal has to come from the format stage, after the adapter reached the display, on both
+// systems. No single option does that on both: the software EGL of the Linux fixtures has no
+// 16-sample config but does have sRGB, and the software WGL of the Windows ones offers 16 samples
+// but no sRGB surface (tests/measured_exceptions.txt, srgb_on_cells_absent). Asked together, each
+// system refuses the one it lacks, and only that name is accepted there.
+void check_second_context_refused(drawing_window &b) {
+    // The native path separator tells the two systems apart with no preprocessor branch.
+    const std::string_view lacked =
+        std::filesystem::path::preferred_separator == '/' ? "msaa_samples" : "srgb_framebuffer";
+    const glintfx::gltfx_gfx_option_entry options[] = {
+        {.id = glintfx::gltfx_gfx_option::msaa_samples, .value = 16},
+        {.id = glintfx::gltfx_gfx_option::srgb_framebuffer, .value = 1}};
+    const auto opened = glintfx::gltfx_gl_context::open(
+        opened_slot(b.window),
+        glintfx::gltfx_gl_context_desc{.options = options, .option_count = 2});
+    const bool refused = opened.has_error() &&
+                         opened.err().code() == glintfx::gltfx_err_code::unsupported &&
+                         opened.err().rejected_value() == lacked;
+    const std::string detail = opened.has_error() ? describe(opened.err()) : "abriu";
+    tally(k_lifetime_group, "LT-b contexto de B com msaa 16 e sRGB recusado como unsupported",
+          refused, detail.c_str());
+    (void)std::fprintf(stdout, "draw2d_parity_test: LT-b recusa de B: %s\n", detail.c_str());
+}
+
+// LT-b: B's opening is refused; A, alive all along, presents the next frame.
+bool cell_refused_second_window(glintfx::gltfx_display &display) {
+    drawing_window a;
+    drawing_window b;
+    if (!open_window_and_context(display, a, "janela A") ||
+        !open_renderer_and_measure(a, "janela A") || !open_window(display, b, "janela B")) {
+        return false;
+    }
+    check_second_context_refused(b);
+    if (current_or_report(a, "LT-b make_current de A depois da recusa de B")) {
+        check_clear_reads_back(a, "LT-b A depois da recusa de B");
+        check_presents(a, "LT-b A depois da recusa de B");
+    }
+    return true;
+}
+
+// LT-c: A's context is closed while B's is the current one. The order is the point: A's renderer
+// dies first (it makes A current), then B is made current, then A goes; B draws with no
+// make_current().
+bool cell_close_context_not_current(glintfx::gltfx_display &display) {
+    drawing_window a;
+    drawing_window b;
+    if (!open_two_drawing_windows(display, a, b)) {
+        return false;
+    }
+    a.renderer.reset();
+    if (!current_or_report(b, "LT-c make_current de B antes de fechar A")) {
+        return true;
+    }
+    a.context.reset();
+    a.window.reset();
+    check_clear_reads_back(b, "LT-c B sem make_current depois de fechar A");
+    check_presents(b, "LT-c B sem make_current depois de fechar A");
+    return true;
+}
+
+// All three run even when one fails: each opens its own two windows.
+bool cells_shared_lifetime(glintfx::gltfx_display &display) {
+    const bool closed_window = cell_close_other_window(display);
+    const bool refused_window = cell_refused_second_window(display);
+    const bool closed_context = cell_close_context_not_current(display);
+    return closed_window && refused_window && closed_context;
+}
+
 // Cell MS (MOVED-STATE-TESTES, renderer_2d.hpp, "except is_open(), the destructor and the move
 // operations"): the moved-from husk is destroyed while the moved-to renderer is alive, and a
 // move-assignment into a husk brings it back to life. Nothing here calls a method on a husk.
@@ -1279,6 +1446,9 @@ int main() {
     }
     if (!cell_two_windows(display)) {
         return fail("a celula de duas janelas nao conseguiu abrir as duas janelas");
+    }
+    if (!cells_shared_lifetime(display)) {
+        return fail("as celulas LT nao conseguiram abrir as janelas");
     }
     if (!cell_renderer_moved_from(display)) {
         return fail("a celula MS (renderer movido) nao desenhou no renderer que sobrou");

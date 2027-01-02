@@ -51,7 +51,7 @@ reported once, at the end of the frame, in the report.
 | `renderer.fill_rect(rect, color, layer)` | A filled axis-aligned rectangle. `layer` defaults to the default layer. |
 | `renderer.fill_quad(corners, color, layer)` | A filled quadrilateral with four free corners, painted as two triangles. |
 | `renderer.push_clip_rect(rect)`, `renderer.pop_clip()` | Limit drawing to a rectangle, and undo it: see [Clipping](#clipping). |
-| `renderer.push_clip_shape(shape)` | A rounded, turned clip. Not yet released: see [Clipping](#clipping). |
+| `renderer.push_clip_shape(shape)` | A rounded, turned clip. From `v0.19.0.0` on: see [Clipping](#clipping). |
 | `renderer.flush()` | A barrier: everything submitted so far is sent to the graphics card now, in its order. |
 | `renderer.finish_frame()` | Ends the frame and returns its report. It does not present. |
 | `renderer.last_frame_report()` | The report of the last `finish_frame()`, still readable when that call returned an error. |
@@ -110,7 +110,7 @@ the matching `pop_clip()`. The rectangle is in screen pixels of the surface,
 never moved by the batch transform. Pushes nest, each one intersected with
 the clip in force, up to 64 open at once. `begin_frame()` empties the stack.
 
-**Not yet released:** `push_clip_shape(shape)` is in no tagged version. It is
+**Since `v0.19.0.0`:** `push_clip_shape(shape)` is in that version and every one after it. It is
 a clip with rounded corners and a turn, undone by the same `pop_clip()` and
 counted in the same 64. `gltfx_clip_shape`
 ([`clip_shape.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/draw2d/clip_shape.hpp))
@@ -440,7 +440,7 @@ viewport over the whole surface; and `GL_FRAMEBUFFER_SRGB` (the switch that make
 `srgb_framebuffer` is on. Call `flush()` before you call GL yourself in
 the middle of a frame.
 
-Not yet released, with clip shapes: `open()` makes a uniform buffer and two
+From `v0.19.0.0` on, with clip shapes: `open()` makes a uniform buffer and two
 more drawing programs and leaves the generic `GL_UNIFORM_BUFFER` binding with
 no buffer. A `flush()` or `finish_frame()` whose pieces used a shape also
 leaves binding point 0 of `GL_UNIFORM_BUFFER`, and the generic binding, with

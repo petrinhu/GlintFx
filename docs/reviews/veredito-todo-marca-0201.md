@@ -1,7 +1,10 @@
 # Registro: CI-SEGREDOS-NA-MARCA para ✅ Concluído (TODO.md)
 
-Commit revisado: ec1b7f96e6907aede4146048674d53e975eab0e0
+Commit revisado: 6500d84e2383de7d7e8fd3bea0409fef12502880
 
 Veredito: APROVADO
 
-Parecer do main: mudança de uma linha no `TODO.md`, com prova de CI. A etiqueta `v0.19.1.0` (run 53266279205, commit `a50eedfa`) rodou o job `Gitleaks (scan de segredo)` com `success`, e o job `Final` também ficou `success`.
+Parecer do main, cobre os dois commits:
+
+- `ec1b7f96e6907aede4146048674d53e975eab0e0`: fechamento do item CI-SEGREDOS-NA-MARCA para ✅ Concluído no `TODO.md`, com prova de CI. A etiqueta `v0.19.1.0` (run 53266279205, commit `a50eedfa`) rodou o job `Gitleaks (scan de segredo)` com `success`, e o job `Final` também ficou `success`.
+- `6500d84e2383de7d7e8fd3bea0409fef12502880`: registro na tabela dos pedidos do jogo de 02/01. O main leu o diff e conferiu que há uma só linha nova, e que os portões da tabela passaram (rc=0).

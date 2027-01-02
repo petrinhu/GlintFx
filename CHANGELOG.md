@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Fixed
+
+- **Windows: the system graphics library is asked from the Windows system directory only.** This concerns `dxcore.dll`, which the framework loads at run time when it lists the graphics adapters. No public signature changes, and a system without the library still answers `unsupported`.
+
 ## [0.19.1.0] - 2027-01-02
 
 This release is a correction, so the third number goes up, and `SOVERSION` stays 0. No public signature changes. `find_package(glintfx 0.19)` finds this release.

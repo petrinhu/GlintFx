@@ -4988,6 +4988,44 @@ if(WIN32)
         "${PROJECT_SOURCE_DIR}/src/platform/win32/dxcore_adapter_enumeration.cpp"
     )
 
+    # dxcore_system_load_test - DXCORE-LOAD-SYSTEM32: dxcore.dll must come from the system directory.
+    # The test and the local library it is compared with have a folder of their own, never this one,
+    # where Mesa's opengl32 and every other test live. Registered by hand: glintfx_add_test() links the
+    # library and refuses a target with its own output folder.
+    set(_glintfx_system_load_dir "$<1:${CMAKE_CURRENT_BINARY_DIR}/system_load>")
+    add_library(dxcore_local_standin SHARED "${CMAKE_CURRENT_SOURCE_DIR}/dxcore_local_standin.cpp")
+    glintfx_apply_compile_options(dxcore_local_standin)
+    set_target_properties(dxcore_local_standin PROPERTIES
+        PREFIX ""
+        OUTPUT_NAME dxcore
+        RUNTIME_OUTPUT_DIRECTORY "${_glintfx_system_load_dir}"
+        ARCHIVE_OUTPUT_DIRECTORY "${_glintfx_system_load_dir}"
+    )
+    # It does not link glintfx::glintfx, in either mode: the shared library brings its own system
+    # dependencies into the process before the case starts, and the case needs a process in which
+    # dxcore.dll is loaded only by the call under test. The unit under test is the same source
+    # file, compiled into the test.
+    add_executable(dxcore_system_load_test
+        "${CMAKE_CURRENT_SOURCE_DIR}/dxcore_system_load_test.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/win32/dxcore_adapter_enumeration.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/err.cpp"
+        "${PROJECT_SOURCE_DIR}/src/core/printable_escape.cpp"
+    )
+    target_include_directories(dxcore_system_load_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/include"
+        "${GLINTFX_GENERATED_INCLUDE_DIR}"
+        "${PROJECT_SOURCE_DIR}/src"
+    )
+    target_compile_definitions(dxcore_system_load_test PRIVATE GLINTFX_LIBRARY_STATIC_DEFINE)
+    target_link_libraries(dxcore_system_load_test PRIVATE glintfx_test_harness)
+    glintfx_apply_compile_options(dxcore_system_load_test)
+    set_target_properties(dxcore_system_load_test PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${_glintfx_system_load_dir}"
+    )
+    add_dependencies(dxcore_system_load_test dxcore_local_standin)
+    add_test(NAME dxcore_system_load_test COMMAND dxcore_system_load_test)
+    set_tests_properties(dxcore_system_load_test PROPERTIES LABELS unit)
+
     # win32_iconic_present_test - NAMED to line up with docs/plano-w6b-
     # placa-e-laco.md's own fatia 4 table row ("Prova Windows" column):
     # a REAL win32_display_adapter + win32_window_adapter + win32_gl_
@@ -6639,6 +6677,24 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_drm_driver_table.py" --selftest
 )
 set_tests_properties(drm_driver_table_selftest PROPERTIES
+    LABELS "selftest;ferramenta_ci"
+    FAIL_REGULAR_EXPRESSION "FALHOU")
+
+# System library loads (DXCORE-LOAD-SYSTEM32): every LoadLibrary* in src/ and include/ is a
+# LoadLibraryExW call that asks for the system directory. A text scan, so it runs on every system.
+add_test(
+    NAME system_dll_load_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_system_dll_load.py" "${CMAKE_SOURCE_DIR}"
+)
+set_tests_properties(system_dll_load_test PROPERTIES LABELS consume)
+
+add_test(
+    NAME system_dll_load_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_system_dll_load.py" --selftest
+)
+set_tests_properties(system_dll_load_selftest PROPERTIES
     LABELS "selftest;ferramenta_ci"
     FAIL_REGULAR_EXPRESSION "FALHOU")
 

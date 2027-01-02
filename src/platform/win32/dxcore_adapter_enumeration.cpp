@@ -45,10 +45,12 @@
 // dxcore_adapter_enumeration.cpp - GL-GPU-KIND (docs/plano-w6b-fatias-
 // 5b-revisao.md sec. 1.2/3, D-W6b-37, the lider's own order of
 // 06/09/2026: "quem identifica as placas de video e o OS"): the real
-// DXCore COM enumeration - LoadLibraryW(L"dxcore.dll") +
+// DXCore COM enumeration - LoadLibraryExW(L"dxcore.dll") +
 // GetProcAddress("DXCoreCreateAdapterFactory") (NEVER a static import:
 // tools/ci/check-dep-zero-win.ps1's own allowlist stays untouched,
-// D-W6b-37 regra (1)).
+// D-W6b-37 regra (1)). dxcore.dll is a Windows component and is asked
+// from the system directory only (LOAD_LIBRARY_SEARCH_SYSTEM32,
+// DXCORE-LOAD-SYSTEM32).
 //
 // <dxcore.h>/<dxcore_interface.h> ARE THE REAL WINDOWS SDK HEADERS
 // (present in this project's own build toolchain, /opt/msvc/Windows
@@ -57,7 +59,7 @@
 // is for GODS_LAWS.md GL-07's dependency-zero rule - NOT a vendored
 // third-party header. Only the ONE free function this file actually
 // calls dynamically (DXCoreCreateAdapterFactory) is resolved through
-// LoadLibraryW/GetProcAddress, matching its EXACT declared signature
+// LoadLibraryExW/GetProcAddress, matching its EXACT declared signature
 // from the header (STDAPI, i.e. extern "C" HRESULT WINAPI) - the
 // header is never linked against (no dxcore.lib), only its TYPE
 // DECLARATIONS are used, so <dxcore.h>'s own template overloads
@@ -203,7 +205,7 @@ glintfx::gltfx_rslt<std::vector<dxcore_adapter_facts>> enumerate_dxcore_adapters
     using glintfx::gltfx_err_code;
     using glintfx::gltfx_rslt;
 
-    HMODULE dxcore_module = ::LoadLibraryW(L"dxcore.dll");
+    HMODULE dxcore_module = ::LoadLibraryExW(L"dxcore.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (dxcore_module == nullptr) {
         return gltfx_rslt<std::vector<dxcore_adapter_facts>>::err(
             gltfx_err(gltfx_err_code::unsupported).with_rejected_value("dxcore"));

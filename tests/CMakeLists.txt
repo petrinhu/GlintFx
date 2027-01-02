@@ -10624,6 +10624,25 @@ add_test(
 )
 set_tests_properties(header_doc_refs_test PROPERTIES LABELS consume)
 
+# HEADER-INTERNAL-IDS: no public header of include/ (nor the generated-header template) names an
+# internal identifier: a law code, a decision code or a backlog item of TODO.md. Its selftest and
+# the gate over the tree are both registered.
+add_test(
+    NAME header_internal_ids_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_header_internal_ids.py" --selftest
+)
+set_tests_properties(header_internal_ids_selftest PROPERTIES
+    LABELS "selftest;ferramenta_ci"
+    FAIL_REGULAR_EXPRESSION "FALHOU")
+add_test(
+    NAME header_internal_ids_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_header_internal_ids.py" --check
+        "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(header_internal_ids_test PROPERTIES LABELS consume)
+
 # DOCS-COUNT-VOCAB sub-fatia D1b (achado do main, 24/09/2026,
 # check_selftest_orphan_test #223): citation_grammar.py declara
 # --selftest no proprio analisador desde a D1, mas nenhum add_test()

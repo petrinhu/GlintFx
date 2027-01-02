@@ -120,9 +120,9 @@
 // not compile under -fno-exceptions.
 
 // EXPERIMENTAL. This header is installed and usable, but it is outside
-// the framework's compatibility promise: its functions and types may
-// change, or be removed, in any later release, without a MAJOR version
-// bump (MAJOR is the first of the four numbers of a release).
+// the framework's versioning and compatibility promises: its functions
+// and types may change, or be removed, in any later release, without a
+// MAJOR version bump (MAJOR is the first of the four numbers of a release).
 
 namespace glintfx::asset {
 

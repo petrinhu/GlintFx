@@ -36,7 +36,7 @@
 // this same fatia measured a real kwin_wayland --virtual compositor
 // echoing a mixed-zero request straight back instead of substituting a
 // system-chosen size): a zero in EITHER dimension is refused by the
-// common validation layer, window.hpp's own "WHAT THIS FATIA FREEZES"
+// common validation layer, window.hpp's own "WHAT THIS HANDLE FREEZES"
 // item 5 - see the case below.
 //
 // WIN-SIZE-AT-OPEN (docs/plano-w6a-janela.md, achado do time-lead
@@ -329,7 +329,7 @@ int main() {
     // FIRST when this scope ends, `display` second, the exact "reverse
     // of creation" teardown order this project's own adapters already
     // enforce by hand one layer down. Proving that order held is what
-    // window.hpp's own "WHAT THIS FATIA FREEZES" item 2 (the display
+    // window.hpp's own "WHAT THIS HANDLE FREEZES" item 2 (the display
     // must outlive the window) actually depends on at runtime - this
     // scope's own end is the live demonstration, not a separate
     // assertion this file could make after the fact.

@@ -54,8 +54,9 @@
 // of the boundary: on Windows, memory taken by one C runtime and given back to another corrupts
 // the heap.
 
-// EXPERIMENTAL. This header is installed and usable, but it is outside the framework's
-// compatibility promise: its functions may change, or be removed, in any later release, without a
+// EXPERIMENTAL. This header is installed and usable, but it is outside
+// the framework's versioning and compatibility promises: its functions
+// and types may change, or be removed, in any later release, without a
 // MAJOR version bump (MAJOR is the first of the four numbers of a release).
 
 namespace glintfx::io {

@@ -68,7 +68,7 @@ GLINTFX_TEST(valid_accented_title_is_accepted) {
 // WINDOW-SIZE-REFUSE (docs/plano-w6a-janela.md, WL-WINDOW-HANDLE): the
 // four cases the decision itself names - both dimensions zero, each
 // dimension zero on its own, and both valid. window.hpp's own "WHAT
-// THIS FATIA FREEZES" item 5 is what this function backs: a zero in
+// THIS HANDLE FREEZES" item 5 is what this function backs: a zero in
 // EITHER position is refused, never treated as "the system chooses".
 
 GLINTFX_TEST(both_dimensions_zero_is_rejected) {

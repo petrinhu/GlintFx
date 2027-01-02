@@ -14,8 +14,8 @@
 // gfss/token_list.hpp - the
 // owned, read-only list of tokens that gltfx_gfss_tokenize() returns, in place
 // of a std::vector. The type owns ONE block of exactly as many tokens as the
-// text needs, so its memory is the number the ceilings bound (ESCOPO Decisao 13,
-// the tokenizer ceilings), and it can be moved without allocating.
+// text needs, so its memory never exceeds what the tokenizer ceilings allow
+// (max_bytes and max_tokens, see gltfx_gfss_tokenize), and it moves without allocating.
 //
 // WHY A HAND-WRITTEN MOVE: the defaulted move would zero the pointer but keep
 // token_count, leaving a moved-from list that reports N tokens over a null block.
@@ -33,10 +33,11 @@
 // INVARIANT of a list returned with success: size() >= 1, and its last token
 // is the <EOF-token>. An empty list is only the moved-from or default state.
 //
-// NO GLINTFX_API here, on purpose: the type is header-only (ESCOPO Decisao 13,
-// R5(b)). Nothing exported receives or returns it, so a new .so never breaks an
-// old binary because of this type. Porta de mao unica: once tokenizer.hpp leaves
-// EXPERIMENTAL, the layout of this class becomes a contract.
+// NO GLINTFX_API here, on purpose: the type is header-only, so its block is
+// allocated and freed on the caller's side of the .so/.dll boundary. Nothing
+// exported receives or returns it, so a new .so never breaks an old binary
+// because of this type. One-way door: once tokenizer.hpp leaves EXPERIMENTAL,
+// the layout of this class becomes a contract.
 
 namespace glintfx::style {
 
@@ -77,7 +78,7 @@ class gltfx_gfss_token_list {
     [[nodiscard]] const gltfx_gfss_token *end() const noexcept {
         return token_block.get() + token_count;
     }
-    // Precondition: index < size(). Checked by assert in Debug, as value() is (R1).
+    // Precondition: index < size(). Checked by assert in Debug, as gltfx_rslt<T>::value() is.
     [[nodiscard]] const gltfx_gfss_token &operator[](std::size_t index) const noexcept {
         assert(index < token_count &&
                "gltfx_gfss_token_list::operator[]() called with index >= size() - call size() "

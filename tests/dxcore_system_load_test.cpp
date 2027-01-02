@@ -101,7 +101,7 @@ GLINTFX_TEST(dxcore_library_comes_from_the_system_directory) {
     GLINTFX_CHECK(!known.names_the_library);
 
     // A module already in the process is handed back without any search.
-    const HMODULE present = ::GetModuleHandleW(k_library_name);
+    HMODULE present = ::GetModuleHandleW(k_library_name);
     std::printf("dxcore_system_load_test: present_before_the_call=%ls\n",
                 present != nullptr ? module_path(present).c_str() : L"(none)");
     GLINTFX_CHECK(present == nullptr);
@@ -112,7 +112,7 @@ GLINTFX_TEST(dxcore_library_comes_from_the_system_directory) {
 
     const glintfx::gltfx_rslt<std::vector<dxcore_adapter_facts>> result =
         enumerate_dxcore_adapters();
-    const HMODULE loaded = ::GetModuleHandleW(k_library_name);
+    HMODULE loaded = ::GetModuleHandleW(k_library_name);
     const std::wstring loaded_path = loaded != nullptr ? module_path(loaded) : std::wstring();
     std::printf("dxcore_system_load_test: enumeration_ok=%d loaded_from=%ls\n",
                 result.has_value() ? 1 : 0, loaded_path.c_str());

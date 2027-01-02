@@ -18,8 +18,8 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE, DWORD reason, LPVOID) {
     if (length == 0 || length >= MAX_PATH) {
         return TRUE;
     }
-    const HANDLE marker = ::CreateFileW(marker_path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
-                                        FILE_ATTRIBUTE_NORMAL, nullptr);
+    HANDLE marker = ::CreateFileW(marker_path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                                  FILE_ATTRIBUTE_NORMAL, nullptr);
     if (marker != INVALID_HANDLE_VALUE) {
         ::CloseHandle(marker);
     }

@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Changed
+
+- **The public headers no longer cite internal codes of the project.** Law, decision and backlog codes left the comments and the `static_assert` messages of `include/`, and the sentences now say the rule. No declaration, layout or behavior changes.
+
 ## [0.19.0.0] - 2027-01-01
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It adds the rounded and turned clips (`push_clip_shape()`) and the reading of the whole standard input, and it changes the GL state that `gltfx_renderer_2d` leaves behind (see "Changed"). `find_package(glintfx 0.19)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.18)` against it (`SameMinorVersion`), so a consumer asks for `0.19`.

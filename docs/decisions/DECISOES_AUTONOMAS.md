@@ -30,6 +30,10 @@ Desde dezembro de 2026, o registro é dividido por mês. Este arquivo é o índi
 | novembro | 06/11 a 29/11 | [`decisoes-autonomas-2026-11.md`](decisoes-autonomas-2026-11.md) |
 | dezembro | desde 03/12 | [`decisoes-autonomas-2026-12.md`](decisoes-autonomas-2026-12.md) |
 
+| Mês de 2027 | Datas | Arquivo |
+|---|---|---|
+| janeiro | 01/01 a 31/01 | [`decisoes-autonomas-2027-01.md`](decisoes-autonomas-2027-01.md) |
+
 **Para achar uma decisão pelo número:** `git grep -n "D-WP1-0448" -- docs/decisions/`
 
 **Para registrar uma decisão nova:** escreva no fim do arquivo do mês em que ela foi tomada. Na virada do mês, crie o arquivo do mês novo, com o mesmo cabeçalho, e acrescente a linha dele à tabela acima.

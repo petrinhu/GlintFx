@@ -1,10 +1,10 @@
 # Veredito: frases que diziam "não lançado" passam a dizer a partir de qual versão
 
-Commit revisado: 1651872b4d28e28fda08ca922906255d049edd37
+Commit revisado: c29522dea4c096d05a3d43842a5234a575e81cab
 
 Veredito: APROVADO
 
-Parecer do main, camada N4 (texto). Só documento, sem código. O main leu o diff líquido contra `origin/main`: quatro arquivos em `docs/`.
+Parecer do main, camada N4 (texto). Só documento, sem código. O main leu o diff líquido contra `origin/main`: quatro arquivos em `docs/`. A junção com o `origin/main` só trouxe o que já está no main: o main já leu o diff líquido desses quatro arquivos, e a junção não acrescenta nada a ele.
 
 ## O que mudou
 

@@ -6,19 +6,20 @@
 #include <glintfx/export.hpp>
 
 // platform/window/display.hpp - gltfx_display, the design decision made
-// concrete - "conexao vira handle publico gltfx_display; janela abre a partir dele". This is the
-// ONE type any consumer of this library ever names to reach the display server, on either platform
-// this project ships a backend for today (Wayland, Win32) - never a concrete adapter type, never a
-// per-platform #ifdef in consumer code.
+// concrete: the connection to the display server is a public handle, gltfx_display, and every
+// window opens from it. This is the ONE type any consumer of this library ever names to reach the
+// display server, on either platform this project ships a backend for today (Wayland, Win32) -
+// never a concrete adapter type, never a per-platform #ifdef in consumer code.
 //
-// OPAQUE, PIMPL (the layering rule's "Fronteira publica opaca": "handle
-// e subsistema com estado ... expostos como handle opaco ou PIMPL,
-// nunca como classe publica com layout visivel").
+// OPAQUE, PIMPL (the layering rule for the public boundary: a handle or a
+// subsystem with state is exposed as an opaque handle or a PIMPL, never as
+// a public class whose layout a consumer can see).
 // display_impl's full layout lives ENTIRELY inside display_facade.cpp,
 // on the library's own side of the .so/.dll boundary - the exact same
 // "allocation and deallocation of the same data live on the SAME side
-// of the boundary" reasoning docs/api-conventions.md R5 already gives
-// for glintfx::gltfx_err's own m_context, applied here to a whole
+// of the boundary" rule (on Windows, memory freed by a different C runtime
+// than the one that allocated it corrupts the heap) that
+// glintfx::gltfx_err already follows for its own m_context, applied here to a whole
 // connection instead of a diagnostic payload. A consumer NEVER sees a
 // wayland_display_adapter, a win32_display_adapter, nor (later) a
 // composed backend type - swapping what display_impl wraps on either
@@ -35,16 +36,15 @@
 // misuse.
 //
 // pump_events() IS THE ONE THING BEYOND open/close/is_open THIS
-// HANDLE NEEDS IN v1 (the slice's own proof,
-// "abre gltfx_display publico, 50 pumps, fecha" - the design's own
-// decision, in plain words: the only way that lets the loop pump once
-// per frame. Backed by platform::display_backend_port, the sibling concept this fatia adds
+// HANDLE NEEDS IN v1: the loop has to pump the display once per frame,
+// and this call is the only way to do it. Backed by
+// platform::display_backend_port, an internal sibling concept added
 // specifically so this one extra capability does not have to widen
 // platform::display_connection_port itself.
 //
-// noexcept throughout (docs/api-conventions.md R3): every fallible
-// signature here is noexcept, the boundary translates, nothing throws
-// or aborts across it.
+// noexcept throughout: every fallible signature here is noexcept. A
+// failure inside the library is translated into a gltfx_err before the
+// call returns, and nothing throws or aborts across the boundary.
 
 namespace glintfx {
 
@@ -59,13 +59,12 @@ struct display_impl;
 // PASSKEY IDIOM (not a new public method on gltfx_display itself):
 // window_facade.cpp's own gltfx_window::open() needs to reach the
 // adapter (and, on Wayland, the already-open shell) an already-open
-// gltfx_display wraps - the same "porta estreita, so o que a fatia
-// seguinte precisa" reasoning platform::display_connection<A>::
-// adapter() already documents one layer down (display_connection.hpp's
-// own comment).
+// gltfx_display wraps - the same reasoning (a narrow port that exposes
+// only what the next caller needs, nothing more) that platform::
+// display_connection<A>::adapter() already follows one layer down.
 //
-// WHY A FRIEND STRUCT, NOT A METHOD ON gltfx_display (this fatia's own
-// correction of an earlier, wrong attempt at the same goal): a
+// WHY A FRIEND STRUCT, NOT A METHOD ON gltfx_display (a correction of an
+// earlier, wrong attempt at the same goal): a
 // public method on gltfx_display grows THAT class's own frozen surface
 // - a promise the 1.0 review would have to honor or explicitly remove.
 // This struct sits OUTSIDE gltfx_display entirely; the class's own
@@ -117,10 +116,9 @@ class gltfx_display {
   public:
     // Connects to the display server and, on success, wraps the
     // NOW-OPEN connection in a gltfx_display the caller owns. On
-    // failure, whatever gltfx_err the underlying backend reported is
-    // returned UNCHANGED (docs/api-conventions.md, "o erro injetado
-    // chega ao chamador intacto" - this factory never re-codes, wraps
-    // or replaces it) and no gltfx_display is ever constructed at all.
+    // failure, the gltfx_err the underlying backend reported reaches the
+    // caller UNCHANGED: this factory never re-codes, wraps or replaces it,
+    // and no gltfx_display is ever constructed at all.
     [[nodiscard]] GLINTFX_API static gltfx_rslt<gltfx_display> open() noexcept;
 
     // Move-only: a gltfx_display OWNS the one open connection its

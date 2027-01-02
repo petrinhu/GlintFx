@@ -50,8 +50,9 @@ struct gltfx_light_source_2d {
 // ("position", "range", "intensity", "color", "falloff"). On a refusal nothing
 // is written. Which field is named when several are out of range is not part
 // of this contract.
-// `vertices` and `lights` are read only during this call (docs/api-conventions.md R11): the
-// library keeps no reference to them, and a later call reads only its own input.
+// `vertices` and `lights` are read only during this call and never kept: the library keeps no
+// reference to them, a later call reads only its own input, and the memory can be reused as soon
+// as this call returns.
 [[nodiscard]] GLINTFX_API gltfx_rslt<void>
 gltfx_light_tint(std::span<const gltfx_vec2_world> vertices,
                  std::span<const gltfx_light_source_2d> lights, gltfx_rgba ambient,

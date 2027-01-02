@@ -9,15 +9,14 @@
 
 // core/color.hpp - gltfx_rgba: the frozen-layout color value type.
 // Value type of the
-// core layer (the project's opacity rule is scoped to "handle
-// e subsistema com estado" - this is neither; the layout stable IS
+// core layer (the project's opacity rule covers only a handle or a
+// subsystem that holds state - this is neither; the stable layout IS
 // the contract, the same exception glintfx::version already uses).
 //
-// SIX DECISIONS OF THE PROJECT LEADER, 26/08/2026, via AskUserQuestion
-// (the CTO's option analysis of 26/08/2026):
+// SIX DESIGN DECISIONS, 26/08/2026:
 //
-//   1. FOUR 32-BIT FLOATS, 16 BYTES - not small integers. brilho
-//      intenso e soma de luz need to represent light BRIGHTER than
+//   1. FOUR 32-BIT FLOATS, 16 BYTES - not small integers. Intense
+//      glow and summed lights need to represent light BRIGHTER than
 //      white, and oklch() describes colors OUTSIDE the display's
 //      gamut - both would be amputated at birth by an 8-bit-per-
 //      channel layout.
@@ -38,7 +37,7 @@
 //      test, which fixes the exact number this project committed to.
 //   4. PUBLIC NAME: `gltfx_rgba` - the same short prefix already
 //      chosen for gltfx_err/gltfx_rslt, for the same reason
-//      (docs/api-conventions.md R6: an unprefixed name risks
+//      (the naming rule of the public surface: an unprefixed name risks
 //      colliding with a name the standard library or a system header
 //      already uses).
 //   5. STRAIGHT ALPHA, never premultiplied, inside this type - the
@@ -59,9 +58,8 @@
 //      none of which can fail.
 //
 // gltfx_rgba8 (design choice made HERE, NOT one of the six decisions
-// above - the leader decided the canonical type is continuous/linear;
-// nothing in his six decisions names how the 8-bit round-trip
-// SIGNATURE should look, marked here as INFERENCE): the project's
+// above - those make the canonical type continuous/linear, and none
+// of them names how the 8-bit round-trip SIGNATURE should look): the project's
 // design rule caps a function at 4 parameters and tells
 // the author to wrap the rest in a struct; a per-channel byte OUTPUT
 // would need FIVE parameters (the input color plus four out-params)
@@ -74,11 +72,12 @@
 // bytes, no gap.
 //
 // FIELD NAMES `red`/`green`/`blue`/`alpha` (design choice made HERE,
-// NOT one of the six decisions above - the CTO's
-// own option analysis offered this pairing as the alternative to the
-// shorter `r`/`g`/`b`/`a`, "escolha de gosto... com a checagem R6
-// obrigatoria sobre o escolhido"): docs/api-conventions.md R6's own
-// mechanical gate, `public_name_collision_test`, run
+// NOT one of the six decisions above - this pairing was the alternative to the
+// shorter `r`/`g`/`b`/`a`, a matter of taste, with the name-collision
+// check required on whichever pair is chosen): the naming rule's own
+// mechanical gate, `public_name_collision_test`, which checks the names
+// declared under include/ against the #define macros of the compiler's
+// own system headers, run
 // against this header, reported a single-letter public field named
 // `a` as colliding with a Makefile COMMENT under /usr/include/pcp -
 // the English sentence "# define a target that is never up-to-date."

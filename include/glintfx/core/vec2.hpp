@@ -8,14 +8,14 @@
 // the core layer, and the ONLY two functions that cross between the
 // project's two precision families.
 //
-// Core-layer value types (the project's opacity rule is scoped
-// to "handle e subsistema com estado" - these are neither; the STABLE
+// Core-layer value types (the project's opacity rule covers only
+// a handle or a subsystem that holds state - these are neither; the STABLE
 // LAYOUT IS the contract, the same exception glintfx::version,
 // glintfx::gltfx_rgba and glintfx::gltfx_duration already use).
 //
 // ============================================================
-// THE DECISION OF THE PROJECT LEADER THIS FILE FREEZES
-// 05/09/2026, via AskUserQuestion (axis 1 of four)
+// THE DESIGN DECISION THIS FILE FREEZES
+// 05/09/2026
 // ============================================================
 //
 //   DOUBLE PRECISION IN THE WORLD, SINGLE PRECISION ON THE SCREEN.
@@ -28,23 +28,23 @@
 //   FRAME, never once per object.
 //
 // THE FACT THAT FORCED IT, and it is not a preference: the project's
-// graphics target is OpenGL 3.3 core (scope §6), which DOES NOT ACCEPT
+// graphics target is OpenGL 3.3 core, which DOES NOT ACCEPT
 // double precision - neither as a vertex
 // attribute nor as a matrix uniform. Double-precision attributes and
-// uniforms only exist from OpenGL 4.0/4.1 onward, and 4.x was refused
-// by the project leader for cutting off older consumer hardware. So
+// uniforms only exist from OpenGL 4.0/4.1 onward, and 4.x is not a
+// target because it would cut off older consumer hardware. So
 // narrowing to single precision AT THE GRAPHICS BOUNDARY is imposed by
 // the target, not chosen here.
 //
-// THE COST THE LEADER WAS TOLD ABOUT AND ACCEPTED: there are TWO
+// THE COST, KNOWN AND ACCEPTED: there are TWO
 // FAMILIES OF TYPE on the public surface. The boundary between them
 // has to be OBVIOUS - whoever reads a signature must know which side
 // they are on WITHOUT THINKING - because an ambiguous boundary turns
 // the decision itself into a defect.
 //
 // HOW THIS FILE MAKES THE BOUNDARY OBVIOUS - four mechanisms, not one
-// (implementer inference on the MECHANISM; the
-// REQUIREMENT that the boundary be obvious is the leader's):
+// (the MECHANISM is chosen here; the REQUIREMENT that the boundary be
+// obvious is part of the decision above):
 //
 //   1. THE NAME CARRIES A WHOLE WORD, never a single letter.
 //      `gltfx_vec2_world` and `gltfx_vec2_screen` - not the classic
@@ -52,7 +52,7 @@
 //      the eye skips. `world` and `screen` cannot be misread for one
 //      another in a diff, in a compiler diagnostic, or at 3 a.m.
 //   2. THE NAME SAYS THE ROLE, and the role IS the precision.
-//      The leader's decision binds the two: the world side IS the
+//      The decision above binds the two: the world side IS the
 //      double side, the screen side IS the single side. Naming the
 //      role therefore names the precision without the reader having to
 //      remember a second mapping.
@@ -78,13 +78,14 @@
 // in `math2d_test`.
 //
 // FIELD NAMES `x`/`y`: short on purpose, and safe. The naming rule
-// (docs/api-conventions.md R6) asks every public name to be checked
-// against system macros and standard-library names; `x` and `y` are
-// DATA MEMBERS, scoped by their own struct, which is the category R6's
-// own audit already records as safe (the same reasoning that cleared
-// gltfx_rslt's `value`/`error`). They are not free names and cannot be
-// reached by a function-like macro, which only pattern-matches
-// `identifier(`.
+// of the public surface asks every public name to be checked against
+// system macros and standard-library names; `x` and `y` are DATA
+// MEMBERS, scoped by their own struct, and `public_name_collision_test`
+// checks every data member declared under include/ against the
+// #define lines of the compiler's own system headers, on each Linux
+// build of the CI.
+// They are not free names and cannot be reached by a function-like
+// macro, which only pattern-matches `identifier(`.
 
 namespace glintfx {
 
@@ -124,7 +125,7 @@ struct gltfx_vec2_screen {
 // NOT A PROJECTION. This function changes PRECISION and nothing else -
 // it does not apply a camera, a viewport, or any world-to-screen
 // mapping. Naming it `world_to_screen` describes which FAMILY OF TYPE
-// it crosses (the leader's axis-1 decision binds the two families to
+// it crosses (the decision at the top of this file binds the two families to
 // those two roles), never a coordinate transform. The transform that
 // actually maps world onto screen is core/mat3.hpp's
 // gltfx_mat3_from_transform().

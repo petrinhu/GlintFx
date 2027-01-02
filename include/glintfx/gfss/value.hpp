@@ -170,10 +170,9 @@ gltfx_gfss_value_kind_name(gltfx_gfss_value_kind kind) noexcept;
 
 // GLINTFX_GFSS_LENGTH_UNIT_LIST(X) - the closed set of length units
 // (see this header's own comment above for the provenance of this
-// list's 16-member count). Grouped exactly as the ratified decision
-// groups them - screen (px, dp); font-relative (em, rem, ex, ch,
-// lh); viewport-relative (vw, vh, vmin, vmax); physical, fixed-ratio
-// (in, cm, mm, pt, pc) - purely for readability against that source
+// list's 16-member count). Grouped - screen (px, dp); font-relative
+// (em, rem, ex, ch, lh); viewport-relative (vw, vh, vmin, vmax);
+// physical, fixed-ratio (in, cm, mm, pt, pc) - purely for readability
 // while reviewing; the enum itself carries no group information.
 #define GLINTFX_GFSS_LENGTH_UNIT_LIST(X)                                                           \
     X(px)                                                                                          \
@@ -378,10 +377,11 @@ struct gltfx_gfss_value {
     // above - see gltfx_gfss_time's own comment for the field's name.
     //
     // `frames` IS A DURATION ALIAS, NOT "ONE REAL FRAME OF THIS
-    // MONITOR": it is accepted, but computed against the monitor. The
-    // reference is 60 Hz, so asking for 3 really lasts 50 ms, and on a
-    // 144 Hz monitor the conversion duplicates a frame where needed
-    // so that it still lasts the same 50 ms. That is: "3
+    // MONITOR". The intended meaning, which the value resolver is to
+    // apply and nothing in the framework applies yet: the reference is
+    // 60 Hz, so asking for 3 lasts 50 ms, and on a 144 Hz monitor the
+    // resolver is to duplicate a frame where needed so that it still
+    // lasts the same 50 ms. That is: "3
     // frames" names a FIXED duration - 3/60 s, 50 ms - against a 60 Hz
     // REFERENCE, and that duration is IDENTICAL on every monitor BY
     // CONSTRUCTION, never by measurement: this layer stores the
@@ -397,8 +397,8 @@ struct gltfx_gfss_value {
     // resolution at parse time" rule this file already applies to
     // every other unit in every other nature. Converting the fixed
     // 60 Hz reference into nanoseconds (or into an actual frame count
-    // for a given monitor) is the value resolver's job, named as
-    // future work - never this field's.
+    // for a given monitor) is the value resolver's job, still to be
+    // written - never this field's.
     gltfx_gfss_time duration{};
 };
 

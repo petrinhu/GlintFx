@@ -149,8 +149,8 @@ enum class gltfx_gfss_token_kind : std::uint8_t {
 // vocabulary (token_kind.cpp's own name-lookup table, and both
 // gfss_token_test.cpp/gfss_tokenizer_test.cpp) static_asserts its own
 // row count against this constant, so a class added to the list above
-// and nowhere else fails to COMPILE - the quality-gate rule's "the count is
-// compared before the verdict", now a compiler error instead of a
+// and nowhere else fails to COMPILE - the count is compared before any
+// test reports a verdict, as a compiler error instead of a
 // comment nobody re-reads.
 inline constexpr std::size_t gltfx_gfss_token_kind_count = [] {
     std::size_t count = 0;

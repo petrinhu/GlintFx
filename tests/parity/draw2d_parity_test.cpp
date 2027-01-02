@@ -1054,6 +1054,13 @@ bool open_window_and_context(glintfx::gltfx_display &display, drawing_window &w,
     if (!open_window(display, w, title)) {
         return false;
     }
+    if (!w.window) {
+        (void)std::fprintf(
+            stderr,
+            "draw2d_parity_test: FAIL [duas_janelas] janela %s sem handle depois de aberta\n",
+            title);
+        return false;
+    }
     auto context_opened =
         glintfx::gltfx_gl_context::open(*w.window, glintfx::gltfx_gl_context_desc{});
     if (context_opened.has_error()) {
@@ -1266,7 +1273,7 @@ bool current_or_report(drawing_window &w, const char *cell) {
 
 // Plain GL on purpose: the renderer makes its own context current first, which would hide who was
 // current. With no current context the clear does nothing and the pixel stays as it was here.
-void check_clear_reads_back(drawing_window &w, const std::string &cell) {
+void check_clear_reads_back(const drawing_window &w, const std::string &cell) {
     unsigned char rgba[4] = {0, 0, 0, 0};
     w.gl.clear_color(0.0F, 1.0F, 0.0F, 1.0F);
     w.gl.clear(k_gl_color_buffer_bit);

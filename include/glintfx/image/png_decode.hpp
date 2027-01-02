@@ -22,13 +22,12 @@
 // before anyone gives it memory. On a refusal, the returned gltfx_err may
 // ask for memory to carry its context (rejected_value() and byte_offset());
 // without that memory it degrades to the code alone, and the call still
-// returns (docs/api-conventions.md R3). No call ends the process. One
+// returns. No call ends the process. One
 // exception, in a Debug build of the Microsoft library only (its iterator
 // debugging on, the default of its Debug configuration): building that
 // context can itself ask for memory inside a function that promised not to
 // throw, and without that memory the process ends. It is a known defect of
-// this library, the same for every refusal that carries a context
-// (docs/api-conventions.md R3; scope decisions 13 and 15).
+// this library, the same for every refusal that carries a context.
 // Proved by: png_decode_no_alloc_test (the global allocator is replaced and
 // counts zero calls through every successful call of this header).
 //
@@ -105,8 +104,7 @@ namespace glintfx::image {
 // APPEND-ONLY: a value is never renumbered nor reused,
 // and later versions add values after the last one. Do not write a `switch`
 // over this enum without a default: a value this build does not know is
-// refused by name, never read as undefined behaviour
-// (docs/api-conventions.md R4).
+// refused by name, never read as undefined behaviour.
 enum class gltfx_png_output_format : std::uint8_t {
     // Not a form. It is the value of a destination that does not say its
     // form, and it is refused by name (invalid_argument, rejected_value()
@@ -163,7 +161,8 @@ struct gltfx_png_sizes {
 // WALK) and answers how much memory gltfx_png_decode() needs to write the
 // image in `output_format`. Reads `file` only during this call and keeps
 // nothing. The refusals, the first that applies wins (an argument refusal
-// attaches no byte_offset(), which then reads 0, docs/api-conventions.md R4):
+// attaches no byte_offset(), which then reads 0, the same as a byte_offset()
+// never attached):
 //   - every refusal of the chunk walk, with `options`;
 //   - invalid_argument, rejected_value() "output_format": `output_format`
 //     is unspecified, or a value this build does not know;

@@ -51,11 +51,12 @@
 //
 // The read lives in the library (no operating-system header reaches the
 // consumer). The vector is built here, inline, so it is allocated and freed on the consumer's side
-// of the boundary (docs/api-conventions.md R5(b)).
+// of the boundary: on Windows, memory taken by one C runtime and given back to another corrupts
+// the heap.
 
-// EXPERIMENTAL. This header is installed and usable, but it is outside the compatibility
-// contracts described in README.md ("Versioning and compatibility"): its functions may change, or
-// be removed, in any later release, without a MAJOR version bump. See README.md, "Status".
+// EXPERIMENTAL. This header is installed and usable, but it is outside the framework's
+// compatibility promise: its functions may change, or be removed, in any later release, without a
+// MAJOR version bump (MAJOR is the first of the four numbers of a release).
 
 namespace glintfx::io {
 

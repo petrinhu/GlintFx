@@ -59,25 +59,23 @@
 // asset_long_path_cwd_test (built with the manifest), case
 // long_cwd_relative_path_reads_exact_bytes.
 //
-// platform/asset/file.hpp (scope §2 decisions 4 and 8): the "path to
-// bytes" atom. gltfx_load_file_bytes() does exactly the three things
-// scope record's own decision 4 names, and NOTHING else: reads the file,
-// resolves/classifies the path, and reports failure through
-// gltfx_rslt<T> - "a parte publica de carregamento faz tres coisas...
-// nao guarda o que ja leu". No cache, on purpose (scope record, verbatim:
-// "escolher COMO guardar seria impor a nossa politica a todo
-// consumidor").
+// platform/asset/file.hpp: the "path to bytes" atom.
+// gltfx_load_file_bytes() does exactly three things, and NOTHING else:
+// reads the file, resolves/classifies the path, and reports failure
+// through gltfx_rslt<T>. It keeps no copy of what it has read. No cache, on
+// purpose: choosing HOW to keep what was read would impose one policy on
+// every consumer, so keeping it is the consumer's choice.
 //
-// UNDER include/glintfx/platform/, BY THE LIDER'S OWN RULING (28/08/2026,
-// adversarial review of this file): the layering rule names "arquivo" alongside
+// UNDER include/glintfx/platform/, BY THE LEADER'S OWN RULING (28/08/2026,
+// adversarial review of this file): the layering rule names files alongside
 // Wayland/GL/audio/gamepad as living in the one layer that touches the
-// OS, full stop. The question went to the lider, who chose to obey the
+// OS, full stop. The question went to the leader, who chose to obey the
 // letter of the layering rule: THIS FILE MOVES, unconditionally. This is not reopened
 // here, nor argued against - a future editor who wants a different answer
-// asks the lider again, does not read this comment as license to move
+// asks the leader again, does not read this comment as license to move
 // it back.
 //
-// INLINE, DELIBERATELY (docs/api-conventions.md R5(b)): gltfx_load_file_bytes
+// INLINE, DELIBERATELY: gltfx_load_file_bytes
 // is inline and returns std::vector<std::byte> BY VALUE, so every allocation
 // this file performs happens on ONE side of the boundary, the consumer's. An
 // EXPORTED function returning a container across the .so/.dll boundary would
@@ -106,8 +104,7 @@
 // a max_bytes ceiling. It is checked on every chunk read, before the chunk is
 // kept, so a file larger than the ceiling is refused with limit_exceeded and
 // rejected_value "file_size", whatever size the system reports. 0 selects
-// k_default_max_file_bytes (the same value the file-saving plan uses for "0:
-// the library default"). The default is 512 MiB, DECIDED BY THE LEADER on
+// k_default_max_file_bytes, the library default. The default is 512 MiB, DECIDED BY THE LEADER on
 // 23/12/2026.
 //
 // ERROR CODES, REUSED ON PURPOSE, NOT INVENTED: err_code.hpp reserves
@@ -118,20 +115,22 @@
 // is past the ceiling), io_failure (anything else), with os_error_code()
 // carrying the raw system code where one exists.
 //
-// noexcept AT THE PUBLIC BOUNDARY (docs/api-conventions.md R3): every
+// noexcept AT THE PUBLIC BOUNDARY: every
 // std::filesystem call uses the (path, error_code&) overload, and
 // gltfx_load_file_bytes() wraps its body in one top-level try/catch that
-// translates an escaping exception into gltfx_err_code::out_of_memory (scope
-// §2: "a lib NUNCA aborta o processo do consumidor").
+// translates an escaping exception into gltfx_err_code::out_of_memory,
+// because the rule of the library is that it NEVER ends the consumer's
+// process. The one known gap is a Debug build of the Microsoft library,
+// where a std::vector can ask for memory inside a noexcept function
+// (platform/asset/png_file.hpp describes it).
 // OPEN, NOT DECIDED HERE: that try/catch is the last reason this header does
 // not compile under -fno-exceptions. The decision belongs to
-// the leader and is recorded in the PR body.
+// the leader.
 
 // EXPERIMENTAL. This header is installed and usable, but it is outside
-// the compatibility contracts described in README.md ("Versioning and
-// compatibility"): its functions and types may change, or be removed,
-// in any later release, without a MAJOR version bump. See README.md,
-// "Status".
+// the framework's compatibility promise: its functions and types may
+// change, or be removed, in any later release, without a MAJOR version
+// bump (MAJOR is the first of the four numbers of a release).
 
 namespace glintfx::asset {
 
@@ -370,7 +369,7 @@ struct unc_parts {
 }
 
 // Pure classification, no system call: true when the path is a network folder, a UNC share
-// ("\\computador\pasta" or the verbatim "\\?\UNC\..."). Windows resolves such a path on another
+// ("\\host\share" or the verbatim "\\?\UNC\..."). Windows resolves such a path on another
 // machine and can send it the user's identity, so it is refused unless the caller opts in
 // (leader, 25/12/2026). The device namespace ("\\.\", "\\?\") and the named-pipe and mailslot
 // channels are not network folders: each has its own refusal.
@@ -394,7 +393,7 @@ struct unc_parts {
 
 // Pure classification, no system call: true when a colon sits outside the drive-letter position,
 // the index 1 of "C:" or the index 5 of the exact verbatim "\\?\C:". On Windows any other colon
-// names an alternate data stream ("arquivo.png:outro" opens hidden content in the file).
+// names an alternate data stream ("image.png:extra" opens hidden content in the file).
 [[nodiscard]] inline bool path_has_stray_colon(std::string_view path) noexcept {
     const bool drive_form = path.size() >= 2 && is_drive_letter_char(path[0]) && path[1] == ':';
     const bool verbatim_drive = is_exact_verbatim_prefix(path) && path.size() >= 6 &&
@@ -726,8 +725,8 @@ gltfx_load_file_bytes(std::string_view path, std::uint64_t max_bytes = 0,
     try {
         return detail::load_checked(path, ceiling, allow_network_paths);
     } catch (...) {
-        // scope §2: "a lib NUNCA aborta o processo do
-        // consumidor". The only exception genuinely reachable here is an allocation
+        // The rule of the library: it NEVER ends the consumer's process. The only exception
+        // genuinely reachable here is an allocation
         // failure, so that is the one translation this catch-all performs.
         // with_path is noexcept and escapes the text inside its own try: attaching the path here
         // cannot throw out of this handler.

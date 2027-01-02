@@ -1,12 +1,12 @@
 # Organizing game objects
 
-> **Status: a draft written before the code.** This page describes the app module, `glintfx/app/`, which is not in any released version of GlintFx yet. Each name the module adds is marked *not released yet* where it first appears. Until the module is released, those names and signatures are the planned ones, and they can still change. The examples that use the module compile against the planned headers, and none of them has run yet. The object pool in [Pointing at an object that can go away](#pointing-at-an-object-that-can-go-away) needs only the C++ standard library, so it compiles and runs today. Everything else the page uses (time, the fixed step, input, drawing, textures and PNG files) exists today. The table at the end lists both.
+> **Status: a draft written before the code.** This page describes the app module, `glintfx/app/`, and was written before the module existed. Every version tag from `v0.15.0.0` on has the module, and it is not yet called stable: its names and signatures can still change. Each name the module adds is marked *from `v0.15.0.0` on* where it first appears. The page has not been checked line by line against the module's headers, and no test builds or runs its examples yet: where the two differ, the headers are right. The object pool in [Pointing at an object that can go away](#pointing-at-an-object-that-can-go-away) needs only the C++ standard library, so it compiles and runs today. Everything else the page uses (time, the fixed step, input, drawing, textures and PNG files) exists today. The table at the end lists both.
 
 ## The idea
 
-GlintFx will open the window, the graphics context and the 2D renderer, run the frames, and close everything at the end. Your game is an object of your own, a struct or a class, with a few methods that GlintFx calls at known moments. GlintFx has no list of your objects, and it asks for no base class, no registration and no entity-component system: the objects are plain C++, organized the way your game needs.
+GlintFx opens the window, the graphics context and the 2D renderer, runs the frames, and closes everything at the end. Your game is an object of your own, a struct or a class, with a few methods that GlintFx calls at known moments. GlintFx has no list of your objects, and it asks for no base class, no registration and no entity-component system: the objects are plain C++, organized the way your game needs.
 
-The call that runs everything is `gltfx_run_app(desc, callbacks)` (*not released yet*). `desc`, a `gltfx_app_desc`, says what to open and the color of the background; only the window needs filling in. `callbacks` says which of your methods to call. The call returns a `gltfx_rslt<int>`, the result type of every call that can fail in GlintFx (see [API reference: Core](API-Core#error-handling)): the code your game gave to `quit()`, or the error that stopped the run. A program can have only one run active at a time; [The order of a run](#the-order-of-a-run) says what happens to a second call.
+The call that runs everything is `gltfx_run_app(desc, callbacks)` (*from `v0.15.0.0` on*). `desc`, a `gltfx_app_desc`, says what to open and the color of the background; only the window needs filling in. `callbacks` says which of your methods to call. The call returns a `gltfx_rslt<int>`, the result type of every call that can fail in GlintFx (see [API reference: Core](API-Core#error-handling)): the code your game gave to `quit()`, or the error that stopped the run. A program can have only one run active at a time; [The order of a run](#the-order-of-a-run) says what happens to a second call.
 
 ## What GlintFx calls, and when
 
@@ -18,15 +18,15 @@ The call that runs everything is `gltfx_run_app(desc, callbacks)` (*not released
 | `on_render(app, tick)` | yes | after `on_frame`, only when there is an image to show | drawing the game as it is; never changing it, because this call can be skipped |
 | `on_stop(app)` | no | once at the end, whenever `on_start` was reached, even if it failed | releasing what the renderer made: textures and atlases |
 
-`app` is a `gltfx_app` (*not released yet*). It gives you `window()`, `context()` and `renderer()`, and it ends the run with `quit(code)` or `fail(error)`. The `app` itself is valid only while your method runs: use it inside the call, and never keep it in an object. The window, the context and the renderer it returns belong to the run, not to your game, and GlintFx closes them when the run ends, after `on_stop` returns. Never move them (with `std::move`, for example), and never keep a reference to them after `on_stop` returns.
+`app` is a `gltfx_app` (*from `v0.15.0.0` on*). It gives you `window()`, `context()` and `renderer()`, and it ends the run with `quit(code)` or `fail(error)`. The `app` itself is valid only while your method runs: use it inside the call, and never keep it in an object. The window, the context and the renderer it returns belong to the run, not to your game, and GlintFx closes them when the run ends, after `on_stop` returns. Never move them (with `std::move`, for example), and never keep a reference to them after `on_stop` returns.
 
 All five methods are `noexcept`. An exception that leaves one of them ends the program (`std::terminate`), so a method that can fail returns its error or passes it to `app.fail()`.
 
-`gltfx_bind_app_callbacks(game)` (*not released yet*) connects the methods your struct has; `on_start`, `on_event` and `on_stop` are optional. A method with one of these names and the wrong form, or without `noexcept`, will not compile. A misspelled name is another matter: to the compiler, `on_evnet` is just one more method, and GlintFx never calls it. The explicit form, shown after the first game, turns that mistake into a compile error too.
+`gltfx_bind_app_callbacks(game)` (*from `v0.15.0.0` on*) connects the methods your struct has; `on_start`, `on_event` and `on_stop` are optional. A method with one of these names and the wrong form, or without `noexcept`, will not compile. A misspelled name is another matter: to the compiler, `on_evnet` is just one more method, and GlintFx never calls it. The explicit form, shown after the first game, turns that mistake into a compile error too.
 
 ## The order of a run
 
-Once the app module is in, a run will go like this:
+A run goes like this:
 
 1. GlintFx opens the display, the window, the graphics context, the renderer and the frame loop. If one of them fails, none of your methods runs, what was opened is closed, and `gltfx_run_app()` returns that error.
 2. It calls `on_start`.
@@ -116,7 +116,7 @@ int main() {
 
 ### Naming the methods one by one
 
-`gltfx_bind_app_callbacks(game)` finds the methods by their names. To have the compiler check the names as well, list the methods in a `gltfx_app_methods` (*not released yet*), the explicit form. It takes the place of the call in `main()` above:
+`gltfx_bind_app_callbacks(game)` finds the methods by their names. To have the compiler check the names as well, list the methods in a `gltfx_app_methods` (*from `v0.15.0.0` on*), the explicit form. It takes the place of the call in `main()` above:
 
 ```cpp
 constexpr glintfx::gltfx_app_methods<first_game> methods{
@@ -129,7 +129,7 @@ const glintfx::gltfx_rslt<int> ran = glintfx::gltfx_run_app(
     desc, glintfx::gltfx_bind_app_callbacks<methods>(game));
 ```
 
-Each name in the list must be a method of your struct, and each field must be named after one of the methods GlintFx calls, or the program does not compile. That is how a method named `on_evnet` by mistake is caught: the list asks for `&first_game::on_event`, and the struct has no such method. Each field also takes only the exact form of its method. The optional methods you leave out are not called. `gltfx_adopt_app_callbacks()` (*not released yet*) takes the same explicit form.
+Each name in the list must be a method of your struct, and each field must be named after one of the methods GlintFx calls, or the program does not compile. That is how a method named `on_evnet` by mistake is caught: the list asks for `&first_game::on_event`, and the struct has no such method. Each field also takes only the exact form of its method. The optional methods you leave out are not called. `gltfx_adopt_app_callbacks()` (*from `v0.15.0.0` on*) takes the same explicit form.
 
 ## Many objects
 
@@ -495,9 +495,9 @@ int main() {
 
 ## Images and other resources
 
-A texture belongs to the renderer that made it, and it must be released before that renderer closes. GlintFx will close the renderer before `gltfx_run_app()` returns, while a game connected with `gltfx_bind_app_callbacks()` lives on. So release textures and atlases in `on_stop`; with a `std::optional`, that is one line.
+A texture belongs to the renderer that made it, and it must be released before that renderer closes. GlintFx closes the renderer before `gltfx_run_app()` returns, while a game connected with `gltfx_bind_app_callbacks()` lives on. So release textures and atlases in `on_stop`; with a `std::optional`, that is one line.
 
-`on_start` is the place to load them, and the place to decide what a missing file means. When it returns an error, no frame will run, `on_stop` will still run (to release what was already loaded), and `gltfx_run_app()` will return that same error, with the file's path.
+`on_start` is the place to load them, and the place to decide what a missing file means. When it returns an error, no frame runs, `on_stop` still runs (to release what was already loaded), and `gltfx_run_app()` returns that same error, with the file's path.
 
 ```cpp
 #include <cstdio>
@@ -589,11 +589,11 @@ int main() {
 | Textures inside it | released by you, in `on_stop` | released with the game, while the renderer is still open |
 | After `gltfx_run_app()` returns | alive, as your methods left it | gone: do not touch it once it is handed over |
 
-Both are *not released yet*, and both also take the explicit form, with a `gltfx_app_methods` as their template argument. The `delete` that `gltfx_adopt_app_callbacks()` uses is compiled in your program, next to your `new`; GlintFx only decides when to call it. Use `new (std::nothrow)`: if memory runs out, `gltfx_run_app()` refuses the null pointer with an error, instead of an exception ending the program.
+Both exist from `v0.15.0.0` on, and both also take the explicit form, with a `gltfx_app_methods` as their template argument. The `delete` that `gltfx_adopt_app_callbacks()` uses is compiled in your program, next to your `new`; GlintFx only decides when to call it. Use `new (std::nothrow)`: if memory runs out, `gltfx_run_app()` refuses the null pointer with an error, instead of an exception ending the program.
 
-With the optional header `glintfx/app/main.hpp` (*not released yet*), GlintFx also writes the function the program starts in, `main()`. You write `gltfx_app_main()`, which receives the program's arguments and returns what to open and what to call.
+With the optional header `glintfx/app/main.hpp` (*from `v0.15.0.0` on*), GlintFx also writes the function the program starts in, `main()`. You write `gltfx_app_main()`, which receives the program's arguments and returns what to open and what to call.
 
-- The arguments are a `gltfx_command_line` (*not released yet*): a list of `std::string_view` in UTF-8, without the program's name, so the first one is the first argument the user typed. Each one is followed by a zero, so `argument.data()` can go where a C function expects a string, such as the `%s` of `printf`. They stay valid for the whole run, so the window title can point into one of them.
+- The arguments are a `gltfx_command_line` (*from `v0.15.0.0` on*): a list of `std::string_view` in UTF-8, without the program's name, so the first one is the first argument the user typed. Each one is followed by a zero, so `argument.data()` can go where a C function expects a string, such as the `%s` of `printf`. They stay valid for the whole run, so the window title can point into one of them.
 - To end before anything opens, for `--help` or a wrong argument, return `.run = false` with an `.exit_code`. No window opens, no method of the game runs, no message box appears, and a game already handed over is destroyed.
 - When the program cannot run, the reason goes to the standard error output. On Windows, the same text also goes to a message box when nobody would get to read that output: when the program has no console, or when its console closes with it, as when it was started with a double click. There is no box when the standard error output goes to a file or a pipe, with a console or without one, when the program runs in a terminal that stays open, or when `show_error_box` is `false`, and there is never one on Linux. One case is missed: when a wrapper such as `cmd /c` starts the program in a new console, that console is shared with the wrapper, so no box appears, even though the console closes when the program ends.
 - On Windows, the header defines `WinMain()` as well as `main()`. Windows starts a window program in `WinMain()` and a console program in `main()`, and the linker uses the one that fits, so the same code builds as either kind of program, with no linker option to add.
@@ -664,14 +664,15 @@ glintfx::gltfx_app_setup gltfx_app_main(glintfx::gltfx_command_line arguments) n
 - **One run at a time.** A run opens one window and calls your methods on the thread that called `gltfx_run_app()`. While it is active, a second call is refused with an `invalid_argument` error whose `rejected_value()` is `"running"`, whether the call comes from inside one of your methods or from another thread (see [The order of a run](#the-order-of-a-run)). A call made after the previous run has returned is accepted.
 - **Your own architecture.** If you prefer an entity-component system, a library such as EnTT or Flecs fits inside your game object: GlintFx only calls the methods.
 
-## What exists today, and what is to come
+## What exists today
 
 | Names | Header | Status |
 |---|---|---|
-| `gltfx_run_app()`, `gltfx_app`, `gltfx_app_desc`, `gltfx_app_callbacks` | `glintfx/app/app.hpp` | not released yet |
-| `gltfx_bind_app_callbacks()`, `gltfx_adopt_app_callbacks()`, `gltfx_app_methods` | `glintfx/app/app_bind.hpp` | not released yet |
-| `gltfx_command_line` | `glintfx/app/command_line.hpp`, which `main.hpp` includes | not released yet |
-| `gltfx_app_main()`, `gltfx_app_setup`, `gltfx_run_main()`, `GLINTFX_MAIN_HANDLED` | `glintfx/app/main.hpp` | not released yet |
+| `gltfx_run_app()`, `gltfx_app`, `gltfx_app_desc`, `gltfx_app_callbacks` | `glintfx/app/app.hpp` | exists, from `v0.15.0.0` on |
+| `gltfx_bind_app_callbacks()`, `gltfx_adopt_app_callbacks()`, `gltfx_app_methods` | `glintfx/app/app_bind.hpp` | exists, from `v0.15.0.0` on |
+| `gltfx_command_line` | `glintfx/app/command_line.hpp`, which `main.hpp` includes | exists, from `v0.15.0.0` on |
+| `gltfx_app_main()`, `GLINTFX_MAIN_HANDLED` | `glintfx/app/main.hpp` | exists, from `v0.15.0.0` on |
+| `gltfx_app_setup`, `gltfx_run_main()` | `glintfx/app/run_main.hpp`, which `main.hpp` includes | exists, from `v0.15.0.0` on |
 | `gltfx_frame_tick`, `k_gltfx_max_frame_elapsed` | `glintfx/platform/loop/loop.hpp` | exists |
 | `gltfx_fixed_step`, `gltfx_fixed_step_accumulate()` | `glintfx/core/fixed_step.hpp` | exists |
 | `gltfx_duration`, `gltfx_duration_to_seconds()` | `glintfx/core/time.hpp` | exists |
@@ -680,4 +681,4 @@ glintfx::gltfx_app_setup gltfx_app_main(glintfx::gltfx_command_line arguments) n
 | `gltfx_png_texture_view()` | `glintfx/image/png_decode.hpp` | exists |
 | `gltfx_png_load_file()` | `glintfx/platform/asset/png_file.hpp` | exists, experimental |
 
-Until the app module arrives, the frame loop that exists today (`glintfx/platform/loop/loop.hpp`, see [API reference: Main Loop](API-Main-Loop)) calls the same kind of methods; with it, you open the window, the context and the renderer yourself. Nothing paints a background there: give `begin_frame()` a `clear_color`, as `begin_frame({})` does, because with `std::nullopt` the frame shows whatever the driver left in the image.
+Without the app module, the frame loop (`glintfx/platform/loop/loop.hpp`, see [API reference: Main Loop](API-Main-Loop)) calls the same kind of methods; with the loop, you open the window, the context and the renderer yourself. Nothing paints a background there: give `begin_frame()` a `clear_color`, as `begin_frame({})` does, because with `std::nullopt` the frame shows whatever the driver left in the image.

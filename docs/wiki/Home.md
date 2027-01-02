@@ -107,8 +107,8 @@ before they are.
 - **[Organizing game objects](Organizing-Game-Objects)** - how to keep a
   game's objects in plain structs and containers, update them in an order
   you write once, and point at one that can go away. A draft written before
-  the code: the app module it builds on is not in any release yet, and its
-  names may still change (as of 2026-12-13).
+  the code. Every version tag from `v0.15.0.0` on has the app module it
+  builds on, and it is not yet called stable (as of 2027-01-02).
 
 ### Experimental parts
 

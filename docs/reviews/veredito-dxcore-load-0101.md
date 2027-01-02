@@ -1,8 +1,10 @@
 # Veredito: revisão da carga de biblioteca pela pasta de sistema no Windows
 
-Commit revisado: 9798048cfde9768bc0d955080bbce9b6b42a34ee
+Commit revisado: 10abff1ace67cb82a93a5a07f57f082a680e7c70
 
 Veredito: APROVADO
+
+O commit revisado passou de `9798048c` para o commit de junção `10abff1a`: o merge do tronco foi limpo fora dos dois arquivos de texto, `CHANGELOG.md` e `TODO.md`.
 
 Revisão do main, rodada 2, sobre o ajuste feito após a rodada 1. Na rodada 1, o revisor aprovou a carga, o tratamento de erro e o teste, e pediu correções de texto. Elas foram feitas no commit `9798048c`, que é a cabeça revisada. Esta rodada confere esse ajuste. Este arquivo só grava o parecer do main.
 
@@ -32,9 +34,11 @@ Revisão do main, rodada 2, sobre o ajuste feito após a rodada 1. Na rodada 1, 
 
 # Verdict: review of the loading of a shared library from the system folder on Windows
 
-Reviewed commit: 9798048cfde9768bc0d955080bbce9b6b42a34ee
+Reviewed commit: 10abff1ace67cb82a93a5a07f57f082a680e7c70
 
 Verdict: APPROVED
+
+The reviewed commit moved from `9798048c` to the merge commit `10abff1a`: the trunk merge was clean outside the two text files, `CHANGELOG.md` and `TODO.md`.
 
 Main review, round 2, on the adjustment made after round 1. In round 1, the reviewer approved the loading, the error handling and the test, and asked for text corrections. They were made in commit `9798048c`, which is the head reviewed here. This round checks that adjustment. This file only records the main thread's verdict.
 

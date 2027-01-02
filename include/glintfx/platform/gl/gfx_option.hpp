@@ -11,7 +11,7 @@
 
 // platform/gl/gfx_option.hpp - the
 // MECHANISM the leader's own three orders of 06/09/2026 resolve into: as many graphics options
-// as possible, against a library made for distribution, whose public promise stays minimal.
+// as possible, against a framework made for distribution, whose public promise stays minimal.
 // The two never had to fight: what freezes here, forever, is the SHAPE of
 // asking for an option and of asking whether one exists; the OPTIONS
 // THEMSELVES are rows of an APPEND-ONLY table (gfx_option_registry.hpp,

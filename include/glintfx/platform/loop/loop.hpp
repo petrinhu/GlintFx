@@ -131,7 +131,7 @@ struct gltfx_input_event;
 // The four function-pointer TYPES
 // gltfx_loop_callbacks below is built from - PLAIN pointer plus opaque
 // context, EACH carrying `noexcept` in its own type, never
-// `std::function`. This is the library's rule for public callbacks (a
+// `std::function`. This is the framework's rule for public callbacks (a
 // plain function pointer plus an opaque context, never std::function)
 // applied a second time (the first was the logging module's gltfx_log_sink_fn,
 // include/glintfx/core/log/sink.hpp), for a DIFFERENT one of that rule's

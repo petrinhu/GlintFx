@@ -78,8 +78,9 @@
 // own option analysis offered this pairing as the alternative to the
 // shorter `r`/`g`/`b`/`a`, a matter of taste, with the name-collision
 // check required on whichever pair is chosen): the naming rule's own
-// mechanical gate, `public_name_collision_test`, which checks every
-// public name against system macros and standard-library names, run
+// mechanical gate, `public_name_collision_test`, which checks the names
+// declared under include/ against the #define macros of the compiler's
+// own system headers, run
 // against this header, reported a single-letter public field named
 // `a` as colliding with a Makefile COMMENT under /usr/include/pcp -
 // the English sentence "# define a target that is never up-to-date."

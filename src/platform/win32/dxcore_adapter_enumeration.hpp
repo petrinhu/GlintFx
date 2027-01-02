@@ -36,7 +36,7 @@ struct dxcore_adapter_facts {
 };
 
 // enumerate_dxcore_adapters() - Win32-only implementation (dxcore_
-// adapter_enumeration.cpp): LoadLibraryW(L"dxcore.dll") +
+// adapter_enumeration.cpp): LoadLibraryExW(L"dxcore.dll", system directory only) +
 // GetProcAddress("DXCoreCreateAdapterFactory") (NEVER a static import -
 // tools/ci/check-dep-zero-win.ps1's own allowlist stays untouched,
 // D-W6b-37), CreateAdapterList filtered by DXCORE_ADAPTER_ATTRIBUTE_

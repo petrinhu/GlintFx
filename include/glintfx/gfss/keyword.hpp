@@ -15,19 +15,18 @@
 // a ONE-WAY DOOR, same append-only freeze discipline as property.hpp's
 // own gltfx_gfss_property.
 //
-// WHAT IS DELIBERATELY NOT HERE (what the registry leaves unfrozen:
-// shorthands, how a sheet names an image, how it names a font): a
+// WHAT IS DELIBERATELY NOT HERE: a
 // color name (`black`, `transparent`), a font alias
 // (`sans-serif`), an easing name (`ease`), an animation/`@keyframes`
 // name, or any other identifier from an OPEN or separately-owned
 // vocabulary is carried as raw text in a gltfx_gfss_value's own
 // `keyword_text` field (value.hpp's own "keyword carries raw text, no
 // special-casing" rule) - it is NEVER a member of this enum. This
-// enum only closes the SIMPLE, single-token alternatives the property
-// registry's own property table spells out with `|` between backticks
+// enum only closes the SIMPLE, single-token alternatives each
+// property's accepted grammar lists with `|` between them
 // (plus the handful of bare single-word alternatives mixed into a
-// longer grammar cell, e.g. `border-image-repeat`'s own `stretch`).
-// The composite grammars the registry itself declares out of scope
+// longer grammar, e.g. `border-image-repeat`'s own `stretch`).
+// The composite grammars this registry does not freeze
 // (<shadow>, <transform-list>, <easing>, <filter-function-list>,
 // <image>, <position>) keep their own open vocabulary outside this
 // file, decided by the code that reads them.
@@ -64,10 +63,10 @@
 namespace glintfx::style {
 
 // GLINTFX_GFSS_KEYWORD_LIST(X) - the closed set of 56 SIMPLE value
-// words v1 recognizes (every backtick-delimited `|`-alternative cell
-// of the registry's property table, mechanically extracted and
+// words v1 recognizes (every `|` alternative of every property's
+// accepted grammar, mechanically extracted and
 // de-duplicated - see this file's own header comment for what is
-// deliberately excluded). Alphabetical, NOT the table's row order: unlike
+// deliberately excluded). Alphabetical, NOT property order: unlike
 // property.hpp's own gltfx_gfss_property, a keyword's numeric value
 // carries no append-only contract of its own (nothing in the registry
 // exposes a keyword's numeric id publicly) - alphabetical is simply
@@ -130,14 +129,13 @@ namespace glintfx::style {
     X(wrap)                                                                                        \
     X(wrap_reverse)
 
-// std::uint16_t is the base type the registry specification names
-// for this enum - NOT the smallest type that fits today's 56
+// std::uint16_t is this enum's base type by design - NOT the smallest
+// type that fits today's 56
 // members (clang-tidy's own performance-enum-size would suggest
 // std::uint8_t, the base value.hpp's own smaller closed enums use).
-// Left wider because the ratified specification names it explicitly,
-// the same way property.hpp's own gltfx_gfss_property is - narrowing
-// it to satisfy a lint warning would reopen a ratified decision, not
-// fix a lint detail.
+// Left wider on purpose, the same way property.hpp's own
+// gltfx_gfss_property is; narrowing the type to satisfy a lint warning
+// would reopen a design decision, not fix a lint detail.
 enum class gltfx_gfss_keyword : std::uint16_t { // NOLINT(performance-enum-size) reason: see the
                                                 // paragraph above
 #define GLINTFX_GFSS_KEYWORD_ENUMERATOR(name) name,

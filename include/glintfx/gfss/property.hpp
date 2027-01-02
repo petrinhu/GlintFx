@@ -66,8 +66,8 @@
 // it, not assumed: the internal named-color table carries both "black"
 // and "transparent" as real table rows.
 //
-// THE ONE DECLARED GAP - `transform-origin` (id 88). The registry names
-// its initial value "center, by absence": CENTER IS NOT A DECLARABLE
+// THE ONE DECLARED GAP - `transform-origin` (id 88). Its initial value
+// is "center, by absence": CENTER IS NOT A DECLARABLE
 // TOKEN in either of the two scales that property accepts - it is what
 // the ABSENCE of a declaration resolves to, in a two-axis <position>-
 // shaped grammar this registry does not freeze (item list above: only
@@ -78,11 +78,10 @@
 // number. gltfx_gfss_property_initial(gltfx_gfss_property::transform_
 // origin) instead returns gltfx_gfss_value{kind = keyword, keyword_
 // text = ""} - an EMPTY keyword, never a fabricated literal token that
-// would misrepresent a value the registry itself declares has no token -
+// would misrepresent a value that has no token at all -
 // documented here, at the one call site that returns it, not silently.
-// The registry names this design tension but does not pick a C++
-// representation for it; the empty keyword is an INTERPRETATION made
-// for this header, not a representation the registry requires.
+// The empty keyword is an INTERPRETATION made for this header: nothing
+// else in the design picks a C++ representation for this initial value.
 
 // EXPERIMENTAL. This header is installed and usable, but it is outside
 // the framework's versioning and compatibility promises: its functions
@@ -94,14 +93,15 @@
 namespace glintfx::style {
 
 // GLINTFX_GFSS_PROPERTY_LIST(X) - the 104 properties of the v1
-// registry, in the registry's own row order (id 0 = display ... id 103 =
-// gltfx-Chaos_Seed). APPEND-ONLY: see this header's own top comment,
-// item 2. Every X(name) here is the C++ identifier the registry gives
-// each row, copied mechanically from the ratified specification - not
-// retyped free-hand row by row, which is exactly where a transcription
-// slip would hide in a table this size. This list and the internal
-// table in property_table.hpp were produced from the SAME source rows
-// and cross-checked against each other.
+// registry, in id order, grouped by subject (box and flow, flex,
+// border, background and outline, text, paint and effects, animation;
+// id 0 = display
+// ... id 103 = gltfx-Chaos_Seed). APPEND-ONLY: see this header's own
+// top comment, item 2. Every X(name) here was copied mechanically from
+// the same source rows as the internal table in property_table.hpp -
+// not retyped free-hand row by row, which is exactly where a
+// transcription slip would hide in a table this size - and the two were
+// cross-checked against each other.
 #define GLINTFX_GFSS_PROPERTY_LIST(X)                                                              \
     X(display)                                                                                     \
     X(box_sizing)                                                                                  \
@@ -208,8 +208,7 @@ namespace glintfx::style {
     X(gltfx_velocity)                                                                              \
     X(gltfx_chaos_seed)
 
-// std::uint16_t is the base type the registry specification names
-// for this enum - NOT the
+// std::uint16_t is this enum's base type by design - NOT the
 // smallest type that fits today's 104 members (clang-tidy's own
 // performance-enum-size would suggest std::uint8_t). Left wider on
 // purpose: this is the ONE numeric id in this registry that is
@@ -255,8 +254,7 @@ inline constexpr std::size_t gltfx_gfss_property_count = [] {
 [[nodiscard]] GLINTFX_API std::string_view
 gltfx_gfss_property_name(gltfx_gfss_property property) noexcept;
 
-// Whether `property` participates in CSS-style inheritance (the
-// registry's own "inherits" column) - the flag
+// Whether `property` participates in CSS-style inheritance - the flag
 // inheritance resolves against, together with the initial
 // value below, for the three universal keywords `inherit`/`initial`/
 // `unset`. A `property` outside the table returns `false`, never
@@ -266,7 +264,7 @@ gltfx_gfss_property_name(gltfx_gfss_property property) noexcept;
 gltfx_gfss_property_is_inherited(gltfx_gfss_property property) noexcept;
 
 // Returns the INITIAL value `property` resolves to when never declared
-// (the registry's own "initial" column) - the
+// - the
 // value inheritance falls back to for a non-inherited property, or
 // for the root element of an inherited one. See this header's own top
 // comment for why this is always a gltfx_gfss_value (never a new

@@ -4,12 +4,12 @@
 
 #include <cstdint>
 
-// platform/loop/loop_context_mark.hpp - layer 4 of the four-layer contract loop.hpp's own
-// gltfx_loop_callbacks builds
-// (docs/api-conventions.md R10) - an OPT-IN, DEBUG-ONLY liveness mark a consumer's own type can
-// inherit from, so the thunks loop_bind.hpp's own layer 3 generates can catch, in a build where
-// NDEBUG is undefined, the single most dangerous way layer 3's own borrowing contract can be
-// violated: calling a bound method on an object whose destructor has already run.
+// platform/loop/loop_context_mark.hpp - layer 4 of the four layers that hand your callbacks to
+// gltfx_loop_callbacks (layers 1 and 2 are gltfx_loop_callbacks itself, in loop.hpp; layer 3
+// is the typed binding of loop_bind.hpp) - an OPT-IN, DEBUG-ONLY liveness mark a consumer's
+// own type can inherit from, so the thunks loop_bind.hpp's own layer 3 generates can catch, in a
+// build where NDEBUG is undefined, the single most dangerous way layer 3's own borrowing contract
+// can be violated: calling a bound method on an object whose destructor has already run.
 //
 // ============================================================
 // THE EFFECT, IN ONE SENTENCE: a consumer who writes `struct my_app :

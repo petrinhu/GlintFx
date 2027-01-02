@@ -131,12 +131,14 @@ struct gltfx_input_event;
 // The four function-pointer TYPES
 // gltfx_loop_callbacks below is built from - PLAIN pointer plus opaque
 // context, EACH carrying `noexcept` in its own type, never
-// `std::function`. This is docs/api-conventions.md's own R8 rule
-// applied a second time (the first was the logging module's gltfx_log_sink_fn,
-// include/glintfx/core/log/sink.hpp), for a DIFFERENT one of R8's own
-// three reasons: not "called from any thread" (a loop callback is
-// single-threaded, set once, for one gltfx_loop::run() call) but
-// "`noexcept` has to live IN THE TYPE" - `std::function` erases the
+// `std::function`. The framework gives this shape to a public callback
+// that can be called from any thread, or replaced while the program
+// runs (the first was the logging module's gltfx_log_sink_fn,
+// include/glintfx/core/log/sink.hpp). A loop callback is neither called
+// from another thread nor swapped while run() is calling it: it is
+// single-threaded, set once, for one gltfx_loop::run() call. It takes
+// the same shape for another reason: `noexcept` has to live IN THE
+// TYPE - `std::function` erases the
 // exception-specification of whatever it wraps, so nothing in the
 // TYPE SYSTEM stops a consumer from handing run() a callback that
 // throws; a plain `noexcept` function-pointer type cannot even be
@@ -162,7 +164,7 @@ using gltfx_loop_context_destroy_fn = void (*)(void *context) noexcept;
 //     plain pointers, standard layout, trivially copyable.
 //   - Callable from any binding this library ever supports (C, Rust
 //     via cbindgen, ...) with no dependency on this project's own
-//     C++ standard-library ABI (docs/api-conventions.md R8).
+//     C++ standard-library ABI, which std::function would always pull in.
 // ============================================================
 // WHAT THIS LAYER DOES NOT SOLVE (truth (a), stated so nobody has to
 // infer it from an absence):
@@ -243,8 +245,8 @@ struct gltfx_loop_callbacks {
     //   A non-null function here means ownership was
     //   HANDED OVER: this library destroys `context` through it,
     //   exactly once, on whichever of TWO lifetimes the consumer chose
-    //   BY THE METHOD THEY CALLED - never a sixth field (the leader
-    //   chose this: the five-pointer
+    //   BY THE METHOD THEY CALLED - never a sixth field (the
+    //   five-pointer
     //   layout above stays frozen; a new method is a compatible
     //   addition, a new field is not):
     //     - gltfx_loop::run(gltfx_loop_callbacks) below: the context
@@ -419,7 +421,7 @@ struct loop_internal_access {
 //     gltfx_fixed_step is opt-in, never called by this loop on a
 //     consumer's behalf (P6 above).
 //   - Occlusion by ANOTHER window, on a compositor that does not
-//     throttle frame callbacks for it (docs/gl-loop-portability-matrix.md - minimizing is promised
+//     throttle frame callbacks for it (minimizing is promised
 //     identical on both platforms; being merely covered by another window is not).
 //   - More than one thread - v1 is single-thread only, the same
 //     restriction gltfx_gl_context::make_current() already documents.

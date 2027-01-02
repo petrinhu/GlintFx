@@ -10,12 +10,12 @@
 #include <glintfx/export.hpp>
 
 // platform/gl/gfx_option.hpp - the
-// MECHANISM the leader's own three orders of 06/09/2026 resolve into - "quero o maior numero
-// possivel de opcoes graficas" against "biblioteca para distribuicao, promessa minima".
+// MECHANISM that reconciles two goals: as many graphics options as possible, and a framework
+// made for distribution, whose public promise stays minimal.
 // The two never had to fight: what freezes here, forever, is the SHAPE of
 // asking for an option and of asking whether one exists; the OPTIONS
 // THEMSELVES are rows of an APPEND-ONLY table (gfx_option_registry.hpp,
-// this fatia) that grows without ever touching this header again.
+// inside the library) that grows without ever touching this header again.
 //
 // THREE THINGS FROZEN HERE, NO MORE (mirrors gfss/property.hpp's own
 // "what this header freezes" discipline, same reasoning: a registry
@@ -26,9 +26,9 @@
 //      value per enumerator, NEVER reordered, NEVER reused once
 //      shipped (the same append-only contract gltfx_err_code already
 //      carries). `gfx_option_ids_test`
-//      is the CI gate that reproves a reorder or a reused number - see
-//      that script's own header for the ledger it keeps once the first
-//      option is ever retired.
+//      is the CI gate that reproves a reorder or a reused number, and
+//      it keeps a ledger of retired ids once the first option is ever
+//      retired.
 //   2. gltfx_gfx_option_entry - the ONE pair (id, value) every opening
 //      list and every gltfx_gl_context::set_option() call is made of
 //      (the descriptor freezes to exactly {options, count},
@@ -36,8 +36,8 @@
 //      std::int64_t: `toggle` reads 0/1, `choice` reads the chosen
 //      value's own numeric id, `integer` reads the number itself -
 //      never floating point (the same "no floating point where an
-//      exact edge matters" decision this project's own clock already
-//      made, 27/08/2026).
+//      exact edge matters" rule this project's own clock already
+//      follows).
 //   3. gltfx_gfx_option_info - the STATIC facts a consumer can read
 //      about an option WITHOUT any open context: its name (the DATA
 //      contract, item 4 below), its kind, WHEN it may be set, and the
@@ -48,12 +48,10 @@
 // context handle) - min_value/max_value/default_value here describe
 // the OPTION as this library's v1 knows it, not what a given driver on
 // a given machine accepts. Nor does it freeze what each option actually
-// DOES (that lives in the two adapters, and in the portable
-// matrix) - this header only lets a consumer DISCOVER what
+// DOES (that lives in the two platform adapters) - this header only lets a consumer DISCOVER what
 // exists and validate a value's SHAPE before ever touching a context.
 //
-// 4. THE NAME IS A DATA CONTRACT (docs/api-conventions.md's own third
-// register, alongside a C++ identifier and a sheet spelling):
+// 4. THE NAME IS A DATA CONTRACT, not only a C++ identifier:
 // gltfx_gfx_option_info::name is exactly the string a consumer's own
 // saved settings file is expected to write and read back - "vsync",
 // "frame_rate_cap", and so on (each name is data, frozen). Once an option
@@ -61,16 +59,16 @@
 // different option later (the same discipline gltfx_err_ code's own enumerator names already
 // carry).
 //
-// gltfx_gfx_option_by_name() IS FALLIBLE ON PURPOSE (docs/api-
-// conventions.md R1): a consumer's saved settings file can carry a
-// name this build's table has never heard of (an older glintfx, or a
-// typo) - gltfx_err_code::not_found is exactly the code that answers
-// "I looked, and it is not here" without inventing a bespoke code for
-// this one lookup.
+// gltfx_gfx_option_by_name() IS FALLIBLE ON PURPOSE (it returns
+// gltfx_rslt, the one return type of every fallible public call): a
+// consumer's saved settings file can carry a name this build's table
+// has never heard of (an older glintfx, or a typo) - gltfx_err_code::
+// not_found is exactly the code that answers "I looked, and it is not
+// here" without inventing a bespoke code for this one lookup.
 //
 // gltfx_gfx_option_count()/gltfx_gfx_option_at()/gltfx_gfx_option_
-// describe() ARE NEVER-FAILING, TOTAL FUNCTIONS instead (docs/api-
-// conventions.md R4's "never undefined behavior" convention, the SAME
+// describe() ARE NEVER-FAILING, TOTAL FUNCTIONS instead (an unknown index
+// or code is never undefined behavior, the SAME
 // shape gltfx_gfss_property_name() already uses for an id outside its
 // own table): an index past gltfx_gfx_option_count(), or a `id` a
 // future glintfx build knows and this one does not, degrades to a
@@ -79,15 +77,15 @@
 // mistake for "I may write this") - never a crash, never a thrown
 // exception across this boundary.
 //
-// gltfx_gfx_option_describe() IS NOT NAMED gltfx_gfx_option_info()
-// (CTO correction of 06/09/2026): a free FUNCTION and the STRUCT gltfx_gfx_option_info
+// gltfx_gfx_option_describe() IS NOT NAMED gltfx_gfx_option_info():
+// a free FUNCTION and the STRUCT gltfx_gfx_option_info
 // sharing one identifier would make the function HIDE the type in
 // C++'s own unqualified name lookup - every consumer wanting to name
 // the struct itself (a return type, a local variable) would have to
 // write `struct gltfx_gfx_option_info` to get past the function, and
 // `public_name_collision_test`'s own function-vs-type
 // extraction reads exactly this shape as a name worth flagging. The
-// TYPE keeps the name the plan's own decision table names it by
+// TYPE keeps the name it was designed with
 // (gltfx_gfx_option_info); the FUNCTION that returns one by id is
 // named for what it does - it *describes* an option - never the noun
 // the type already owns.
@@ -253,8 +251,8 @@ struct gltfx_gfx_option_entry {
 // The static facts the LIBRARY knows about one option, with no system
 // in the picture (item 3 above). `min_value`/`max_value` are spelled
 // out in full - never the bare `min`/`max` a hostile `<windows.h>`
-// without `NOMINMAX` turns into function-like macros (docs/api-
-// conventions.md R6, the same collision class version.hpp's own major/
+// without `NOMINMAX` turns into function-like macros (a public name never
+// collides with a system macro, the same collision class core/version.hpp's own major/
 // minor fields were already renamed to avoid).
 struct gltfx_gfx_option_info {
     gltfx_gfx_option id = gltfx_gfx_option::vsync;
@@ -272,8 +270,8 @@ struct gltfx_gfx_option_info {
 
 // The option at `index_in_table` (0 <= index_in_table <
 // gltfx_gfx_option_count()), in the registry's own id order.
-// `index_in_table` outside that range degrades to a default-constructed gltfx_gfx_option_info
-// (docs/api-conventions.md R4) - never undefined behavior, never a thrown exception.
+// `index_in_table` outside that range degrades to a default-constructed gltfx_gfx_option_info -
+// never undefined behavior, never a thrown exception.
 [[nodiscard]] GLINTFX_API gltfx_gfx_option_info
 gltfx_gfx_option_at(std::size_t index_in_table) noexcept;
 
@@ -297,7 +295,7 @@ gltfx_gfx_option_by_name(std::string_view name) noexcept;
 // SUGGESTED PRESET - A SUGGESTION HANDED OVER, NEVER LIBRARY STATE
 // ============================================================
 //
-// The leader's order of 06/09/2026 (scope record): the automatic choice
+// The automatic choice
 // only HANDS OVER the best values for the consumer to use on their
 // own side; it locks nothing. What that means, rule by rule:
 //
@@ -344,10 +342,10 @@ gltfx_gfx_option_by_name(std::string_view name) noexcept;
 // The row at `row_index` (0 <= row_index < gltfx_gfx_preset_row_count(
 // preset)) of the preset `preset`: which option it sets, and to what.
 // Read the suggestion, read its rows, and decide on your side what you
-// apply (the leader's "best values for the consumer to use").
+// apply (the suggestion hands you the best values; it applies none of them).
 //
-// An out-of-range `preset` or `row_index` degrades (docs/api-
-// conventions.md R4) to the entry {suggested_preset,
+// An out-of-range `preset` or `row_index` degrades, never into
+// undefined behavior, to the entry {suggested_preset,
 // k_gltfx_preset_manual}: an id that is read_only, so handing it to
 // set_option() by mistake is refused with invalid_argument and changes
 // nothing - neither a row nor your preset label. It is never a

@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Fixed
+
+- **Windows: the system graphics library is asked from the Windows system directory only.** This concerns `dxcore.dll`, which the framework loads at run time when it lists the graphics adapters. No public signature changes, and a system without the library still answers `unsupported`.
+
 ## [0.19.0.0] - 2027-01-01
 
 This release is a `MINOR` bump while the project is pre-1.0, and `SOVERSION` stays 0. It adds the rounded and turned clips (`push_clip_shape()`) and the reading of the whole standard input, and it changes the GL state that `gltfx_renderer_2d` leaves behind (see "Changed"). `find_package(glintfx 0.19)` finds this release, and the installed CMake package refuses `find_package(glintfx 0.18)` against it (`SameMinorVersion`), so a consumer asks for `0.19`.

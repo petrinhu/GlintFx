@@ -133,10 +133,11 @@ struct gltfx_input_event;
 // context, EACH carrying `noexcept` in its own type, never
 // `std::function`. The framework gives this shape to a public callback
 // that can be called from any thread, or replaced while the program
-// runs (the first was the logging module's gltfx_log_sink_fn,
-// include/glintfx/core/log/sink.hpp). A loop callback is neither called
-// from another thread nor swapped while run() is calling it: it is
-// single-threaded, set once, for one gltfx_loop::run() call. It takes
+// runs, such as the logging module's gltfx_log_sink_fn
+// (include/glintfx/core/log/sink.hpp). A loop callback is neither called
+// from another thread nor swapped while run() is executing: it is
+// single-threaded. It is handed to one run(callbacks) call, or stored by
+// set_callbacks() and then used by any number of run() calls. It takes
 // the same shape for another reason: `noexcept` has to live IN THE
 // TYPE - `std::function` erases the
 // exception-specification of whatever it wraps, so nothing in the

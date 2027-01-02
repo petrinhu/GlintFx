@@ -379,3 +379,14 @@ As regras do registro e os outros meses estão no índice, [`DECISOES_AUTONOMAS.
 - **Resposta, verbatim:** *"Confirmo o texto (Recomendado)"*.
 - **O que fica decidido:** o texto da nota fica como está em `GODS_LAWS.md`, GL-07. O nome final do cabeçalho cabe à fatia, como a nota diz; o líder aceitou esse contra ao confirmar.
 - **Onde fica:** esta entrada e `GODS_LAWS.md`, GL-07, logo após a nota de 01/01 sobre o item do sorteio de bytes (D-WP1-0711).
+
+### D-WP1-0716 - Marcas de versão: autorização permanente do líder para criar e enviar vA.B.C.D, exceto o primeiro número (GL-26)
+
+- **Quem decidiu:** o líder, em 01/01/2027, por volta das 22:2x. A ordem veio no chat, e as duas respostas vieram por `AskUserQuestion`. Hora exata não informada na ordem.
+- **Ordem, verbatim:** *"Autorizo numerar as tags dentro das regras, exceto o primeiro número"*.
+- **Pergunta sobre o alcance (resumida; o argumento contrário foi apresentado antes: marca publicada é presa por quem usa o framework e não se desfaz sem quebrar essa pessoa):** até onde vai a autorização, com o primeiro número continuando só do líder.
+- **Resposta, verbatim:** *"Escolher e também marcar"*.
+- **Pergunta sobre o texto (resumida):** confirma o texto que entra na regra das versões da GL-26.
+- **Resposta, verbatim:** *"Confirmo o texto (Recomendado)"*.
+- **O que fica decidido:** o agente principal pode escolher o número, criar e enviar a marca `vA.B.C.D` sem pedir a cada vez, quando houver no tronco novidade (sobe B), correção (sobe C) ou revisão de empacotamento sem mudança de código (sobe D), com o CI do commit exato verde (GL-50). O primeiro número (A) continua só do líder. Publicar página de lançamento continua exigindo aval. Cada marca é avisada ao líder no mesmo turno e ao Gus Dragon (GL-37). A autorização excetua a frase "Tag e release continuam exigindo aval explícito do líder" e a GL-11 só quanto à marca de versão.
+- **Onde fica:** esta entrada, e o bloco `L26-VERSION` da GL-26 em `GODS_LAWS.md` e em `docs/manuals/ESCOPO.md` (as duas cópias, idênticas).

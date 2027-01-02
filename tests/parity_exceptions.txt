@@ -1227,3 +1227,8 @@ win32_standard_stream_test|linux|cano fechado, entrega de bytes e descritor inva
 # (ci.yml, runs-on ubuntu-24.04). Sem chamador Windows, o autoteste do buscador nao tem o que provar la.
 # Lacuna permanente por desenho, declarada aqui e nao silenciosa.
 fonte_git_lock_selftest|windows|nenhum|SEM-PENDENCIA
+
+# dxcore_system_load_test (tests/CMakeLists.txt, inside if(WIN32), DXCORE-LOAD-SYSTEM32): which folder
+# dxcore.dll is taken from. The Linux side loads no library by name (no dlopen in src/), and the text
+# gate system_dll_load_test runs on every system. Permanent by design.
+dxcore_system_load_test|linux|nenhum|SEM-PENDENCIA

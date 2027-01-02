@@ -3,7 +3,7 @@
 The **core** module (`include/glintfx/core/`) has no dependency on any
 operating system - no window, no file, no network. It is the vocabulary
 every other part of glintfx is written in terms of: error handling,
-glintfx's own version, 2D math, color, and time.
+glintfx's own version, 2D math, color, time, and random numbers.
 
 This page describes the **effect** of each public name - what happens
 when you call it, from the caller's side. For *why* it is shaped this
@@ -196,10 +196,14 @@ you plain `elapsed` time.
 
 ## Random numbers
 
+> **Status: in every release from `0.18.0.0` on, and not yet called stable.** Some of these names are
+> in earlier releases too, but not all of them; this section describes
+> version `0.19.0.0`.
+
 A **generator** is a small value that gives a sequence of numbers that look
 random. Starting it from the same **seed** (a number you choose) gives the
 same sequence again, on every supported system.
-[`rng.hpp`](https://github.com/petrinhu/GlintFx/blob/main/include/glintfx/core/rng.hpp)
+[`rng.hpp`](https://github.com/petrinhu/GlintFx/blob/v0.19.0.0/include/glintfx/core/rng.hpp)
 is the one header to include. It works by itself, with nothing to link, or
 together with the framework.
 
@@ -215,7 +219,7 @@ both, under the same name. They are not for passwords or secrets.
 | `gltfx_rng_bernoulli(gen, probability)` | `true` with that probability, from 0 to 1. |
 | `gltfx_rng_i32_between(gen, low, high)`, `gltfx_rng_i64_between(gen, low, high)` | A whole number between two values. Both ends can come out. |
 | `gltfx_rng_shuffle(gen, list)` | Puts a list in random order, in place. Takes a `std::vector`, a `std::array`, a C array or a `std::span`. An empty list stays empty. |
-| `gltfx_rng_weighted_index(gen, weights)` | A position in the list of weights: a weight of 6 comes out six times as often as a weight of 1, and a weight of 0 never. |
+| `gltfx_rng_weighted_index(gen, weights)` | A position in the list of weights, as a `std::optional<std::size_t>`: a weight of 6 comes out six times as often as a weight of 1, and a weight of 0 never. |
 
 ```cpp
 auto gen = glintfx::gltfx_pcg32_seeded(42u, 54u);

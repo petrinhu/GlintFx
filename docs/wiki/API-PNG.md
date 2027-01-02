@@ -339,14 +339,17 @@ a `MAJOR` version change (see the [Home](Home) page). It reads the whole file
 into memory first, whatever its size: the limits bound the pixels, never the
 file.
 
-On Windows, the path may be longer than 260 characters.
-`gltfx_png_load_file()` opens it with no setting in your program (no
-`longPathAware` manifest) and none in the registry (no `LongPathsEnabled`
-value). A relative path is resolved against the current folder of your
-program at the moment of the call. What to know before you rely on it:
+On Windows, the path may be longer than 260 characters, in every release
+from `0.17.0.0` on. `gltfx_png_load_file()` opens it with no setting in your
+program (no `longPathAware` manifest) and none in the registry (no
+`LongPathsEnabled` value). A relative path is resolved against the current
+folder of your program at the moment of the call. What to know before you
+rely on it, as of version `0.19.0.0`
+([`file.hpp`](https://github.com/petrinhu/GlintFx/blob/v0.19.0.0/include/glintfx/platform/asset/file.hpp)
+has the full rules):
 
-- The limit is 32,767 UTF-16 units, counted together with the `\\?\` or
-  `\\?\UNC\` prefix that the framework adds. A character outside the Basic
+- The limit is 32,767 UTF-16 units, counted together with the `\\?\`
+  prefix that the framework adds. A character outside the Basic
   Multilingual Plane counts as two units. A longer path is refused with
   `io_failure`, and nothing is opened.
 - The reads were tested on paths of a few hundred units. At the limit, only
@@ -356,10 +359,21 @@ program at the moment of the call. What to know before you rely on it:
   program and the `LongPathsEnabled` value of the system, which an
   administrator sets. Reading a relative path from such a folder was tested
   only with both set.
+- The framework does not lift the file system's own limit on the length of
+  one name.
 - This call refuses a path to a network share (`\\server\share\...`) with
   `invalid_argument`.
 - On Linux nothing changes: the path goes to the system as it is, with the
   system's own limit.
+
+Two things changed on Windows in `0.19.0.0`. An ordinary file whose name
+looks like an old device name, such as `COM1.txt` or `NUL.txt`, now gets the
+`\\?\` prefix like any other file; from `0.17.0.0` to `0.18.0.0` it never
+got it, so a long path to such a file could fail to open. And when a read
+fails, `os_error_code()` now holds the Windows error code; before, it held a
+C runtime `errno` value (a path above 32,767 characters gave `5`, not
+`206`). The error code itself (`io_failure`, `not_found`,
+`invalid_argument`) is the same in both versions.
 
 ## Threads
 

@@ -1,6 +1,6 @@
-# Veredito: duas janelas no mesmo processo, rodada 2 (commit 33a30dda)
+# Veredito: duas janelas no mesmo processo, rodada 2 (commit 04c3fc99)
 
-Commit revisado: 33a30ddafd383d22de4ba3bf0680cb6c02065f07
+Commit revisado: 04c3fc99b6eb73b6ac344a422dfe80b677513182
 
 Veredito: APROVADO
 
@@ -14,6 +14,8 @@ O item GL-CTX-SHARED-EGLDISPLAY do `TODO.md`. O diff de `f3624a64` (o `origin/ma
 - `src/platform/wayland/egl_display_use_count.hpp` (novo);
 - `src/platform/win32/wgl_context_adapter.cpp`;
 - `tests/CMakeLists.txt`, `tests/egl_display_use_count_test.cpp` (novo) e `tests/parity/draw2d_parity_test.cpp`.
+
+Sobre o `33a30dda`, o commit `04c3fc99` só mexe em documento: a linha do conserto na seção `[Unreleased]` do `CHANGELOG.md` e a coluna Status da linha do item no `TODO.md`, que passa a Concluído (5 inserções e 1 remoção). O main leu também esse diff, `33a30dda..04c3fc99`, e o aprovou.
 
 ## O que o main conferiu
 
@@ -33,4 +35,4 @@ O caminho de falha do `eglInitialize` não tem teste.
 
 ## English summary
 
-The main thread reviewed commit `33a30ddafd383d22de4ba3bf0680cb6c02065f07`, the merge of `origin/main` (`f3624a64`) into the GL-CTX-SHARED-EGLDISPLAY branch, by reading the `src/` diff against the trunk. It found the change correct. On Linux each `EGLDisplay` is use-counted and only its last user terminates it. On both systems, closing a context releases it only when it is the current one. Round 1 found M1 and M2, and round 2 found both closed. The implementer reported `tools/preci.sh --changed` green on the merge commit (672 cases, none failed). The Windows directed proof is run 53205348952. One non-blocking caveat: the `eglInitialize` failure path has no test. The verdict is approved. The reviewer did not re-run the suite, and the full CI of the exact commit is outside this review.
+The main thread reviewed commit `04c3fc99b6eb73b6ac344a422dfe80b677513182`. It read the `src/` diff of `33a30dda`, the merge of `origin/main` (`f3624a64`) into the GL-CTX-SHARED-EGLDISPLAY branch, against the trunk, and the documentation-only diff `33a30dda..04c3fc99` (the `CHANGELOG.md` entry and the Status column of the item's `TODO.md` row), and approved both. It found the change correct. On Linux each `EGLDisplay` is use-counted and only its last user terminates it. On both systems, closing a context releases it only when it is the current one. Round 1 found M1 and M2, and round 2 found both closed. The implementer reported `tools/preci.sh --changed` green on the merge commit (672 cases, none failed). The Windows directed proof is run 53205348952. One non-blocking caveat: the `eglInitialize` failure path has no test. The verdict is approved. The reviewer did not re-run the suite, and the full CI of the exact commit is outside this review.

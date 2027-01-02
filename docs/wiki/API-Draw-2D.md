@@ -381,7 +381,7 @@ token, never a sentence.
 | `invalid_argument` | `context` | The context is not open. |
 | `unsupported` | the GL function name | The driver lacks a function the renderer needs. |
 | `platform_failure` | `vertex_shader`, `fragment_shader`, `program_link` | The driver refused glintfx's own drawing program. The driver's message goes to the log sink as the field `driver_log` of the event `draw2d_program_rejected`, never into the error. |
-| `platform_failure` | `clip_block` (not yet released) | A drawing program of the clip shapes was built, but glintfx could not connect its uniform block to the uniform buffer. No message is logged for it. |
+| `platform_failure` | `clip_block` (from `v0.19.0.0` on) | A drawing program of the clip shapes was built, but glintfx could not connect its uniform block to the uniform buffer. No message is logged for it. |
 | `platform_failure` | `vertex_array_create` | The card did not give the renderer its vertex array or buffers. |
 | `out_of_memory` | `vertex_array_create` or none | The room asked for could not be reserved, or the card itself ran out of memory while creating the renderer's objects. |
 
@@ -390,7 +390,7 @@ token, never a sentence.
 | Code | Token | Meaning |
 |---|---|---|
 | `out_of_memory` | none, or the step | Pieces were dropped for lack of memory, or the card itself ran out of memory (the GL error code is in `os_error_code()`). |
-| `platform_failure` | `vertex_upload`, `index_upload`, `draw`, `clip_upload` (not yet released) | The card refused the frame's data. |
+| `platform_failure` | `vertex_upload`, `index_upload`, `draw`, `clip_upload` (from `v0.19.0.0` on) | The card refused the frame's data. |
 | `platform_failure` | the context's own | The context could not be made current. |
 | `invalid_argument` | `frame` | No frame was open. |
 

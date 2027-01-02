@@ -4,6 +4,8 @@ Commit revisado: 47191cbee63e95f898a03dff89420d9ed112a2bf
 
 A árvore de código é a revisada em 3bb89629 (`c5ae13f2` e `3bb89629` têm a mesma árvore de código). O commit revisado difere de `3bb89629` só em TODO.md e na remoção deste registro. A condição abaixo vale para o commit exato `47191cbe`.
 
+Os pareceres anteriores do mesmo trabalho (`veredito-header-ids-3112*.md`) ficam no ramo `w9c-header-selfcontained-0201` (pedido 456), por decisão do líder de 02/01/2027; este ramo não os leva.
+
 Veredito: APROVADO
 
 Parecer do main sobre o ramo `w9c-header-selfcontained-0201`, no merge `c5ae13f2` com `origin/main` (`6e572e10`). O merge é `--no-ff`, com dois pais: `c26e314f` (a revisão) e `6e572e10` (o main).

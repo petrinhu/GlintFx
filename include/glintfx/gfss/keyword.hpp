@@ -11,9 +11,11 @@
 // keyword.hpp - part of the gfss property registry:
 // the closed enumeration of every SIMPLE value word a gfss property's
 // own accepted grammar names as a bare alternative (`display: block |
-// flex | none`, `position: static | relative | absolute`, and so on) -
-// a ONE-WAY DOOR, same append-only freeze discipline as property.hpp's
-// own gltfx_gfss_property.
+// flex | none`, `position: static | relative | absolute`, and so on).
+// Unlike property.hpp's own gltfx_gfss_property, this enum is NOT
+// append-only: the numeric values of its members are internal, and a
+// later version may renumber them (see the list comment below). Match
+// on the enumerator or on gltfx_gfss_keyword_name(), never on the number.
 //
 // WHAT IS DELIBERATELY NOT HERE: a
 // color name (`black`, `transparent`), a font alias
@@ -42,7 +44,7 @@
 // "bitor"/"compl"/"and_eq"/"or_eq"/"xor_eq"/"not_eq") against every
 // enumerator below - the two members actually needing the suffix
 // today (`auto_keyword`, sheet spelling "auto"; `static_keyword`,
-// sheet spelling "static") are a MEASURED RESULT of applying the rule
+// sheet spelling "static") are the result of applying the rule
 // to this v1's own 56-word vocabulary, never a hardcoded pair a future
 // word could silently miss. gltfx_gfss_keyword_name() below always
 // returns the SHEET spelling, without the suffix - the suffix exists

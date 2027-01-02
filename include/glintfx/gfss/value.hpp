@@ -11,11 +11,12 @@
 
 // gfss/value.hpp: the closed representation every gfss declaration
 // value decodes into, and the closed enums of the units gfss
-// recognizes. A ONE-WAY DOOR - this layout froze the moment it was
-// ratified (see this header's own comments below for the
-// natures and the unit enums' own provenance); the property
+// recognizes (see this header's own comments below for the
+// natures and the unit enums' own provenance). The property
 // registry already depends on this file to store a
-// property's own `initial` value.
+// property's own `initial` value, so a change to this layout changes
+// what gltfx_gfss_property_initial() returns too; while this header is
+// EXPERIMENTAL (below), such a change needs no MAJOR version bump.
 //
 // SEVEN NATURES, NEVER CONVERTED INTO ONE ANOTHER AT THIS LAYER
 // (they NEVER turn into one another while a sheet is read): a keyword,

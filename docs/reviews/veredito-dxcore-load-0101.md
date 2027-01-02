@@ -1,6 +1,6 @@
 # Veredito: revisão da carga de biblioteca pela pasta de sistema no Windows
 
-Commit revisado: 1ede6e31a1fd045be5d24d87f3a11ad94e10f8b7
+Commit revisado: aaf15c140522266c254cf17c26974082e520ce84
 
 Veredito: APROVADO
 
@@ -34,7 +34,7 @@ Revisão do main, rodada 2, sobre o ajuste feito após a rodada 1. Na rodada 1, 
 
 # Verdict: review of the loading of a shared library from the system folder on Windows
 
-Reviewed commit: 10abff1ace67cb82a93a5a07f57f082a680e7c70
+Reviewed commit: aaf15c140522266c254cf17c26974082e520ce84
 
 Verdict: APPROVED
 
@@ -65,3 +65,7 @@ Main review, round 2, on the adjustment made after round 1. In round 1, the revi
 - The merge requires the CI of the head commit to finish green (GL-50).
 
 Conferência do main sobre `1ede6e31`, um merge de dois pais: `git show 1ede6e31 --cc` sai vazio, e `git diff 1ede6e31^1 1ede6e31` traz só `README.md`, `docs/wiki/API-Core.md`, `docs/wiki/API-PNG.md` e `docs/reviews/veredito-wiki-sync-0201.md`, todos vindos do tronco.
+
+Conferência do main sobre `aaf15c14`, conserto de um aviso do lint do Windows (const removido de typedef de ponteiro em dois testes, comportamento igual): o main leu o diff `036f2250..aaf15c14` e aprovou.
+
+Main check on `aaf15c14`, a fix for a Windows lint warning (const removed from a pointer typedef in two tests, same behaviour): the main read the diff `036f2250..aaf15c14` and approved it.

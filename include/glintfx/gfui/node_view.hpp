@@ -17,7 +17,7 @@
 // state (the five bits below), 6 the parent, 7 the previous and the next
 // sibling, 8 the number of children and the first child. Facts 7 and 8
 // take two entries each, so the table below has ten entries.
-// THIS IS THE ONLY CONTRACT THE CONSUMER IMPLEMENTS: a field
+// THE CONSUMER FILLS THIS TABLE IN, SO ITS SHAPE IS FROZEN: a field
 // added later breaks every consumer that already filled the table
 // (the aggregate gains a new required member) the moment they upgrade
 // the .so.

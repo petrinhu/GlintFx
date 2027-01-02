@@ -50,8 +50,9 @@
 // opt-in guard, `ERROR_CONTEXT_MACROS`, that ordinary inclusion never
 // defines), but sat one active guard away from doing the same thing,
 // and was renamed alongside `warning` for that reason - prevention,
-// not a second live break (the names a future level may not take are
-// listed at the end of this comment).
+// not a second live break (the end of this comment lists the five names
+// a future level may not take: `warning`, `error`, `fatal`, `nonfatal`
+// and `lintwarn`).
 //
 // `warn`/`err` were chosen over a prefix (`severity_warning`,
 // rejected: repeats the already-qualified `enum class` name, the

@@ -70,8 +70,8 @@
 // still works. Proved by: rng_standalone_test and rng_exports_test.
 //
 // SUPPORTED TARGETS. The promise that a seed gives the same numbers holds on the
-// supported targets only (Fedora, Ubuntu, Arch Linux, CachyOS and Windows), each
-// built as 64-bit x86 and nothing else; nothing here promises a 32-bit target. The
+// platforms tested in continuous integration only, each built as 64-bit x86 and
+// nothing else; nothing here promises a 32-bit target. The
 // generators, the seed derivation and the integer draws use only the fixed-width
 // types std::uint32_t and std::uint64_t, with no 128-bit type and no branch per
 // compiler; in those parts, other integer types appear only as shift counts and

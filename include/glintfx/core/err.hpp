@@ -101,8 +101,8 @@
 // and the SAME undefined behavior this code already had before this
 // guard still happens, completely unchanged: this guard adds
 // diagnosability in debug, never changes the release contract.
-// Proved by `rslt_precondition_test` (the gate was renamed away from a
-// POSIX-sh script - see that script's own header): both halves live.
+// Proved by `rslt_precondition_test`, which builds and runs both halves,
+// the Debug stop and the Release build.
 // This paragraph states it for the external, unknown consumer base:
 // they need to read, in prose, that this is a precondition violation and what
 // each build mode does about it, before their own program crashes and

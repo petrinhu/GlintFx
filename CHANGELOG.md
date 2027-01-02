@@ -12,6 +12,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 - **The public headers no longer cite internal codes of the project.** Law, decision and backlog codes left the comments and the `static_assert` messages of `include/`, and the sentences now say the rule. No declaration, layout or behavior changes.
 
+## [0.19.2.0] - 2027-01-02
+
+This release is a correction, so the third number goes up, and `SOVERSION` stays 0. No public signature changes. `find_package(glintfx 0.19)` finds this release.
+
 ### Fixed
 
 - **Windows: the system graphics library is asked from the Windows system directory only.** This concerns `dxcore.dll`, which the framework loads at run time when it lists the graphics adapters. No public signature changes, and a system without the library still answers `unsupported`.
@@ -673,7 +677,8 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.19.1.0...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.19.2.0...HEAD
+[0.19.2.0]: https://github.com/petrinhu/GlintFx/compare/v0.19.1.0...v0.19.2.0
 [0.19.1.0]: https://github.com/petrinhu/GlintFx/compare/v0.19.0.0...v0.19.1.0
 [0.19.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.18.0.0...v0.19.0.0
 [0.18.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.17.0.0...v0.18.0.0

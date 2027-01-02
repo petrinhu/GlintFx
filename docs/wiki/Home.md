@@ -107,12 +107,12 @@ before they are.
 - **[Organizing game objects](Organizing-Game-Objects)** - how to keep a
   game's objects in plain structs and containers, update them in an order
   you write once, and point at one that can go away. A draft written before
-  the code: the app module it builds on is not in any release yet, and its
-  names may still change (as of 2026-12-13).
+  the code. Every version tag from `v0.15.0.0` on has the app module it
+  builds on, and it is not yet called stable (as of 2027-01-02).
 
 ### Experimental parts
 
-Four parts of glintfx are installed with its headers but marked **experimental**: reading a whole file into memory (`glintfx/platform/asset/file.hpp`), reading a PNG file from disk and decoding it in one call (`glintfx/platform/asset/png_file.hpp`), reading the whole standard input in binary (`glintfx/platform/io/stdin_bytes.hpp`, not in any release yet), and the pieces of the future style-sheet engine (`glintfx/gfss/`). "Experimental" means you can try them, but they may change or disappear in any later version, even one whose number suggests only a small change. Do not build something you ship on them yet. They get no page of their own here until that label is removed (the [PNG images](API-PNG) page mentions the PNG file reader, with its label); the main README's ["Status"](https://github.com/petrinhu/GlintFx#status-pre-10-under-active-construction) section says what each one does.
+Four parts of glintfx are installed with its headers but marked **experimental**: reading a whole file into memory (`glintfx/platform/asset/file.hpp`), reading a PNG file from disk and decoding it in one call (`glintfx/platform/asset/png_file.hpp`), reading the whole standard input in binary (`glintfx/platform/io/stdin_bytes.hpp`, from `v0.19.0.0` on), and the pieces of the future style-sheet engine (`glintfx/gfss/`). "Experimental" means you can try them, but they may change or disappear in any later version, even one whose number suggests only a small change. Do not build something you ship on them yet. They get no page of their own here until that label is removed (the [PNG images](API-PNG) page mentions the PNG file reader, with its label); the main README's ["Status"](https://github.com/petrinhu/GlintFx#status-pre-10-under-active-construction) section says what each one does.
 
 ## A word about the license, before you invest time
 

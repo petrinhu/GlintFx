@@ -2,6 +2,7 @@
 // Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #include <array>
 #include <print>
+#include <string>
 #include <string_view>
 
 #include <glintfx/platform/gl/gpu.hpp>
@@ -62,6 +63,38 @@ GLINTFX_TEST(gpu_kind_state_learn_with_index_reads_it_back_unchanged) {
     gpu_kind_state state;
     state.learn(gltfx_gpu_kind::dedicated, "NVIDIA GeForce RTX 3050 Laptop GPU", 1);
     GLINTFX_CHECK_EQ(state.read().enumeration_index, std::uint32_t{1});
+}
+
+// GPU-QUERY-OOM-NOME: the name is a COPY. GL_RENDERER is the driver's memory, with no lifetime the
+// library can promise, so the state must not go on pointing at it.
+GLINTFX_TEST(gpu_kind_state_keeps_its_own_copy_of_the_name) {
+    constexpr std::string_view k_name = "Mesa Intel(R) UHD Graphics";
+    std::array<char, 32> driver_memory{};
+    k_name.copy(driver_memory.data(), k_name.size());
+
+    gpu_kind_state state;
+    state.learn(gltfx_gpu_kind::shared, std::string_view{driver_memory.data(), k_name.size()});
+    driver_memory.fill('x');
+
+    GLINTFX_CHECK(state.read().name == k_name);
+}
+
+// The copy holds at most 255 bytes, and the cut never splits a UTF-8 character.
+GLINTFX_TEST(gpu_kind_state_cuts_a_300_byte_name_on_a_utf8_boundary) {
+    // 254 'a', then U+00E9 (two bytes, at positions 254 and 255), then 'b' up to 300 bytes.
+    std::string name(254, 'a');
+    name += "\xC3\xA9";
+    name.append(300 - name.size(), 'b');
+    GLINTFX_CHECK_EQ(name.size(), std::size_t{300});
+
+    gpu_kind_state state;
+    state.learn(gltfx_gpu_kind::dedicated, name);
+    // 255 bytes would keep half of the two byte character: the whole character is left out.
+    GLINTFX_CHECK(state.read().name == std::string(254, 'a'));
+
+    // With one byte characters the cut is at 255.
+    state.learn(gltfx_gpu_kind::dedicated, std::string(300, 'c'));
+    GLINTFX_CHECK(state.read().name == std::string(255, 'c'));
 }
 
 GLINTFX_TEST(gpu_kind_state_closed_four_value_enumeration) {

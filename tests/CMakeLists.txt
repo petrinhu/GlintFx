@@ -3906,6 +3906,22 @@ if(UNIX)
         "${PROJECT_SOURCE_DIR}/src/platform/wayland/drm_device_facts.cpp"
     )
 
+    # egl_device_query_oom_test - GPU-QUERY-OOM-NOME: the EGL device query and the GPU enumeration
+    # under a refused allocation, against a fake eglGetProcAddress the test defines itself (the
+    # software device of the container has no node, see the .cpp). Second compile of the
+    # production files, so their EGL reference resolves to the definition of the test. No window,
+    # no compositor, no real device.
+    glintfx_add_test(egl_device_query_oom_test)
+    target_include_directories(egl_device_query_oom_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+    target_sources(egl_device_query_oom_test PRIVATE
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/egl_device_query.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/egl_device_enumeration.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/egl_device_dedup.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drm_device_facts.cpp"
+        "${PROJECT_SOURCE_DIR}/src/platform/wayland/drm_gpu_kind.cpp"
+    )
+    glintfx_add_egl(egl_device_query_oom_test)
+
     # WL-SEAT fatia S-B (docs/plano-w6a-janela.md fatia 12): the pure-
     # listener half of wayland_seat_adapter - both callbacks
     # (capabilities, name) exercised DIRECTLY with a null wl_seat*

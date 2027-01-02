@@ -805,6 +805,13 @@ container_wait_for_ready_marker_selftest|windows|nenhum|SEM-PENDENCIA
 # desta secao do arquivo.
 drm_device_facts_oom_test|windows|nenhum|SEM-PENDENCIA
 
+# egl_device_query_oom_test (GPU-QUERY-OOM-NOME, dentro de if(UNIX)): a consulta de dispositivo
+# EGL e a enumeracao de placas por EGL sob alocacao recusada. O Windows nao tem EGL device nem
+# caminho de no DRM (a enumeracao la e' DXCore, por LUID), e o caminho Windows equivalente ja
+# tem try (wgl_context_adapter.cpp, gpu_enumeration_facade.cpp). Permanente por desenho. A metade
+# do nome da placa roda nos dois sistemas, em gpu_kind_state_test.
+egl_device_query_oom_test|windows|nenhum|SEM-PENDENCIA
+
 # --- Sondas exclusivas de UM sistema, sem par possivel (19/09/2026,
 # achado do time-lead, server run 35449851650, PARITY-GATE contra o
 # commit f8da8c3/LINT-CONTAINER-SMOKES) -------------------------------

@@ -10611,9 +10611,10 @@ set_tests_properties(claim_citations_selftest PROPERTIES TIMEOUT 180)
 
 # HEADER-DOC-PATHS (order of the CTO, 12/12/2026; section 8 of the CTO decision on rule B): the gate
 # reads the comments of the installed headers and of the generated-header template, and refuses a
-# citation that does not exist (rule A) or that the consumer does not receive (rule B: a plan or an
-# audit in any folder, and any internal folder). Its selftest and the gate over the tree (--check on
-# PROJECT_SOURCE_DIR, the same root the other tree gates take) are both registered.
+# citation that does not exist (rule A) or that the consumer does not receive (rule B: anything the
+# package does not install, docs/ and README.md included). The citations already in the tree are
+# capped per file by tests/header_doc_refs_exceptions.txt. Its selftest and the gate over the tree
+# (--check on PROJECT_SOURCE_DIR, the same root the other tree gates take) are both registered.
 add_test(
     NAME header_doc_refs_selftest
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"

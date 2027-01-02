@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
+#
+# header_doc_refs_exceptions.txt - internal citations that the installed headers already carry, read by
+# tests/tools/check_header_doc_refs.py. This file only shrinks: never add a line or raise a ceiling.
+#
+#   file | ceiling | TODO.md item
+#
+# The ceiling is the exact number of internal citations of the file. Rewrite a comment, then lower the
+# line to the new number; remove the line when the number is zero. Keep each "# slice" header, even
+# when its block is empty, so that changes to neighbouring blocks merge without conflict.
+
+# slice C1
+include/glintfx/core/color.hpp | 2 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/core/easing.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/core/err.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/core/image_view.hpp | 2 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/core/light_tint.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/core/log/severity.hpp | 2 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/core/mat3.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/core/polygon.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/core/projected_shadow.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/core/rng.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/core/time.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/core/vec2.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+
+# slice C2
+include/glintfx/draw2d/clip_shape.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/draw2d/image_resolver.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/draw2d/texture_2d.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/draw2d/texture_2d_desc.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/draw2d/texture_atlas.hpp | 2 | PUBLIC-HEADER-CITES-DOCS
+
+# slice C3a
+include/glintfx/gfss/property.hpp | 17 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/gfss/keyword.hpp | 9 | PUBLIC-HEADER-CITES-DOCS
+
+# slice C3b
+include/glintfx/gfss/token.hpp | 7 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/gfss/tokenizer.hpp | 7 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/gfss/token_list.hpp | 2 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/gfss/value.hpp | 5 | PUBLIC-HEADER-CITES-DOCS
+
+# slice C4
+include/glintfx/image/png_decode.hpp | 4 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/image/png_decode_owned.hpp | 2 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/image/png_info.hpp | 3 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/platform/asset/file.hpp | 4 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/platform/asset/png_file.hpp | 5 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/platform/io/stdin_bytes.hpp | 3 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/gfui/node_view.hpp | 2 | PUBLIC-HEADER-CITES-DOCS
+
+# slice C5
+include/glintfx/platform/window/display.hpp | 3 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/platform/window/window.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/platform/loop/loop.hpp | 3 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/platform/loop/loop_bind.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/platform/loop/loop_context_mark.hpp | 1 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/platform/gl/gfx_option.hpp | 6 | PUBLIC-HEADER-CITES-DOCS
+
+# slice C6a
+include/glintfx/draw2d/renderer_2d.hpp | 6 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/draw2d/frame_2d_report.hpp | 2 | PUBLIC-HEADER-CITES-DOCS
+
+# slice C6b
+include/glintfx/platform/gl/context.hpp | 7 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/platform/gl/gpu.hpp | 2 | PUBLIC-HEADER-CITES-DOCS
+
+# slice C6c

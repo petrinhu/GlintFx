@@ -205,7 +205,7 @@ glintfx::gltfx_rslt<std::vector<dxcore_adapter_facts>> enumerate_dxcore_adapters
     using glintfx::gltfx_err_code;
     using glintfx::gltfx_rslt;
 
-    HMODULE dxcore_module = ::LoadLibraryExW(L"dxcore.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    HMODULE dxcore_module = ::LoadLibraryW(L"dxcore.dll");
     if (dxcore_module == nullptr) {
         return gltfx_rslt<std::vector<dxcore_adapter_facts>>::err(
             gltfx_err(gltfx_err_code::unsupported).with_rejected_value("dxcore"));

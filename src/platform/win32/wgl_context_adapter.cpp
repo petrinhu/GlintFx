@@ -389,7 +389,9 @@ win32_gl_context_adapter::open(win32_window_adapter &window,
 
 void win32_gl_context_adapter::close() noexcept {
     if (m_context != nullptr) {
-        ::wglMakeCurrent(nullptr, nullptr);
+        if (::wglGetCurrentContext() == m_context) { // never another window's context
+            ::wglMakeCurrent(nullptr, nullptr);
+        }
         ::wglDeleteContext(m_context);
         m_context = nullptr;
     }

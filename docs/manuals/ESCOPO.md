@@ -409,6 +409,14 @@ Esta lei nasceu cobrindo **dois** contratos: **API** (código que compilava deix
 
 Tag e release continuam exigindo **aval explícito do líder no contexto** (GL-11): esta lei fixa o formato, não autoriza taggear.
 
+**EMENDA de 01/01/2027, ordem do líder, por volta das 22:2x: autorização permanente para a marca de versão.** Esta emenda **excetua a frase acima e a GL-11 só quanto à marca de versão**: o agente principal pode criar e enviar a marca `vA.B.C.D` nos casos abaixo sem pedir aval a cada vez. Publicar página de lançamento continua exigindo aval, e o resto desta lei segue como está. Falas do líder, verbatim:
+
+- Ordem de 01/01/2027: *"Autorizo numerar as tags dentro das regras, exceto o primeiro número"*.
+- Resposta por `AskUserQuestion` sobre o alcance, depois de o agente ter registrado o argumento contrário (marca publicada é presa por quem usa o framework e não se desfaz sem quebrar essa pessoa): *"Escolher e também marcar"*.
+- Resposta por `AskUserQuestion` sobre o texto abaixo: *"Confirmo o texto (Recomendado)"*.
+
+**Texto confirmado pelo líder** (LEI DAS LEIS): Autorização permanente de 01/01/2027, do líder: o agente principal pode escolher o número, criar e enviar a marca de versão vA.B.C.D, sem pedir a cada vez, quando houver no tronco novidade (sobe B), correção (sobe C) ou revisão de empacotamento sem mudança de código (sobe D), com o CI do commit exato verde (GL-50). O primeiro número (A) continua só do líder. Publicar página de lançamento continua exigindo aval. Cada marca é avisada ao líder no mesmo turno e ao Gus Dragon (GL-37).
+
 <!-- DUP-BLOCK:L26-VERSION:END -->
 
 ### O quarto campo do `struct version`: `tweak_version`

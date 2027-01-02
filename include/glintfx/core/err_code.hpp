@@ -8,9 +8,9 @@
 #include <glintfx/export.hpp>
 
 // core/err_code.hpp - the numeric identity of every error glintfx can
-// report (CE-1 of CORE-ERROR, GODS_LAWS.md GL-22/GL-26).
+// report.
 //
-// NAME, CORRECTED (CORE-ERROR, adversarial review, 25/08/2026): the
+// NAME, CORRECTED (adversarial review, 25/08/2026): the
 // first cut of this file spelled the type `glintfx::error_code`. Built
 // against a TU that had not yet pulled in this header, clang's own
 // diagnostic offered "did you mean 'std::error_code'?" - proof, from
@@ -20,19 +20,19 @@
 // does not). If the compiler reaches for the standard library first,
 // an external consumer will too. `gltfx_err_code` carries the same
 // short prefix the leader chose for its two siblings on this same
-// public surface (`gltfx_err`, `gltfx_rslt` - CE-2/CE-4) for exactly
+// public surface (`gltfx_err`, `gltfx_rslt`) for exactly
 // this reason: this project's checklist below already screened for
 // collision with SYSTEM macros; it had not yet screened for collision
 // with STANDARD-LIBRARY names, and `error`/`error_code`/`result`/
 // `expected` all live there. Both checks are mandatory from here on
 // for any name on this public surface.
 //
-// APPEND-ONLY CONTRACT (decision of the leader, the CORE-ERROR item,
+// APPEND-ONLY CONTRACT (decision of the leader,
 // 25/08/2026): once a value ships, its NAME and its NUMBER never change
 // and are never reused for a different meaning, even if the original
 // use is later judged a mistake. Adding a value is compatible (bumps
 // B). Renumbering or removing one breaks a consumer's already-compiled
-// switch/if-chain (bumps A, GODS_LAWS.md GL-26). If a
+// switch/if-chain (bumps A). If a
 // value is ever retired, its row stays in the table (err_code.cpp),
 // documented as retired; the number is never given to a new meaning.
 //
@@ -44,19 +44,19 @@
 //              reading it; graceful degradation, never undefined
 //              behavior)
 //   1..999     generic (this file, v1; see the enumerators below)
-//   1000..1999 reserved: resource/asset domain (item ASSET-LOAD)
-//   2000..2999 reserved: map domain (items MAP-*)
-//   3000..3999 reserved: style/RCSS domain (items RCSS-*)
+//   1000..1999 reserved: resource/asset domain
+//   2000..2999 reserved: map domain
+//   3000..3999 reserved: style/RCSS domain
 //   4000+      reserved for a domain not yet named; the NEXT one to
 //              need codes appends the next free block here, never
 //              reuses a gap
 //
-// TABLE OF DATA, ONCE (GODS_LAWS.md GL-17): name and value are looked up
+// TABLE OF DATA, ONCE: name and value are looked up
 // through ONE table in err_code.cpp, not a switch that grows a case per
 // feature. This header only declares the enumerators (the values
 // themselves) and the single exported lookup function.
 //
-// COLLISION CHECKLIST (GODS_LAWS.md GL-19/CORE-ERROR, mandatory before
+// COLLISION CHECKLIST (mandatory before
 // this header ships - the same class of bug already bit
 // glintfx/core/version.hpp's major/minor fields, see that header, and
 // this file's own type name above): every identifier below was checked
@@ -75,17 +75,17 @@
 // `io_failure`, `not_found`, `invalid_argument`, `parse_failure`,
 // `unsupported`, `platform_failure`, `no_free_space`, `limit_exceeded`
 // and `gltfx_err_code_name` match none of either list (`no_free_space`
-// checked when it was added, R2D-TEXTURE, and `limit_exceeded` when it
-// was added, IMG-PNG-CHUNKS: no system macro and no standard-library
+// checked when it was added with textures, and `limit_exceeded` when it
+// was added with the PNG reader limits: no system macro and no standard-library
 // name has either spelling, and the public_name_collision gate scans
 // them with every other name here).
 
 namespace glintfx {
 
-// uint32_t is the width the CORE-ERROR plan specifies (item CORE-ERROR,
+// uint32_t is the width the error-code design specifies (its own words:
 // "Enumeracao de 32 bits sem sinal"), not an accident clang-tidy can
 // right-size down - it is also the width baked into gltfx_err's frozen
-// two-pointer footprint (CE-2), and the reserved domain ranges
+// two-pointer footprint, and the reserved domain ranges
 // documented above already reach 4000+, past what even uint16_t could
 // hold alongside headroom for the next domain.
 enum class gltfx_err_code : std::uint32_t { // NOLINT(performance-enum-size) reason: see the
@@ -110,7 +110,7 @@ enum class gltfx_err_code : std::uint32_t { // NOLINT(performance-enum-size) rea
     // freeing what it holds, or a second store, can make room. Not a
     // shortage of process memory (that is out_of_memory). First user:
     // the atlas allocator (core/atlas_allocator.hpp), rejected_value()
-    // "atlas_full". Appended in R2D-TEXTURE; adding a value is
+    // "atlas_full". Appended with textures; adding a value is
     // compatible (APPEND-ONLY CONTRACT above).
     no_free_space = 8,
 
@@ -122,7 +122,7 @@ enum class gltfx_err_code : std::uint32_t { // NOLINT(performance-enum-size) rea
     // out_of_memory), and not a malformed input (that is parse_failure).
     // First user: the PNG reader (image/png_info.hpp,
     // gltfx_png_read_options), rejected_value() "width", "height" or
-    // "pixels". Appended in IMG-PNG-CHUNKS; adding a value is compatible
+    // "pixels". Appended with the PNG reader limits; adding a value is compatible
     // (APPEND-ONLY CONTRACT above).
     limit_exceeded = 9,
 };

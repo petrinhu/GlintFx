@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+### Changed
+
+- **The public headers no longer cite internal codes of the project.** Law, decision and backlog codes left the comments and the `static_assert` messages of `include/`, and the sentences now say the rule. No declaration, layout or behavior changes.
+
 ## [0.19.2.0] - 2027-01-02
 
 This release is a correction, so the third number goes up, and `SOVERSION` stays 0. No public signature changes. `find_package(glintfx 0.19)` finds this release.

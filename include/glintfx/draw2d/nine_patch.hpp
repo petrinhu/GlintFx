@@ -163,9 +163,9 @@ struct gltfx_nine_patch {
     bool fill_center = false;
 };
 
-// What draw_nine_patch() (renderer_2d.hpp) paints with, grouped (D-W8-354): the region of the
+// What draw_nine_patch() (renderer_2d.hpp) paints with, grouped: the region of the
 // texture with its mirror, the frame, and the tint, which multiplies the frame as
-// texture_region.hpp says. The tint you do not choose is opaque white (D-W8-464).
+// texture_region.hpp says. The tint you do not choose is opaque white.
 // A trivially copyable value of 128 bytes.
 // Proved by: nine_patch_layout_test (the size, the offset of each member, trivial copy and
 // standard layout).

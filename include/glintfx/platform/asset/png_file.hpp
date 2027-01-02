@@ -21,9 +21,10 @@
 // never the file: load only files whose size you accept, or read the file
 // yourself and call image/png_decode.hpp.
 //
-// HEADER-ONLY, for the reason file.hpp and image/png_decode_owned.hpp give
-// (docs/api-conventions.md R5(b)): every byte this call asks for is asked
-// for, and given back, on your side of the library.
+// HEADER-ONLY, for the reason file.hpp and image/png_decode_owned.hpp give:
+// every byte this call asks for is asked for, and given back, on your side
+// of the library, because on Windows memory taken by one C runtime and given
+// back to another corrupts the heap.
 //
 // A DEBUG BUILD OF THE MICROSOFT LIBRARY: the file is read by
 // gltfx_load_file_bytes(), which hands its bytes over in a std::vector. With
@@ -31,16 +32,14 @@
 // configuration), moving a std::vector can ask for memory inside a function
 // that promised not to throw, and without that memory the process ends. The
 // read of file.hpp is a known site of that kind, tracked by the project in
-// the noexcept-allocation baseline of `noexcept_alloc_test`
-// (docs/api-conventions.md R3;
-// scope decisions 13 and 15), and this call inherits it. The decode
+// the noexcept-allocation baseline of `noexcept_alloc_test`, and this call
+// inherits it. The decode
 // that follows asks for its memory as image/png_decode_owned.hpp says.
 
 // EXPERIMENTAL. This header is installed and usable, but it is outside
-// the compatibility contracts described in README.md ("Versioning and
-// compatibility"): its functions and types may change, or be removed,
-// in any later release, without a MAJOR version bump. See README.md,
-// "Status".
+// the framework's versioning and compatibility promises: its functions
+// and types may change, or be removed, in any later release, without a
+// MAJOR version bump (MAJOR is the first of the four numbers of a release).
 
 namespace glintfx::asset {
 
@@ -49,8 +48,9 @@ namespace glintfx::asset {
 //   - every refusal of gltfx_load_file_bytes() (file.hpp): not_found,
 //     invalid_argument, io_failure, out_of_memory;
 //   - every refusal of gltfx_png_decode_owned().
-// Every error carries `path` in path(), the PNG ones too, attached at best
-// (docs/api-conventions.md R3).
+// Every error carries `path` in path(), the PNG ones too, attached at best:
+// when the memory to attach it is not there, the error keeps its code and
+// whatever context it already had, which can leave path() empty.
 // Proved by: png_load_file_test (a real file in a scratch folder: a success,
 // a missing file, a damaged PNG with its path, a file that declares an image
 // above the limits, refused before the pixels are asked for, and the request

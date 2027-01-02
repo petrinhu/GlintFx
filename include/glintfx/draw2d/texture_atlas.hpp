@@ -167,9 +167,9 @@ struct gltfx_texture_atlas_desc {
 };
 
 // What draw_atlas_image() and draw_atlas_quad() (renderer_2d.hpp) paint with, grouped, as
-// gltfx_texture_paint is
-// (D-W8-354): the receipt of the image, the mirroring, and the tint. The tint you do not choose is
-// opaque white, which leaves the image as it is (D-W8-464), so {slot} draws the image as added.
+// gltfx_texture_paint is: the receipt of the image, the mirroring, and the tint. The tint you
+// do not choose is
+// opaque white, which leaves the image as it is, so {slot} draws the image as added.
 // Trivial value, 48 bytes; its layout is tested (texture_atlas_facade_test).
 struct gltfx_atlas_paint {
     gltfx_atlas_slot slot{};
@@ -180,7 +180,7 @@ struct gltfx_atlas_paint {
 // What draw_atlas_nine_patch() (renderer_2d.hpp) paints with: the receipt of the image, the
 // mirroring, the nine-patch frame (the same gltfx_nine_patch that draw_nine_patch() takes) and the
 // tint. The region is not here: it is read from the receipt at the call. Trivial value, 120 bytes;
-// its layout is tested (texture_atlas_facade_test, G6).
+// its layout is tested (texture_atlas_facade_test).
 struct gltfx_atlas_nine_patch_paint {
     gltfx_atlas_slot slot{};
     gltfx_texture_mirror mirror = gltfx_texture_mirror::none;
@@ -191,7 +191,8 @@ struct gltfx_atlas_nine_patch_paint {
 // What fill_atlas_triangles() and fill_indexed_atlas_triangles() (renderer_2d.hpp) draw: the
 // receipt of one image of the atlas, and the vertices of the triangles, whose texel coordinates
 // are in texels of THAT image (renderer_2d.hpp says how they are read). The vertices are read
-// only during the call that receives this value, and never kept (docs/api-conventions.md R11).
+// only during the call that receives this value, and never kept: once that call returns, the
+// memory is yours again to overwrite, reuse or free.
 struct gltfx_atlas_triangles {
     gltfx_atlas_slot slot{};
     std::span<const gltfx_textured_vertex_2d> vertices{};
@@ -216,7 +217,8 @@ class gltfx_texture_atlas {
     [[nodiscard]] GLINTFX_API const gltfx_texture_2d &texture() const noexcept;
 
     // Writes `image` into a cell of its own and returns the receipt of the cell. The pixels are
-    // read only during this call (docs/api-conventions.md R11). Refusals: see above.
+    // read only during this call and never kept: the library copies them into the cell, so the
+    // memory is yours again as soon as the call returns. Refusals: see above.
     [[nodiscard]] GLINTFX_API gltfx_rslt<gltfx_atlas_slot>
     add_image(gltfx_image_view image) noexcept;
 

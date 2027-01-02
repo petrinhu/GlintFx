@@ -9,7 +9,7 @@
 // Compiled mode defines these functions only in the library's own unit, which sets
 // GLINTFX_RNG_LIBRARY_UNIT (set by the library's rng sources). Any other unit that includes
 // this body (the header hygiene test) gets nothing, so it cannot shadow the library's
-// definitions (ODR, RNG-COMPILED-FN).
+// definitions (ODR).
 #if !defined(GLINTFX_RNG_COMPILED) || defined(GLINTFX_RNG_LIBRARY_UNIT)
 
 // core/rng/impl/splitmix64_body.hpp - the body of the SplitMix64 functions. Included by
@@ -24,7 +24,7 @@
 #define GLINTFX_RNG_NS_BEGIN inline namespace rng_header_only {
 #define GLINTFX_RNG_NS_END }
 #endif
-// NOLINTBEGIN(misc-definitions-in-headers) reason: one body, two modes (RNG-COMPILED-FN).
+// NOLINTBEGIN(misc-definitions-in-headers) reason: one body, two modes.
 // Header-only here; compiled once in the library's splitmix64 unit.
 namespace glintfx {
 GLINTFX_RNG_NS_BEGIN
@@ -44,7 +44,7 @@ GLINTFX_RNG_NS_BEGIN
 // (rng_test).
 [[nodiscard]] GLINTFX_RNG_FN std::uint64_t gltfx_seed_derive(std::uint64_t parent,
                                                              std::uint64_t id) noexcept {
-    // The +1 keeps child 0 off the parent's own counter position (D-OS-2).
+    // The +1 keeps child 0 off the parent's own counter position.
     return detail::splitmix_mix(parent + (id + 1u) * detail::k_splitmix_gamma);
 }
 

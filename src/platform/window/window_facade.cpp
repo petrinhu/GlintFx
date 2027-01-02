@@ -190,7 +190,7 @@ window_impl::window_impl(display_impl *owner) noexcept
 
 gltfx_rslt<gltfx_window> gltfx_window::open(gltfx_display &display,
                                             const gltfx_window_desc &desc) noexcept {
-    // WHAT THIS FATIA FREEZES item 2 (window.hpp's own class comment):
+    // WHAT THIS HANDLE FREEZES item 2 (window.hpp's own class comment):
     // the display must already be open - refused as invalid_argument,
     // the same precondition shape win32_window_adapter::open() already
     // uses for the identical dependency one layer down.
@@ -204,7 +204,7 @@ gltfx_rslt<gltfx_window> gltfx_window::open(gltfx_display &display,
     // this is what makes the refusal identical on every platform BY
     // CONSTRUCTION, not by each backend separately choosing to reject
     // it. See window_desc_validation.hpp's own header comment on this
-    // function, and window.hpp's own "WHAT THIS FATIA FREEZES" item 5.
+    // function, and window.hpp's own "WHAT THIS HANDLE FREEZES" item 5.
     if (const gltfx_rslt<void> size_ok = platform::validate_window_logical_size(
             desc.logical_size.width, desc.logical_size.height);
         size_ok.has_error()) {

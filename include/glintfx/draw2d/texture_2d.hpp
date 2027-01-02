@@ -13,7 +13,9 @@
 // (renderer_2d.hpp), the way SDL_CreateTexture takes its renderer: the
 // texture belongs to ONE renderer and to that renderer's context.
 //
-// LIFETIME (docs/api-conventions.md R3, R5):
+// LIFETIME. create_texture() allocates the texture and the exported destructor
+// frees it, both inside the library, never on the consumer's side, and a
+// failure while destroying it never throws:
 //   - The texture does NOT outlive its renderer. Destroying the renderer
 //     while a texture is alive is a precondition violation (the same
 //     rule as the window and the context).
@@ -23,7 +25,7 @@
 //     abandoned, the release happens at the next begin_frame(), or when the
 //     renderer is destroyed. Destroying the texture OUTSIDE an open frame
 //     releases it at once, after making the renderer's context current on the
-//     calling thread (the rule begin_frame() follows, D-API-07).
+//     calling thread (the rule begin_frame() follows).
 //   - If the release fails, the graphics object leaks, the destructor does not
 //     throw and does not return an error, and the event
 //     `texture_release_failed` says so (identifier plus typed fields, the same

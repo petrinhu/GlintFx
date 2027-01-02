@@ -9,25 +9,20 @@
 #include <glintfx/export.hpp>
 #include <glintfx/gfss/value.hpp>
 
-// property.hpp - GFSS-PROP-REGISTRY (wave W4, GODS_LAWS.md
-// GL-17/GL-19/GL-20/GL-21/GL-26/GL-27/GL-40, docs/gfss-property-registry-v1.md
-// - 340 lines, twenty-two decisions, CTO, ratified in the project
-// leader's own autonomous-mode order of 05/09/2026): the closed,
-// PUBLIC identity of every gfss style property the v1 registry ships
-// - [PMU], ONE-WAY DOOR (docs/gfss-property-registry-v1.md's own SS1
-// E1: "o registro nasce COMPLETO ... e a partir dai so cresce pelo
-// fim"). This header freezes exactly four things per property, no
-// more (that file's own SS4: "o que NAO congela" is everything else -
-// a composite type's own grammar, e.g. <shadow>/<transform-list>, is
-// the READING fatia's job, never this one's):
+// property.hpp - the gfss property registry: the closed, PUBLIC
+// identity of every gfss style property the v1 registry ships. It is a
+// ONE-WAY DOOR: the registry ships COMPLETE, and from then on it only
+// grows at the end. This header freezes exactly four things per
+// property, no more. Everything else stays free to change; in
+// particular, a composite type's own grammar (<shadow>,
+// <transform-list>, ...) belongs to the code that reads that value,
+// never to this header:
 //
 //   1. THAT the property exists, as a member of gltfx_gfss_property.
 //   2. ITS ID - the enumerator's own numeric value, equal to its
-//      POSITION in GLINTFX_GFSS_PROPERTY_LIST(X) below, which is the
-//      SS6 table's own row order (docs/gfss-property-registry-v1.md,
-//      "o id e a posicao"). APPEND-ONLY, forever (project leader's own
-//      verbatim, 28/08/2026, quoted in that file's own E1: "Sempre no
-//      fim, nunca renumerar") - a property never moves once shipped,
+//      POSITION in GLINTFX_GFSS_PROPERTY_LIST(X) below: the id IS the
+//      position. APPEND-ONLY, forever (always at the end, never
+//      renumbered) - a property never moves once shipped,
 //      and a new one is always added as the LAST X(...) line, never
 //      inserted between two existing ones. gfss_property_registry_
 //      test.cpp's own property_id_is_append_only_and_never_
@@ -40,80 +35,73 @@
 //      table nothing here can accidentally keep in sync with itself.
 //   3. ITS NAME ON THE SHEET (gltfx_gfss_property_name()) - the exact
 //      spelling a gfss author writes ("margin-top", "gltfx-Text_
-//      Outline_Color" - the "gltfx-Iniciais_Maiusculas" shape is the
-//      SHEET's own convention for this library's OWN, non-standard
-//      additions, docs/gfss-property-registry-v1.md SS8; the C++
-//      identifier is always plain snake_case, GODS_LAWS.md GL-21).
+//      Outline_Color" - the `gltfx-` prefix followed by capitalized
+//      words joined with underscores is the SHEET's own convention for
+//      this library's OWN, non-standard additions; the C++
+//      identifier is always plain snake_case).
 //   4. WHETHER IT INHERITS, and ITS INITIAL VALUE - the only two
-//      pieces of per-property metadata docs/gfss-property-registry-v1.md's
-//      own SS4 makes PUBLIC ("so inherited e o initial sao
-//      consultaveis publicamente ... porque GFSS-INHERIT e o
-//      consumidor precisam deles"). Every other column of the SS6
-//      table (accepted type, the reading fatia's own name, applied/
-//      reserved status) lives in the INTERNAL table property.cpp
-//      owns, never here.
+//      pieces of per-property metadata the registry makes PUBLIC,
+//      because the inheritance resolver and the consumer both need
+//      them. Every other per-property column (accepted type, which
+//      reader consumes the property, applied/reserved status) lives in
+//      the INTERNAL table of the library's own sources
+//      (property_table.hpp), never here.
 //
 // WHY gltfx_gfss_value IS THE INITIAL'S OWN RETURN TYPE, NOT A NEW
-// TAGGED UNION (design continuity, not a fresh decision - GODS_LAWS.md
-// GL-27): value.hpp's own gltfx_gfss_value already carries "one decoded
+// TAGGED UNION (design continuity, not a fresh decision): value.hpp's
+// own gltfx_gfss_value already carries "one decoded
 // value component, whichever of its seven natures", including
 // `keyword` with a RAW TEXT payload ("keyword carries raw text, no
 // special-casing" - that file's own header comment). A property whose
 // declared type is a NAMED COLOR (`border-top-color`, `color`, ...)
-// never needed an eighth "color" nature added here: GFSS-COLOR-PARSE
+// never needed an eighth "color" nature added here: the color parser
 // (the internal color parser and its named-color table) already
 // resolves a bare identifier lexeme like "black" or "transparent" the
 // SAME way it resolves any other named color - so this registry's own
 // initial for a color-typed property is simply gltfx_gfss_value{kind
 // = keyword, keyword_text = "black"} (or "transparent" for `background
-// -color`), exactly the shape GFSS-COLOR-PARSE's own keyword path
+// -color`), exactly the shape the color parser's own keyword path
 // already expects to receive, never a value this file has to invent a
-// new nature for. Verified against the real table before relying on
-// it (docs/gfss-property-registry-v1.md SS9's own "medido em casa"):
-// the internal named-color table carries both "black" and "transparent" as
-// real table rows.
+// new nature for. Checked against the real table before relying on
+// it, not assumed: the internal named-color table carries both "black"
+// and "transparent" as real table rows.
 //
-// THE ONE DECLARED GAP - `transform-origin` (id 88) - docs/gfss-
-// property-registry-v1.md's own SS6 row for it names the initial
-// "centro (ausencia)": CENTER IS NOT A DECLARABLE TOKEN in either of
-// the two scales that property accepts (SS5 item 7) - it is what the
-// ABSENCE of a declaration resolves to, in a two-axis <position>-
-// shaped grammar this registry does not congeal (SS4's own "o que NAO
-// congela"). No single gltfx_gfss_value honestly represents that -
+// THE ONE DECLARED GAP - `transform-origin` (id 88). Its initial value
+// is "center, by absence": CENTER IS NOT A DECLARABLE
+// TOKEN in either of the two scales that property accepts - it is what
+// the ABSENCE of a declaration resolves to, in a two-axis <position>-
+// shaped grammar this registry does not freeze (item list above: only
+// four things freeze). No single gltfx_gfss_value honestly represents that -
 // unlike `background-position` (id 58), whose own "0% 0%" initial
 // collapses losslessly into ONE gltfx_gfss_value{kind = percentage,
 // percentage = 0.0} because BOTH of its axes already agree on the same
 // number. gltfx_gfss_property_initial(gltfx_gfss_property::transform_
 // origin) instead returns gltfx_gfss_value{kind = keyword, keyword_
 // text = ""} - an EMPTY keyword, never a fabricated literal token that
-// would misrepresent what SS6 itself declares has no token - documented
-// here, at the one call site that returns it, not silently. This is an
-// INTERPRETATION this fatia made where docs/gfss-property-registry-v1.md
-// itself does not pick a C++ representation (it only names the
-// design tension in prose) - flagged to the CTO/team lead in this
-// fatia's own delivery report, not decided unilaterally as if it were
-// obvious.
+// would misrepresent a value that has no token at all -
+// documented here, at the one call site that returns it, not silently.
+// The empty keyword is an INTERPRETATION made for this header: nothing
+// else in the design picks a C++ representation for this initial value.
 
 // EXPERIMENTAL. This header is installed and usable, but it is outside
-// the compatibility contracts described in README.md ("Versioning and
-// compatibility"): its functions and types may change, or be removed,
-// in any later release, without a MAJOR version bump. See README.md,
-// "Status".
+// the framework's versioning and compatibility promises: its functions
+// and types may change, or be removed, in any later release, without a
+// MAJOR version bump.
 // One promise stays in force: a numeric property identity already
 // published here keeps its meaning (item 2 of the list above).
 
 namespace glintfx::style {
 
 // GLINTFX_GFSS_PROPERTY_LIST(X) - the 104 properties of the v1
-// registry, in SS6's own row order (id 0 = display ... id 103 =
-// gltfx-Chaos_Seed). APPEND-ONLY: see this header's own top comment,
-// item 2. Every X(name) here is the C++ identifier from SS6's own "no
-// codigo" column, copied mechanically from the ratified spec (docs/
-// gfss-property-registry-v1.md) - not retyped free-hand row by row,
-// which is exactly where a transcription slip would hide in a table
-// this size (this fatia's own delivery report names the mechanical
-// extraction/cross-check step that produced this list and the
-// property.cpp table below from the SAME source rows).
+// registry, in id order, grouped by subject (box and flow, flex,
+// border, background and outline, text, paint and effects, animation;
+// id 0 = display
+// ... id 103 = gltfx-Chaos_Seed). APPEND-ONLY: see this header's own
+// top comment, item 2. Every X(name) here was copied mechanically from
+// the same source rows as the internal table in property_table.hpp -
+// not retyped free-hand row by row, which is exactly where a
+// transcription slip would hide in a table this size - and the two were
+// cross-checked against each other.
 #define GLINTFX_GFSS_PROPERTY_LIST(X)                                                              \
     X(display)                                                                                     \
     X(box_sizing)                                                                                  \
@@ -220,20 +208,18 @@ namespace glintfx::style {
     X(gltfx_velocity)                                                                              \
     X(gltfx_chaos_seed)
 
-// std::uint16_t is docs/gfss-property-registry-v1.md's own SS4
-// verbatim base type ("enum class com base std::uint16_t") - NOT the
+// std::uint16_t is this enum's base type by design - NOT the
 // smallest type that fits today's 104 members (clang-tidy's own
 // performance-enum-size would suggest std::uint8_t). Left wider on
 // purpose: this is the ONE numeric id in this registry that is
 // APPEND-ONLY FOREVER and PUBLISHED as a contract (this header's own
 // top comment, item 2) - std::uint8_t caps at 256 members total, ever,
 // across the ENTIRE life of a library whose own consumer base is
-// public and unknown (LEI ZERO, GODS_LAWS.md) - a ceiling 104 members
-// already sits 40% of the way toward. The four extra bytes per row
-// this costs property_table.hpp's own 104-row table is not on any
-// performance-critical path (GODS_LAWS.md "profilear antes de
-// otimizar" - nobody has profiled this table and found reason to
-// chase it).
+// public and unknown - a ceiling 104 members
+// already sits 40% of the way toward. Whatever the wider type costs
+// property_table.hpp's own 104-row table, that table is not on any
+// performance-critical path (profile before optimizing: nobody has
+// profiled this table and found reason to chase it).
 enum class gltfx_gfss_property : std::uint16_t { // NOLINT(performance-enum-size) reason: see the
                                                  // paragraph above
 #define GLINTFX_GFSS_PROPERTY_ENUMERATOR(name) name,
@@ -242,8 +228,9 @@ enum class gltfx_gfss_property : std::uint16_t { // NOLINT(performance-enum-size
 };
 
 // Mechanically counted from GLINTFX_GFSS_PROPERTY_LIST above - never a
-// hand-copied literal (GODS_LAWS.md GL-40 achado 1, same discipline as
-// value.hpp's own gltfx_gfss_value_kind_count). property.cpp's own
+// hand-copied literal (same discipline as value.hpp's own
+// gltfx_gfss_value_kind_count: an enum and a count generated from one
+// list cannot drift apart). property_table.hpp's own
 // k_property_table carries a static_assert comparing its OWN row count
 // against this constant, so a property added to the X-macro list
 // without a matching table row fails to COMPILE.
@@ -259,25 +246,26 @@ inline constexpr std::size_t gltfx_gfss_property_count = [] {
 
 // Returns the SHEET spelling of `property` (e.g. "margin-top",
 // "gltfx-Text_Outline_Color") - never the C++ identifier, and never a
-// sentence (docs/api-conventions.md R7). Defined in property.cpp.
+// sentence: it is a stable identifier your code can match on, in no
+// human language. Defined in property.cpp.
 // noexcept, never undefined behavior: a `property` outside the table
-// returns "unknown" (docs/api-conventions.md R4).
+// (a raw cast, or a newer library's id read by an older build) returns
+// "unknown".
 [[nodiscard]] GLINTFX_API std::string_view
 gltfx_gfss_property_name(gltfx_gfss_property property) noexcept;
 
-// Whether `property` participates in CSS-style inheritance (docs/
-// gfss-property-registry-v1.md SS6's own "herda" column) - the flag
-// GFSS-INHERIT resolves against, together with the initial
+// Whether `property` participates in CSS-style inheritance - the flag
+// inheritance resolves against, together with the initial
 // value below, for the three universal keywords `inherit`/`initial`/
-// `unset`. A `property` outside the table returns `false` (docs/api-
-// conventions.md R4's "never undefined behavior" convention, applied
-// here as the same fail-safe default gltfx_gfss_property_name() uses).
+// `unset`. A `property` outside the table returns `false`, never
+// undefined behavior: the same fail-safe default
+// gltfx_gfss_property_name() uses.
 [[nodiscard]] GLINTFX_API bool
 gltfx_gfss_property_is_inherited(gltfx_gfss_property property) noexcept;
 
 // Returns the INITIAL value `property` resolves to when never declared
-// (docs/gfss-property-registry-v1.md SS6's own "inicial" column) - the
-// value GFSS-INHERIT falls back to for a non-inherited property, or
+// - the
+// value inheritance falls back to for a non-inherited property, or
 // for the root element of an inherited one. See this header's own top
 // comment for why this is always a gltfx_gfss_value (never a new
 // "color" nature) and for the one declared exception (`transform-

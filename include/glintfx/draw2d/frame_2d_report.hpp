@@ -50,7 +50,7 @@ enum class gltfx_draw_2d_refusal : std::uint8_t {
     not_a_number = 1,
     infinite = 2,
     negative_size = 3,
-    // Appended in W8 (D-W8-30, D-W8-285, D-W8-287): the triangle refusals
+    // Appended later: the triangle refusals
     // and the option refusal share this one enum, so first_refusal names
     // any of them.
     index_out_of_range = 4,
@@ -60,7 +60,7 @@ enum class gltfx_draw_2d_refusal : std::uint8_t {
     // index cannot address (renderer_2d.hpp); more than 2^32 - 1 points in a polygon
     // (fill_polygon()); or more than 65536 tiles in a frame (draw_nine_patch()).
     too_many_vertices = 7,
-    // Appended by S2b-fix1: every value given was a finite number, but
+    // Appended later: every value given was a finite number, but
     // the batch transform made of a position a pixel coordinate larger
     // in magnitude than the library's vertex program can scale without
     // overflowing (about 1.7e38: half the largest 32-bit float, less 3
@@ -68,10 +68,10 @@ enum class gltfx_draw_2d_refusal : std::uint8_t {
     // that is not a finite number. A position outside the surface is NOT
     // this: it is drawn, and simply covers no pixel.
     pixel_position_out_of_range = 8,
-    // Appended by R2D-TEXTURE T4b-A (D-W8-290, the one list of the texture
+    // Appended with textures (the one list of the texture
     // reasons): the texture of a drawing call is released or was never
     // opened; it belongs to another renderer; the source region, or a texel
-    // coordinate of a textured triangle (R2D-TEXTURE T5), reaches
+    // coordinate of a textured triangle, reaches
     // outside the texture; or the four corners of a textured quadrilateral
     // define no projective mapping (three on one line, edges that cross, or
     // a corner pointing inward; decided exactly), or define one with a
@@ -81,12 +81,12 @@ enum class gltfx_draw_2d_refusal : std::uint8_t {
     texture_other_renderer = 10,
     region_out_of_range = 11,
     degenerate_quad = 12,
-    // Appended by R2D-SPRITE-SHADE H3b-2 (D-W8-1328): a shadow, on a surface
+    // Appended with sprite shadows: a shadow, on a surface
     // with no stencil bits. Such a surface cannot keep a shadow from darkening
     // a pixel twice, and the graphics card would say nothing (fill_shadow() in
     // renderer_2d.hpp).
     stencil_unavailable = 13,
-    // Appended by R2D-TEXTURE T6-B2, the two reasons of the receipt of
+    // Appended with the texture atlas, the two reasons of the receipt of
     // draw_atlas_image(), draw_atlas_quad() and the atlas triangle calls
     // (renderer_2d.hpp), the owner read first: the owner
     // is 0 (the receipt was never handed out), or it is the atlas's and the
@@ -94,10 +94,10 @@ enum class gltfx_draw_2d_refusal : std::uint8_t {
     // is neither 0 nor the atlas's, whatever the other fields say.
     stale_region = 14,
     region_other_atlas = 15,
-    // Appended by R2D-FILL-POLYGON (D-WP1-0214): the outline list of fill_polygon() is malformed:
+    // Appended with fill_polygon(): the outline list of fill_polygon() is malformed:
     // contour_ends decreases somewhere, or its last value is not points.size().
     invalid_contour_ends = 16,
-    // Appended by R2D-FILL-POLYGON (D-WP1-0214, D-WP1-0215): the crossings of one fill_polygon()
+    // Appended with fill_polygon(): the crossings of one fill_polygon()
     // call are more than the library handles in one call (rule 6 of fill_polygon()).
     too_many_crossings = 17,
 };
@@ -125,7 +125,7 @@ enum class gltfx_clip_refusal : std::uint8_t {
     too_deep = 2,
     // A pop with no push to undo.
     pop_on_empty = 3,
-    // 4 is retired: it was table_full, removed with the limit of the clip table (R2D-CLIP-RECT D1).
+    // 4 is retired: it was table_full, removed with the limit of the clip table.
     // No value produces it and no later value reuses it (APPEND-ONLY).
     // A valid push still open when the frame was finished. Not an error of the frame; the stack is
     // discarded at finish_frame().
@@ -205,8 +205,8 @@ struct gltfx_frame_2d_report {
     // Proved by: draw2d_shadow_parity_test (the 4 calls of that frame, on a
     // real context).
     std::uint64_t draw_calls = 0;
-    // Appended in W8 (D-W8-30): one counter per refusal reason. Their sum,
-    // with the two that R2D-TEXTURE T6-B2 appended after texture_switches, is
+    // Appended later: one counter per refusal reason. Their sum,
+    // with the two that the texture atlas appended after texture_switches, is
     // pieces_refused, always.
     std::uint64_t pieces_refused_not_a_number = 0;
     std::uint64_t pieces_refused_infinite = 0;
@@ -216,12 +216,12 @@ struct gltfx_frame_2d_report {
     std::uint64_t pieces_refused_unknown_option = 0;
     std::uint64_t pieces_refused_too_many_vertices = 0;
     std::uint64_t pieces_refused_pixel_position_out_of_range = 0;
-    // Appended by R2D-TEXTURE T4b-A, one per texture reason.
+    // Appended with textures, one per texture reason.
     std::uint64_t pieces_refused_texture_not_open = 0;
     std::uint64_t pieces_refused_texture_other_renderer = 0;
     std::uint64_t pieces_refused_region_out_of_range = 0;
     std::uint64_t pieces_refused_degenerate_quad = 0;
-    // Appended by R2D-TEXTURE T4b-B1 (D-W8-471): how many times the bound
+    // Appended with textures: how many times the bound
     // texture changed between two draw calls, a change to or from no
     // texture included; the first draw call of every flush counts when it
     // binds a texture. A flush the card refuses counts none of its
@@ -229,24 +229,24 @@ struct gltfx_frame_2d_report {
     // promised as a number: a textured piece between two untextured ones
     // costs two.
     std::uint64_t texture_switches = 0;
-    // Appended by R2D-TEXTURE T6-B2: the counters of the two reasons of the
+    // Appended with the texture atlas: the counters of the two reasons of the
     // receipt of draw_atlas_image(), draw_atlas_quad() and the atlas triangle calls.
     std::uint64_t pieces_refused_stale_region = 0;
     std::uint64_t pieces_refused_region_other_atlas = 0;
-    // Appended by R2D-SPRITE-SHADE H3b-2 (D-W8-322): the segments that drew at
+    // Appended with sprite shadows: the segments that drew at
     // least one shadow, counted at the barrier that closes each (flush() or
     // finish_frame()). A segment with no shadow drawn counts nothing, a shadow
     // refused or dropped included. A flush the card refuses counts none, as for
     // draw_calls. A cost, printed for you to measure: each of these clears the
     // stencil once.
     std::uint64_t shadow_segments = 0;
-    // Appended by R2D-SPRITE-SHADE H3b-2 (D-W8-1328), the counter of its reason.
+    // Appended with sprite shadows, the counter of its reason.
     std::uint64_t pieces_refused_stencil_unavailable = 0;
-    // Appended by R2D-FILL-POLYGON (D-WP1-0214): one counter per reason, as every reason before
+    // Appended with fill_polygon(): one counter per reason, as every reason before
     // them.
     std::uint64_t pieces_refused_invalid_contour_ends = 0;
     std::uint64_t pieces_refused_too_many_crossings = 0;
-    // Appended in R2D-CLIP-RECT C3b (L3 a, recommended; decision to ratify): the clip calls this
+    // Appended with rectangle clipping (recommended option, still to ratify): the clip calls this
     // frame refused, one count per CALL, never one per misuse. It holds the calls of the frame
     // (an invalid push, a push beyond the depth, a pop on nothing, a push left
     // open at finish_frame()) and the calls made with no frame open since the previous report.

@@ -7,8 +7,8 @@
 // draw2d/renderer_2d_desc.hpp: what gltfx_renderer_2d::open() needs besides the
 // context.
 //
-// LAYOUT IS THE CONTRACT (GODS_LAWS.md GL-19): adding a field is an ABI
-// change. Before 1.0 (SOVERSION 0, GODS_LAWS.md GL-26) that is allowed
+// LAYOUT IS THE CONTRACT: adding a field is an ABI
+// change. Before 1.0 (SOVERSION 0) that is allowed
 // and is announced by the version; from 1.0 on, a new knob arrives as a
 // new descriptor type with its own open() overload, never as a field
 // appended here.
@@ -35,7 +35,7 @@ struct gltfx_renderer_2d_desc {
     // invalid_argument, rejected_value() "curve_max_error_pixels". The
     // library makes nothing for that call and keeps none of its memory
     // (renderer_2d.hpp, open(): proved by renderer_2d_facade_refusal_test).
-    // There is no other interval (D-W8-284). The cost has
+    // There is no other interval. The cost has
     // a ceiling whatever the value: one ellipse is drawn with at most 1024
     // straight segments for its fill, and its outline with at most 2048
     // points on each edge; each rounded cap of a line with at most 1024

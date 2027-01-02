@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
+#
+# header_doc_refs_exceptions.txt - internal citations that the installed headers already carry, read by
+# tests/tools/check_header_doc_refs.py. This file only shrinks: never add a line or raise a ceiling.
+#
+#   file | ceiling | TODO.md item
+#
+# The ceiling is the exact number of internal citations of the file. Rewrite a comment, then lower the
+# line to the new number; remove the line when the number is zero. Keep each "# slice" header, even
+# when its block is empty, so that changes to neighbouring blocks merge without conflict.
+
+# slice C1
+
+# slice C2
+
+# slice C3a
+
+# slice C3b
+
+# slice C4
+
+# slice C5
+
+# slice C6a
+include/glintfx/draw2d/renderer_2d.hpp | 6 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/draw2d/frame_2d_report.hpp | 2 | PUBLIC-HEADER-CITES-DOCS
+
+# slice C6b
+include/glintfx/platform/gl/context.hpp | 7 | PUBLIC-HEADER-CITES-DOCS
+include/glintfx/platform/gl/gpu.hpp | 2 | PUBLIC-HEADER-CITES-DOCS
+
+# slice C6c

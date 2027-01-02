@@ -9,7 +9,7 @@
 // Compiled mode defines these functions only in the library's own unit, which sets
 // GLINTFX_RNG_LIBRARY_UNIT (set by the library's rng sources). Any other unit that includes
 // this body (the header hygiene test) gets nothing, so it cannot shadow the library's
-// definitions (ODR, RNG-COMPILED-FN).
+// definitions (ODR).
 #if !defined(GLINTFX_RNG_COMPILED) || defined(GLINTFX_RNG_LIBRARY_UNIT)
 
 // core/rng/impl/pcg32_body.hpp - the body of the PCG-XSH-RR functions. Included by pcg32.hpp in
@@ -24,7 +24,7 @@
 #define GLINTFX_RNG_NS_BEGIN inline namespace rng_header_only {
 #define GLINTFX_RNG_NS_END }
 #endif
-// NOLINTBEGIN(misc-definitions-in-headers) reason: one body, two modes (RNG-COMPILED-FN).
+// NOLINTBEGIN(misc-definitions-in-headers) reason: one body, two modes.
 // Header-only here; compiled once in the library's pcg32 unit.
 namespace glintfx {
 GLINTFX_RNG_NS_BEGIN
@@ -33,7 +33,7 @@ GLINTFX_RNG_NS_BEGIN
 // argument can make it fail, and it allocates nothing.
 [[nodiscard]] GLINTFX_RNG_FN std::uint32_t gltfx_pcg32_next(gltfx_pcg32 &gen) noexcept {
     const std::uint64_t old_state = gen.state;
-    // D-RNG-2: bit 0 of the increment is forced on every step.
+    // Bit 0 of the increment is forced on every step.
     gen.state = old_state * detail::k_pcg_multiplier + (gen.inc | 1u);
 
     // XSH-RR output: xor-shift the high bits, then rotate by the top bits of the old state. The

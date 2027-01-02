@@ -11,11 +11,12 @@
 // operating system: it lives in core/ next to gltfx_rgba8 (color.hpp),
 // the 8-bit boundary type it describes.
 //
-// THE POINTER LIFETIME (docs/api-conventions.md R11): the library reads
-// `pixels` only during the call that receives the view, and copies what
-// it keeps. The caller owns the bytes and frees them on its own side of
-// the boundary (R5); the library never frees them and never keeps the
-// pointer.
+// THE POINTER LIFETIME: the library reads `pixels` only during the call
+// that receives the view, and copies what it keeps. As soon as the call
+// returns, the memory is yours again to overwrite, reuse or free. The
+// caller owns the bytes and frees them on its own side of the library
+// boundary, where they were allocated; the library never frees them and
+// never keeps the pointer.
 //
 // ROW STRIDE: `bytes_per_row` is the distance in BYTES from the first
 // byte of one row to the first byte of the next. It may be larger than
@@ -24,13 +25,13 @@
 // call that receives the view with invalid_argument, rejected_value()
 // "bytes_per_row" or "pixels".
 //
-// PIXEL FORMAT: append-only (GODS_LAWS.md GL-26). A value is never
-// renumbered and never reused. Names are spelled out (GODS_LAWS.md
-// GL-28): the reader sees the color space and the alpha convention
+// PIXEL FORMAT: append-only. A value is never
+// renumbered and never reused. Names are spelled out (legible beats
+// short): the reader sees the color space and the alpha convention
 // without opening this header. An 8-bit alpha-only format for glyph
-// coverage is added later by appending a value, in R2D-TEXT.
+// coverage is added later by appending a value, with text drawing.
 // A value this build does not know is refused by name, never read as
-// undefined behaviour (docs/api-conventions.md R4).
+// undefined behaviour.
 
 namespace glintfx {
 

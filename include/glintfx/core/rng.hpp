@@ -8,14 +8,13 @@
 #include <glintfx/core/rng/state_bytes.hpp>
 #include <glintfx/core/rng/xoshiro256ss.hpp>
 
-// core/rng.hpp - RNG-PCG32, RNG-XOSHIRO, RNG-DIST and RNG-SO-CABECALHO (wave
-// W9-D, GL-19/GL-20/GL-26): the core layer's pseudorandom generators for games.
+// core/rng.hpp - the core layer's pseudorandom generators for games.
 // This header carries PCG-XSH-RR 64/32, SplitMix64 (the seeder), xoshiro256**
 // (the high-volume generator), the seed derivation between them, the
 // distributions and the saved form of each state; each subject is a header of
 // its own under core/rng/, and including this one brings all of them.
 //
-// TWO MODES, ONE BODY (RNG-COMPILED-FN). The generator is compiled into the library and
+// TWO MODES, ONE BODY. The generator is compiled into the library and
 // exported (GLINTFX_API), and every function also has an inline copy in these headers, under
 // inline namespace rng_header_only. A program that links GlintFx (through CMake, which defines
 // GLINTFX_RNG_COMPILED for the library and its consumers) calls the compiled functions. A program
@@ -38,7 +37,7 @@
 // is not a game generator. The reference for the algorithms is the paper
 // https://www.pcg-random.org/paper.html and the page https://prng.di.unimi.it/;
 // the generators are written from their descriptions and nothing is copied from
-// the reference implementations (GL-29).
+// the reference implementations.
 //
 // WHAT THIS IS NOT. It is not a cryptographic generator, and its output is
 // predictable once a few values are seen: do not use it for a secret, a token,
@@ -71,8 +70,8 @@
 // still works. Proved by: rng_standalone_test and rng_exports_test.
 //
 // SUPPORTED TARGETS. The promise that a seed gives the same numbers holds on the
-// supported targets only, the systems listed under "Supported platforms" in the
-// README, and all of them are 64-bit; nothing here promises a 32-bit target. The
+// platforms tested in continuous integration only, each built as 64-bit x86 and
+// nothing else; nothing here promises a 32-bit target. The
 // generators, the seed derivation and the integer draws use only the fixed-width
 // types std::uint32_t and std::uint64_t, with no 128-bit type and no branch per
 // compiler; in those parts, other integer types appear only as shift counts and

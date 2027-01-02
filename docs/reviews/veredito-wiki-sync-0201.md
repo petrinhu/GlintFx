@@ -27,3 +27,5 @@ Dois commits sobre `origin/main` `a50eedfa`, só de documento:
 ## English summary
 
 Main read and approved commit db9d0556, which brings the facts of the published wiki (commit 5aa02dd) into docs/wiki/API-Core.md and docs/wiki/API-PNG.md, checked against the headers and the CHANGELOG. Main then reviewed commit 91ec055f, where two README.md sentences now say that push_clip_shape() and gltfx_read_stdin_bytes() shipped in v0.19.0.0. Both headers are in the v0.19.0.0 tag and not in v0.18.0.0. The document checkers exited 0. Nothing was built, and the CI of the commits was not consulted.
+
+Registro posterior ao parecer: a primeira rodada completa do CI passou (run 53269064456, verde sobre `63ad6a6d`), mas a rodada cancelada pelo rótulo (run 53269054000) ficou no mesmo commit; este commit novo, só de registro, dá à junção um commit sem rodada cancelada. / Later record: the first complete CI run passed (run 53269064456, green on `63ad6a6d`), but the run cancelled by the label (run 53269054000) stayed on the same commit; this new records-only commit gives the merge a commit with no cancelled run.

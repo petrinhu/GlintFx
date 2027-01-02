@@ -1,0 +1,61 @@
+# Veredito: revisão da carga de biblioteca pela pasta de sistema no Windows
+
+Commit revisado: 9798048cfde9768bc0d955080bbce9b6b42a34ee
+
+Veredito: APROVADO
+
+Revisão do main, rodada 2, sobre o ajuste feito após a rodada 1. Na rodada 1, o revisor aprovou a carga, o tratamento de erro e o teste, e pediu correções de texto. Elas foram feitas no commit `9798048c`, que é a cabeça revisada. Esta rodada confere esse ajuste. Este arquivo só grava o parecer do main.
+
+## O que a rodada 1 aprovou
+
+- A carga da biblioteca pela pasta de sistema.
+- O tratamento de erro da carga.
+- O teste que cobre a carga.
+
+## O que o ajuste mudou
+
+- Correções de texto pedidas pelo revisor, feitas em `9798048c`.
+- Mudança de duas linhas em `tools/ci`, aceita pelo main.
+
+## Provas
+
+- Execuções `53252561604` e `53252564797`: verdes no commit `b3fbac8d`.
+- Execuções `53252554947` e `53252557986`: reprovam sem o conserto, nos dois modos de build (compartilhado e estático).
+- Execução `53252568129`: mede que o arquivo já carregado vinha da pasta de sistema.
+
+## O que este veredito não prova
+
+- O CI completo deste commit ainda não rodou. Ele vai rodar no PR.
+- A mescla exige o CI do commit de cabeça concluído com sucesso (GL-50).
+
+---
+
+# Verdict: review of the loading of a shared library from the system folder on Windows
+
+Reviewed commit: 9798048cfde9768bc0d955080bbce9b6b42a34ee
+
+Verdict: APPROVED
+
+Main review, round 2, on the adjustment made after round 1. In round 1, the reviewer approved the loading, the error handling and the test, and asked for text corrections. They were made in commit `9798048c`, which is the head reviewed here. This round checks that adjustment. This file only records the main thread's verdict.
+
+## What round 1 approved
+
+- Loading the library from the system folder.
+- The error handling of the load.
+- The test that covers the load.
+
+## What the adjustment changed
+
+- Text corrections requested by the reviewer, made in `9798048c`.
+- A two-line change in `tools/ci`, accepted by the main thread.
+
+## Proof
+
+- Runs `53252561604` and `53252564797`: green on commit `b3fbac8d`.
+- Runs `53252554947` and `53252557986`: fail without the fix, in both build modes (shared and static).
+- Run `53252568129`: measures that the library already loaded came from the system folder.
+
+## What this verdict does not prove
+
+- The full CI of this commit has not run yet. It will run on the PR.
+- The merge requires the CI of the head commit to finish green (GL-50).

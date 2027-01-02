@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ada
 
 ## [Unreleased]
 
+## [0.19.1.0] - 2027-01-02
+
+This release is a correction, so the third number goes up, and `SOVERSION` stays 0. No public signature changes. `find_package(glintfx 0.19)` finds this release.
+
 ### Fixed
 
 - **Closing a window, or having one refused, no longer stops the drawing in the other windows of the same program.** With more than one window open, destroying the `gltfx_gl_context` of one window, or a `gltfx_gl_context::open()` that was refused, left the other windows with nothing drawn, on Linux and on Windows. The other windows now keep drawing. No signature changes.
@@ -661,7 +665,8 @@ The first tagged version of glintfx. It marks the point where all five supported
 
 - glintfx is pre-1.0: the public surface can still change at any time, and any compatibility promise made today only holds within the same second version component.
 
-[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.19.0.0...HEAD
+[Unreleased]: https://github.com/petrinhu/GlintFx/compare/v0.19.1.0...HEAD
+[0.19.1.0]: https://github.com/petrinhu/GlintFx/compare/v0.19.0.0...v0.19.1.0
 [0.19.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.18.0.0...v0.19.0.0
 [0.18.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.17.0.0...v0.18.0.0
 [0.17.0.0]: https://github.com/petrinhu/GlintFx/compare/v0.16.0.0...v0.17.0.0

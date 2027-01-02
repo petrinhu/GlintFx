@@ -7,10 +7,9 @@
 
 #include <glintfx/export.hpp>
 
-// core/log/severity.hpp - CL-1 of CORE-LOG (wave W5, GODS_LAWS.md
-// GL-19/GL-22/GL-26): the numeric identity of how grave a log event is.
+// core/log/severity.hpp - the numeric identity of how grave a log event is.
 //
-// D-LOG-2 (plano/core-log.md Q2), the decision this file executes:
+// The decision this file executes:
 // `uint32_t`, named values with a GAP OF 100 between them, HIGHER
 // number = MORE severe, zero = unknown, APPEND-ONLY - never an enum
 // with a `COUNT` sentinel. Sources behind this shape, not invented
@@ -24,13 +23,14 @@
 // here is `>=` in the natural direction, matching OTel/slog/Rust log/
 // SDL, not syslog.
 //
-// A GAP, NOT A DENSE RANGE, is what buys the R4/CE-1 guarantee this
+// A GAP, NOT A DENSE RANGE, is what buys the guarantee that an unknown value is never
+// undefined behavior (as in err_code.hpp), the one this
 // file's own test proves: a value this build's table does not name
 // (say 350, emitted by a NEWER glintfx a consumer has not recompiled
 // against) still ORDERS CORRECTLY between its neighbors without the
 // consumer knowing what it is, and gltfx_log_severity_name() below
-// degrades to "unknown" reading it - never undefined behavior (R4,
-// docs/api-conventions.md), the same contract gltfx_err_code_name()
+// degrades to "unknown" reading it - never undefined behavior, the
+// same contract gltfx_err_code_name()
 // already gives for an unrecognized error code.
 //
 // APPEND-ONLY (same contract as gltfx_err_code, err_code.hpp's own
@@ -38,9 +38,8 @@
 // change. A new named level is a NEW enumerator at a NEW number,
 // never a renumbering of an existing one.
 //
-// CORE-LOG-CI DEFEITO 3 (found live, run 34329543846, jobs "Arch -
-// compartilhado"/"Arch - estatico"/"CachyOS - compartilhado"/"CachyOS
-// - estatico", 09/09/2026): `warning` collided for real with a system
+// CI DEFECT 3 (found live, run 34329543846, in the shared and static
+// builds on Arch and on CachyOS, 09/09/2026): `warning` collided for real with a system
 // macro - `#define warning` in gawk's own `gawkapi.h`
 // (cgit.git.savannah.gnu.org/cgit/gawk.git/plain/gawkapi.h), an
 // object-like macro active for any translation unit that is not gawk
@@ -51,18 +50,19 @@
 // opt-in guard, `ERROR_CONTEXT_MACROS`, that ordinary inclusion never
 // defines), but sat one active guard away from doing the same thing,
 // and was renamed alongside `warning` for that reason - prevention,
-// not a second live break (docs/api-conventions.md R6 has the full
-// account and the forbidden-name table).
+// not a second live break (the end of this comment lists the five names
+// a future level may not take: `warning`, `error`, `fatal`, `nonfatal`
+// and `lintwarn`).
 //
 // `warn`/`err` were chosen over a prefix (`severity_warning`,
-// rejected: repeats the already-qualified `enum class` name, GODS_
-// LAWS.md L-39 the other way - lengthening without a legibility gain)
+// rejected: repeats the already-qualified `enum class` name, the
+// legibility rule read the other way - lengthening without a legibility gain)
 // because `warn` is the majority spelling of this level across the
 // field this project already keeps company with (OpenTelemetry
 // `WARN`, Go `slog.LevelWarn`, spdlog `warn`, SDL3 `SDL_LOG_PRIORITY_
 // WARN`, Rust `log::Level::Warn`), and `err` already IS this
 // project's own vocabulary (`gltfx_err`, `gltfx_err_code`, `err.hpp`,
-// `gltfx_rslt<T>::err()` - all chosen in CE-1 for the same
+// `gltfx_rslt<T>::err()` - all chosen in err_code.hpp for the same
 // reason: `error_code` collided with `std::error_code`). Having
 // `gltfx_err` beside `gltfx_log_severity::error` was the
 // inconsistency; `err` in both places is the coherent form.
@@ -87,7 +87,7 @@
 namespace glintfx {
 
 enum class gltfx_log_severity : std::uint32_t { // NOLINT(performance-enum-size) reason: 32 bits
-                                                // is a frozen ABI decision (D-LOG-2), matching
+                                                // is a frozen ABI decision, matching
                                                 // gltfx_err_code (err_code.hpp), not an oversight
     unknown = 0,
     trace = 100,
@@ -98,7 +98,7 @@ enum class gltfx_log_severity : std::uint32_t { // NOLINT(performance-enum-size)
     critical = 600,
 };
 
-// R4: an unrecognized value (this build's table has no name for it)
+// An unrecognized value (this build's table has no name for it)
 // degrades to "unknown", never undefined behavior - the same contract
 // gltfx_err_code_name() (err_code.hpp) already gives.
 [[nodiscard]] GLINTFX_API std::string_view

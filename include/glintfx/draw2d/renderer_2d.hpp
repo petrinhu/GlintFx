@@ -59,7 +59,7 @@
 //      world position IS a pixel position.
 //   2. A PROBLEM IS REPORTED ONCE, when the frame ends. The drawing
 //      calls return nothing. finish_frame() returns the report.
-//   3. (For R2D-TEXTURE, not this header.) Images receive ready pixels.
+//   3. (For textures, not this header.) Images receive ready pixels.
 //
 // ============================================================
 // PIXELS, frozen
@@ -127,7 +127,7 @@ struct renderer_2d_internal_access {
     [[nodiscard]] static renderer_2d_impl *get(class gltfx_renderer_2d &renderer) noexcept;
 };
 
-// One handle per subject (GODS_LAWS.md GL-19): this one draws 2D
+// One handle per subject: this one draws 2D
 // pieces. Opaque (PIMPL): the layout lives only inside the library.
 class gltfx_renderer_2d {
   public:
@@ -184,7 +184,7 @@ class gltfx_renderer_2d {
     // live bytes stay where they were after each of them, by a count
     // of this test binary's operator new and operator delete, while a
     // valid call keeps the block its control expects).
-    // Proved by: draw2d_shapes_parity_test (cells C14 and C17, on a
+    // Proved by: draw2d_shapes_parity_test (on a
     // real context: each refusal by name, the context checked first).
     [[nodiscard]] GLINTFX_API static gltfx_rslt<gltfx_renderer_2d>
     open(gltfx_gl_context &context, const gltfx_renderer_2d_desc &desc) noexcept;
@@ -253,25 +253,25 @@ class gltfx_renderer_2d {
     // number.
     GLINTFX_API void fill_quad(gltfx_quad_world corners, gltfx_rgba color,
                                gltfx_draw_layer layer = {}) noexcept;
-    // A filled polygon (D-WP1-0211): the region of `polygon` that `rule` says is inside, painted
+    // A filled polygon: the region of `polygon` that `rule` says is inside, painted
     // with one colour. The colour is the same for the whole call; a colour per point is not in this
-    // version, and if it comes it is a new method, never a field of this one (D-WP1-0213). The
+    // version, and if it comes it is a new method, never a field of this one. The
     // outlines may be concave, may have holes, and may cross each other. A polygon that crosses
-    // itself is painted by `rule` as it is, and is never refused (D-WP1-0210).
+    // itself is painted by `rule` as it is, and is never refused.
     //
-    // The list of points and its outlines follow D-WP1-0212. Holes and separate regions need no
-    // other argument: every outline of `polygon` belongs to the same drawing, and `rule` decides
-    // what is a hole (D-WP1-0208). With even_odd the direction of an outline does not matter. With
-    // nonzero, a hole runs in the opposite direction to the outline around it.
+    // The list of points and its outlines follow the rules of core/polygon.hpp. Holes and separate
+    // regions need no other argument: every outline of `polygon` belongs to the same drawing, and
+    // `rule` decides what is a hole. With even_odd the direction of an outline does not matter.
+    // With nonzero, a hole runs in the opposite direction to the outline around it.
     //
     // The library moves each point of the polygon to pixel coordinates with the batch transform,
     // rounds it once to single precision, and triangulates those pixel positions. The triangles are
-    // then drawn under the same rules as fill_triangles() (D-WP1-0225). How it triangulates is not
-    // part of this promise (D-WP1-0207). A function that hands the triangles back to the consumer
-    // is not in this version (D-WP1-0219). The edge is not smoothed here; msaa_samples applies as
-    // it does to the other shapes (D-WP1-0219).
+    // then drawn under the same rules as fill_triangles(). How it triangulates is not
+    // part of this promise. A function that hands the triangles back to the consumer
+    // is not in this version. The edge is not smoothed here; msaa_samples applies as
+    // it does to the other shapes.
     //
-    // Promise, per call (D-WP1-0217, D-WP1-0225): for the triangles that the library hands to the
+    // Promise, per call: for the triangles that the library hands to the
     // card, at the single-precision positions it hands over, no two triangles of one call overlap
     // in area, and no vertex of one triangle lies in the middle of an edge of another (no
     // T-junction). The promise does not extend across calls. Every crossing point is rounded to
@@ -285,9 +285,9 @@ class gltfx_renderer_2d {
     // For one call, the triangles the library hands to the card are the same on all supported
     // systems.
     //
-    // One call is one piece (D-W8-287). An empty `points` is nothing, not a piece, and is checked
-    // first (D-WP1-0218). Otherwise a refused call is refused WHOLE, counted once in the report,
-    // and never an exception. The first rule that applies gives the reason (D-WP1-0214):
+    // One call is one piece. An empty `points` is nothing, not a piece, and is checked
+    // first. Otherwise a refused call is refused WHOLE, counted once in the report,
+    // and never an exception. The first rule that applies gives the reason:
     //   1. more than 2^32 - 1 points: too_many_vertices. The last value of contour_ends must fit in
     //      32 bits and equal points.size(), so the count stops one short of 2^32;
     //   2. contour_ends not empty and decreasing somewhere, or its last value different from
@@ -297,22 +297,21 @@ class gltfx_renderer_2d {
     //   4. a rule outside gltfx_fill_rule: unknown_option;
     //   5. a point that the batch transform turns into a pixel coordinate larger in magnitude than
     //      about 1.7e38, where the vertex program would overflow: pixel_position_out_of_range. This
-    //      comes before rule 6 (D-WP1-0225);
+    //      comes before rule 6;
     //   6. more crossings than the library handles in one call: too_many_crossings. The crossings
     //       counted
     //      here are crossings between the input edges of the call, counted on the input positions
-    //      after the batch transform, in single precision (D-WP1-0225): where two input edges
+    //      after the batch transform, in single precision: where two input edges
     //      cross, and where an overlap of two input edges starts or ends inside an edge (each end
     //      counts once). A point that two input edges already share (outlines that touch at a
     //      point) does not count. A point made by rounding to single precision does not count here.
     //      A call with more crossings than the library handles in one call is refused with
-    //      too_many_crossings; that limit is not part of this promise (D-WP1-0215, D-WP1-0214,
-    //      D-WP1-0282).
+    //      too_many_crossings; that limit is not part of this promise.
     // A point outside the surface is not a refusal: its triangles are drawn and cover no pixel of
     // the surface. A piece the library cannot store for lack of memory is counted in
     // pieces_dropped_out_of_memory and is not a refusal. `rule` has no default argument: the zero
     // value of gltfx_fill_rule is the rule nonzero: gltfx_fill_rule{} names it (its value is 0),
-    // and the rule is always written in the call (D-WP1-0224).
+    // and the rule is always written in the call.
     // Proved by: polygon_call_check_test (rules 0 to 4)
     // Proved by: polygon_crossings_test (rule 6)
     // Proved by: polygon_triangulation_test (the promise per call)
@@ -447,10 +446,9 @@ class gltfx_renderer_2d {
     // the library copies what it needs. `fill_triangles` reads the vertices
     // in order, three at a time. `fill_indexed_triangles` reads each three
     // indices as three vertices of the span. Two names, not one overload with
-    // an empty span: `fill_triangles(v, {})` is ambiguous in g++ and clang++
-    // (D-W8-282).
+    // an empty span: `fill_triangles(v, {})` is ambiguous in g++ and clang++.
     //
-    // One call is one piece, whatever the method (D-W8-287). A refused call is
+    // One call is one piece, whatever the method. A refused call is
     // refused WHOLE and counted once, never triangle by triangle. An empty
     // call (no vertices, or no indices) does nothing and is not a piece.
     // Refused, counted in the report, never an exception. The first rule
@@ -475,8 +473,8 @@ class gltfx_renderer_2d {
     // wide, with the end caps `style.cap`. The thickness is in the unit
     // `style.stroke.unit` (stroke.hpp): world by default, pixel on request. A
     // zero-length line (start equals end) draws the cap alone: nothing for `flat`,
-    // a square for `square`, a disc for `rounded`, as SVG 2 defines it (D-W8-270).
-    // D-W8-354: segment, style and colour are grouped; four parameters at most.
+    // a square for `square`, a disc for `rounded`, as SVG 2 defines it.
+    // Segment, style and colour are grouped; four parameters at most.
     //
     // One call is one piece. A line of zero thickness, or of zero length with
     // `flat`, is a piece of zero area: drawn, covering no pixel. The square of
@@ -526,7 +524,7 @@ class gltfx_renderer_2d {
     // The outline of an axis-aligned rectangle, grown by `style.align`: centered
     // on the edge (the default), inside the rectangle, or outside it. The
     // four sides do not overlap at the corners, so a half-transparent
-    // outline has no darker corner. D-W8-354: four parameters at most.
+    // outline has no darker corner. Four parameters at most.
     //
     // One call is one piece. The corners are square: each side meets the next
     // at a right angle. The thickness is in the unit `style.stroke.unit`
@@ -693,7 +691,7 @@ class gltfx_renderer_2d {
     // draw calls, a change to or from no texture, and the first texture of
     // every flush (the count starts again from no texture at every flush).
     // A flush the card refuses counts none (frame_2d_report.hpp).
-    // D-W8-354: texture, paint and rect with the layer; four parameters at most.
+    // Texture, paint and rect with the layer; four parameters at most.
     // Proved by: renderer_2d_impl_test (each reason in this order, over a
     // fake GL; the corners read the region by role and mirror; a texture
     // between two untextured pieces is three draw calls in paint order and
@@ -729,7 +727,7 @@ class gltfx_renderer_2d {
     // texture painted one after the other, with nothing between them, share the draw call and
     // the texture switch of the first of them. A frame never shares a draw call with a piece
     // that is not a frame, not even one of the same texture.
-    // D-W8-354: texture, paint and rect with the layer; four parameters at most.
+    // Texture, paint and rect with the layer; four parameters at most.
     // Proved by: nine_patch_check_test (each reason in this order, each pair of neighbors
     // crossed; 65536 tiles drawn and 65537 refused).
     // Proved by: renderer_2d_impl_test (over a fake GL, the crossings the renderer decides
@@ -786,7 +784,7 @@ class gltfx_renderer_2d {
     // painted one after the other, with nothing between them, share the draw call and the texture
     // switch of the first of them, and a frame never shares a draw call with a piece that is not
     // a frame, not even an image of the same atlas.
-    // D-W8-354: four parameters at most.
+    // Four parameters at most.
     // Proved by: renderer_2d_impl_test (over a fake GL: each reason in this order, counted once
     // in its own counter, sending nothing; each pair of neighboring reasons crossed, except two:
     // region_other_atlas with stale_region, which the atlas decides when it reads the receipt,
@@ -840,7 +838,7 @@ class gltfx_renderer_2d {
     // the mapping as it is, so that each weight lies between 2^-32 and 2^32
     // (OpenGL 3.3 core profile specification, section 2.1.1: the largest
     // magnitude a texture coordinate can hold must be at least 2^32).
-    // D-W8-354: four parameters at most.
+    // Four parameters at most.
     // Proved by: renderer_2d_impl_test (degenerate_quad after the texture's
     // reasons; the projective weight of each corner reaches the vertex).
     // Proved by: textured_quad_corners_test (a quad whose largest weight is
@@ -1067,7 +1065,7 @@ class gltfx_renderer_2d {
     // A filled ellipse (core/ellipse.hpp; a circle when its two radii are
     // equal): `ellipse.radius_x` and `ellipse.radius_y` turned by
     // `ellipse.rotation` about `ellipse.center`, in the world, then placed by
-    // the batch transform like every other piece. D-W8-354: four parameters
+    // the batch transform like every other piece. Four parameters
     // at most.
     //
     // One call is one piece, painted as a fan of triangles from the centre.
@@ -1130,7 +1128,7 @@ class gltfx_renderer_2d {
 
     // The outline of an ellipse, `stroke.thickness` wide, centred on its
     // curve: half the thickness on each side. There is no alignment for an
-    // ellipse (D-W8-281). D-W8-354: four parameters at most.
+    // ellipse. Four parameters at most.
     //
     // One call is one piece. The thickness is in the unit `stroke.unit`
     // (stroke.hpp): in world unit the outline is the world outline carried by
@@ -1262,8 +1260,8 @@ class gltfx_renderer_2d {
                                  gltfx_draw_layer layer = {}) noexcept;
 
     // The silhouette of `texture` as a shadow, through `paint.region`: the
-    // texture's alpha is the shape, and `paint.tint` (the colour of the shadow,
-    // D-W8-321) and the segment rule are those of fill_shadow(). The colour of
+    // texture's alpha is the shape, and `paint.tint` (the colour of the shadow)
+    // and the segment rule are those of fill_shadow(). The colour of
     // the texels is not read. A texel that darkens nothing marks nothing: the
     // mark starts at half a level of alpha, tint and texel multiplied, the same
     // limit as a shadow of one colour. The tint you do not choose is the opaque
@@ -1272,7 +1270,7 @@ class gltfx_renderer_2d {
     // gltfx_quad_world (core/projected_shadow.hpp), with PROJECTIVE
     // interpolation, as draw_texture_quad(), so the silhouette in the trapezoid
     // of a point light does not bend. The texture comes by reference, the paint
-    // as a value. D-W8-354: four parameters at most, with the layer.
+    // as a value. Four parameters at most, with the layer.
     //
     // Refused as ONE piece, counted in the report, for the reasons of
     // draw_texture_quad(), in its order, with stencil_unavailable (fill_shadow())

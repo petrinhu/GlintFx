@@ -7,7 +7,7 @@
 #include <glintfx/core/rng/impl/mode.hpp>
 
 // core/rng/splitmix64.hpp - SplitMix64, the seeder, and the seed derivation, written from the
-// public description of Blackman and Vigna (https://prng.di.unimi.it/; GL-29: nothing copied).
+// public description of Blackman and Vigna (https://prng.di.unimi.it/; nothing copied).
 // Part of core/rng.hpp. The bodies are in core/rng/impl/splitmix64_body.hpp.
 
 namespace glintfx {
@@ -23,9 +23,11 @@ struct gltfx_splitmix64 {
 };
 
 static_assert(sizeof(gltfx_splitmix64) == sizeof(std::uint64_t),
-              "gltfx_splitmix64 footprint is frozen ABI, GL-19/GL-26 (RNG-XOSHIRO)");
+              "gltfx_splitmix64's size is part of the binary interface: changing it breaks "
+              "programs built against an earlier release");
 static_assert(alignof(gltfx_splitmix64) == alignof(std::uint64_t),
-              "gltfx_splitmix64 alignment is frozen ABI, GL-19/GL-26 (RNG-XOSHIRO)");
+              "gltfx_splitmix64's alignment is part of the binary interface: changing it breaks "
+              "programs built against an earlier release");
 
 namespace detail {
 

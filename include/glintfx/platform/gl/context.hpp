@@ -11,17 +11,17 @@
 #include <glintfx/platform/gl/gfx_option.hpp>
 #include <glintfx/platform/gl/gpu.hpp>
 
-// platform/gl/context.hpp - GL-CONTEXT (decisions D-W6b-1/2/4/5/6/7/17/25, GODS_LAWS.md
-// GL-19/GL-22/GL-26): the public handle a consumer opens ON TOP of an already-open gltfx_ window
+// platform/gl/context.hpp - the public handle a consumer opens ON TOP of an already-open
+// gltfx_ window
 // (glintfx/platform/window/window.hpp) to get an OpenGL 3.3 core context, make it current, present
 // a frame, and resolve GL function addresses by name - the SAME call on Linux and Windows, no #if
-// in consumer code (D-W6b-1: "um handle, um assunto - contexto GL sobre uma janela").
+// in consumer code ("um handle, um assunto - contexto GL sobre uma janela").
 //
 // ============================================================
 // PORTA DE MAO UNICA - WHAT THIS FATIA FREEZES, FOREVER
 // ============================================================
 //
-//   1. gltfx_gl_context_desc IS EXACTLY TWO FIELDS (D-W6b-17): a list
+//   1. gltfx_gl_context_desc IS EXACTLY TWO FIELDS: a list
 //      of gltfx_gfx_option_entry (gfx_option.hpp) and its count. EVERY
 //      opening knob this library ever grows - MSAA, sRGB, GPU
 //      preference, and whatever comes after - is a ROW of the append-
@@ -31,23 +31,23 @@
 //      not.
 //
 //   2. gltfx_present_outcome IS THE ANSWER TO "DID THIS FRAME REACH THE
-//      SCREEN" (D-W6b-6): `presented` or `skipped_hidden` - NEVER a
+//      SCREEN": `presented` or `skipped_hidden` - NEVER a
 //      third value, and swap_buffers() below NEVER blocks the process
 //      indefinitely to produce one. A window occluded, minimized, or
 //      not currently being repainted degrades to `skipped_hidden`,
 //      mechanism differs by platform (Wayland: the frame callback
-//      budget this fatia's own adapters, fatia 3, manage; Windows:
-//      `IsIconic()`, fatia 4) - the SHAPE of the answer is what this
+//      budget this fatia's own adapters manage; Windows:
+//      `IsIconic()`) - the SHAPE of the answer is what this
 //      header freezes, not the mechanism.
-//      THE FIRST PRESENTED FRAME MAPS THE WINDOW, on both systems
-//      (D-W5-8, D-W8-38): a window is born unmapped, and the first
+//      THE FIRST PRESENTED FRAME MAPS THE WINDOW, on both systems:
+//      a window is born unmapped, and the first
 //      swap_buffers() that is not skipped shows it, once, even when the
 //      launcher asked for a hidden start. A never-shown window is not
 //      "hidden": it is never answered `skipped_hidden` for that reason.
 //      Whether the system also gives it keyboard focus is the system's
 //      decision, requested and never promised.
 //
-//      A FRAME WITH NOTHING DRAWN (PRESENT-EMPTY-FRAME, D-W8-50): when
+//      A FRAME WITH NOTHING DRAWN: when
 //      swap_buffers() is reached with no drawing command issued since
 //      the previous presentation (a clear is a drawing command), the
 //      content it presents is undefined (the system APIs may already
@@ -74,10 +74,10 @@
 //      egl_protocol_error_smoke, egl_error_read_inside_swap_smoke and
 //      connection_failure_test (a failed connection never recovers).
 //
-//   3. THE NINE METHODS BELOW ARE THE FROZEN SURFACE (D-W6b-2, emended
+//   3. THE NINE METHODS BELOW ARE THE FROZEN SURFACE (emended
 //      by sec. 11: `set_swap_interval()` an earlier draft of this plan
 //      proposed is GONE - v-sync is the `vsync` row of the options
-//      table instead, D-W6b-18 - and `set_option`/`option`/`option_
+//      table instead - and `set_option`/`option`/`option_
 //      support`/`gpu` take its place): open (static factory),
 //      is_open, make_current, swap_buffers, proc_address, set_option,
 //      option, option_support, gpu. `proc_address` returns a raw
@@ -89,7 +89,7 @@
 //      it does not, the same category std::map::find() already is).
 //
 //   4. A SECOND CONTEXT ON THE SAME WINDOW MUST ASK FOR THE SAME
-//      open_only OPTIONS THE FIRST ONE FIXED (D-W6b-25): the FIRST
+//      open_only OPTIONS THE FIRST ONE FIXED: the FIRST
 //      gltfx_gl_context that successfully opens over a gltfx_window
 //      freezes, on that window, every `open_only` option's resolved
 //      value (requested, or the table's own default when omitted) -
@@ -110,13 +110,13 @@
 //      (docs/api-conventions.md R7: a token, never prose).
 //
 // WHAT THIS FATIA DOES NOT FREEZE (out of scope by construction): choosing which GPU
-// renders (gpu_preference stays `no_preference`-only until GL-GPU-
-// PREFERENCE), several-GPU enumeration on demand (gltfx_gpu_
-// enumeration, fatia 5b), the main loop and fixed-step accumulator
-// (fatia 6), contexts shared across threads, MSAA/sRGB actually honored by a
-// driver (fatias 3/4 answer via option_support(), never this header).
+// renders (gpu_preference stays `no_preference`-only until a later
+// version), several-GPU enumeration on demand (gltfx_gpu_
+// enumeration), the main loop and fixed-step accumulator,
+// contexts shared across threads, MSAA/sRGB actually honored by a
+// driver (the adapters answer via option_support(), never this header).
 //
-// OPAQUE, PIMPL (the opacity rule of GODS_LAWS.md GL-19,
+// OPAQUE, PIMPL (the project's opacity rule,
 // the SAME shape gltfx_display/gltfx_window already use): the real
 // layout - today, either a Wayland EGL adapter or a Win32 WGL adapter,
 // picked by the context facade's own #if - lives
@@ -138,11 +138,11 @@ namespace glintfx {
 // caller with an incomplete type at the one call site that matters.
 class gltfx_window;
 
-// D-W6b-6: the ONE thing swap_buffers() below promises about whether a
+// The ONE thing swap_buffers() below promises about whether a
 // frame reached the screen (item 2 of this header's own "WHAT THIS
 // FATIA FREEZES" list, above). Also the value gltfx_frame_tick::last_
 // present (platform/loop/loop.hpp) copies straight from
-// here - never re-derived from anything else (D-W6b-26). std::uint8_t:
+// here - never re-derived from anything else. std::uint8_t:
 // a closed, structural vocabulary, the same category gltfx_gfx_
 // option_kind already is.
 enum class gltfx_present_outcome : std::uint8_t {
@@ -162,17 +162,17 @@ struct gltfx_gl_context_desc {
     std::size_t option_count = 0;
 };
 
-// Opaque (GODS_LAWS.md GL-19): the full layout is a private
+// Opaque: the full layout is a private
 // implementation detail, defined ONLY in gl_context_facade.cpp. A
 // consumer never sees this type - gltfx_gl_context below carries only
 // a pointer to one, the exact same shape gltfx_display/gltfx_window
 // already have.
 struct gl_context_impl;
 
-// gl_context_internal_access - GL-CONTEXT (decision D-W6b-53): the SAME passkey idiom
+// gl_context_internal_access - the SAME passkey idiom
 // display_internal_access (platform/ window/display.hpp) and window_internal_access
 // (platform/window/ window.hpp) already establish, applied here so a later translation unit OUTSIDE
-// this class's own port contract - loop_facade.cpp, the loop's own hidden-window probe, D-W6b-46 -
+// this class's own port contract - loop_facade.cpp, the loop's own hidden-window probe -
 // can reach the gl_context_ impl an already-open gltfx_gl_context wraps, the same way window_
 // facade.cpp already reaches display_impl through display_internal_
 // access one directory over.
@@ -203,8 +203,8 @@ struct gl_context_internal_access {
 // never a bare constructor that could fail.
 class gltfx_gl_context {
   public:
-    // Opens a context over an already-open `window` - GODS_LAWS.md
-    // GL-22: any refusal (an unknown/out-of-range/read-only option in
+    // Opens a context over an already-open `window` -
+    // any refusal (an unknown/out-of-range/read-only option in
     // `desc`, an open_only option that disagrees with what this SAME
     // window already fixed - item 4 above -, an unsupported option
     // this driver does not have, or a platform-specific failure)
@@ -301,7 +301,7 @@ class gltfx_gl_context {
     // value, or a `read_only`/`open_only` entry (`invalid_argument`),
     // and refused with `unsupported` when this system answers `option_
     // support(entry.id) == unsupported_here` (never silently ignored -
-    // D-W6b-16's own "nunca degrada em silencio").
+    // the options design's own "nunca degrada em silencio").
     [[nodiscard]] GLINTFX_API gltfx_rslt<void> set_option(gltfx_gfx_option_entry entry) noexcept;
 
     // Reads back the CURRENT value of any option this context knows
@@ -321,7 +321,7 @@ class gltfx_gl_context {
     // What THIS system answers when asked whether it honors `id` -
     // distinct from gltfx_gfx_option_describe() (gfx_option.hpp),
     // which answers what the LIBRARY knows about the option in the
-    // abstract, with no system in the picture (D-W6b-16's own
+    // abstract, with no system in the picture (the options design's own
     // "distinta de... com o sistema"). An `id` this build's table does
     // not carry answers `unsupported_here` - degrading, never
     // undefined behavior, the same docs/api-conventions.md R4 shape

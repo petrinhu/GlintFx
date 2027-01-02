@@ -10667,9 +10667,10 @@ set_tests_properties(claim_citations_selftest PROPERTIES TIMEOUT 180)
 
 # HEADER-DOC-PATHS (order of the CTO, 12/12/2026; section 8 of the CTO decision on rule B): the gate
 # reads the comments of the installed headers and of the generated-header template, and refuses a
-# citation that does not exist (rule A) or that the consumer does not receive (rule B: a plan or an
-# audit in any folder, and any internal folder). Its selftest and the gate over the tree (--check on
-# PROJECT_SOURCE_DIR, the same root the other tree gates take) are both registered.
+# citation that does not exist (rule A) or that the consumer does not receive (rule B: anything the
+# package does not install, docs/ and README.md included). The citations already in the tree are
+# capped per file by tests/header_doc_refs_exceptions.txt. Its selftest and the gate over the tree
+# (--check on PROJECT_SOURCE_DIR, the same root the other tree gates take) are both registered.
 add_test(
     NAME header_doc_refs_selftest
     COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
@@ -10684,6 +10685,25 @@ add_test(
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_header_doc_refs.py" --check "${PROJECT_SOURCE_DIR}"
 )
 set_tests_properties(header_doc_refs_test PROPERTIES LABELS consume)
+
+# HEADER-INTERNAL-IDS: no public header of include/ (nor the generated-header template) names an
+# internal identifier: a law code, a decision code or a backlog item of TODO.md. Its selftest and
+# the gate over the tree are both registered.
+add_test(
+    NAME header_internal_ids_selftest
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_header_internal_ids.py" --selftest
+)
+set_tests_properties(header_internal_ids_selftest PROPERTIES
+    LABELS "selftest;ferramenta_ci"
+    FAIL_REGULAR_EXPRESSION "FALHOU")
+add_test(
+    NAME header_internal_ids_test
+    COMMAND "${GLINTFX_PYTHON3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_header_internal_ids.py" --check
+        "${PROJECT_SOURCE_DIR}"
+)
+set_tests_properties(header_internal_ids_test PROPERTIES LABELS consume)
 
 # DOCS-COUNT-VOCAB sub-fatia D1b (achado do main, 24/09/2026,
 # check_selftest_orphan_test #223): citation_grammar.py declara

@@ -7,20 +7,18 @@
 #include <glintfx/core/transform.hpp>
 #include <glintfx/export.hpp>
 
-// core/mat3.hpp - CORE-MATH2D (wave W4, GODS_LAWS.md
-// GL-19/GL-20/GL-26): the 3x3 affine matrix that reaches the graphics
+// core/mat3.hpp - the 3x3 affine matrix that reaches the graphics
 // card, and the one function that builds it.
 //
 // ============================================================
 // READ THIS BEFORE YOU "FIX" ANYTHING IN THIS FILE
-// The decision of the project leader, 05/09/2026, AskUserQuestion,
-// axis 4 of four
+// The design decision this file freezes, 05/09/2026
 // ============================================================
 //
 //   THE MATRIX IS STORED IN THE ORDER THE GRAPHICS CARD EXPECTS, with
 //   NO CONVERSION PER FRAME.
 //
-//   CONSEQUENCE HE WAS TOLD ABOUT AND ACCEPTED: READ AS CODE, THIS
+//   CONSEQUENCE, KNOWN AND ACCEPTED: READ AS CODE, THIS
 //   MATRIX LOOKS TRANSPOSED COMPARED TO THE NOTATION IN THE TEXTBOOKS.
 //   IT IS NOT WRONG. A textbook writes a matrix row by row; this
 //   array holds it COLUMN BY COLUMN. THE NEXT READER WHO "CORRECTS"
@@ -32,8 +30,8 @@
 // therefore sits at indices 6 and 7 - contiguous, at the end - which
 // is exactly where a reader used to row-major order does NOT expect it.
 //
-// THE SOURCE FOR THE CONVENTION, checked and not remembered
-// (GODS_LAWS.md GL-43): the OpenGL reference for glUniformMatrix*fv
+// THE SOURCE FOR THE CONVENTION, checked and not remembered:
+// the OpenGL reference for glUniformMatrix*fv
 // states that when the `transpose` argument is GL_FALSE, "each matrix
 // is assumed to be supplied in column major order"; GL_TRUE means row
 // major. Storing column-major is therefore what lets the library hand
@@ -46,9 +44,10 @@
 // https://manpages.debian.org/jessie/opengl-4-man-doc/glUniformMatrix3fv.3G.en.html)
 //
 // WHY SINGLE PRECISION AND NOTHING ELSE: OpenGL 3.3 core, the
-// project's graphics target (scope §6, GODS_LAWS.md GL-31), has no
+// project's graphics target, has no
 // double-precision matrix uniform at all - that only arrives with
-// OpenGL 4.0/4.1, which the leader refused. This type is the SCREEN
+// OpenGL 4.0/4.1, which the project does not target because it would
+// cut off older consumer hardware. This type is the SCREEN
 // side of the two precision families core/vec2.hpp describes, and the
 // narrowing from world precision happens in exactly one place: the
 // function below.
@@ -58,7 +57,7 @@
 // core/transform.hpp's own comment makes about composing transforms -
 // combining belongs to the slice that actually needs a scene graph,
 // with a type that can hold every result. A public multiply frozen
-// here today (GODS_LAWS.md GL-26) would also invite composing IN SINGLE
+// here today would also invite composing IN SINGLE
 // PRECISION, chaining exactly the rounding the world/screen split
 // exists to keep out of the world side.
 //
@@ -76,11 +75,11 @@ namespace glintfx {
 // read the "READ THIS BEFORE YOU FIX ANYTHING" block above before
 // touching the order.
 //
-// Trivial aggregate; the layout IS the contract (GODS_LAWS.md GL-26).
+// Trivial aggregate; the layout IS the contract.
 // std::array, not a raw array, so the type stays assignable and
 // copyable by the Rule of Zero with no special member declared; it
-// allocates nothing, so nothing crosses the library boundary that
-// docs/api-conventions.md R5 would object to - the storage is nine
+// allocates nothing, so no memory is ever allocated on one side of the
+// library boundary and freed on the other - the storage is nine
 // floats and nothing else.
 //
 // The field is named `column_major` rather than `elements` on purpose:
@@ -94,7 +93,7 @@ struct gltfx_mat3 {
 //
 // THIS IS THE ONE PLACE the two precision families meet on the matrix
 // path, and it is meant to be called ONCE PER FRAME, not once per
-// object (the leader's axis-1 decision). Everything inside is computed
+// object (the decision core/vec2.hpp records). Everything inside is computed
 // in DOUBLE precision - the trigonometry, the scaling, the placement
 // of the translation - and only the nine finished numbers are narrowed
 // to float on the way out. Narrowing earlier would round the world's
@@ -106,8 +105,8 @@ struct gltfx_mat3 {
 // other).
 //
 // TOTAL, per the pure-math rule this project already carries
-// (core/time.hpp's own header comment, canonical record in
-// decision D8): deterministic, never undefined
+// (core/time.hpp's own header comment, where the rule is
+// written down): deterministic, never undefined
 // behavior, never fallible, no error channel. A transform holding an
 // infinity or a non-number produces a matrix holding those same
 // values, propagated - never a crash, and never a fabricated finite

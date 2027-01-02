@@ -10,7 +10,7 @@
 #include <glintfx/export.hpp>
 #include <glintfx/platform/gl/context.hpp>
 
-// platform/loop/loop.hpp - the loop (GODS_LAWS.md GL-17/GL-19/GL-20/GL-22/GL-35): the main loop
+// platform/loop/loop.hpp - the loop: the main loop
 // every consumer of this library organizes its own frame around. gltfx_loop is the FOURTH handle
 // this library freezes (after gltfx_display, gltfx_window and gltfx_gl_context) - the one that
 // turns "pump the system, measure the frame, decide whether to draw, present" into one call a
@@ -48,7 +48,7 @@ class gltfx_window;
 
 // The ceiling gltfx_frame_tick::elapsed below is clamped to - public,
 // named, so a consumer reads the ACTUAL number this library enforces
-// instead of a literal copied into their own code (decision D-W6b-48: 250 ms is the value
+// instead of a literal copied into their own code (250 ms is the value
 // the loop's prior-art survey names as the industry reference for "how long can a single frame's
 // elapsed time be, before treating it as a genuine stall instead of a real frame"). A
 // gltfx_time_point read after a machine suspend/resume, or after a debugger pause, produces an
@@ -56,7 +56,7 @@ class gltfx_window;
 // core::gltfx_fixed_step_accumulate() (core/fixed_step.hpp) from ever seeing a multi-second
 // `elapsed` and reporting a spiral-sized step count on the very next call.
 //
-// LOOP-CONTRATO-HEADER (c): the jump this ceiling clamps has a
+// The jump this ceiling clamps has a
 // DIFFERENT origin per platform. Linux's own steady_clock does not
 // count time the machine spent suspended, Windows' does count it - so
 // without this ceiling, the very same suspend/resume would report a
@@ -81,7 +81,7 @@ struct gltfx_frame_tick {
     // Wall time since the PREVIOUS tick, per the SAME monotonic clock
     // core/time.hpp's own gltfx_now() reads - never negative (a clock
     // that appears to go backward reports zero, the same "no direction,
-    // no meaningful span" rule core/time.hpp's own D8 paragraph already
+    // no meaningful span" rule core/time.hpp's own total-function paragraph already
     // applies to a pure conversion), never larger than
     // k_gltfx_max_frame_elapsed above. Zero on the very first tick.
     // Zero-initialized by default - never left indeterminate if a
@@ -119,7 +119,8 @@ struct gltfx_frame_tick {
 };
 
 static_assert(std::is_standard_layout_v<gltfx_frame_tick>,
-              "GODS_LAWS.md GL-19 item 3: gltfx_frame_tick's layout is the contract itself");
+              "gltfx_frame_tick must keep a standard layout: its field order and offsets are part "
+              "of the binary interface");
 static_assert(std::is_trivially_copyable_v<gltfx_frame_tick>,
               "gltfx_frame_tick is a value type, safe to copy across the ABI boundary");
 
@@ -127,15 +128,18 @@ static_assert(std::is_trivially_copyable_v<gltfx_frame_tick>,
 // gltfx_loop_callbacks::on_event below receives.
 struct gltfx_input_event;
 
-// LOOP-CALLBACK-THROW (GODS_LAWS.md GL-17/GL-20/GL-22): the four function-pointer TYPES
+// The four function-pointer TYPES
 // gltfx_loop_callbacks below is built from - PLAIN pointer plus opaque
 // context, EACH carrying `noexcept` in its own type, never
-// `std::function`. This is docs/api-conventions.md's own R8 rule
-// applied a second time (the first was CORE-LOG's gltfx_log_sink_fn,
-// include/glintfx/core/log/sink.hpp), for a DIFFERENT one of R8's own
-// three reasons: not "called from any thread" (a loop callback is
-// single-threaded, set once, for one gltfx_loop::run() call) but
-// "`noexcept` has to live IN THE TYPE" - `std::function` erases the
+// `std::function`. The framework gives this shape to a public callback
+// that can be called from any thread, or replaced while the program
+// runs, such as the logging module's gltfx_log_sink_fn
+// (include/glintfx/core/log/sink.hpp). A loop callback is neither called
+// from another thread nor swapped while run() is executing: it is
+// single-threaded. It is handed to one run(callbacks) call, or stored by
+// set_callbacks() and then used by any number of run() calls. It takes
+// the same shape for another reason: `noexcept` has to live IN THE
+// TYPE - `std::function` erases the
 // exception-specification of whatever it wraps, so nothing in the
 // TYPE SYSTEM stops a consumer from handing run() a callback that
 // throws; a plain `noexcept` function-pointer type cannot even be
@@ -145,7 +149,7 @@ using gltfx_on_frame_fn = bool (*)(void *context, const gltfx_frame_tick &tick) 
 using gltfx_on_render_fn = void (*)(void *context, const gltfx_frame_tick &tick) noexcept;
 // Runs once per event of the step - see gltfx_loop_callbacks::on_event below.
 using gltfx_on_event_fn = void (*)(void *context, const gltfx_input_event &event) noexcept;
-// LAYER 2 (optional ownership, LOOP-CONTEXT-OWNERSHIP - honored by the
+// LAYER 2 (optional ownership - honored by the
 // loop, see gltfx_loop_callbacks::destroy_context below).
 using gltfx_loop_context_destroy_fn = void (*)(void *context) noexcept;
 
@@ -156,12 +160,12 @@ using gltfx_loop_context_destroy_fn = void (*)(void *context) noexcept;
 //   - The compiler refuses a callback that does not declare
 //     `noexcept`, AT THE CONSUMER'S OWN ASSIGNMENT LINE, before this
 //     library is ever called - proved by `loop_callbacks_type_test`'s own
-//     static_assert matrix (LOOP-CALLBACK-THROW).
+//     static_assert matrix.
 //   - No allocation, no standard-library type crossing the ABI: five
 //     plain pointers, standard layout, trivially copyable.
 //   - Callable from any binding this library ever supports (C, Rust
 //     via cbindgen, ...) with no dependency on this project's own
-//     C++ standard-library ABI (docs/api-conventions.md R8).
+//     C++ standard-library ABI, which std::function would always pull in.
 // ============================================================
 // WHAT THIS LAYER DOES NOT SOLVE (truth (a), stated so nobody has to
 // infer it from an absence):
@@ -194,8 +198,7 @@ struct gltfx_loop_callbacks {
     // meant to call run() for. Three ways to fill this in: a free
     // function, a stateless lambda that converts directly (both
     // available today), or an object-and-method pair through
-    // gltfx_bind_loop_callbacks() (platform/loop/loop_bind.hpp,
-    // LOOP-CALLBACK-BIND).
+    // gltfx_bind_loop_callbacks() (platform/loop/loop_bind.hpp).
     gltfx_on_frame_fn on_frame = nullptr;
 
     // Runs once per tick, ONLY when gltfx_frame_tick::should_render is
@@ -205,7 +208,7 @@ struct gltfx_loop_callbacks {
     // present whatever the back buffer already held, undefined content
     // from the consumer's own point of view.
     // The system may also refuse that presentation outright
-    // (platform/gl/context.hpp, item 2, PRESENT-EMPTY-FRAME); run()
+    // (platform/gl/context.hpp, item 2); run()
     // then ends with that error, unchanged (P9 below).
     // Draw in on_render every time; a clear is enough.
     gltfx_on_render_fn on_render = nullptr;
@@ -226,7 +229,7 @@ struct gltfx_loop_callbacks {
 
     // ============================================================
     // WHAT THIS LAYER SOLVES (layer 2 - optional ownership,
-    // LOOP-CONTEXT-OWNERSHIP, this field's own scope):
+    // this field's own scope):
     // ============================================================
     //   nullptr means `context` above is BORROWED - the consumer owns
     //   it and must keep it alive for at least as long as this loop can
@@ -243,8 +246,8 @@ struct gltfx_loop_callbacks {
     //   A non-null function here means ownership was
     //   HANDED OVER: this library destroys `context` through it,
     //   exactly once, on whichever of TWO lifetimes the consumer chose
-    //   BY THE METHOD THEY CALLED - never a sixth field (the leader
-    //   chose this, decision D-091011: the five-pointer
+    //   BY THE METHOD THEY CALLED - never a sixth field (the
+    //   five-pointer
     //   layout above stays frozen; a new method is a compatible
     //   addition, a new field is not):
     //     - gltfx_loop::run(gltfx_loop_callbacks) below: the context
@@ -263,12 +266,12 @@ struct gltfx_loop_callbacks {
     //   not from the instant it succeeds - a call this library refuses
     //   still destroys the context it was just handed (the same rule
     //   GLib's own GDestroyNotify documents for g_object_set_data_full,
-    //   read to learn the TECHNIQUE, GODS_LAWS.md GL-29/L-37, never
+    //   read to learn the TECHNIQUE, never
     //   copied: "the destroy callback is not called if data is NULL").
     gltfx_loop_context_destroy_fn destroy_context = nullptr;
 };
 
-// The layout IS the contract (GODS_LAWS.md GL-19 item 3, same discipline
+// The layout IS the contract (same discipline
 // gltfx_frame_tick's own static_assert above already states): five
 // plain pointers, nothing else, standard layout, trivially copyable -
 // safe to copy across the ABI boundary, no hidden invariant a caller
@@ -298,14 +301,14 @@ struct loop_internal_access {
     [[nodiscard]] static loop_impl *get(class gltfx_loop &loop) noexcept;
 };
 
-// gltfx_loop - the loop's own handle (decision D-W6b-41). Named-constructor idiom, the same shape
+// gltfx_loop - the loop's own handle. Named-constructor idiom, the same shape
 // gltfx_display:: open()/gltfx_window::open()/gltfx_gl_context::open() already use: open() is a
 // FALLIBLE static factory returning gltfx_rslt<gltfx_loop>, never a bare constructor that could
 // fail.
 //
 // ============================================================
 // THE PROMISES (each proven by the test named alongside it. This list is the canonical text of its
-// promises: changing any of them changes the public contract, GODS_LAWS.md GL-26):
+// promises: changing any of them changes the public contract):
 // ============================================================
 //
 //   P1. step() and present() never block indefinitely, with the
@@ -359,7 +362,7 @@ struct loop_internal_access {
 //       times per second, measured by DEADLINE (never accumulating
 //       drift), and changing the cap live takes effect on the very next tick, and a cap of 0
 //       means no cap. Coexists with vsync being on - whichever of the two
-//       is slower wins, by construction. LOOP-CONTRATO-HEADER (b): a
+//       is slower wins, by construction. Note: a
 //       cap set to the SAME rate as vsync's own refresh can visibly
 //       beat (frames landing early or late by one swap, in a pattern
 //       that repeats every few seconds) - this library measures that
@@ -379,11 +382,11 @@ struct loop_internal_access {
 //       ("destroy_context"), and a run()/run(callbacks)/
 //       set_callbacks() called from INSIDE this consumer's own
 //       on_event/on_frame/on_render ("running") -
-//       LOOP-CONTEXT-OWNERSHIP, D-LF-6d (gltfx_loop_callbacks::
+//       (gltfx_loop_callbacks::
 //       destroy_context's own header comment).
 //
 //   P9c. Every callback pointer's own TYPE requires `noexcept`
-//        (LOOP-CALLBACK-THROW, this header's own "WHAT THIS LAYER
+//        (this header's own "WHAT THIS LAYER
 //        DOES NOT SOLVE" comment above gltfx_loop_callbacks for what
 //        that does and does not protect a consumer from) - a function
 //        that omits it does not compile as an assignment to any field
@@ -396,13 +399,13 @@ struct loop_internal_access {
 //        (gltfx_gl_context::swap_buffers()) is still allowed; the loop
 //        simply never finds out.
 //
-//   P11. LOOP-CONTEXT-OWNERSHIP, form 1 (gltfx_loop_callbacks::
+//   P11. Context ownership, form 1 (gltfx_loop_callbacks::
 //        destroy_context's own header comment, truth (b1)): a context
 //        handed to run(callbacks) with destroy_context set is
 //        destroyed exactly once, after the last callback, on every
 //        return path - including refusal.
 //
-//   P12. LOOP-CONTEXT-OWNERSHIP, form 2 (truth (b2)): a context handed
+//   P12. Context ownership, form 2 (truth (b2)): a context handed
 //        to set_callbacks() is destroyed exactly once, when replaced
 //        by a later successful set_callbacks() or when the loop is
 //        destroyed, and survives any number of run() calls in
@@ -417,13 +420,13 @@ struct loop_internal_access {
 //   - A frame rate in a NUMBER - only measured, printed cadence.
 //   - An automatic fixed step - core/fixed_step.hpp's own
 //     gltfx_fixed_step is opt-in, never called by this loop on a
-//     consumer's behalf (P6 above, and GODS_LAWS.md GL-02).
+//     consumer's behalf (P6 above).
 //   - Occlusion by ANOTHER window, on a compositor that does not
-//     throttle frame callbacks for it (docs/gl-loop-portability-matrix.md - minimizing is promised
+//     throttle frame callbacks for it (minimizing is promised
 //     identical on both platforms; being merely covered by another window is not).
 //   - More than one thread - v1 is single-thread only, the same
 //     restriction gltfx_gl_context::make_current() already documents.
-//   - LOOP-CONTRATO-HEADER (d): a callback that takes long and reads
+//   - A callback that takes long and reads
 //     nothing meanwhile. On Linux
 //     the compositor can simply drop the connection outright,
 //     and step() and run() fail soon after. That is the
@@ -484,7 +487,7 @@ class gltfx_loop {
     // value" is what tells a reader that ownership of `context` may be
     // changing hands).
     //
-    // LOOP-CONTRATO-HEADER (a): the tick that received the close
+    // Note: the tick that received the close
     // request is still delivered in full before run() returns -
     // on_event runs for every event of the step, on_frame runs, and
     // on_render/present() run too if should_render was true, and only
@@ -501,7 +504,7 @@ class gltfx_loop {
     // own header comment for the rule both forms share.
     [[nodiscard]] GLINTFX_API gltfx_rslt<void> run(gltfx_loop_callbacks callbacks) noexcept;
 
-    // LOOP-CONTEXT-OWNERSHIP, form 2 (decision D-091011): stores `callbacks` for THIS loop,
+    // Context ownership, form 2: stores `callbacks` for THIS loop,
     // replacing whatever was stored before - validated the SAME way run(callbacks) above validates
     // its own argument (loop_callbacks_validation.hpp). Refused by name ("running") when called
     // from INSIDE this consumer's own on_event/on_frame/on_render (P9) - a re-entrant call here
@@ -513,7 +516,7 @@ class gltfx_loop {
     // this does NOT give you: there is no way to release the context
     // EARLIER than that (the same lifetime rule GLib's own
     // GDestroyNotify documents for g_object_set_data_full - read to
-    // learn the technique, GODS_LAWS.md GL-29/L-37, never copied) - a
+    // learn the technique, never copied) - a
     // consumer who wants to release earlier has only one answer:
     // borrow instead of handing over. Substituting a stored, owned
     // context destroys the PREVIOUS one, even if the consumer still

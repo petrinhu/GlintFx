@@ -22,7 +22,7 @@
 // (with a larger ceiling, say) does not bring them back. Choose the ceiling before the first call.
 //
 // THE CEILING. max_bytes is the most the input may hold; 0 selects k_default_max_stdin_bytes,
-// 512 MiB (leader, 25/12/2026). An input of exactly the ceiling passes.
+// 512 MiB. An input of exactly the ceiling passes.
 //
 // ERRORS:
 //   limit_exceeded, rejected_value "stdin_size"       the input is over the ceiling
@@ -49,13 +49,15 @@
 // the C or C++ stream: bytes already buffered by std::cin or stdio are not returned, and the
 // stream mode of the process is left as it is.
 //
-// The read lives in the library (GODS_LAWS.md GL-19: no operating-system header reaches the
+// The read lives in the library (no operating-system header reaches the
 // consumer). The vector is built here, inline, so it is allocated and freed on the consumer's side
-// of the boundary (docs/api-conventions.md R5(b)).
+// of the boundary: on Windows, memory taken by one C runtime and given back to another corrupts
+// the heap.
 
-// EXPERIMENTAL. This header is installed and usable, but it is outside the compatibility
-// contracts described in README.md ("Versioning and compatibility"): its functions may change, or
-// be removed, in any later release, without a MAJOR version bump. See README.md, "Status".
+// EXPERIMENTAL. This header is installed and usable, but it is outside
+// the framework's versioning and compatibility promises: its functions
+// and types may change, or be removed, in any later release, without a
+// MAJOR version bump (MAJOR is the first of the four numbers of a release).
 
 namespace glintfx::io {
 
@@ -101,7 +103,7 @@ gltfx_read_stdin_bytes(std::uint64_t max_bytes = 0) noexcept {
     try {
         return detail::collect_stdin_bytes(ceiling);
     } catch (...) {
-        // The one exception reachable here is an allocation failure (GL-22).
+        // The one exception reachable here is an allocation failure.
         return gltfx_rslt<std::vector<std::byte>>::err(gltfx_err(gltfx_err_code::out_of_memory));
     }
 }

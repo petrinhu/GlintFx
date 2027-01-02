@@ -6,13 +6,11 @@
 #include <glintfx/core/log/severity.hpp>
 #include <glintfx/export.hpp>
 
-// core/log/sink.hpp - CL-4 of CORE-LOG (wave W5, GODS_LAWS.md
-// GL-19/GL-22/GL-26): the public recebedor of structured log events -
-// plano/core-log.md Q1/Q5, decisions D-LOG-1 and D-LOG-5.
+// core/log/sink.hpp - the public recebedor of structured log events.
 //
-// PLAIN FUNCTION POINTER + OPAQUE CONTEXT (D-LOG-1), NOT
+// PLAIN FUNCTION POINTER + OPAQUE CONTEXT, NOT
 // std::function: this recebedor can be REGISTERED, TRADED and
-// INVOKED from any thread at any time (Q5), and a consumer's own
+// INVOKED from any thread at any time, and a consumer's own
 // binding (C, Rust via cbindgen, anything else) needs a plain,
 // C-callable pointer, not a C++ standard-library type whose ABI is
 // this project's own to freeze (the same reasoning gltfx_log_value,
@@ -21,7 +19,7 @@
 // (include/glintfx/gfui/node_view.hpp) is function-pointer-plus-
 // context for exactly this reason. The loop's own callbacks
 // (platform/loop/loop.hpp's own gltfx_loop_callbacks) use this SAME
-// shape today (fixed by LOOP-CALLBACK-THROW) - it went the OTHER way with
+// shape today (since the fix that keeps exceptions out of them) - it went the OTHER way with
 // `std::function` until then, and that was the bug: `std::function`
 // erases whether the wrapped callable is `noexcept`, so nothing in
 // the TYPE SYSTEM stopped a consumer from handing the loop a callback
@@ -36,25 +34,25 @@ namespace glintfx {
 using gltfx_log_sink_fn = void (*)(void *sink_context, const gltfx_log_event &event) noexcept;
 
 struct gltfx_log_sink {
-    // nullptr = no sink registered (Q1) - gltfx_log_set_sink with this
-    // left as nullptr REMOVES whatever was registered before (Q5).
+    // nullptr = no sink registered - gltfx_log_set_sink with this
+    // left as nullptr REMOVES whatever was registered before.
     gltfx_log_sink_fn function = nullptr;
     void *context = nullptr;
     // Emissions below this severity never reach `function` - checked
-    // BEFORE any field is built (Q4's cheap-when-disabled promise).
+    // BEFORE any field is built (the cheap-when-disabled promise).
     gltfx_log_severity minimum = gltfx_log_severity::info;
 };
 
 // Registers `sink`, returning whatever was registered before (GLFW's
-// own error-callback convention, plano/core-log.md 1.1) - never fails
-// (no allocation, GODS_LAWS.md GL-07/Q4), so this is not a
+// own error-callback convention) - never fails
+// (no allocation), so this is not a
 // gltfx_rslt<T>: R1 covers FALLIBLE calls, and this one cannot fail.
 //
-// PROMISE (D-LOG-5, Q5): the swap is atomic (one pointer). After this
+// PROMISE: the swap is atomic (one pointer). After this
 // call returns, no NEW emission reaches the sink that was just
 // replaced - but a call already in flight on ANOTHER thread may still
 // be running against it. This library never holds a lock while
-// calling `sink.function` (SDL issue #2463, plano/core-log.md 1.2: a
+// calling `sink.function` (SDL issue #2463: a
 // mutex held around the consumer's own callback serializes every
 // emitting thread behind the slowest sink and forces a recursive
 // lock the moment a sink itself logs) - a consumer using glintfx from

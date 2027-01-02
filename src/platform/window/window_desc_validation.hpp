@@ -44,7 +44,7 @@ namespace glintfx::platform {
 // each backend separately choosing to reject it (GODS_LAWS.md GL-04):
 // neither wayland_window_adapter nor win32_window_adapter is ever
 // reached with a zero dimension through this call path again. See
-// include/glintfx/platform/window/window.hpp's own "WHAT THIS FATIA
+// include/glintfx/platform/window/window.hpp's own "WHAT THIS HANDLE
 // FREEZES" item 5 for why zero means refusal, never "the system
 // chooses" - measured, this same fatia, against a real kwin_wayland
 // --virtual compositor: it echoes a requested zero straight back

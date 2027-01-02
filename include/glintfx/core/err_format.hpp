@@ -9,12 +9,12 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/core/err_code.hpp>
 
-// core/err_format.hpp - CE-5 of CORE-ERROR (GODS_LAWS.md
-// GL-17/GL-22): enumerates a gltfx_err as (name, value) TOKENS, for a
+// core/err_format.hpp - enumerates a gltfx_err as (name, value)
+// TOKENS, for a
 // consumer to build ITS OWN message in ITS OWN language.
 //
 // DESIGN DECISION, NOT A v1 GAP - THIS NEVER CHANGES (decision of the
-// leader, the CORE-ERROR item, 25/08/2026): the structured data
+// leader, 25/08/2026): the structured data
 // below IS the whole translation story. glintfx NEVER ships a message
 // catalog, in this release or any future one - "code=parse_failure
 // path=scene.rcss line=12" is the complete output; a consumer reading
@@ -22,21 +22,21 @@
 // scene.rcss na linha 12" or "Parse failed at scene.rcss:12" or a
 // machine log line, in whatever language and format THEY choose.
 // glintfx choosing the sentence would mean choosing the CONSUMER's
-// language, which an aberto-e-desconhecido consumer base (LEI ZERO)
+// language, which an aberto-e-desconhecido consumer base
 // makes impossible to get right even once, let alone for every locale.
 //
 // VOCABULARY, NOT PROSE: every `name` below is a stable identifier
 // (the literal C++ field names from err.hpp: "code", "path", "line",
 // ...), and the `code` field's own value is
-// gltfx_err_code_name(err.code()) - CE-1's identifier lookup,
+// gltfx_err_code_name(err.code()) - the error code's identifier lookup,
 // literally built "safe to log or match on", reused here for exactly
 // that. `err_format_test`'s own vocabulary case asserts on
 // this: no name contains a space, and the `code` value never does
 // either - the shape a natural-language sentence would have and an
 // identifier token never does.
 //
-// ABSENT FIELDS ARE OMITTED, NOT EMPTY (GODS_LAWS.md GL-22 read the
-// other way): err.hpp's own CE-3 convention already answers "was this
+// ABSENT FIELDS ARE OMITTED, NOT EMPTY: err.hpp's own diagnostic-context
+// convention already answers "was this
 // diagnostic field ever attached?" with 0/empty; this file reads that
 // SAME signal to decide whether the token appears in the output AT
 // ALL. A consumer scanning the returned vector never sees `line=0`
@@ -44,7 +44,7 @@
 // is a stronger, less error-prone signal to build a message from than
 // a zero a caller could mistake for a real line number.
 //
-// HEADER-ONLY BY DESIGN, NOT OVERSIGHT (the CE-2 lesson, applied
+// HEADER-ONLY BY DESIGN, NOT OVERSIGHT (the lesson of gltfx_err's own design, applied
 // here): gltfx_err_fields() below is `inline`, calling only gltfx_err's
 // ALREADY-EXPORTED plain accessors. If this were instead an EXPORTED
 // function returning std::vector<gltfx_err_field> BY VALUE across the
@@ -59,7 +59,7 @@
 
 namespace glintfx {
 
-// Not ABI-frozen (GODS_LAWS.md GL-19/GL-26): unlike gltfx_err, this type
+// Not ABI-frozen: unlike gltfx_err, this type
 // never crosses the library boundary as a parameter or return of an
 // EXPORTED function (see "HEADER-ONLY BY DESIGN" above) - it is
 // constructed and destroyed entirely inside the consumer's own
@@ -72,7 +72,7 @@ struct gltfx_err_field {
 };
 
 // Enumerates `err` as (name, value) tokens - `code` first, always
-// present (a gltfx_err always carries one); every CE-3 diagnostic
+// present (a gltfx_err always carries one); every diagnostic-context
 // field absent by its own 0/empty convention is OMITTED, not included
 // with an empty value. See the header comment above for why this
 // shape is permanent, not a placeholder for a future sentence-
@@ -82,7 +82,7 @@ struct gltfx_err_field {
     out.push_back({"code", std::string(gltfx_err_code_name(err.code()))});
 
     // Each guard reads the SAME 0/empty "was this ever attached?"
-    // signal err.hpp's own CE-3 accessors already establish - see the
+    // signal err.hpp's own diagnostic-context accessors already establish - see the
     // "ABSENT FIELDS ARE OMITTED" paragraph above.
     if (!err.path().empty()) {
         out.push_back({"path", std::string(err.path())});

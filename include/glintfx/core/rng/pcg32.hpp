@@ -8,7 +8,7 @@
 #include <glintfx/core/rng/impl/mode.hpp>
 
 // core/rng/pcg32.hpp - PCG-XSH-RR 64/32, the default generator for games, written from the
-// description in the PCG paper (https://www.pcg-random.org/paper.html; GL-29: nothing copied).
+// description in the PCG paper (https://www.pcg-random.org/paper.html; nothing copied).
 // Part of core/rng.hpp, which holds the contract of the whole module. The bodies are in
 // core/rng/impl/pcg32_body.hpp: compiled once into the library, or inline here (rng/impl/mode.hpp).
 
@@ -31,11 +31,14 @@ struct gltfx_pcg32 {
 // Layout as contract, checked at compile time (sizeof 16, alignment 8,
 // trivially copyable).
 static_assert(sizeof(gltfx_pcg32) == 2 * sizeof(std::uint64_t),
-              "gltfx_pcg32 footprint is frozen ABI, GL-19/GL-26 (RNG-PCG32)");
+              "gltfx_pcg32's size is part of the binary interface: changing it breaks programs "
+              "built against an earlier release");
 static_assert(alignof(gltfx_pcg32) == alignof(std::uint64_t),
-              "gltfx_pcg32 alignment is frozen ABI, GL-19/GL-26 (RNG-PCG32)");
+              "gltfx_pcg32's alignment is part of the binary interface: changing it breaks "
+              "programs built against an earlier release");
 static_assert(std::is_trivially_copyable_v<gltfx_pcg32>,
-              "gltfx_pcg32 must stay trivially copyable, frozen ABI, GL-19/GL-26 (RNG-PCG32)");
+              "gltfx_pcg32 must stay trivially copyable, so a generator can be passed by value "
+              "across the shared library boundary");
 
 namespace detail {
 // Multiplier of the 64-bit linear congruence that drives the state (the paper's constant).

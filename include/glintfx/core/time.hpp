@@ -6,16 +6,14 @@
 
 #include <glintfx/export.hpp>
 
-// core/time.hpp - CORE-TIME (wave W3, GODS_LAWS.md GL-19/GL-20/GL-26):
-// the core layer's public representation of elapsed time and duration.
-// Value types of the core layer (GODS_LAWS.md GL-19's opacity clause is
-// scoped to "handle e subsistema com estado" - these are neither; the
-// layout stable IS the contract, the same exception glintfx::version
+// core/time.hpp - the core layer's public representation of elapsed time and duration.
+// Value types of the core layer (the project's opacity rule is
+// limited to a handle or a subsystem that holds state - these are neither; the
+// stable layout IS the contract, the same exception glintfx::version
 // and glintfx::gltfx_rgba already use).
 //
-// THE ONE DECISION OF THE PROJECT LEADER THIS FREEZES, 27/08/2026, via
-// AskUserQuestion (scope §2, decision 3 - verbatim, choosing
-// between the two options he was shown): "Exato, com atalho".
+// THE ONE DESIGN DECISION THIS FREEZES, 27/08/2026, chosen between two
+// options: an exact count, with a shortcut to seconds.
 //
 //   The library reports elapsed time as an EXACT INTEGER COUNT of a
 //   tiny unit, which NEVER ACCUMULATES ERROR, plus a ready-made
@@ -24,24 +22,24 @@
 //   use and DRIFTS over hours of runtime, exactly the regime a game
 //   runs in.
 //
-//   The product reasoning, his own words: precision for whoever needs
+//   The product reasoning: precision for whoever needs
 //   it, convenience for whoever does not, without forcing anyone to
 //   choose between the two.
 //
-// THE UNIT is nanoseconds - the same "unidade minuscula" the prior-art
+// THE UNIT is nanoseconds - the same tiny unit the prior-art
 // research behind this choice settled on
-// (SDL3's SDL_GetTicksNS(), a 64-bit nanosecond count; GODS_LAWS.md
-// GL-29: the TECHNIQUE was read to learn from, nothing here is copied -
+// (SDL3's SDL_GetTicksNS(), a 64-bit nanosecond count;
+// the TECHNIQUE was read to learn from, nothing here is copied -
 // no shared name, no shared signature, no shared code). A signed
 // 64-bit nanosecond count covers roughly 292 years before it
 // overflows, far past any plausible single process runtime.
 //
 // THIS HEADER CARRIES THE REPRESENTATION AND EXACTLY ONE READING,
-// gltfx_now() below (decision D-W6b-52):
+// gltfx_now() below:
 // gltfx_now() reads std::chrono::steady_clock::now(), part of the C++
 // STANDARD LIBRARY, never the operating system's own clock API
-// directly - GODS_LAWS.md GL-07 admits the standard library (only a
-// third-party dependency or vendored code is forbidden); GL-19 forbids
+// directly - the zero-dependency rule admits the standard library (only a
+// third-party dependency or vendored code is forbidden); the layering rule forbids
 // the OPERATING SYSTEM in the core layer, and `layers_test`
 // does not treat <chrono> as an operating-system header (it has never
 // needed to - no other core header includes it either). The platform
@@ -50,25 +48,27 @@
 // (the loop, platform/loop/loop.hpp). WHAT STAYS OUT OF SCOPE, ON
 // PURPOSE, EVEN NOW: the compositor's own reported presentation time
 // (Wayland's wp_presentation protocol) - a real, separate clock a
-// future slice may read, never this one (LOOP-PRESENTATION-TIME).
+// future slice may read, never this one.
 //
 // CORRECTION to a claim this paragraph used to make, found and fixed
-// the same commit gltfx_now() was added (GODS_LAWS.md L-17's own "o
-// gemeo exato" - the same discipline the "CORRECTION" paragraph below
+// the same commit gltfx_now() was added (the fix-the-twin rule: fix the
+// exact twin too - the same discipline the "CORRECTION" paragraph below
 // already applies to color.hpp): an earlier revision said reading the
 // real clock "belongs to the platform layer, and lands in a later
 // slice... that CONSUMES this one, never the other way around" - true
-// the day it was written, false the moment the loop's own plan (finding F16) decided the reading
+// the day it was written, false the moment the loop's own plan decided the reading
 // itself belongs in THIS header, not one layer up.
 //
-// NAMES AND SHAPE BELOW - implementer inference, NOT a leader decision
-// (GODS_LAWS.md GL-27, the same discipline color.hpp's own header
+// NAMES AND SHAPE BELOW - design choices made HERE, NOT part of the decision above
+// (the same discipline color.hpp's own header
 // comment already applies to gltfx_rgba8 and to its field names):
 //
 //   - `gltfx_duration`/`gltfx_time_point`, not the unprefixed
 //     `duration`/`time_point`: those two unprefixed spellings are
 //     EXACTLY std::chrono::duration and std::chrono::time_point,
-//     docs/api-conventions.md R6's own collision class (CE-1's
+//     the collision the naming rule of the public surface forbids: a public name
+//     never collides with a system macro nor with a name the standard library
+//     already uses (err_code.hpp's
 //     error_code -> gltfx_err_code finding is the precedent this
 //     mirrors) - and a stronger case than that finding, because the
 //     spelling match here is total, not partial. A 2D engine's own
@@ -83,8 +83,8 @@
 //     collision-check gate (`public_name_collision_test`, a shell script until
 //     04/09/2026 and Python since) declared an operator. A named function is
 //     the
-//     smaller, better understood surface - GODS_LAWS.md GL-17's
-//     "monolito nasce por conveniencia local" cuts the other way just
+//     smaller, better understood surface - the design rule's
+//     warning that a monolith is born of local convenience cuts the other way just
 //     as well against "just this once, an operator is nicer to read".
 //   - field names `nanoseconds` (gltfx_duration) and `ticks`
 //     (gltfx_time_point), deliberately DIFFERENT words for the same
@@ -100,16 +100,15 @@
 // EXACTLY FOUR public free functions ship in this header - the closed
 // set time_test.cpp's own enumeration test
 // (every_public_time_operation_is_exercised) checks its printed count
-// against (GODS_LAWS.md GL-40): gltfx_duration_between(),
+// against: gltfx_duration_between(),
 // gltfx_duration_to_seconds(), gltfx_duration_from_seconds(), and
-// gltfx_now() (D-W6b-52, added in lockstep with this sentence and that
+// gltfx_now() (added in lockstep with this sentence and that
 // test's own k_all_operations array - the count was THREE until this
 // slice, the same contract err_code_test.cpp's own header comment
 // already documents for k_all_codes). A fifth added later means
 // updating both again.
 //
-// THE RULE THAT STAYS, bigger than this header (CTO decision in autonomous
-// mode, adversarial review, 28/08/2026 - canonical record: decision D8 - this
+// THE RULE THAT STAYS, bigger than this header (28/08/2026 - this
 // paragraph is the precedent for every FUTURE pure math/conversion function this
 // project writes, not just the two below):
 //
@@ -119,14 +118,14 @@
 //   SAME side; a non-number, which has no direction, goes to zero),
 //   NEVER undefined behavior, NEVER fallible. Diagnosing invalid input
 //   is the INGESTION BOUNDARY's job (a file reader, a loader) - that is
-//   the layer that returns through the error channel (GODS_LAWS.md
-//   GL-22), never a pure conversion sitting behind it.
+//   the layer that returns through the error channel, never a pure
+//   conversion sitting behind it.
 //
 // WHY THIS PROJECT CANNOT LEAN ON THE SANITIZER HERE, stated once so
 // every future conversion inherits the lesson instead of relearning it:
 // part of what this rule guards against happens INSIDE the system's own
 // math library (std::llround, called from gltfx_duration_from_seconds()
-// below) - GODS_LAWS.md GL-23's ASan/UBSan gate does not instrument
+// below) - the project's ASan/UBSan gate does not instrument
 // glibc's own compiled code, and (separately, an already-open finding)
 // this project's sanitizer CI job does not currently fail the build
 // even when it DOES trap. There is no net under either of these two
@@ -146,7 +145,7 @@
 namespace glintfx {
 
 // An exact elapsed span of time, as an integer count of nanoseconds -
-// the CANONICAL form decision 3 above names. Trivial aggregate, same
+// the CANONICAL form the decision above names. Trivial aggregate, same
 // shape as glintfx::version/glintfx::gltfx_rgba - no user-declared
 // special member to default (Rule of Zero).
 struct gltfx_duration {
@@ -200,7 +199,8 @@ struct gltfx_time_point {
 [[nodiscard]] GLINTFX_API gltfx_duration gltfx_duration_between(gltfx_time_point earlier,
                                                                 gltfx_time_point later) noexcept;
 
-// The convenience conversion decision 3's "atalho" names. Reads the
+// The convenience conversion the decision above calls the
+// shortcut to seconds. Reads the
 // canonical count fresh from `d.nanoseconds` and divides by one
 // billion - nothing here is cached or accumulated, so repeated calls
 // on the SAME gltfx_duration never compound rounding error onto each
@@ -250,7 +250,7 @@ struct gltfx_time_point {
 [[nodiscard]] GLINTFX_API gltfx_duration gltfx_duration_from_seconds(double seconds) noexcept;
 
 // The one real clock reading this project's core layer produces
-// (decision D-W6b-52) - see this file's
+// - see this file's
 // own top comment for what it reads and why that reading belongs here
 // rather than in the platform layer. Two readings from two calls to
 // this SAME function, in the SAME process, are the only pair

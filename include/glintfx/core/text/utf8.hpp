@@ -7,7 +7,7 @@
 
 #include <glintfx/export.hpp>
 
-// core/text/utf8.hpp - PUBLIC-UTF8-CHECK (W9): the one public check for UTF-8 validity.
+// core/text/utf8.hpp - the one public check for UTF-8 validity.
 //
 // gltfx_utf8_validate() says how far the text is valid and whether it ended in the middle of a
 // character. gltfx_utf8_is_valid() is the plain yes/no answer, defined as

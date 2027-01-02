@@ -8,14 +8,14 @@
 #include <glintfx/core/time.hpp>
 #include <glintfx/export.hpp>
 
-// core/fixed_step.hpp - the loop, slice 6a (decision D-W6b-47, GODS_LAWS.md
-// GL-02/GL-19/GL-20/GL-26): the ONE optional atom a consumer reaches for when it wants a passo fixo
+// core/fixed_step.hpp - part of the loop: the ONE optional atom a consumer reaches for
+// when it wants a passo fixo
 // (physics, game rules) instead of the loop's own raw, variable gltfx_frame_tick:: elapsed
 // (platform/loop/loop.hpp).
 //
 // WHY THIS EXISTS AT ALL, INSTEAD OF THE LOOP JUST IMPOSING A FIXED
 // STEP (prior art read to learn
-// from, GODS_LAWS.md GL-29, nothing copied): GODS_LAWS.md GL-02 forbids
+// from, nothing copied): the project's scope rule forbids
 // application-level RULES inside this library, and "which dt the
 // physics uses" is exactly that - a game rule, not a framework
 // concern. A loop that imposed a fixed step on every consumer would
@@ -46,7 +46,7 @@
 // this field provides, because nothing about gltfx_fixed_step itself
 // knows where that duration came from.
 //
-// TOTAL, per core/time.hpp's own D8 rule (the same precedent that
+// TOTAL, per core/time.hpp's own total-function rule (the same precedent that
 // rule's own paragraph names for "every future pure math/conversion
 // function this project writes"): `dt <= 0` has no meaningful step
 // size to divide by - gltfx_fixed_step_accumulate() below returns an
@@ -60,7 +60,7 @@ namespace glintfx {
 // independent fixed-rate subsystem (physics, a deterministic
 // simulation, and so on each get their own, the same way a consumer
 // owns one gltfx_loop per window). Value type of the core layer
-// (GODS_LAWS.md GL-19's opacity clause is scoped to "handle e
+// (the project's opacity rule is scoped to "handle e
 // subsistema com estado" - this carries state, but no RESOURCE and no
 // hidden invariant a caller could violate by touching a field
 // directly, the same class core/time.hpp's own two value types and
@@ -86,7 +86,8 @@ struct gltfx_fixed_step {
 };
 
 static_assert(std::is_standard_layout_v<gltfx_fixed_step>,
-              "GODS_LAWS.md GL-19 item 3: gltfx_fixed_step's layout is the contract itself");
+              "gltfx_fixed_step must keep a standard layout: its field order and offsets are part "
+              "of the binary interface");
 static_assert(std::is_trivially_copyable_v<gltfx_fixed_step>,
               "gltfx_fixed_step is a value type, safe to copy across the ABI boundary");
 

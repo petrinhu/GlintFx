@@ -15,7 +15,7 @@
 // DETERMINISM. Repeated calls with the same inputs in the same process give
 // bit-identical results. Proved by: projected_shadow_test.
 // Between different computers or systems, the same bits are not promised.
-// The rule of the project (decisions D-W8-27 and D-W8-323) is that each
+// The rule of the project is that each
 // component agrees within 4 ULP of the scale of the account: at most
 // 4 * ulp(M) from the expected value, M being the largest absolute value
 // among the inputs and the outputs of that projection (coordinates, heights
@@ -68,8 +68,8 @@ struct gltfx_standing_piece_2d {
     double height = 0.0;
 };
 
-// REFUSALS, all gltfx_err with code invalid_argument and the field named in
-// rejected_value() (docs/api-conventions.md R1, R4):
+// REFUSALS, all returned through the gltfx_rslt as a gltfx_err with code
+// invalid_argument and the field named in rejected_value():
 //   "elevation"    : the elevation is not in (0, 90] degrees;
 //   "light_height" : the point light's height is not finite, or not greater
 //                    than piece.height;

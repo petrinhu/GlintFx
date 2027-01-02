@@ -4,12 +4,12 @@
 
 #include <cstdint>
 
-// platform/loop/loop_context_mark.hpp - LOOP-CONTEXT-MARK (S1d, GODS_LAWS.md GL-17/GL-19/GL-20/
-// GL-22/GL-28/GL-32): layer 4 of the four-layer contract loop.hpp's own gltfx_loop_callbacks builds
-// (docs/api-conventions.md R10) - an OPT-IN, DEBUG-ONLY liveness mark a consumer's own type can
-// inherit from, so the thunks loop_bind.hpp's own layer 3 generates can catch, in a build where
-// NDEBUG is undefined, the single most dangerous way layer 3's own borrowing contract can be
-// violated: calling a bound method on an object whose destructor has already run.
+// platform/loop/loop_context_mark.hpp - layer 4 of the four layers that hand your callbacks to
+// gltfx_loop_callbacks (layers 1 and 2 are gltfx_loop_callbacks itself, in loop.hpp; layer 3
+// is the typed binding of loop_bind.hpp) - an OPT-IN, DEBUG-ONLY liveness mark a consumer's
+// own type can inherit from, so the thunks loop_bind.hpp's own layer 3 generates can catch, in a
+// build where NDEBUG is undefined, the single most dangerous way layer 3's own borrowing contract
+// can be violated: calling a bound method on an object whose destructor has already run.
 //
 // ============================================================
 // THE EFFECT, IN ONE SENTENCE: a consumer who writes `struct my_app :
@@ -24,7 +24,7 @@
 // it.
 // ============================================================
 //
-// PRECEDENT (finding F22): the SAME shape
+// PRECEDENT: the SAME shape
 // include/glintfx/core/err.hpp already uses for gltfx_rslt<T>::
 // value()/err()'s own debug-only precondition guard - a check
 // compiled ONLY into a build without NDEBUG, that turns an existing
@@ -34,7 +34,7 @@
 // unchanged, just guarding a DIFFERENT precondition (an object's own
 // lifetime, not a gltfx_rslt<T>'s active alternative).
 //
-// WHERE THE CHECK LIVES, AND WHY IT CANNOT LIVE ANYWHERE ELSE (F21):
+// WHERE THE CHECK LIVES, AND WHY IT CANNOT LIVE ANYWHERE ELSE:
 // this library's own .so/.dll is compiled ONCE, by whoever distributes
 // it, in whatever mode THEY chose - a consumer may compile their OWN
 // translation unit in Debug regardless. The check this header enables
@@ -43,7 +43,7 @@
 // which is compiled into the library's already-built binary and can
 // never see the consumer's own NDEBUG setting.
 //
-// WHY A BASE CLASS, NOT A MEMBER (measured, F19): `[[no_unique_
+// WHY A BASE CLASS, NOT A MEMBER (measured): `[[no_unique_
 // address]]` is not honored by MSVC (`[[msvc::no_unique_address]]` is
 // a SEPARATE attribute it requires instead) - the empty-base-class
 // optimization IS honored by all three compilers this project
@@ -84,7 +84,7 @@ inline constexpr std::uint32_t k_gltfx_loop_context_mark_live = 0x584C5447;
 //     base class is empty, and the empty-base-class optimization
 //     every compiler this project targets already applies makes a
 //     derived object's size identical to one that never inherited
-//     from this class at all (F19; proved by the static_assert of
+//     from this class at all (proved by the static_assert of
 //     `loop_context_mark_test`).
 // ============================================================
 // WHAT THIS LAYER DOES NOT SOLVE - stated so nobody has to infer it

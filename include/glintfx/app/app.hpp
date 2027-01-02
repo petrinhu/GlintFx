@@ -12,10 +12,10 @@
 #include <glintfx/platform/loop/loop.hpp>
 #include <glintfx/platform/window/window.hpp>
 
-// glintfx/app/app.hpp - APP-RUN: the application
+// glintfx/app/app.hpp - the application
 // layer. gltfx_run_app() opens the display, window, GL context, 2D renderer and loop, calls your
 // callbacks, and closes everything in reverse order. The layers below it never include this
-// header: the application layer sits on top of them (GODS_LAWS.md GL-19).
+// header: the application layer sits on top of them.
 
 namespace glintfx {
 
@@ -24,7 +24,7 @@ struct gltfx_app_desc {
     gltfx_window_desc window;
     gltfx_gl_context_desc context{};
     gltfx_renderer_2d_desc renderer{};
-    // The colour the frame starts with when the game draws nothing (APP-RUN 2b, criterion 4c). A
+    // The colour the frame starts with when the game draws nothing. A
     // begin_frame() with its own clear colour replaces it; one with no clear colour draws over it.
     gltfx_rgba background_color{0.2F, 0.2F, 0.2F, 1.0F};
     // false: no background is painted, and an empty frame is the game's own (it may be refused by
@@ -39,7 +39,7 @@ class gltfx_app {
   public:
     gltfx_app(const gltfx_app &) = delete;
     gltfx_app &operator=(const gltfx_app &) = delete;
-    // Declared as in the approved signatures; defined by APP-RUN 2, which binds them to the real
+    // Declared as in the approved signatures; defined in the library, which binds them to the real
     // pieces.
     // Each piece belongs to the run, not to the game: do not move it, and do not keep the
     // reference after on_stop returns. The run closes it, in reverse order, when the run ends.

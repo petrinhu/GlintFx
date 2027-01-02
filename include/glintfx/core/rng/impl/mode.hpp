@@ -2,7 +2,7 @@
 // Additional permission for the Steamworks SDK: see STEAMWORKS-EXCEPTION.md
 #pragma once
 
-// core/rng/impl/mode.hpp - the two modes of core/rng.hpp (RNG-COMPILED-FN, GL-20, GL-26). One body,
+// core/rng/impl/mode.hpp - the two modes of core/rng.hpp. One body,
 // two spellings, chosen by one definition on the library target:
 //
 //   GLINTFX_RNG_COMPILED defined (glintfx_library, and whoever links it through CMake): the

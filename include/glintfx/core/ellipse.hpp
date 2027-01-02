@@ -7,12 +7,11 @@
 
 // core/ellipse.hpp. An ellipse in WORLD space:
 // centre, two radii, and a rotation about the centre. A circle is an ellipse whose two radii are
-// equal; there is no second type for it (GODS_LAWS.md GL-17).
+// equal; there is no second type for it.
 //
 // The radii are NAMED (radius_x, radius_y), not a pair: the reader sees which
 // one is horizontal before the rotation is applied. The rotation is
-// gltfx_angle, never a bare double, so degrees cannot pass for radians
-// (GODS_LAWS.md GL-19).
+// gltfx_angle, never a bare double, so degrees cannot pass for radians.
 //
 // Pure geometry, like core/quad.hpp: no drawing, no GL, no operating system.
 

@@ -9,15 +9,14 @@
 #include <glintfx/core/err.hpp>
 #include <glintfx/export.hpp>
 
-// platform/gl/gpu.hpp - GL-CONTEXT/GL-GPU-KIND (decisions D-W6b-13/14, D-W6b-30 and D-W6b-37/38,
-// GODS_LAWS.md GL-19/GL-26): the ONE thing this library promises about which GPU(s) render a
+// platform/gl/gpu.hpp - the ONE thing this library promises about which GPU(s) render a
 // consumer's contexts - INFORMING, never CHOOSING (sec. 10.1's own busca: choosing a GPU is a
 // request the executable itself has to make on Windows - exported variables an .exe carries, not a
 // .dll - and a best-effort environment variable read by the DRIVER on Linux; neither is something
 // this library can guarantee alone, on either system).
 //
 // `unknown` IS THE HONEST DEFAULT, NEVER "PROVAVELMENTE INTEGRADA"
-// (D-W6b-13, verbatim in the plan): a system that never told this
+// (verbatim in the plan): a system that never told this
 // library which GPU it is using, or how to classify it, reports
 // `unknown`, not a guess.
 //
@@ -25,7 +24,7 @@
 // verbatim: "quem identifica as placas de video e o OS... nos nao
 // precisamos assumir tarefas do OS quanto a hardware"): the CLASSIFI-
 // CATION rules themselves are never this header's job - they live in
-// the platform-specific atoms GL-GPU-KIND adds, each one a QUESTION TO
+// the platform-specific atoms that classify the GPU, each one a QUESTION TO
 // THE SYSTEM, never a verdict this library invents.
 //
 // GLINTFX-DRM-DRIVER-TABLE: amdgpu i915 xe nouveau
@@ -50,10 +49,10 @@
 //     hpp/memory_separation_kind.hpp, shared with Windows below).
 //   - Windows: DXCore's own `IsHardware`/`IsIntegrated` properties, per
 //     adapter, WITHOUT counting how many adapters exist (dxcore_gpu_
-//     kind.hpp) - DXGI plays no part in this decision (D-W6b-37: "DXGI sai do
+//     kind.hpp) - DXGI plays no part in this decision ("DXGI sai do
 //     desenho inteiro"). The GL_NVX via 2
 //     above serves as Windows' own reserve for when DXCore itself does
-//     not answer `IsIntegrated` (D-W6b-37 regra 4).
+//     not answer `IsIntegrated`.
 //
 // `name` (below) is NEVER INTERPRETED BY TEXT (sec. 10's CTO
 // instruction, verbatim): GL_RENDERER has no standardized format,
@@ -69,8 +68,8 @@
 // on the WRONG GPU of a hybrid laptop is a real, widely-reported
 // complaint (Godot #81870/#28437, godot-proposals #5230, Road to
 // Vostok/Tom's Hardware forum threads) - and so is the opposite ("I
-// want the integrated one and it keeps waking the dedicated one"). V1
-// does NOT pick a GPU for the consumer (that stays `GL-GPU-PREFERENCE`,
+// want the integrated one and it keeps waking the dedicated one"). Version 1
+// does NOT pick a GPU for the consumer (that stays
 // out of scope); it answers the two questions a consumer needs to
 // SHOW the player which GPU is active and that another one exists:
 // gltfx_gl_context::gpu() (context.hpp) for "where am I running right
@@ -91,7 +90,7 @@
 namespace glintfx {
 
 // Four values, closed (sec. 10.1's own "as regras sao FECHADAS", plus
-// D-W6b-13's own contract): `unknown` is both the numeric first value
+// this header's own contract): `unknown` is both the numeric first value
 // AND gltfx_gpu_info's own default-constructed state below - the same
 // "a value nobody set reads back as the honest default" convention
 // gltfx_gfx_option_when::read_only plays for gltfx_gfx_option_info
@@ -108,14 +107,14 @@ enum class gltfx_gpu_kind : std::uint8_t {
 // when this GPU's position in gltfx_gpu_enumeration::at() is not known
 // - EITHER because no gltfx_gpu_enumeration has been queried yet, OR
 // because the enumeration ran and this GPU could not be matched inside
-// it (D-W6b-33: NOT the same thing as index 0, a real, addressable
+// it (NOT the same thing as index 0, a real, addressable
 // position). The maximum std::uint32_t value: no real enumeration this
 // library builds ever has four billion entries, so this can never
 // collide with a genuine index.
 inline constexpr std::uint32_t k_gltfx_gpu_index_unknown = 0xFFFFFFFFu;
 
 // What a concrete, open gltfx_gl_context knows about the GPU it is
-// rendering on, right now (D-W6b-13's own consolidation of the two
+// rendering on, right now (the plan's own consolidation of the two
 // separate accessors an earlier draft of this plan proposed - gpu_
 // kind()/gpu_name() - into the ONE value type gltfx_gl_context::gpu()
 // returns). `name` is whatever GL_RENDERER the driver reports - always
@@ -124,12 +123,12 @@ inline constexpr std::uint32_t k_gltfx_gpu_index_unknown = 0xFFFFFFFFu;
 // log, even on a system this library cannot classify.
 //
 // `enumeration_index` is the position this GPU has in gltfx_gpu_
-// enumeration::at() (GL-GPU-KIND, this fatia) - `k_gltfx_gpu_index_
+// enumeration::at() - `k_gltfx_gpu_index_
 // unknown` until a gltfx_gpu_enumeration has actually been queried and
 // this GPU located inside it (a consumer that never calls query() sees
 // the sentinel forever, never a fabricated 0 - CHANGE OF BEHAVIOR,
-// dated 06/09/2026: an earlier draft of this same field, before GL-
-// GPU-KIND existed, always read back 0). NOT spelled `index` (docs/
+// dated 06/09/2026: an earlier draft of this same field, before the
+// enumeration existed, always read back 0). NOT spelled `index` (docs/
 // api-conventions.md R6): the bare form collides with a REAL, active
 // macro this project's own five target platforms can still reach
 // transitively through a windowing system header this project's own
@@ -144,19 +143,19 @@ struct gltfx_gpu_info {
     std::uint32_t enumeration_index = k_gltfx_gpu_index_unknown;
 };
 
-// Opaque (GODS_LAWS.md GL-19): the real layout - a std::vector<gltfx_
+// Opaque: the real layout - a std::vector<gltfx_
 // gpu_info> plus the std::string storage its own string_view names
 // point into (gpu_enumeration_impl.hpp) - lives entirely inside gpu_
 // enumeration_facade.cpp, never installed, never public. The SAME
 // shape gl_context_impl/window_impl already use one header over.
 struct gpu_enumeration_impl;
 
-// gltfx_gpu_enumeration - "what else does this machine have" (D-W6b-
-// 20/33, this header's own top comment): every GPU this system's own
+// gltfx_gpu_enumeration - "what else does this machine have" (this
+// header's own top comment): every GPU this system's own
 // mechanism (EGL device enumeration + kernel DRM ioctl on Linux,
 // DXCore adapter enumeration on Windows) reports, DEDUPLICATED (a
 // single physical card enumerated twice by the platform's own API,
-// F3's own NVIDIA-seen-twice case - proved by `egl_device_dedup_test`'s
+// the NVIDIA-seen-twice case - proved by `egl_device_dedup_test`'s
 // own egl_device_dedup_closed_5_cell_enumeration - never counted as
 // two GPUs), in the SAME gltfx_gpu_kind/name shape
 // gltfx_gl_context::gpu() already uses.
@@ -180,7 +179,7 @@ class gltfx_gpu_enumeration {
     // has no way to enumerate" - it fails with gltfx_rslt's own error
     // path, `gltfx_err_code::unsupported`, `rejected_value()` naming
     // the missing mechanism ("egl_device_enumeration" on Linux,
-    // "dxcore" on Windows) - GODS_LAWS.md GL-40's own "contou zero,
+    // "dxcore" on Windows) - the quality-gate rule's own "contou zero,
     // reprova" is a caller-side floor (`count() >= 1`), not something
     // this factory silently swallows into an empty success.
     [[nodiscard]] GLINTFX_API static gltfx_rslt<gltfx_gpu_enumeration> query() noexcept;

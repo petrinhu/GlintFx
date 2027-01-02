@@ -50,7 +50,7 @@
 // this fixture needs window.toplevel() (the raw xdg_toplevel*) to
 // trigger a REAL, protocol-driven resize - xdg_toplevel_set_fullscreen()
 // - which the public gltfx_window surface deliberately does not expose
-// (include/glintfx/platform/window/window.hpp's own "WHAT THIS FATIA
+// (include/glintfx/platform/window/window.hpp's own "WHAT THIS HANDLE
 // FREEZES" list: v1 has no resize/fullscreen request at all). This is
 // the SAME reasoning egl_protocol_error_smoke.cpp already gives for
 // reaching into wayland_window_adapter/wayland_egl_context_adapter

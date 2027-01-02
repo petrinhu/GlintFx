@@ -44,7 +44,11 @@
 //
 // noexcept throughout: every fallible signature here is noexcept. A
 // failure inside the library is translated into a gltfx_err before the
-// call returns, and no exception crosses the boundary.
+// call returns, and no exception crosses the boundary. One known
+// exception to "the call returns": in a Debug build of the Microsoft C++
+// library (its iterator debugging on, the default of that configuration),
+// building the context of an error can ask for memory inside a function
+// that promised not to throw, and without that memory the process ends.
 
 namespace glintfx {
 

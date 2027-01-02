@@ -1,6 +1,6 @@
 # Veredito: revisão da carga de biblioteca pela pasta de sistema no Windows
 
-Commit revisado: 10abff1ace67cb82a93a5a07f57f082a680e7c70
+Commit revisado: 1ede6e31a1fd045be5d24d87f3a11ad94e10f8b7
 
 Veredito: APROVADO
 
@@ -63,3 +63,5 @@ Main review, round 2, on the adjustment made after round 1. In round 1, the revi
 
 - The full CI of this commit has not run yet. It will run on the PR.
 - The merge requires the CI of the head commit to finish green (GL-50).
+
+Conferência do main sobre `1ede6e31`, um merge de dois pais: `git show 1ede6e31 --cc` sai vazio, e `git diff 1ede6e31^1 1ede6e31` traz só `README.md`, `docs/wiki/API-Core.md`, `docs/wiki/API-PNG.md` e `docs/reviews/veredito-wiki-sync-0201.md`, todos vindos do tronco.

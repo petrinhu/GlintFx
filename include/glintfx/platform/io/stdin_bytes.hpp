@@ -22,7 +22,7 @@
 // (with a larger ceiling, say) does not bring them back. Choose the ceiling before the first call.
 //
 // THE CEILING. max_bytes is the most the input may hold; 0 selects k_default_max_stdin_bytes,
-// 512 MiB (leader, 25/12/2026). An input of exactly the ceiling passes.
+// 512 MiB. An input of exactly the ceiling passes.
 //
 // ERRORS:
 //   limit_exceeded, rejected_value "stdin_size"       the input is over the ceiling

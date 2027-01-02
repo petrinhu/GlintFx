@@ -161,8 +161,7 @@ struct gltfx_png_sizes {
 // WALK) and answers how much memory gltfx_png_decode() needs to write the
 // image in `output_format`. Reads `file` only during this call and keeps
 // nothing. The refusals, the first that applies wins (an argument refusal
-// attaches no byte_offset(), which then reads 0, the same as a byte_offset()
-// never attached):
+// points at no byte of `file`, so its byte_offset() reads 0):
 //   - every refusal of the chunk walk, with `options`;
 //   - invalid_argument, rejected_value() "output_format": `output_format`
 //     is unspecified, or a value this build does not know;

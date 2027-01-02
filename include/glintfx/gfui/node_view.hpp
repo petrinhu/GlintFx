@@ -9,8 +9,7 @@
 
 #include <glintfx/export.hpp>
 
-// gfui/node_view.hpp (ratified by the project leader, who accepted the
-// whole list after asking to see it first): the contract by which the motor asks a consumer's
+// gfui/node_view.hpp: the contract by which the motor asks a consumer's
 // alien tree exactly eight facts about one node - no more, no less,
 // nothing renamed in meaning. The eight, in order: 1 the tag name, 2 the
 // id, 3 the list of classes, 4 one attribute looked up by its name, 5 the
@@ -29,9 +28,9 @@
 // consumer's tree - motor, not data - so it lives in its own gfui/
 // module, never bolted onto gfss/ "because it fits".
 //
-// WHY A TABLE OF FUNCTION POINTERS, NOT A TEMPLATE OR A VIRTUAL BASE
-// (decision of the project leader, 21/08/2026): a contract the consumer
-// fills in carries no template on the public surface - the CONSUMER's
+// WHY A TABLE OF FUNCTION POINTERS, NOT A TEMPLATE OR A VIRTUAL BASE:
+// a contract the consumer fills in carries no template on the public
+// surface - the CONSUMER's
 // tree type is unknown at the moment this .so is compiled, and is
 // picked at RUNTIME by code this library has never seen, so the
 // indirection has to be a runtime one. A virtual base is out too

@@ -33,10 +33,9 @@
 // non_utf8_bytes_open_the_file_with_those_bytes (POSIX only),
 // invalid_utf8_path_is_invalid_argument (Windows only).
 //
-// Long paths on Windows (leader's decision of 25/12/2026, published after the proof on
-// the CI server): gltfx_load_file_bytes(), and every call that reads through it, opens a path
-// longer than MAX_PATH (260) with no setting in the program (no longPathAware manifest) and none
-// in the registry (no LongPathsEnabled value). file_win.cpp resolves the path with
+// Long paths on Windows: gltfx_load_file_bytes(), and every call that reads through it, opens a
+// path longer than MAX_PATH (260) with no setting in the program (no longPathAware manifest) and
+// none in the registry (no LongPathsEnabled value). file_win.cpp resolves the path with
 // GetFullPathNameW and, when the result is a drive path or a network share, opens it with the
 // extended-length prefix (see the header of file_win.cpp for the other shapes). A relative path is
 // resolved against the process's current directory at the moment of the call, as Windows does.
@@ -66,14 +65,10 @@
 // purpose: choosing HOW to keep what was read would impose one policy on
 // every consumer, so keeping it is the consumer's choice.
 //
-// UNDER include/glintfx/platform/, BY THE LEADER'S OWN RULING (28/08/2026,
-// adversarial review of this file): the layering rule names files alongside
+// UNDER include/glintfx/platform/: the layering rule names files alongside
 // Wayland/GL/audio/gamepad as living in the one layer that touches the
-// OS, full stop. The question went to the leader, who chose to obey the
-// letter of the layering rule: THIS FILE MOVES, unconditionally. This is not reopened
-// here, nor argued against - a future editor who wants a different answer
-// asks the leader again, does not read this comment as license to move
-// it back.
+// OS, full stop. Reading a file touches the OS, so this header lives in
+// that layer, and this comment is no license to move it elsewhere.
 //
 // INLINE, DELIBERATELY: gltfx_load_file_bytes
 // is inline and returns std::vector<std::byte> BY VALUE, so every allocation
@@ -88,8 +83,7 @@
 // system's file calls once,
 // at file level. No #if sits inside a function body. Windows uses the Win32
 // file API (CreateFileW, GetFileType, ReadFile), and that code lives in
-// the library's own OS layer (leader's decision
-// of 23/12/2026). This header declares the Windows functions and does not
+// the library's own OS layer. This header declares the Windows functions and does not
 // include windows.h, so no consumer receives it through this header.
 //
 // OPEN FIRST, CHECK THE OPEN FILE:
@@ -104,8 +98,7 @@
 // a max_bytes ceiling. It is checked on every chunk read, before the chunk is
 // kept, so a file larger than the ceiling is refused with limit_exceeded and
 // rejected_value "file_size", whatever size the system reports. 0 selects
-// k_default_max_file_bytes, the library default. The default is 512 MiB, DECIDED BY THE LEADER on
-// 23/12/2026.
+// k_default_max_file_bytes, the library default: 512 MiB.
 //
 // ERROR CODES, REUSED ON PURPOSE, NOT INVENTED: err_code.hpp reserves
 // 1000..1999 for "resource/asset domain", but this v1
@@ -119,13 +112,12 @@
 // std::filesystem call uses the (path, error_code&) overload, and
 // gltfx_load_file_bytes() wraps its body in one top-level try/catch that
 // translates an escaping exception into gltfx_err_code::out_of_memory,
-// because the rule of the library is that it NEVER ends the consumer's
+// because the rule of the framework is that it NEVER ends the consumer's
 // process. The one known gap is a Debug build of the Microsoft library,
 // where a std::vector can ask for memory inside a noexcept function
 // (platform/asset/png_file.hpp describes it).
 // OPEN, NOT DECIDED HERE: that try/catch is the last reason this header does
-// not compile under -fno-exceptions. The decision belongs to
-// the leader.
+// not compile under -fno-exceptions.
 
 // EXPERIMENTAL. This header is installed and usable, but it is outside
 // the framework's compatibility promise: its functions and types may
@@ -134,8 +126,7 @@
 
 namespace glintfx::asset {
 
-// The ceiling used when a caller passes 0. DECIDED BY THE
-// LEADER on 23/12/2026: 512 MiB. It stays above the 256 MiB PNG decode ceiling,
+// The ceiling used when a caller passes 0: 512 MiB. It stays above the 256 MiB PNG decode ceiling,
 // so a file the decoder accepts is not refused here: a PNG of 8192 by 8192 RGBA
 // pixels is 256 MiB of pixels before its filter bytes and deflate overhead.
 // Research (SDL3 SDL_LoadFile, raylib LoadFileData) found no limit before the
@@ -361,7 +352,7 @@ struct unc_parts {
 // Pure classification, no system call: true when the path is a network communication channel, the
 // share "pipe" or "mailslot" of a UNC path ("\\host\pipe\...", "\\?\UNC\host\pipe\..."). Repeated
 // separators, "." segments and trailing dots or spaces on the share are read as Windows reads them.
-// Network folders are not refused (leader, 23/12/2026).
+// A network folder is not a channel: path_names_network_share below classifies it.
 [[nodiscard]] inline bool path_names_named_pipe_channel(std::string_view path) noexcept {
     const unc_parts parts = unc_host_and_share(path);
     return parts.is_unc && (segment_spells(path, parts.share, "pipe") ||
@@ -370,8 +361,8 @@ struct unc_parts {
 
 // Pure classification, no system call: true when the path is a network folder, a UNC share
 // ("\\host\share" or the verbatim "\\?\UNC\..."). Windows resolves such a path on another
-// machine and can send it the user's identity, so it is refused unless the caller opts in
-// (leader, 25/12/2026). The device namespace ("\\.\", "\\?\") and the named-pipe and mailslot
+// machine and can send it the user's identity, so it is refused unless the caller opts in.
+// The device namespace ("\\.\", "\\?\") and the named-pipe and mailslot
 // channels are not network folders: each has its own refusal.
 [[nodiscard]] inline bool path_names_network_share(std::string_view path) noexcept {
     // next_name_segment skips "." segments, so "\\.\PhysicalDrive0" would read as a host: the
@@ -409,9 +400,8 @@ struct unc_parts {
 // Refuses a path whose text is not UTF-8 on the systems that convert it, before
 // any conversion, so the standard library never receives bytes it would reject
 // by throwing. On the same systems a path that names the device namespace or a
-// named-pipe channel is refused too (review of
-// 23/12/2026). A NUL byte inside the path is refused on every system: the C open
-// stops at the first NUL and would read the text before it in silence. The
+// named-pipe channel is refused too. A NUL byte inside the path is refused on
+// every system: the C open stops at the first NUL and would read the text before it in silence. The
 // caller's try covers the conversion. A colon in the name is refused on every system (see below),
 // and on the Windows systems a network share too unless allow_network_paths.
 [[nodiscard]] inline gltfx_rslt<void> check_path_encoding(std::string_view path_view,
@@ -725,7 +715,7 @@ gltfx_load_file_bytes(std::string_view path, std::uint64_t max_bytes = 0,
     try {
         return detail::load_checked(path, ceiling, allow_network_paths);
     } catch (...) {
-        // The rule of the library: it NEVER ends the consumer's process. The only exception
+        // The rule of the framework: it NEVER ends the consumer's process. The only exception
         // genuinely reachable here is an allocation
         // failure, so that is the one translation this catch-all performs.
         // with_path is noexcept and escapes the text inside its own try: attaching the path here

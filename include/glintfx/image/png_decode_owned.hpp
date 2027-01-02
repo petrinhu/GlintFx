@@ -14,7 +14,7 @@
 // image/png_decode_owned.hpp - the one-call form of image/png_decode.hpp: it
 // asks for the memory itself, decodes into it, and hands the memory over.
 //
-// HEADER-ONLY, ON PURPOSE (docs/api-conventions.md R5(b)): every byte this
+// HEADER-ONLY, ON PURPOSE: every byte this
 // form asks for is asked for, and given back, by code compiled on YOUR side
 // of the library, never inside it. On Windows, memory taken by one C runtime
 // and given back to another corrupts the heap. The library itself still asks
@@ -43,8 +43,7 @@
 // debugging on, the default of its Debug configuration): building that
 // context can itself ask for memory inside a function that promised not to
 // throw, and without that memory the process ends. It is a known defect of
-// this library, the same for every refusal that carries a context
-// (docs/api-conventions.md R3; scope decisions 13 and 15).
+// this library, the same for every refusal that carries a context.
 // Proved by: png_decode_owned_test (a small file that declares an image
 // above the limits asks for nothing; one within them asks for the pixels it
 // declares; each request, failed on purpose, comes back as out_of_memory by

@@ -32,9 +32,8 @@
 // unless said otherwise.
 //   - parse_failure, "signature": `file` is shorter than 8 bytes, or does
 //     not start with the PNG signature (PNG 3, section 5.2). byte_offset()
-//     is 0, which reads the same as no byte_offset() attached
-//     (docs/api-conventions.md R4); the code and "signature" together say
-//     which refusal it is.
+//     is 0, which reads the same as no byte_offset() attached; the code and
+//     "signature" together say which refusal it is.
 //   Then, for each chunk in file order:
 //   - parse_failure, "chunk_length": its length is above 2147483647 (PNG 3,
 //     section 5.3), or the chunk (12 bytes plus its length) does not fit in
@@ -133,13 +132,12 @@
 // proportional to the bytes of `file`. On success they ask for no memory; on
 // a refusal, the returned gltfx_err may ask for memory to carry its context
 // (rejected_value() and byte_offset()), and without that memory it degrades
-// to the code alone (docs/api-conventions.md R3). One exception, in a Debug
+// to the code alone. One exception, in a Debug
 // build of the Microsoft library only (its iterator debugging on, the
 // default of its Debug configuration): building that context can itself ask
 // for memory inside a function that promised not to throw, and without that
 // memory the process ends. It is a known defect of this library, the same
-// for every refusal that carries a context (docs/api-conventions.md R3;
-// scope decisions 13 and 15). The same file and options give the same
+// for every refusal that carries a context. The same file and options give the same
 // answer on every platform this library supports.
 // "Whatever `file` holds" is tested on many files, never on every one: the
 // fixtures below, cut and changed byte by byte.

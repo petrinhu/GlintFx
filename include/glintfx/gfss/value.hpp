@@ -9,24 +9,23 @@
 
 #include <glintfx/export.hpp>
 
-// gfss/value.hpp (scope §2 decision 5, ratified by the
-// project leader 27/08/2026 with the list shown to him item by item -
-// "aceito todas"): the closed representation every gfss declaration
-// value decodes into, and the closed enum of length units gfss
-// recognizes. [PMU] - this layout froze the moment the project leader
-// ratified it (see this header's own two comments below for the
-// FIVE natures and the length-unit enum's own provenance); the property
+// gfss/value.hpp: the closed representation every gfss declaration
+// value decodes into, and the closed enums of the units gfss
+// recognizes. A ONE-WAY DOOR - this layout froze the moment it was
+// ratified (see this header's own comments below for the
+// natures and the unit enums' own provenance); the property
 // registry already depends on this file to store a
 // property's own `initial` value.
 //
-// FIVE NATURES, NEVER CONVERTED INTO ONE ANOTHER AT THIS LAYER
-// (scope §2 decision 5, verbatim: "elas NUNCA se convertem umas
-// nas outras na leitura"): a keyword, a bare <number> (flex-grow/
+// SEVEN NATURES, NEVER CONVERTED INTO ONE ANOTHER AT THIS LAYER
+// (they NEVER turn into one another while a sheet is read): a keyword,
+// a bare <number> (flex-grow/
 // flex-shrink are pure numbers, not lengths), a bare <integer>
 // (distinct from <number> - a slot expecting a count silently
-// receiving a decimal would be the exact defect the decision's own
-// text names), a <length> (a number WITH a unit), and a <percentage>
-// that STAYS a percentage - it never becomes a length during decode.
+// receiving a decimal would be exactly the defect the split exists
+// to prevent), a <length> (a number WITH a unit), a <percentage>
+// that STAYS a percentage - it never becomes a length during decode -
+// and an <angle> and a <time>, each with its own unit enum (see below).
 // gltfx_gfss_value below is a plain, FLAT aggregate carrying one field
 // per nature (never a std::variant/union) - the SAME "always carries
 // every field regardless of kind" shape token.hpp's own
@@ -39,13 +38,13 @@
 // members plumbing (a std::string_view member forces every OTHER
 // union member to lose its own default member initializer) for a
 // value type that is never on this project's own measured hot path
-// ("profilear antes de otimizar" - color.hpp and err.hpp
+// (profile before optimizing - color.hpp and err.hpp
 // both made the identical "flat over packed" call already, for the
 // identical reason).
 //
 // WHY THIS IS NOT std::variant<...> (design tension, deliberately
 // declared, not silently picked): gltfx_rslt<T>'s
-// own internal std::variant (docs/api-conventions.md R1) is safe
+// own internal std::variant is safe
 // because gltfx_rslt<T> is a TEMPLATE, instantiated fresh in the
 // CONSUMER's own compiled code every time - std::variant never
 // crosses the .so/.dll boundary as a fixed, pre-compiled layout there.
@@ -59,64 +58,40 @@
 // specified to be byte-identical across compilers.
 //
 // KEYWORD CARRIES RAW TEXT, NO SPECIAL-CASING OF THE THREE UNIVERSAL
-// KEYWORDS (scope §2 decision 5: "incluindo as tres universais de
-// herdar, voltar ao valor de fabrica e desfazer" - the declaration
-// parser's own backlog item: "a semantica vive em [the inheritance resolver]; a
-// representacao, em [this file]"): `inherit`/`initial`/`unset` decode
+// KEYWORDS (the ones that inherit, reset to the initial value and
+// undo: their meaning lives in the inheritance resolver, their
+// representation in this file): `inherit`/`initial`/`unset` decode
 // through this SAME kind::keyword branch as any property-specific
 // keyword (`block`, `border-box`) - this file only records THAT an
 // ident was read, never WHAT it means. keyword_text is the token's own
-// RAW lexeme (token.hpp's own "LEXEME IS THE RAW SOURCE SPAN" scope
-// decision, inherited here on purpose, not re-litigated): escape
+// RAW lexeme (token.hpp's own "LEXEME IS THE RAW SOURCE SPAN" design
+// choice, inherited here on purpose, not re-litigated): escape
 // sequences inside the ident are not resolved.
 //
-// LENGTH UNITS - THE ENUM'S OWN PROVENANCE, AND A DISCREPANCY THIS
-// TRACK FOUND, FLAGGED, AND THE PROJECT LEADER HAS SINCE RESOLVED:
-// the original delivery of this file (d47dff7)
-// found scope §2 decision 5 calling this "as treze unidades" over
-// an itemized, mechanically-countable list of only TWELVE - de tela
-// (px, dp); relativas a letra (em, rem, ex); relativas a janela (vw,
-// vh); fisicas (in, cm, mm, pt, pc) - and, following the project's
-// rule (no agent revises a project-leader-ratified decision
-// without asking), implemented the itemized 12 and flagged the word/
-// count mismatch instead of resolving it alone. THE PROJECT LEADER
-// CONFIRMED IT WAS A COUNTING ERROR (scope §2, CTO design note of
-// 28/08/2026, SS0.2: "o
-// treze... era erro de contagem... numero vigente: 16") IN THE SAME
-// sitting where he grew the category by four more members - `ch`, `lh`
-// (letter-relative, joining em/rem/ex), `vmin`, `vmax` (window-
-// relative, joining vw/vh). This header now implements the FULL
-// itemized list (16 members, below), and gltfx_gfss_length_unit_count
-// is STILL derived mechanically FROM that list, never hand-copied -
-// the SAME discipline the closed-enumeration finding already forces on
-// token.hpp's own gltfx_gfss_token_kind_count.
+// LENGTH UNITS - 16 of them: screen (px, dp); letter-relative (em,
+// rem, ex, ch, lh); window-relative (vw, vh, vmin, vmax); physical
+// (in, cm, mm, pt, pc). gltfx_gfss_length_unit_count
+// is derived mechanically FROM the list below, never hand-copied -
+// the SAME discipline token.hpp's own gltfx_gfss_token_kind_count
+// follows, so the enum and its count cannot drift apart.
 //
-// PHYSICAL UNITS' OWN FIXED RATIO (scope §2 decision 5: "96
-// pontos de tela por polegada", the value resolver's own backlog item:
-// "fisicas 96dp=1in") is the value resolver's OWN job, not this file's -
+// PHYSICAL UNITS' OWN FIXED RATIO (96 screen points per inch:
+// 96dp = 1in) is the value resolver's OWN job, not this file's -
 // this header only names in/cm/mm/pt/pc as members of the closed unit
 // enum; converting a gltfx_gfss_length whose unit is one of them into
-// screen pixels is a RESOLUTION step this fatia's own service order
-// explicitly keeps out of scope ("sem conversao no parse").
+// screen pixels is a RESOLUTION step kept out of reading on purpose:
+// nothing is converted while a sheet is parsed.
 //
-// THE SECOND DELIVERY (28/08/2026, scope §2 "as seis decisoes de
-// angulo, tempo e cadencia" - commit 400df8f): this fatia was sent
-// BACK by the project leader after adversarial review found the
-// TDD cycle itself was not chronological (design and test were
-// written together, proven only afterwards by mutation - the red-before-green
-// rule is taxative, "sem excecao"). The redo below is the SAME
-// red-before-green cycle, PLUS the scope the leader grew in the same
-// sitting: two more natures (angle, time), four more length units
-// (vmin, vmax, ch, lh - 16 total), a four-member angle-unit enum, and
+// ANGLE AND TIME: two more natures, each with its own closed unit
+// enum - a four-member angle-unit enum, and
 // a six-member time-unit enum (the five standard SI-symbol spellings
 // plus `frames`, this library's own addition - see gltfx_gfss_time_
-// unit's own comment below for the semantics the leader defined for
-// it).
+// unit's own comment below for its semantics).
 //
-// A FINDING OF THE REVIEW THAT SENT THIS BACK, DECIDED HERE, NOT BY
-// ACCIDENT: "se angulo e tempo sao naturezas
-// fisicamente distintas, misturar-las no mesmo campo de comprimento,
-// atras de um enum so, junta categorias incompativeis." DECISION: they
+// WHY ANGLE AND TIME ARE NOT LENGTHS, DECIDED HERE, NOT BY
+// ACCIDENT: angle and time are physically distinct natures, and
+// mixing them into the length field, behind a single enum, would join
+// incompatible categories. DECISION: they
 // are NOT merged. gltfx_gfss_angle and gltfx_gfss_time are their OWN
 // plain-aggregate types, with their OWN closed unit enums
 // (gltfx_gfss_angle_unit, gltfx_gfss_time_unit) - never the SAME enum
@@ -128,29 +103,27 @@
 // consumer that can write gltfx_gfss_length{5.0, some_shared_enum_
 // value_that_happens_to_mean_deg} would be handed a value the TYPE
 // SYSTEM claims is a length but is actually an angle: exactly the
-// silent-mixing defect scope §2 decision 5's own "a separacao
-// entre as tres primeiras existe porque mistura-las esconde erro"
-// already named for number/integer/length, extended here to the two
-// new categories on the SAME reasoning, not a new one. The cost of
+// silent-mixing defect that number, integer and length are already
+// kept apart to prevent (mixing them hides errors), extended here to
+// the two new categories on the SAME reasoning, not a new one. The cost of
 // three parallel {magnitude, unit} layouts instead of one shared one is
 // three enums and three name functions instead of one - paid once, in
-// this pre-1.0 window (scope §3's own words: "SOVERSION
-// 0 e nada de estabilidade prometida"), against a defect that would
+// this pre-1.0 window (SOVERSION 0, no stability promised yet),
+// against a defect that would
 // otherwise be undetectable by the compiler AND by every closed-
 // enumeration test this file's own discipline
 // exists to make impossible to miss.
 
 // EXPERIMENTAL. This header is installed and usable, but it is outside
-// the compatibility contracts described in README.md ("Versioning and
-// compatibility"): its functions and types may change, or be removed,
-// in any later release, without a MAJOR version bump. See README.md,
-// "Status".
+// the framework's versioning and compatibility promises: its functions
+// and types may change, or be removed, in any later release, without a
+// MAJOR version bump.
 
 namespace glintfx::style {
 
 // GLINTFX_GFSS_VALUE_KIND_LIST(X) - the closed set of value natures,
 // generated the SAME X-macro way token.hpp's own GLINTFX_GFSS_
-// TOKEN_KIND_LIST already is (the closed-enumeration finding: enum and
+// TOKEN_KIND_LIST already is (enum and
 // mechanically-derived count can never drift apart because both come
 // from this ONE list) - private to this header, defined and #undef'd
 // immediately below.
@@ -172,9 +145,8 @@ enum class gltfx_gfss_value_kind : std::uint8_t {
 // Mechanically counted from GLINTFX_GFSS_VALUE_KIND_LIST above - never
 // a hand-copied literal (see this header's own comment above, and
 // value_kind.cpp's own k_value_kind_table/static_assert, which is what
-// makes forgetting to register a 6th nature a COMPILE failure instead
-// of a silent gap - the quality-gate rule's "prefira a forma que quebra a
-// compilacao").
+// makes forgetting to register a new nature a COMPILE failure instead
+// of a silent gap - prefer the form that breaks the build).
 inline constexpr std::size_t gltfx_gfss_value_kind_count = [] {
     std::size_t count = 0;
 #define GLINTFX_GFSS_VALUE_KIND_COUNT_ONE(name) ++count;
@@ -186,7 +158,7 @@ inline constexpr std::size_t gltfx_gfss_value_kind_count = [] {
 #undef GLINTFX_GFSS_VALUE_KIND_LIST
 
 // Returns the IDENTIFIER of `kind` (e.g. "percentage"), never a
-// sentence (docs/api-conventions.md R7) - defined in value_kind.cpp,
+// sentence - defined in value_kind.cpp,
 // alongside the hand-authored, static_assert-guarded table that is
 // this header's own "add a nature without registering it and see it
 // fail to compile" proof. noexcept, never
@@ -198,8 +170,8 @@ gltfx_gfss_value_kind_name(gltfx_gfss_value_kind kind) noexcept;
 
 // GLINTFX_GFSS_LENGTH_UNIT_LIST(X) - the closed set of length units
 // (see this header's own comment above for the provenance of this
-// list's 16-member count). Grouped exactly as scope §2's own
-// prose groups them - screen (px, dp); font-relative (em, rem, ex, ch,
+// list's 16-member count). Grouped exactly as the ratified decision
+// groups them - screen (px, dp); font-relative (em, rem, ex, ch,
 // lh); viewport-relative (vw, vh, vmin, vmax); physical, fixed-ratio
 // (in, cm, mm, pt, pc) - purely for readability against that source
 // while reviewing; the enum itself carries no group information.
@@ -255,10 +227,11 @@ struct gltfx_gfss_length {
 };
 
 // GLINTFX_GFSS_ANGLE_UNIT_LIST(X) - the closed set of angle units
-// (scope §2, decision 2 of the six on angle, time and cadence: "as quatro do
-// padrao" - CSS Values and Units Level 4's own <angle> production, W3C). Same
+// (the four of the standard: CSS Values and Units Level 4's own <angle>
+// production, W3C). Same
 // X-macro/mechanical-count/static_assert discipline as the length unit
-// list above - this header's own top comment (the review finding) is why this
+// list above - this header's own top comment (why angle and time are not
+// lengths) is why this
 // is its OWN enum, never appended to gltfx_gfss_length_unit.
 #define GLINTFX_GFSS_ANGLE_UNIT_LIST(X)                                                            \
     X(deg)                                                                                         \
@@ -302,17 +275,15 @@ struct gltfx_gfss_angle {
 };
 
 // GLINTFX_GFSS_TIME_UNIT_LIST(X) - the closed set of time units.
-// FIVE are the standard SI-symbol spellings the project leader
-// ratified after being shown the cost of a spelling of his own
-// devising (scope §2, decision 1 of the six on angle, time and cadence: his own first
-// verbatim was "sec, mili-sec, nano-sec" - he changed to `s`/`ms`/`ns`
-// after being shown that a spelling CSS itself does not use would
+// FIVE are the standard SI-symbol spellings (`s`/`ms`/`ns`, plus `min`
+// and `h`), chosen over longer spellings of the framework's own
+// because a spelling CSS itself does not use would
 // REJECT every standard-authored stylesheet, the same reasoning that
 // already justified accepting the physical length units - `h` and
-// `min` have no CSS precedent but keep the same SI-symbol family).
+// `min` have no CSS precedent but keep the same SI-symbol family.
 // `frames` is this library's OWN SIXTH addition, with its own
 // non-obvious semantics - see gltfx_gfss_value's own `duration` field
-// comment below for the full "consequencia declarada a ele" text; this
+// comment below for the full consequence of that choice; this
 // header only registers it as a valid unit lexeme, exactly like every
 // other member of this enum, and does NOT resolve it (no 60 Hz
 // arithmetic anywhere in this file - see that same comment for why).
@@ -349,8 +320,7 @@ gltfx_gfss_time_unit_name(gltfx_gfss_time_unit unit) noexcept;
 
 // A number WITH a time unit - the payload of gltfx_gfss_value::
 // duration below (named `duration`, not `time`, to avoid colliding in
-// a reader's head with <ctime>/POSIX `time` - scope §2's own
-// angle, time and cadence impact notes name this exact collision). Preserved as
+// a reader's head with <ctime>/POSIX `time`). Preserved as
 // WRITTEN, same boundary as every other unit in this file: "1.5min" is
 // NOT normalized to 90.0 s here.
 struct gltfx_gfss_time {
@@ -362,8 +332,8 @@ struct gltfx_gfss_time {
 // comment for why this is a flat aggregate, not a tagged union, and
 // for the exact field that is meaningful per `kind`. Only the field
 // matching `kind` is meaningful; the others hold their default value -
-// the SAME "0/empty means never attached" convention docs/api-
-// conventions.md R4 already establishes project-wide, read here as
+// the SAME "0/empty means never attached" convention glintfx already
+// follows project-wide, read here as
 // "not this value's own nature" rather than "never attached".
 struct gltfx_gfss_value {
     gltfx_gfss_value_kind kind = gltfx_gfss_value_kind::keyword;
@@ -391,15 +361,16 @@ struct gltfx_gfss_value {
 
     // Valid iff kind == percentage. The RAW magnitude before the '%'
     // sign - "50%" decodes to 50.0, never 0.5 and never a
-    // gltfx_gfss_length with an implied unit (scope §2 decision
-    // 5's own "porcentagem... nao vira comprimento na leitura").
+    // gltfx_gfss_length with an implied unit (a percentage does not
+    // become a length while a sheet is read).
     // Resolving it into an absolute value against a parent box's own
-    // size is the value resolver's job (its own declared boundary: "%
-    // ... atravessam preservados para o gfui"), never this type's.
+    // size is the value resolver's job (its own declared boundary:
+    // percentages cross it preserved, on their way to gfui), never this type's.
     double percentage = 0.0;
 
     // Valid iff kind == angle. A number WITH one of the 4 angle units
-    // above (this header's own top comment, the review finding: a SEPARATE type
+    // above (this header's own top comment, why angle and time are not
+    // lengths: a SEPARATE type
     // from length, never sharing its enum or its struct).
     gltfx_gfss_angle angle{};
 
@@ -407,11 +378,10 @@ struct gltfx_gfss_value {
     // above - see gltfx_gfss_time's own comment for the field's name.
     //
     // `frames` IS A DURATION ALIAS, NOT "ONE REAL FRAME OF THIS
-    // MONITOR" (scope §2, decision 3 of the six on angle, time and cadence, project
-    // leader's own verbatim, 28/08/2026): "entra, mas calculado com o
-    // monitor. padrao seria 60[Hz] e pedir 3 realmente duraria 50ms,
-    // mas se o monitor tiver 144, faria a conversao com duplicacao de
-    // frame se necessario, para durar os mesmos 50ms." That is: "3
+    // MONITOR": it is accepted, but computed against the monitor. The
+    // reference is 60 Hz, so asking for 3 really lasts 50 ms, and on a
+    // 144 Hz monitor the conversion duplicates a frame where needed
+    // so that it still lasts the same 50 ms. That is: "3
     // frames" names a FIXED duration - 3/60 s, 50 ms - against a 60 Hz
     // REFERENCE, and that duration is IDENTICAL on every monitor BY
     // CONSTRUCTION, never by measurement: this layer stores the
@@ -427,17 +397,15 @@ struct gltfx_gfss_value {
     // resolution at parse time" rule this file already applies to
     // every other unit in every other nature. Converting the fixed
     // 60 Hz reference into nanoseconds (or into an actual frame count
-    // for a given monitor) is the value resolver's job, explicitly named as
-    // future work by the CTO's own dated design note
-    // (SS2.2/SS8) - not
-    // this fatia's, not this field's.
+    // for a given monitor) is the value resolver's job, named as
+    // future work - never this field's.
     gltfx_gfss_time duration{};
 };
 
 // LAYOUT ASSERT: the static_assert right below proves, at
 // every build on every platform, the "trivially copyable... safe to
 // pass and return by value across the .so/.dll boundary" claim this
-// struct's own header comment above makes - a claim this fatia found
+// struct's own header comment above makes - a claim that was once
 // stated but never checked by the compiler.
 // std::is_trivially_copyable_v is exactly what that
 // prose promises (a bitwise copy is a valid copy, no special member

@@ -8,13 +8,13 @@
 
 // core/time.hpp - the core layer's public representation of elapsed time and duration.
 // Value types of the core layer (the project's opacity rule is
-// scoped to "handle e subsistema com estado" - these are neither; the
-// layout stable IS the contract, the same exception glintfx::version
+// limited to a handle or a subsystem that holds state - these are neither; the
+// stable layout IS the contract, the same exception glintfx::version
 // and glintfx::gltfx_rgba already use).
 //
 // THE ONE DECISION OF THE PROJECT LEADER THIS FREEZES, 27/08/2026, via
-// AskUserQuestion (scope §2, decision 3 - verbatim, choosing
-// between the two options he was shown): "Exato, com atalho".
+// AskUserQuestion, choosing between the two options he was shown: an
+// exact count, with a shortcut to seconds.
 //
 //   The library reports elapsed time as an EXACT INTEGER COUNT of a
 //   tiny unit, which NEVER ACCUMULATES ERROR, plus a ready-made
@@ -27,7 +27,7 @@
 //   it, convenience for whoever does not, without forcing anyone to
 //   choose between the two.
 //
-// THE UNIT is nanoseconds - the same "unidade minuscula" the prior-art
+// THE UNIT is nanoseconds - the same tiny unit the prior-art
 // research behind this choice settled on
 // (SDL3's SDL_GetTicksNS(), a 64-bit nanosecond count;
 // the TECHNIQUE was read to learn from, nothing here is copied -
@@ -52,8 +52,8 @@
 // future slice may read, never this one.
 //
 // CORRECTION to a claim this paragraph used to make, found and fixed
-// the same commit gltfx_now() was added (the fix-the-twin rule's own "o
-// gemeo exato" - the same discipline the "CORRECTION" paragraph below
+// the same commit gltfx_now() was added (the fix-the-twin rule: fix the
+// exact twin too - the same discipline the "CORRECTION" paragraph below
 // already applies to color.hpp): an earlier revision said reading the
 // real clock "belongs to the platform layer, and lands in a later
 // slice... that CONSUMES this one, never the other way around" - true
@@ -67,7 +67,9 @@
 //   - `gltfx_duration`/`gltfx_time_point`, not the unprefixed
 //     `duration`/`time_point`: those two unprefixed spellings are
 //     EXACTLY std::chrono::duration and std::chrono::time_point,
-//     docs/api-conventions.md R6's own collision class (err_code.hpp's
+//     the collision the naming rule of the public surface forbids: a public name
+//     never collides with a system macro nor with a name the standard library
+//     already uses (err_code.hpp's
 //     error_code -> gltfx_err_code finding is the precedent this
 //     mirrors) - and a stronger case than that finding, because the
 //     spelling match here is total, not partial. A 2D engine's own
@@ -83,7 +85,7 @@
 //     04/09/2026 and Python since) declared an operator. A named function is
 //     the
 //     smaller, better understood surface - the design rule's
-//     "monolito nasce por conveniencia local" cuts the other way just
+//     warning that a monolith is born of local convenience cuts the other way just
 //     as well against "just this once, an operator is nicer to read".
 //   - field names `nanoseconds` (gltfx_duration) and `ticks`
 //     (gltfx_time_point), deliberately DIFFERENT words for the same
@@ -145,7 +147,7 @@
 namespace glintfx {
 
 // An exact elapsed span of time, as an integer count of nanoseconds -
-// the CANONICAL form decision 3 above names. Trivial aggregate, same
+// the CANONICAL form the leader's decision above names. Trivial aggregate, same
 // shape as glintfx::version/glintfx::gltfx_rgba - no user-declared
 // special member to default (Rule of Zero).
 struct gltfx_duration {
@@ -199,7 +201,8 @@ struct gltfx_time_point {
 [[nodiscard]] GLINTFX_API gltfx_duration gltfx_duration_between(gltfx_time_point earlier,
                                                                 gltfx_time_point later) noexcept;
 
-// The convenience conversion decision 3's "atalho" names. Reads the
+// The convenience conversion the leader's decision above calls the
+// shortcut to seconds. Reads the
 // canonical count fresh from `d.nanoseconds` and divides by one
 // billion - nothing here is cached or accumulated, so repeated calls
 // on the SAME gltfx_duration never compound rounding error onto each

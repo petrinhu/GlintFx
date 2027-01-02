@@ -51,7 +51,8 @@ namespace glintfx {
 // Which curve. The numbers are EXPLICIT and NEVER MOVE: a curve keeps its number for ever, and a
 // new curve takes the next free number at the END of the list (the rule of the public lists: never
 // renumbered, never reused). There is no sentinel in this enum: no gltfx_easing_kind is a count.
-// Three rules for the consumer (R4, docs/api-conventions.md):
+// Three rules for the consumer, so that a curve number this build does not know is never undefined
+// behaviour:
 //   1. A newer version adds curves at the end. A value that comes from it can carry a number this
 //      build does not know, so a switch over this enum in the consumer's code needs a `default:`
 //      branch, the one that handles the numbers this build does not have.
@@ -204,7 +205,7 @@ gltfx_easing_steps(std::uint32_t steps, gltfx_easing_jump jump) noexcept;
 
 // The progress of `easing` at `input`. Total: it never fails, never throws and never aborts. Three
 // cases give NaN, in every build, Debug included: an input that is not finite; and a curve whose
-// kind this build does not know (its number is not below gltfx_easing_kind_count(), R4). Otherwise
+// kind this build does not know (its number is not below gltfx_easing_kind_count()). Otherwise
 // see the header comment for the ends and the outside of [0, 1].
 [[nodiscard]] GLINTFX_API double gltfx_easing_progress(const gltfx_easing &easing,
                                                        double input) noexcept;

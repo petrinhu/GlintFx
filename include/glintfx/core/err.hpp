@@ -35,15 +35,15 @@
 //
 // gltfx_rslt<T> is a TEMPLATE, so - unlike gltfx_err above - it cannot
 // be PIMPL'd behind an opaque pointer (the project's opacity rule
-// clause is scoped to "handle e subsistema com estado"; a generic
+// clause covers only a handle or a subsystem that holds state; a generic
 // value type instantiated per call site, where T may be a consumer's
 // own type, has no single definition to hide behind a library-side
 // pointer). It is therefore entirely INLINE, header-only, like
 // std::optional/std::expected - there is nothing of it in err.cpp.
 //
 // noexcept AT THE FUNCTION BOUNDARY, not necessarily inside every
-// gltfx_rslt<T> member (decision of the leader: "a assinatura padrao
-// ... e noexcept, porque a fronteira captura e traduz"): every
+// gltfx_rslt<T> member (decision of the leader: the standard signature
+// is noexcept, because the boundary catches and translates): every
 // FALLIBLE FUNCTION SIGNATURE in glintfx is
 // `[[nodiscard]] gltfx_rslt<T> foo(...) noexcept` - internally it may
 // use exceptions freely (the project's error rule: exceptions
@@ -96,16 +96,15 @@
 // - it can hand back a fabricated gltfx_err whose m_context pointer,
 // if later copied or destroyed, corrupts the heap; this is a MORE
 // dangerous misuse than a crash, not a safer one). In a build where
-// NDEBUG IS defined (CMAKE_BUILD_TYPE=Release, this project's default
-// for CI/tools/preci.sh), assert() compiles to nothing - zero cost -
+// NDEBUG IS defined (CMAKE_BUILD_TYPE=Release, the default of this
+// project's own CI), assert() compiles to nothing - zero cost -
 // and the SAME undefined behavior this code already had before this
 // guard still happens, completely unchanged: this guard adds
 // diagnosability in debug, never changes the release contract.
 // Proved by `rslt_precondition_test` (the gate was renamed away from a
 // POSIX-sh script - see that script's own header): both halves live.
-// docs/api-conventions.md documents
-// this for the external, unknown consumer base: they need
-// to read, in prose, that this is a precondition violation and what
+// This paragraph states it for the external, unknown consumer base:
+// they need to read, in prose, that this is a precondition violation and what
 // each build mode does about it, before their own program crashes and
 // they have to reverse-engineer why.
 //
@@ -230,10 +229,10 @@ class gltfx_err {
     // Copy-and-swap, inline: gltfx_err(other) above now shares the
     // context and increments the refcount (noexcept, never allocates -
     // see the copy constructor's own comment above), so this whole
-    // function is noexcept BY CONSTRUCTION, the same "family irma"
+    // function is noexcept BY CONSTRUCTION, the same sibling-family
     // fix the leader named alongside the copy constructor itself
-    // (the copy scope decision: "operator=(const gltfx_err&) tem o mesmo
-    // defeito ... o mesmo desenho o conserta"). `tmp`'s destructor -
+    // (the copy scope decision: operator=(const gltfx_err&) has the same
+    // defect, and the same design fixes it). `tmp`'s destructor -
     // the exported ~gltfx_err() below - releases *this's OLD share (or
     // frees it outright, if *this held the last one) the moment `tmp`
     // goes out of scope at the end of this function; std::swap on an

@@ -45,7 +45,7 @@
 // https://manpages.debian.org/jessie/opengl-4-man-doc/glUniformMatrix3fv.3G.en.html)
 //
 // WHY SINGLE PRECISION AND NOTHING ELSE: OpenGL 3.3 core, the
-// project's graphics target (scope §6), has no
+// project's graphics target, has no
 // double-precision matrix uniform at all - that only arrives with
 // OpenGL 4.0/4.1, which the leader refused. This type is the SCREEN
 // side of the two precision families core/vec2.hpp describes, and the
@@ -78,8 +78,8 @@ namespace glintfx {
 // Trivial aggregate; the layout IS the contract.
 // std::array, not a raw array, so the type stays assignable and
 // copyable by the Rule of Zero with no special member declared; it
-// allocates nothing, so nothing crosses the library boundary that
-// docs/api-conventions.md R5 would object to - the storage is nine
+// allocates nothing, so no memory is ever allocated on one side of the
+// library boundary and freed on the other - the storage is nine
 // floats and nothing else.
 //
 // The field is named `column_major` rather than `elements` on purpose:

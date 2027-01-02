@@ -8,8 +8,8 @@
 // the core layer, and the ONLY two functions that cross between the
 // project's two precision families.
 //
-// Core-layer value types (the project's opacity rule is scoped
-// to "handle e subsistema com estado" - these are neither; the STABLE
+// Core-layer value types (the project's opacity rule covers only
+// a handle or a subsystem that holds state - these are neither; the STABLE
 // LAYOUT IS the contract, the same exception glintfx::version,
 // glintfx::gltfx_rgba and glintfx::gltfx_duration already use).
 //
@@ -28,7 +28,7 @@
 //   FRAME, never once per object.
 //
 // THE FACT THAT FORCED IT, and it is not a preference: the project's
-// graphics target is OpenGL 3.3 core (scope §6), which DOES NOT ACCEPT
+// graphics target is OpenGL 3.3 core, which DOES NOT ACCEPT
 // double precision - neither as a vertex
 // attribute nor as a matrix uniform. Double-precision attributes and
 // uniforms only exist from OpenGL 4.0/4.1 onward, and 4.x was refused
@@ -78,13 +78,14 @@
 // in `math2d_test`.
 //
 // FIELD NAMES `x`/`y`: short on purpose, and safe. The naming rule
-// (docs/api-conventions.md R6) asks every public name to be checked
-// against system macros and standard-library names; `x` and `y` are
-// DATA MEMBERS, scoped by their own struct, which is the category R6's
-// own audit already records as safe (the same reasoning that cleared
-// gltfx_rslt's `value`/`error`). They are not free names and cannot be
-// reached by a function-like macro, which only pattern-matches
-// `identifier(`.
+// of the public surface asks every public name to be checked against
+// system macros and standard-library names; `x` and `y` are DATA
+// MEMBERS, scoped by their own struct, and `public_name_collision_test`
+// checks every data member declared under include/ against the
+// #define lines of the compiler's own system headers, on each Linux
+// build of the CI.
+// They are not free names and cannot be reached by a function-like
+// macro, which only pattern-matches `identifier(`.
 
 namespace glintfx {
 

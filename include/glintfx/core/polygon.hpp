@@ -10,8 +10,9 @@
 // core/polygon.hpp. The outlines of one polygon in WORLD space: one list of
 // points, and the place where each outline ends in that list. A value type, like
 // gltfx_segment_world: its layout is the contract. It only borrows
-// its points: fill_polygon() reads both spans only during the call, under docs/api-conventions.md
-// R11. Pure data: no drawing, no graphics card, no operating system.
+// its points: fill_polygon() reads both spans only during the call and never keeps them, so the
+// memory can be reused as soon as the call returns. Pure data: no drawing, no graphics card, no
+// operating system.
 
 namespace glintfx {
 

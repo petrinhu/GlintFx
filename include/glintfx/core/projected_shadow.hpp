@@ -68,8 +68,8 @@ struct gltfx_standing_piece_2d {
     double height = 0.0;
 };
 
-// REFUSALS, all gltfx_err with code invalid_argument and the field named in
-// rejected_value() (docs/api-conventions.md R1, R4):
+// REFUSALS, all returned through the gltfx_rslt as a gltfx_err with code
+// invalid_argument and the field named in rejected_value():
 //   "elevation"    : the elevation is not in (0, 90] degrees;
 //   "light_height" : the point light's height is not finite, or not greater
 //                    than piece.height;

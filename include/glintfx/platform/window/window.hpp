@@ -16,7 +16,7 @@
 // vocabulary, is the paragraph "THE HANDLE ITSELF" further down).
 //
 // ============================================================
-// THE DECISION THIS HEADER EXISTS TO PROTECT (CTO decision, 05/09/2026)
+// THE DECISION THIS HEADER EXISTS TO PROTECT
 // ============================================================
 //
 //   TWO SIZES, NEVER ONE, AND THE UNIT IS IN THE NAME FROM DAY ONE.
@@ -48,7 +48,7 @@
 //
 // THE HANDLE ITSELF, gltfx_window BELOW, WAS DELIBERATELY LEFT OUT OF
 // AN EARLIER VERSION OF THIS HEADER, AND IS NOW FROZEN (three planned steps,
-// done as one change by CTO decision): the precondition the earlier version of this comment
+// done as one change): the precondition the earlier version of this comment
 // named for deferring it - that the Win32 window adapter did not yet exist anywhere in this tree -
 // is satisfied today (wayland_window_adapter AND win32_window_adapter both exist and work), and
 // the change that added gltfx_window is the one that closed the gap. See gltfx_window's own class
@@ -176,8 +176,8 @@ struct window_internal_access {
     [[nodiscard]] static window_impl *get(class gltfx_window &window) noexcept;
 };
 
-// gltfx_window (three planned steps, done as one change by the CTO's own
-// decision, and a one-way door): the public window handle this header deferred
+// gltfx_window (three planned steps, done as one change, and a one-way
+// door): the public window handle this header deferred
 // until both platforms had a concrete adapter to translate into (see this file's own top comment).
 // Named-constructor idiom, the exact same shape gltfx_display::open() (display.hpp) already uses:
 // open() is a FALLIBLE static factory returning gltfx_rslt<gltfx_

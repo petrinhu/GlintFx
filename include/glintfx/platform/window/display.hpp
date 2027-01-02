@@ -44,7 +44,11 @@
 //
 // noexcept throughout: every fallible signature here is noexcept. A
 // failure inside the library is translated into a gltfx_err before the
-// call returns, and nothing throws or aborts across the boundary.
+// call returns, and no exception crosses the boundary. One known
+// exception to "the call returns": in a Debug build of the Microsoft C++
+// library (its iterator debugging on, the default of that configuration),
+// building the context of an error can ask for memory inside a function
+// that promised not to throw, and without that memory the process ends.
 
 namespace glintfx {
 
@@ -86,7 +90,7 @@ struct display_impl;
 // or being that ANY translation unit that includes a header gets to
 // compile an inline function's body itself, private-member access
 // rules included, entirely independent of dynamic symbol visibility;
-// the CTO's own consumer probe proved this by compiling a standalone
+// a consumer probe proved this by compiling a standalone
 // program, against the public headers alone, that called it and ran to
 // completion (exit code 0) - the promise "a consumer... can never call
 // it" was FALSE. This struct's own out-of-line get() is what actually

@@ -99,8 +99,7 @@ concept gltfx_loop_event_bindable =
 // precondition guard.
 //
 // THE THUNK NAME LIVES INSIDE THE assert()'S OWN STRING LITERAL, NOT
-// IN A NAME THE PLATFORM PRINTS AROUND IT (a fix of 13/09/2026, after CI run
-// 34777846858 failed on the Windows shared-library job):
+// IN A NAME THE PLATFORM PRINTS AROUND IT:
 // the first version of this guard put ONLY "gltfx_loop: ..." in the
 // literal and relied on the surrounding assert() diagnostic to name
 // the failing FUNCTION - true on the four POSIX targets, where glibc's
@@ -109,7 +108,7 @@ concept gltfx_loop_event_bindable =
 // but FALSE on MSVC: the standard assert() macro there stringizes only
 // the CONDITION EXPRESSION as it appears in the source
 // (learn.microsoft.com's own documented shape, confirmed by the real
-// failure this run produced - "Assertion failed:
+// failure a Windows run produced - "Assertion failed:
 // gltfx_loop_context_mark_is_live(*object) && \"gltfx_loop: the bound
 // object no longer carries...\"", no function name anywhere in it) -
 // the test's own check of WHICH thunk fired failed on
@@ -311,9 +310,10 @@ gltfx_loop_callbacks gltfx_bind_loop_callbacks(Object &&) = delete;
 // `delete` it (the only alternative, without this function, is
 // the consumer hand-writing that exact one-liner themselves for every
 // type they adopt). Takes a raw pointer, never `std::unique_ptr` or
-// anything else from the standard library, on purpose - the rule that
-// no standard-library type crosses the ABI boundary, kept here for
-// coherence even though this header-only function never crosses it.
+// anything else from the standard library, on purpose - the same rule
+// gltfx_loop_callbacks itself follows (plain pointers only, no
+// standard-library type among its fields), kept here for coherence even
+// though this header-only function never crosses the ABI boundary.
 template <auto OnFrame, auto OnRender, class Object>
     requires detail::gltfx_loop_bindable<OnFrame, OnRender, Object>
 [[nodiscard]] constexpr gltfx_loop_callbacks

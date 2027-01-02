@@ -10,8 +10,8 @@
 #include <glintfx/export.hpp>
 
 // platform/gl/gfx_option.hpp - the
-// MECHANISM the leader's own three orders of 06/09/2026 resolve into: as many graphics options
-// as possible, against a framework made for distribution, whose public promise stays minimal.
+// MECHANISM that reconciles two goals: as many graphics options as possible, and a framework
+// made for distribution, whose public promise stays minimal.
 // The two never had to fight: what freezes here, forever, is the SHAPE of
 // asking for an option and of asking whether one exists; the OPTIONS
 // THEMSELVES are rows of an APPEND-ONLY table (gfx_option_registry.hpp,
@@ -36,8 +36,8 @@
 //      std::int64_t: `toggle` reads 0/1, `choice` reads the chosen
 //      value's own numeric id, `integer` reads the number itself -
 //      never floating point (the same "no floating point where an
-//      exact edge matters" decision this project's own clock already
-//      made, 27/08/2026).
+//      exact edge matters" rule this project's own clock already
+//      follows).
 //   3. gltfx_gfx_option_info - the STATIC facts a consumer can read
 //      about an option WITHOUT any open context: its name (the DATA
 //      contract, item 4 below), its kind, WHEN it may be set, and the
@@ -77,8 +77,8 @@
 // mistake for "I may write this") - never a crash, never a thrown
 // exception across this boundary.
 //
-// gltfx_gfx_option_describe() IS NOT NAMED gltfx_gfx_option_info()
-// (CTO correction of 06/09/2026): a free FUNCTION and the STRUCT gltfx_gfx_option_info
+// gltfx_gfx_option_describe() IS NOT NAMED gltfx_gfx_option_info():
+// a free FUNCTION and the STRUCT gltfx_gfx_option_info
 // sharing one identifier would make the function HIDE the type in
 // C++'s own unqualified name lookup - every consumer wanting to name
 // the struct itself (a return type, a local variable) would have to
@@ -295,7 +295,7 @@ gltfx_gfx_option_by_name(std::string_view name) noexcept;
 // SUGGESTED PRESET - A SUGGESTION HANDED OVER, NEVER LIBRARY STATE
 // ============================================================
 //
-// The leader's order of 06/09/2026: the automatic choice
+// The automatic choice
 // only HANDS OVER the best values for the consumer to use on their
 // own side; it locks nothing. What that means, rule by rule:
 //
@@ -342,7 +342,7 @@ gltfx_gfx_option_by_name(std::string_view name) noexcept;
 // The row at `row_index` (0 <= row_index < gltfx_gfx_preset_row_count(
 // preset)) of the preset `preset`: which option it sets, and to what.
 // Read the suggestion, read its rows, and decide on your side what you
-// apply (the leader's "best values for the consumer to use").
+// apply (the suggestion hands you the best values; it applies none of them).
 //
 // An out-of-range `preset` or `row_index` degrades, never into
 // undefined behavior, to the entry {suggested_preset,

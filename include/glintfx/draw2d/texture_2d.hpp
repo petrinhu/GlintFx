@@ -13,7 +13,9 @@
 // (renderer_2d.hpp), the way SDL_CreateTexture takes its renderer: the
 // texture belongs to ONE renderer and to that renderer's context.
 //
-// LIFETIME (docs/api-conventions.md R3, R5):
+// LIFETIME. The destructor and the move operations are exported, so the texture
+// is made and destroyed inside the library, never on the consumer's side, and
+// a failure while destroying it never throws:
 //   - The texture does NOT outlive its renderer. Destroying the renderer
 //     while a texture is alive is a precondition violation (the same
 //     rule as the window and the context).

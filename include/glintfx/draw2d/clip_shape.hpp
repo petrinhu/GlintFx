@@ -9,8 +9,9 @@
 
 // draw2d/clip_shape.hpp - the value types of push_clip_shape(). They
 // are plain aggregates, and their layout IS the public contract: the field order and the offsets
-// are frozen by clip_shape_layout_test.cpp (static_asserts). A new field is not a compatible ABI
-// addition (docs/api-conventions.md), so nothing here is appended or reordered without a review.
+// are frozen by clip_shape_layout_test.cpp (static_asserts). A new field changes the size and the
+// offsets that a consumer's program was compiled against, so it is never a compatible ABI
+// addition, and nothing here is appended or reordered without a review.
 //
 // THE SHAPE is an axis-aligned rectangle in SCREEN pixels (origin top left, y down), four corners
 // with a horizontal and a vertical radius each, a turn about the rectangle's centre, and an edge

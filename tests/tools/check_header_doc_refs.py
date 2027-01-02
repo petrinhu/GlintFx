@@ -8,6 +8,9 @@
 # Universe: `git ls-files` of the root, never the file system. A file ignored by git (a build*/
 # folder, a .gitignore entry) does not exist for this gate, so a dead citation to it is caught.
 #
+# What is read: every comment, "//" or "/* */", at the start of a line or after code, with or without
+# a "*" on the body lines. The text of a string or character literal is not a comment.
+#
 # Modes:
 #   --check <raiz>   reads include/ of the tracked tree under <raiz>; exits 1 on any failure.
 #   --selftest       builds temporary git repositories and checks each fixture's exit code and text.
@@ -94,9 +97,11 @@ TOKEN = re.compile(
     r"|(?:" + "|".join(INTERNAL_BARE_NAMES) + r")(?![\w-])"
     r")"
 )
-# A link into this repository, in any form; DOC_LINK is the only accepted one.
+# A link into this repository, in any form, with or without the scheme; DOC_LINK is the only
+# accepted one. With no scheme the host must not be glued to a longer path or address.
 OWN_URL = re.compile(
-    r"https?://(?:www\.)?(?:github\.com|raw\.githubusercontent\.com)/petrinhu/glintfx(?![\w-])[^\s<>()\[\]\"'`]*",
+    r"(?:https?://(?:www\.)?|(?<![\w./@-])(?:www\.)?)"
+    r"(?:github\.com|raw\.githubusercontent\.com)/petrinhu/glintfx(?![\w-])[^\s<>()\[\]\"'`]*",
     re.IGNORECASE,
 )
 DOC_LINK = re.compile(r"https://github\.com/petrinhu/GlintFx/blob/main/(?P<path>[^#?]+)(?:#(?P<anchor>.+))?")
@@ -108,7 +113,19 @@ CEILING = re.compile(r"[1-9][0-9]*")
 # citation, never by the verdict. Only citations that fail (dead or internal) are counted.
 CLASSES = ("docs", "src", "tests", "todo", "manual-solto", "absoluto", "outro")
 TRAILING_PUNCT = ".,;:)`!?'\""
-COMMENT_LINE = re.compile(r"^\s*(?://|/\*+|\*)\s?(.*?)\s*$")
+# The C++ lexemes that decide where a comment is: the comments themselves, and what can hold a "//",
+# a "/*" or a quote without being one (raw string, string, number with digit separators, word,
+# character literal). Order matters: a raw string prefix is also a word.
+LEXEME = re.compile(
+    r"(?P<comment>//(?:\\\r?\n|[^\n])*|/\*(?s:.*?)(?:\*/|\Z))"
+    r'|(?:u8|[uUL])?R"(?P<delim>[^\s()\\"]{0,16})\((?s:.*?)\)(?P=delim)"'
+    r'|"(?:\\(?s:.)|[^"\\\n])*"'
+    r"|\.?\d(?:[eEpP][+-]|'?[\w.])*"
+    r"|[A-Za-z_]\w*"
+    r"|'(?:\\.|[^'\\\n])+'"
+)
+# What opens a comment line: "//", "/*" or the "*" of a block body. A body line may have none.
+MARKER = re.compile(r"\s*(?://|/\*+|\*+(?!/))\s?")
 CLOSING = "*/"
 
 
@@ -145,28 +162,33 @@ def line_of(offsets, position):
     return lineno
 
 
-def blocks_of(lines):
-    """The comment blocks of one file: runs of consecutive comment lines, as (lineno, text)."""
-    blocks = []
-    index = 0
-    while index < len(lines):
-        if COMMENT_LINE.match(_without_closing(lines[index])) is None:
-            index += 1
+def comment_lines(source):
+    """Every comment line of a C++ source, wherever it starts: (lineno, words, follows_code)."""
+    for match in LEXEME.finditer(source):
+        comment = match.group("comment")
+        if comment is None:
             continue
-        block = []
-        while index < len(lines):
-            match = COMMENT_LINE.match(_without_closing(lines[index]))
-            if match is None:
-                break
-            block.append((index + 1, match.group(1)))
-            index += 1
-        blocks.append(block)
+        start = match.start()
+        lineno = source.count("\n", 0, start) + 1
+        before = source[source.rfind("\n", 0, start) + 1:start]
+        if comment.startswith("/*"):
+            comment = comment.removesuffix(CLOSING)
+        for index, line in enumerate(comment.split("\n")):
+            marker = MARKER.match(line)
+            words = line[marker.end():] if marker else line.lstrip()
+            yield lineno + index, words.rstrip(), index == 0 and bool(before.strip())
+
+
+def blocks_of(lines):
+    """The comment blocks of one file: comments on consecutive lines, as (lineno, words). A comment
+    that follows code starts a block of its own, so two trailing comments never glue into a path."""
+    blocks = []
+    for lineno, words, follows_code in comment_lines("\n".join(lines)):
+        if blocks and not follows_code and lineno - blocks[-1][-1][0] <= 1:
+            blocks[-1].append((lineno, words))
+        else:
+            blocks.append([(lineno, words)])
     return blocks
-
-
-def _without_closing(line):
-    stripped = line.rstrip()
-    return stripped[: -len(CLOSING)] if stripped.endswith(CLOSING) else stripped
 
 
 def citations_of(block):
@@ -620,8 +642,34 @@ def _fixtures():
                  extra={"include/glintfx/alvo.hpp": "// see docs/nao-existe.md\n#pragma once\n"},
                  links={"include/glintfx/zz-flink.h": ("include/glintfx/alvo.hpp", False)}),
         *_package_fixtures(),
+        *_reader_fixtures(),
         *_url_fixtures(),
         *_exception_fixtures(),
+    ]
+
+
+def _reader_fixtures():
+    """What is a comment: every comment is read wherever it starts, and only comments are read."""
+    dead = "docs/nao-existe.md"
+    return [
+        _fixture("R-red-1 comentario de linha depois de codigo", f"#pragma once\nint x; // see {dead}\n", 1,
+                 ["a.hpp:2:", dead, "não existe"]),
+        _fixture("R-red-2 comentario de bloco depois de codigo",
+                 f"#pragma once\nint x; /* see {dead} */\n", 1, ["a.hpp:2:", dead, "não existe"]),
+        _fixture("R-red-3 linha de corpo de bloco sem asterisco",
+                 f"#pragma once\n/*\n   see {dead}\n*/\n", 1, ["a.hpp:3:", dead, "não existe"]),
+        _fixture("R-red-4 separador de digito nao abre literal",
+                 f"#pragma once\nint x = 1'000; // see {dead}\n", 1, ["a.hpp:2:", dead, "não existe"]),
+        _fixture("R-verde texto de literal nao e comentario",
+                 "// ok\n#pragma once\n"
+                 f'const char *s = "// see {dead}";\n'
+                 f'const char *r = R"x(\n/* {dead} */\n)x";\n'
+                 "const char q = '\"'; const int *p = nullptr;\n"
+                 f'void f() {{ g(u8"/* {dead}"); }}\n',
+                 0, ["mortas=0", "internas=0"]),
+        _fixture("R-red-5 dois comentarios de codigo nao se colam num caminho",
+                 "#pragma once\nint x; // under docs/\nint y; // nao-existe.md\n", 1,
+                 ["'docs/'", "'nao-existe.md'"], extra={"docs/x.md": "# x\n"}),
     ]
 
 
@@ -670,6 +718,8 @@ def _url_fixtures():
         bad("U-red-8 especificacao interna fora da lista fechada",
             OWN_REPO + "/blob/main/docs/gfss-property-registry-v1.md", "lista fechada", extra=registry),
         bad("U-red-9 README fora da lista fechada", OWN_REPO + "/blob/main/README.md", "lista fechada"),
+        bad("U-red-10 link sem esquema", DOC_URL.removeprefix("https://"), "forma"),
+        bad("U-red-11 link sem esquema com www", "www." + DOC_URL.removeprefix("https://"), "forma"),
     ]
 
 
